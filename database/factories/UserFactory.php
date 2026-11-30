@@ -20,6 +20,8 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
+<<<<<<< HEAD
+=======
      * Kolom mengikuti ERD v1.8 §2 (docs/ERD.md).
      *
      * TODO(ERD): daftar nilai `account_type` belum tertulis lengkap. Yang
@@ -27,14 +29,20 @@ class UserFactory extends Factory
      * similarity_checks, Route API v3 §A3). Samakan dengan CHECK di migrasi
      * `users` begitu daftar nilainya ditetapkan.
      *
+>>>>>>> refs/rewritten/main
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
+<<<<<<< HEAD
+            'name' => fake()->name(),
+            'username' => Str::lower(fake()->unique()->userName()),
+=======
             'username' => Str::lower(fake()->unique()->userName()),
             'name' => fake()->name(),
             'account_type' => 'student',
+>>>>>>> refs/rewritten/main
             'password' => static::$password ??= Hash::make('password'),
             'study_program_id' => null,
             'class' => null,
@@ -44,6 +52,8 @@ class UserFactory extends Factory
         ];
     }
 
+<<<<<<< HEAD
+=======
     public function lecturer(): static
     {
         return $this->state(fn (array $attributes) => [
@@ -69,6 +79,7 @@ class UserFactory extends Factory
         ]);
     }
 
+>>>>>>> refs/rewritten/main
     public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
