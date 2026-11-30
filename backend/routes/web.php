@@ -10,7 +10,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 require __DIR__.'/settings.php';
 
-// Modul 1 (Kelompok 4 / Tim A): tambahkan require routes/modul1.php di sini.
+// Modul 1 (Kelompok 4 / Tim A)
+Route::middleware(['auth', 'verified'])
+    ->prefix('modul1')
+    ->name('modul1.')
+    ->group(__DIR__.'/modul1.php');
 
 // Modul 2 (Kelompok 5 / Tim B)
 Route::middleware(['auth', 'verified'])

@@ -1,3 +1,4 @@
+@import url('https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap');
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
 
@@ -64,3 +65,35 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* ==========================================================================
+   FITE M1 design tokens (T4-25)
+   Sumber: Figma "KELOMPOK 4" > FITE M1 / 01 · Foundations
+   ========================================================================== */
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand & semantic colors */
+    --color-fite-primary: #0066CC;
+    --color-fite-primary-dark: #004C99;
+    --color-fite-tint: #E8F2FF;
+    --color-fite-success: #28A745;
+    --color-fite-warning: #FFC107;
+    --color-fite-danger: #DC3545;
+    --color-fite-danger-dark: #B02A37;
+    --color-fite-info: #17A2B8;
+    --color-fite-neutral: #6B7280;
+
+    /* Surfaces & text */
+    --color-fite-bg: #F5F7FA;
+    --color-fite-card: #FFFFFF;
+    --color-fite-border: #E0E6ED;
+    --color-fite-text: #1A1A2E;
+    --color-fite-text-secondary: #6B7280;
+    --color-fite-disabled: #EEF0F3;
+
+    /* Flux memakai warna accent untuk tombol primary, fokus, link */
+    --color-accent: #0066CC;
+    --color-accent-content: #0066CC;
+    --color-accent-foreground: #FFFFFF;
+}
