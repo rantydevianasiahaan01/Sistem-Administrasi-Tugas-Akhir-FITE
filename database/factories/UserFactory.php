@@ -20,21 +20,13 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Kolom mengikuti ERD v1.8 §2 (docs/ERD.md).
-     *
-     * TODO(ERD): daftar nilai `account_type` belum tertulis lengkap. Yang
-     * terkonfirmasi hanya 'coordinator' (CHECK `validator_account_type` di
-     * similarity_checks, Route API v3 §A3). Samakan dengan CHECK di migrasi
-     * `users` begitu daftar nilainya ditetapkan.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'username' => Str::lower(fake()->unique()->userName()),
             'name' => fake()->name(),
-            'account_type' => 'student',
+            'username' => Str::lower(fake()->unique()->userName()),
             'password' => static::$password ??= Hash::make('password'),
             'study_program_id' => null,
             'class' => null,
@@ -42,31 +34,6 @@ class UserFactory extends Factory
             'must_change_password' => false,
             'remember_token' => Str::random(10),
         ];
-    }
-
-    public function lecturer(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'account_type' => 'lecturer',
-            'class' => null,
-        ]);
-    }
-
-    public function coordinator(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'account_type' => 'coordinator',
-            'class' => null,
-        ]);
-    }
-
-    public function baaf(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'account_type' => 'baaf',
-            'study_program_id' => null,
-            'class' => null,
-        ]);
     }
 
     public function inactive(): static
