@@ -1,0 +1,66 @@
+<?php
+
+use App\Contracts\Modul1\Common\ContractException;
+use App\Contracts\Modul1\Common\Reason;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+
+return Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'api/v1',
+        commands: __DIR__.'/../routes/console.php',
+        health: '/up',
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->statefulApi();
+
+        $middleware->alias([
+            'abilities' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
+            'ability' => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        // Kesalahan aturan bisnis dari kontrak (Spesifikasi Kontrak §2.3–2.4)
+        $exceptions->render(function (ContractException $e, Request $request) {
+            if (! $request->expectsJson()) {
+                return response($e->getMessage(), $e->httpStatus());
+            }
+
+            return response()->json([
+                'message' => $e->getMessage(),
+                'reasons' => array_map(
+                    fn (Reason $r) => ['code' => $r->code, 'message' => $r->message, 'student_id' => $r->studentId],
+                    $e->reasons,
+                ),
+            ], $e->httpStatus());
+        });
+
+        // Constraint database tidak boleh menjadi 500 (architect.md §6.3)
+        $exceptions->render(function (QueryException $e, Request $request) {
+            $status = match ($e->errorInfo[0] ?? null) {
+                '23505' => 409,   // unique_violation
+                '23514' => 422,   // check_violation
+                default => null,
+            };
+
+            if ($status === null) {
+                return null;      // biarkan handler bawaan
+            }
+
+            $message = $status === 409
+                ? 'Data bentrok dengan data yang sudah ada.'
+                : 'Data tidak memenuhi aturan.';
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], $status)
+                : back()->withErrors(['database' => $message])->withInput();
+        });
+    })
+    ->create();
