@@ -25,10 +25,10 @@ return [
     | Peran dibaca dari email ini SAMPAI RBAC (T4-27) selesai. Setelah itu hapus bagian ini.
     */
     'demo_accounts' => [
-        'mahasiswa@fite.test' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001'],
-        'dosen@fite.test' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321'],
-        'koordinator@fite.test' => ['role' => 'koordinator', 'name' => 'Koordinator TA IF', 'identitas' => 'Koordinator TA · Informatika'],
-        'baaf@fite.test' => ['role' => 'baaf', 'name' => 'Maya Simanjuntak', 'identitas' => 'BAA FITE'],
+        'mahasiswa@fite.test' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001', 'prodi' => 'Informatika'],
+        'dosen@fite.test' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321', 'prodi' => 'Informatika'],
+        'koordinator@fite.test' => ['role' => 'koordinator', 'name' => 'Koordinator TA IF', 'identitas' => 'Koordinator TA · Informatika', 'prodi' => 'Informatika'],
+        'baaf@fite.test' => ['role' => 'baaf', 'name' => 'Maya Simanjuntak', 'identitas' => 'BAA FITE', 'prodi' => 'Semua prodi FITE'],
     ],
 
     'roles' => [

@@ -21,6 +21,15 @@
         <p class="text-xs text-fite-text-secondary">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</p>
     </div>
 
+    <x-ui.alert />
+
+    @if (\App\Modul1\Http\Controllers\ProfilController::wajibGanti($user))
+        <x-ui.alert variant="warning" heading="Kata sandi sementara">
+            Anda masih memakai kata sandi sementara.
+            <a href="{{ route('modul1.kata-sandi-awal') }}" class="font-semibold underline">Ganti sekarang</a>.
+        </x-ui.alert>
+    @endif
+
     {{-- Bagian khusus peran --}}
     @if ($data['kelompok'])
         @include('modul1.beranda.partials.kelompok-saya', ['kelompok' => $data['kelompok']])

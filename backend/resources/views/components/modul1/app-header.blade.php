@@ -9,7 +9,8 @@
     $user = auth()->user();
     $role = \App\Modul1\Support\CurrentRole::for($user);
     $identitas = \App\Modul1\Support\CurrentRole::identitas($user);
-    $profilUrl = \Illuminate\Support\Facades\Route::has('profile.edit') ? route('profile.edit') : '#';
+    $profilUrl = \Illuminate\Support\Facades\Route::has('modul1.profil') ? route('modul1.profil')
+        : (\Illuminate\Support\Facades\Route::has('profile.edit') ? route('profile.edit') : '#');
 @endphp
 
 <header {{ $attributes->class('sticky top-0 z-40 bg-fite-primary text-white') }}>
