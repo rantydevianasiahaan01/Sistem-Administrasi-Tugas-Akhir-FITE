@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5 ✅; Fase 6 🟡 (S-6.1 selesai); Fase 7–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5 ✅; Fase 6 🟡 (S-6.1–S-6.3 selesai); Fase 7–12 belum |
 | 4.2 Sprint 4 | ⬜ | — |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -38,13 +38,17 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | ID | Tugas | Status |
 |---|---|---|
 | S-6.1 | Folder dasar | ✅ |
-| S-6.2 | `scripts/new-feature.ps1` | ⬜ |
-| S-6.3 | Buat 19 fitur | ⬜ |
+| S-6.2 | `scripts/new-feature.ps1` | ✅ |
+| S-6.3 | Buat 19 fitur | ✅ |
 | S-6.4 | `Modul1ServiceProvider` | ⬜ |
 | S-6.5 | Bersihkan `routes/api.php` dan `routes/web.php` | ⬜ |
 | S-6.6 | Cek pola komponen Livewire 4 | ⬜ |
 
 **S-6.1:** dibuat `app/Modules/Modul1/{Features,Contracts}`, `app/Modules/Modul2/Features`, `tests/{Arch,Contracts,Smoke,Features}`, `scripts/`, `docs/adr/`, `.github/workflows/`. Setiap folder berisi `.gitkeep` agar terlacak Git. `.gitkeep` di `scripts/`, `docs/adr/`, dan `.github/workflows/` boleh dihapus setelah folder itu berisi berkas asli. Gerbang 6 belum bisa dicek sampai S-6.3 dan S-6.4 selesai.
+
+**S-6.2:** `scripts/new-feature.ps1 -Module <Modul1|Modul2> -Name <PascalCase>` membuat `Http/{Controllers,Requests,Resources}`, `Livewire`, `Models`, `Policies`, `Services`, `Data`, `Views`, `routes` (masing-masing dengan `.gitkeep`), `bindings.php` (`bind`, `file_access` kosong), dan `tests/Features/<Modul>/<Fitur>`. Menolak nama fitur yang sudah ada. Berkas disimpan CRLF (`.gitattributes`: `*.ps1 eol=crlf`).
+
+**S-6.3 (diverifikasi 1 Des 2026, branch `chore/fase6-features`):** 19 fitur dibuat urut lapis — L0 Auth, MasterData, Files, Notifications · L1 UserManagement, Announcements, Timeline, Grading · L2 Configuration, Registration · L3 Grouping · L4 Titles, Guidance, Documents, WeeklyReports · L5 Readiness, Monitoring, Workspace, Dashboard. Cek: 19 folder fitur, 19 `bindings.php` (`php -l` lolos), 19 folder tes. Belum dimuat aplikasi sampai `Modul1ServiceProvider` (S-6.4) dibuat.
 
 ## 4.5 Backlog Should
 
@@ -79,3 +83,4 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | 1 Des 2026 | Tracker dibuat. 4.5 dan 4.6 dicoba dikerjakan; tidak bisa dimulai karena prasyaratnya (database, 19 fitur, FR Must) belum ada |
 | 1 Des 2026 | Fase 5 selesai; Gerbang 5 lolos |
 | 1 Des 2026 | S-6.1 selesai (folder dasar Fase 6) |
+| 1 Des 2026 | S-6.2 dan S-6.3 selesai di branch `chore/fase6-features` (skrip pembuat fitur + 19 fitur Modul 1) |
