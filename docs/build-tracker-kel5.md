@@ -10,8 +10,8 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Aset `app/Modules/Modul2/Features/` | ✅ | Hanya `.gitkeep` |
-| Tahap A (setup Modul 2) | ⬜ | K5-A1…A11 belum dikerjakan |
+| Aset `app/Modules/Modul2/Features/` | ✅ | 8 folder fitur (K5-A2) |
+| Tahap A (setup Modul 2) | 🟡 | 1 / 11 (K5-A2 ✅) |
 | M06 `Submissions` | ⬜ | 0 / 7 |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
 | M08 `Assessment` | ⬜ | 0 / 9 |
@@ -29,7 +29,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | `app/Modules/Modul2/Features/` | ✅ | Ditambahkan ke `main` lewat branch `docs/m2-build-tracker` (hanya `.gitkeep`) |
 | `scripts/new-feature.ps1` | ⬜ | Belum ada di `main`; sudah ada di `chore/setup-modular-monolith` (commit `b0c4e02`, S-6.2). Lihat kendala di bawah |
 
-**Perbedaan branch (1 Des 2026):** `main` belum memuat hasil Fase 6 Kelompok 4 (`scripts/`, `app/Modules/Modul1/`, `tests/Features/`), yang saat ini ada di `chore/setup-modular-monolith`. K5-A2 menunggu skrip tersebut tersedia di branch kerja.
+**Perbedaan branch (1 Des 2026):** `main` belum memuat hasil Fase 6 Kelompok 4 (`scripts/`, `app/Modules/Modul1/`), yang saat ini ada di `chore/setup-modular-monolith`.
 
 **Belum diverifikasi:** `php artisan route:list` dan `pint --test` belum dijalankan karena `vendor/` dan `.env` belum ada.
 
@@ -37,10 +37,12 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 
 ## Tahap A — Setup Modul 2
 
+**K5-A2 (selesai 1 Des 2026, branch `chore/m2-kerangka-fitur`):** 8 fitur dibuat: `Submissions`, `Scheduling`, `Assessment`, `Signatures`, `Revisions`, `FinalGrades`, `Graduation`, `Progress`. Setiap fitur berisi `Http/{Controllers,Requests,Resources}`, `Livewire`, `Models`, `Policies`, `Services`, `Data`, `Views`, `routes` (masing-masing `.gitkeep`) dan `bindings.php` (`bind`, `file_access` kosong), ditambah `tests/Features/Modul2/<Fitur>/`. Karena `scripts/new-feature.ps1` belum ada di `main` dan PowerShell 7 tidak terpasang, struktur dibuat manual mengikuti skrip tersebut; isi `bindings.php` identik dengan keluaran skrip (dibandingkan dengan `Modul1/Features/Auth/bindings.php`). Cek: 8 folder fitur, 8 `bindings.php` (`php -l` lolos), 8 folder tes. Belum dimuat aplikasi sampai `Modul2ServiceProvider` (K5-A3, K5-A4).
+
 | ID | Tugas | Penanda | Status |
 |---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17 | 🟢 | ⬜ |
-| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1` | 🟢 | ⬜ |
+| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1` | 🟢 | ✅ |
 | K5-A3 | Buat `Modul2ServiceProvider` | 🟢 | ⬜ |
 | K5-A4 | Aktifkan provider di `bootstrap/providers.php` | 🟢 | ⬜ |
 | K5-A5 | Folder tes dan konfigurasi Pest Modul 2 | 🟢 | ⬜ |
@@ -148,3 +150,4 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tanggal | Perubahan |
 |---|---|
 | 1 Des 2026 | Tracker dibuat. Aset `app/Modules/Modul2/Features/` ditambahkan di branch `docs/m2-build-tracker` dengan target `main` |
+| 1 Des 2026 | K5-A2 selesai di branch `chore/m2-kerangka-fitur`: 8 fitur Modul 2 dan 8 folder tes dibuat (manual, mengikuti `new-feature.ps1`) |

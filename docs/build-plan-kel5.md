@@ -40,9 +40,9 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 
 | Aset | Status | Catatan |
 |---|---|---|
-| `app/Modules/Modul2/Features/` | ✅ folder ada | Hanya `.gitkeep`, belum ada fitur |
+| `app/Modules/Modul2/Features/` | ✅ 8 fitur | Kerangka 8 fitur dibuat (K5-A2); belum ada kode |
 | `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | ⬜ di `main` | Baru ada di `chore/setup-modular-monolith`. Mendukung Modul2 (`bindings.php`, `routes/`, folder tes), tetapi memakai `-Encoding utf8NoBOM` yang butuh PowerShell 7+ (lihat K5-A2) |
-| `tests/Features/` | ⬜ di `main` | Di `chore/setup-modular-monolith` baru ada `Modul1/`; folder `Modul2/` dibuat oleh skrip |
+| `tests/Features/Modul2/` | ✅ | 8 folder tes per fitur (K5-A2) |
 | `App\Contracts\Modul2\Assessment\AssessmentStatusProvider` | 🟡 | Interface ada, tapi tipe elemen larik masih `object`. Harus disamakan dengan Spesifikasi Kontrak §3.13 (`StageAssessmentStatus`) |
 | `App\Shared\Fallbacks\NullAssessmentStatusProvider` | ✅ | Dipakai Modul 1 sampai K5 mendaftarkan provider asli |
 | Middleware, alias `abilities`/`role`, rate limiter `uploads`/`verify`, render SQLSTATE 23505/23514 | ✅ | Sudah di `bootstrap/app.php` dan `AppServiceProvider` (Fase 4) |
@@ -96,7 +96,7 @@ Pola folder, perintah, dan batas modul sama dengan Modul 1: `app/Modules/Modul2/
 | ID | Tugas | Penanda | Status | Catatan |
 |---|---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17; konfirmasi aturan batas modul | 🟢 | ⬜ | — |
-| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ⬜ | Skrip menolak nama yang sudah ada. Jalankan dengan PowerShell 7+ (`pwsh`), belum terpasang di mesin pengembangan per 1 Des 2026 |
+| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ✅ | Dibuat manual mengikuti struktur skrip (skrip belum di `main`, PowerShell 7 belum terpasang) |
 | K5-A3 | Buat `App\Modules\Modul2\Modul2ServiceProvider` (muat `routes/{web,api,api.guest}.php`, view `modul2-<slug>`, `bindings.php`; prefix nama route `m2.` / `api.v1.m2.`; middleware `abilities:modul2:*`) | 🟢 | ⬜ | Contoh acuan: `Modul1ServiceProvider` (S-6.4 milik K4, belum ada; ikuti Panduan v4) |
 | K5-A4 | Aktifkan `Modul2ServiceProvider` di `bootstrap/providers.php` (urutan: …Shared, Modul1, **Modul2**, Fallback) | 🟢 | ⬜ | Cek `php artisan route:list` tanpa error |
 | K5-A5 | Buat `tests/Features/Modul2/<Fitur>` dan konfigurasi `Pest` untuk namespace Modul2 | 🟢 | ⬜ | `tests/Pest.php` dibuat K4 di Fase 8 |
@@ -281,3 +281,4 @@ Sebuah fitur dianggap selesai bila:
 |---|---|
 | 1 Des 2026 | Dokumen dibuat. Analisis awal: kode Modul 2 = 0; 15 fitur 🟢, 17 🟡, 18 ⛔ |
 | 1 Des 2026 | Versi 0.2: aset `app/Modules/Modul2/Features/` ditambahkan ke `main`; `build-tracker-kel5.md` dibuat; `new-feature.ps1` belum ada di `main` dan butuh PowerShell 7+ |
+| 1 Des 2026 | K5-A2 selesai: kerangka 8 fitur Modul 2 + folder tes (branch `chore/m2-kerangka-fitur`) |
