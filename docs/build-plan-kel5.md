@@ -2,13 +2,15 @@
 
 | Kolom | Isi |
 |---|---|
-| Versi | 0.1 (1 Desember 2026) |
+| Versi | 0.2 (1 Desember 2026) |
 | Status | **Draft**, perlu ditinjau PM dan Backend Kelompok 5 |
 | Untuk | Kelompok 5 (pemilik Modul 2: M06–M12 + F00.9) |
-| Dasar | Kondisi repo branch `chore/fase6-features` (commit `b0c4e02`), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md` |
+| Dasar | Kondisi repo `main` (commit `3387c6a`) dan `chore/setup-modular-monolith` (commit `974f019`, memuat Fase 6 Kelompok 4), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md` |
 | Tujuan | (1) Mencatat posisi Modul 2 hari ini, (2) menandai bagian yang **sudah bisa dikerjakan** sekarang, (3) menyusun urutan pembangunan **50 fitur Modul 2** per sprint mengikuti serah-terima Modul 1 |
 
 Catatan: nama tabel, status, dan nama fitur Modul 2 di dokumen ini masih **usulan** (Modul 2 belum punya SRS, Use Case, atau ERD). Tanggal sprint belum ditetapkan (Q-05), jadi sprint ditulis sebagai urutan, bukan tanggal.
+
+Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 
 ## Legenda penanda
 
@@ -39,8 +41,8 @@ Catatan: nama tabel, status, dan nama fitur Modul 2 di dokumen ini masih **usula
 | Aset | Status | Catatan |
 |---|---|---|
 | `app/Modules/Modul2/Features/` | ✅ folder ada | Hanya `.gitkeep`, belum ada fitur |
-| `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | ✅ | Skrip pembuat fitur sudah mendukung Modul2 (`bindings.php`, `routes/`, folder tes) |
-| `tests/Features/` | 🟡 | Baru ada `Modul1/`; folder `Modul2/` dibuat oleh skrip |
+| `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | ⬜ di `main` | Baru ada di `chore/setup-modular-monolith`. Mendukung Modul2 (`bindings.php`, `routes/`, folder tes), tetapi memakai `-Encoding utf8NoBOM` yang butuh PowerShell 7+ (lihat K5-A2) |
+| `tests/Features/` | ⬜ di `main` | Di `chore/setup-modular-monolith` baru ada `Modul1/`; folder `Modul2/` dibuat oleh skrip |
 | `App\Contracts\Modul2\Assessment\AssessmentStatusProvider` | 🟡 | Interface ada, tapi tipe elemen larik masih `object`. Harus disamakan dengan Spesifikasi Kontrak §3.13 (`StageAssessmentStatus`) |
 | `App\Shared\Fallbacks\NullAssessmentStatusProvider` | ✅ | Dipakai Modul 1 sampai K5 mendaftarkan provider asli |
 | Middleware, alias `abilities`/`role`, rate limiter `uploads`/`verify`, render SQLSTATE 23505/23514 | ✅ | Sudah di `bootstrap/app.php` dan `AppServiceProvider` (Fase 4) |
@@ -94,7 +96,7 @@ Pola folder, perintah, dan batas modul sama dengan Modul 1: `app/Modules/Modul2/
 | ID | Tugas | Penanda | Status | Catatan |
 |---|---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17; konfirmasi aturan batas modul | 🟢 | ⬜ | — |
-| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ⬜ | Skrip menolak nama yang sudah ada |
+| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ⬜ | Skrip menolak nama yang sudah ada. Jalankan dengan PowerShell 7+ (`pwsh`), belum terpasang di mesin pengembangan per 1 Des 2026 |
 | K5-A3 | Buat `App\Modules\Modul2\Modul2ServiceProvider` (muat `routes/{web,api,api.guest}.php`, view `modul2-<slug>`, `bindings.php`; prefix nama route `m2.` / `api.v1.m2.`; middleware `abilities:modul2:*`) | 🟢 | ⬜ | Contoh acuan: `Modul1ServiceProvider` (S-6.4 milik K4, belum ada; ikuti Panduan v4) |
 | K5-A4 | Aktifkan `Modul2ServiceProvider` di `bootstrap/providers.php` (urutan: …Shared, Modul1, **Modul2**, Fallback) | 🟢 | ⬜ | Cek `php artisan route:list` tanpa error |
 | K5-A5 | Buat `tests/Features/Modul2/<Fitur>` dan konfigurasi `Pest` untuk namespace Modul2 | 🟢 | ⬜ | `tests/Pest.php` dibuat K4 di Fase 8 |
@@ -278,3 +280,4 @@ Sebuah fitur dianggap selesai bila:
 | Tanggal | Perubahan |
 |---|---|
 | 1 Des 2026 | Dokumen dibuat. Analisis awal: kode Modul 2 = 0; 15 fitur 🟢, 17 🟡, 18 ⛔ |
+| 1 Des 2026 | Versi 0.2: aset `app/Modules/Modul2/Features/` ditambahkan ke `main`; `build-tracker-kel5.md` dibuat; `new-feature.ps1` belum ada di `main` dan butuh PowerShell 7+ |
