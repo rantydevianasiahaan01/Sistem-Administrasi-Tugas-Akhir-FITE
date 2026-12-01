@@ -21,6 +21,7 @@ class UserFactory extends Factory
 
     /**
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
      * Kolom mengikuti ERD v1.8 §2 (docs/ERD.md).
      *
@@ -30,11 +31,14 @@ class UserFactory extends Factory
      * `users` begitu daftar nilainya ditetapkan.
      *
 >>>>>>> refs/rewritten/main
+=======
+>>>>>>> refs/rewritten/main-2
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
+<<<<<<< HEAD
 <<<<<<< HEAD
             'name' => fake()->name(),
             'username' => Str::lower(fake()->unique()->userName()),
@@ -43,6 +47,10 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'account_type' => 'student',
 >>>>>>> refs/rewritten/main
+=======
+            'name' => fake()->name(),
+            'username' => Str::lower(fake()->unique()->userName()),
+>>>>>>> refs/rewritten/main-2
             'password' => static::$password ??= Hash::make('password'),
             'study_program_id' => null,
             'class' => null,
@@ -52,6 +60,7 @@ class UserFactory extends Factory
         ];
     }
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 =======
     public function lecturer(): static
@@ -80,6 +89,8 @@ class UserFactory extends Factory
     }
 
 >>>>>>> refs/rewritten/main
+=======
+>>>>>>> refs/rewritten/main-2
     public function inactive(): static
     {
         return $this->state(fn (array $attributes) => [
