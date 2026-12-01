@@ -12,7 +12,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 |---|---|---|
 | Aset `app/Modules/Modul2/Features/` | ✅ | 8 folder fitur (K5-A2) |
 | Tahap A (setup Modul 2) | 🟡 | 1 / 11 (K5-A2 ✅) |
-| M06 `Submissions` | ⬜ | 0 / 7 |
+| M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
 | M08 `Assessment` | ⬜ | 0 / 9 |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
@@ -31,7 +31,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 
 **Perbedaan branch (1 Des 2026):** `main` belum memuat hasil Fase 6 Kelompok 4 (`scripts/`, `app/Modules/Modul1/`), yang saat ini ada di `chore/setup-modular-monolith`.
 
-**Belum diverifikasi:** `php artisan route:list` dan `pint --test` belum dijalankan karena `vendor/` dan `.env` belum ada.
+**Lingkungan lokal (1 Des 2026):** `composer install` dan `.env` (dari `.env.example` + `key:generate`) sudah disiapkan, sehingga Pest dan Pint bisa dijalankan. `php artisan route:list` belum dicek karena `Modul2ServiceProvider` belum ada.
 
 **Kendala untuk K5-A2:** `scripts/new-feature.ps1` memakai `Set-Content -Encoding utf8NoBOM`, yang hanya didukung PowerShell 7+. Perintah `pwsh` tidak ditemukan di mesin pengembangan ini (Windows PowerShell 5.1). Pasang PowerShell 7 sebelum menjalankan skrip, atau minta Kelompok 4 menyesuaikan skripnya. Di PowerShell 5.1 skrip diperkirakan gagal di tengah jalan dan meninggalkan folder fitur tanpa `bindings.php`.
 
@@ -64,8 +64,24 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | F06.3 | Surat Pernyataan Siap Maju | M | 🟡 | ⬜ |
 | F06.4 | Verifikasi berkas BAAF | M | 🟡 | ⬜ |
 | F06.5 | Approval Koordinator | M | 🟡 | ⬜ |
-| F06.6 | Tolak dan ajukan ulang | M | 🟢 | ⬜ |
+| F06.6 | Tolak dan ajukan ulang | M | 🟢 | 🟡 |
 | F06.7 | Riwayat dan daftar antrean | M | 🟡 | ⬜ |
+
+**F06.6 (1 Des 2026, branch `feat/m2-submissions-tolak-ajukan-ulang`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Status pengajuan + label Indonesia | `Submissions/Data/SubmissionStatus.php` | ✅ |
+| Langkah rantai approval + rantai bawaan | `Submissions/Data/ApprovalStep.php` | ✅ |
+| Riwayat perpindahan (dari, ke, langkah, catatan) | `Submissions/Data/SubmissionTransition.php` | ✅ |
+| `reject` (catatan kosong = 422, bukan langkah berjalan = 409) dan `resubmit` (hanya dari `rejected`, kembali ke langkah pertama rantai) | `Submissions/Services/SubmissionWorkflow.php` | ✅ |
+| Form Request `note` wajib (reject) dan opsional (resubmit) | `Submissions/Http/Requests/` | ✅ |
+| Tes: 17 kasus lolos (`pest tests/Features/Modul2/Submissions`), Pint lolos | `tests/Features/Modul2/Submissions/SubmissionWorkflowTest.php` | ✅ |
+| Model + tabel `assessment_submissions`, `submission_approvals` (simpan pelaku dan waktu) | — | ⛔ menunggu ERD (K5-A9) dan skema K4 |
+| Route web/API, Controller, Policy `decideCurrentStep`/`resubmit` | — | ⛔ menunggu `Modul2ServiceProvider` (K5-A3/A4) dan `GroupAccessGate` |
+| Gate ulang saat `resubmit` | — | ⛔ menunggu F06.2 (`ReadinessService`) |
+| Rantai dari snapshot konfigurasi | — | ⛔ menunggu `ConfigurationReader`; sementara rantai bawaan atau parameter |
+| UI Livewire | — | ⬜ menunggu desain |
 
 ### M07 — `Scheduling`
 
@@ -151,3 +167,4 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 |---|---|
 | 1 Des 2026 | Tracker dibuat. Aset `app/Modules/Modul2/Features/` ditambahkan di branch `docs/m2-build-tracker` dengan target `main` |
 | 1 Des 2026 | K5-A2 selesai di branch `chore/m2-kerangka-fitur`: 8 fitur Modul 2 dan 8 folder tes dibuat (manual, mengikuti `new-feature.ps1`) |
+| 1 Des 2026 | F06.6 🟡: logika tolak dan ajukan ulang + 17 tes lolos (branch `feat/m2-submissions-tolak-ajukan-ulang`); route, Policy, dan penyimpanan menunggu prasyarat |

@@ -124,7 +124,7 @@ Kolom "Mulai" menandai apa yang boleh dikerjakan **hari ini**. Kolom "Menunggu" 
 | F06.3 | Surat Pernyataan Siap Maju (Pembimbing Utama) | M | 🟡 | Form Request, validasi (`note` wajib bila `not_ready`, surat magang bila `online`) | `ReadinessService` (data), `FileStorageService` |
 | F06.4 | Verifikasi berkas BAAF | M | 🟡 | Aturan `result`/`items[]`/`note`, transisi status | `DocumentReader` |
 | F06.5 | Approval Koordinator sesuai rantai konfigurasi | M | 🟡 | Mesin langkah approval dari daftar `steps` | `ConfigurationReader::snapshotForGroup` |
-| F06.6 | Tolak dan ajukan ulang (catatan wajib) | M | 🟢 | Aturan R5 (422 bila `note` kosong), `resubmit` kembali ke langkah pertama | — |
+| F06.6 | Tolak dan ajukan ulang (catatan wajib) | M | 🟢 | Aturan R5 (422 bila `note` kosong), `resubmit` kembali ke langkah pertama. **Logika + tes selesai** (`SubmissionWorkflow`) | Route/Policy: `Modul2ServiceProvider`, `GroupAccessGate`; penyimpanan: ERD |
 | F06.7 | Riwayat dan daftar antrean | M | 🟡 | Query, filter `awaiting=me`, `status`, `stage_id` | Tabel kelompok/periode |
 
 ### 5.2 `Scheduling` — M07 Penjadwalan & penetapan penguji
@@ -338,4 +338,4 @@ Sebuah fitur dianggap selesai bila:
 | 1 Des 2026 | Dokumen dibuat. Analisis awal: kode Modul 2 = 0; 15 fitur 🟢, 17 🟡, 18 ⛔ |
 | 1 Des 2026 | Versi 0.2: aset `app/Modules/Modul2/Features/` ditambahkan ke `main`; `build-tracker-kel5.md` dibuat; `new-feature.ps1` belum ada di `main` dan butuh PowerShell 7+ |
 | 1 Des 2026 | K5-A2 selesai: kerangka 8 fitur Modul 2 + folder tes (branch `chore/m2-kerangka-fitur`) |
-| 1 Des 2026 | Versi 0.3: bagian 7 pembagian kerja anggota Kelompok 5 ditambahkan (dasar: `project-overview-kel5.md`); bagian berikutnya bergeser nomornya |
+| 1 Des 2026 | F06.6: logika tolak dan ajukan ulang selesai dengan tes (branch `feat/m2-submissions-tolak-ajukan-ulang`); status di tracker 🟡 |
