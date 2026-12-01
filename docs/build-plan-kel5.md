@@ -2,10 +2,10 @@
 
 | Kolom | Isi |
 |---|---|
-| Versi | 0.2 (1 Desember 2026) |
+| Versi | 0.3 (1 Desember 2026) |
 | Status | **Draft**, perlu ditinjau PM dan Backend Kelompok 5 |
 | Untuk | Kelompok 5 (pemilik Modul 2: M06–M12 + F00.9) |
-| Dasar | Kondisi repo `main` (commit `3387c6a`) dan `chore/setup-modular-monolith` (commit `974f019`, memuat Fase 6 Kelompok 4), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md` |
+| Dasar | Kondisi repo `main` (commit `3387c6a`) dan `chore/setup-modular-monolith` (commit `974f019`, memuat Fase 6 Kelompok 4), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md`, `project-overview-kel5.md` (peran anggota, story point) |
 | Tujuan | (1) Mencatat posisi Modul 2 hari ini, (2) menandai bagian yang **sudah bisa dikerjakan** sekarang, (3) menyusun urutan pembangunan **50 fitur Modul 2** per sprint mengikuti serah-terima Modul 1 |
 
 Catatan: nama tabel, status, dan nama fitur Modul 2 di dokumen ini masih **usulan** (Modul 2 belum punya SRS, Use Case, atau ERD). Tanggal sprint belum ditetapkan (Q-05), jadi sprint ditulis sebagai urutan, bukan tanggal.
@@ -233,7 +233,63 @@ Mengacu `build-plan.md` §7 (Dependensi dengan Kelompok 5). Tanggal sprint menun
 
 ---
 
-## 7. Definition of Done per fitur Modul 2
+## 7. Pembagian kerja anggota
+
+Sumber peran dan story point (SP): [project-overview-kel5.md](project-overview-kel5.md) bagian 2.1, 7, dan 13. Pembagian ini **usulan** dan perlu disetujui PM.
+
+### 7.1 Peran
+
+| Anggota | Peran | Tanggung jawab di build plan ini |
+|---|---|---|
+| Immanuel Parasian Lumbantobing | PM | Tanggal sprint (Q-05), paket GitHub (Q-13), koordinasi dengan K4 (K5-A10, K5-A11), memantau velocity dan pemotongan fitur ✂️, menyetujui pembagian ini |
+| Wahyu Nainggolan | SA | Draf ERD Modul 2 (K5-A9, Q-08) bersama developer, keputusan F00.9 dan kunci privat (Q-03, T7), aturan bisnis yang masih terbuka (Ketua Sidang, Pembimbing 2, T1–T8) |
+| Amanda Sitorus | UI/UX | Desain halaman Livewire tiap fitur (template #0066CC, font Inter, 360 px), konsistensi dengan Modul 1 |
+| Manuel Santana Sirait | Developer | Pemilik kode M06, M07, M11, M12 (lihat 7.2) |
+| Jose Simon Haris Purba | Developer | Pemilik kode M08 + F00.9, M09, M10 (lihat 7.2) |
+| Anggi Silalahi | SQA | Skenario uji tiap fitur Must, cek DoD butir 7 (kasus 401/403/404/409/422), verifikasi F00.9 dan F08.8, uji integrasi T-7.5 |
+
+### 7.2 Pembagian fitur antardeveloper
+
+Dasar pembagian: alur pengajuan sampai kelulusan (M06 → M07 → M11) dan dashboard M12 dipegang satu orang; rantai penilaian (M08 → M09 → M10) dipegang orang lain karena saling bergantung (lembar masukan → daftar revisi, nilai sidang → nilai akhir).
+
+| Developer | Sub-modul (folder) | Must (SP) | Should (SP) | Total SP |
+|---|---|---|---|---|
+| Manuel | M06 `Submissions`, M07 `Scheduling`, M11 `Graduation`, M12 `Progress` | 21 fitur (82) | 8 fitur (30) | 112 |
+| Jose | M08 `Assessment`, F00.9 `Signatures`, M09 `Revisions`, M10 `FinalGrades` | 18 fitur (73) | 3 fitur (9) | 82 |
+| **Jumlah** | | **39 (155)** | **11 (39)** | **194** |
+
+Beban Must dibuat hampir seimbang. Selisih total berasal dari fitur Should, yang hanya dikerjakan bila semua Must selesai; sisa Should Manuel boleh dialihkan ke Jose.
+
+**Fitur 🟢 yang bisa dimulai sekarang per developer:**
+
+| Developer | Fitur 🟢 |
+|---|---|
+| Manuel | F06.6, F07.3, F07.6, F11.2, F11.3 |
+| Jose | F08.2, F08.3, F08.5, F08.8, F08.9, F09.3, F09.5, F10.2, F10.3, F10.6 |
+
+F08.8 dan F00.9 tidak boleh dipotong (project overview bagian 1), jadi Jose memulainya lebih dulu.
+
+### 7.3 Tugas Tahap A
+
+| ID | Penanggung jawab |
+|---|---|
+| K5-A1 | Manuel, Jose |
+| K5-A2 | Manuel (✅) |
+| K5-A3, K5-A4 | Manuel |
+| K5-A5, K5-A6, K5-A7 | Jose |
+| K5-A8 | Jose (file revisi, berita acara) dan Manuel (artefak) |
+| K5-A9 | Wahyu, dibantu Manuel dan Jose |
+| K5-A10, K5-A11 | Immanuel |
+
+### 7.4 Aturan kerja sama
+
+- Setiap PR ditinjau developer lain; PR yang mengubah aturan bisnis juga ditinjau Wahyu.
+- Anggi menyiapkan skenario uji sebelum fitur Must dikerjakan, dan menandai fitur ✅ di tracker setelah diuji.
+- Amanda menyerahkan desain halaman sebelum developer mengerjakan Livewire fitur tersebut.
+
+---
+
+## 8. Definition of Done per fitur Modul 2
 
 Sebuah fitur dianggap selesai bila:
 
@@ -249,7 +305,7 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 8. Alur kerja branch dan PR
+## 9. Alur kerja branch dan PR
 
 - Satu PR per fitur per ID fitur (atau kelompok kecil). Nama branch: `feat/m2-<fitur>-<ringkas>`, `fix/m2-...`, `chore/...`.
 - PR setup Tahap A dipecah: (1) kerangka 8 fitur, (2) `Modul2ServiceProvider`, (3) tes dasar.
@@ -259,7 +315,7 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 9. Pertanyaan terbuka
+## 10. Pertanyaan terbuka
 
 | ID | Pertanyaan | Memblokir | Siapa memutuskan |
 |---|---|---|---|
@@ -275,7 +331,7 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 10. Log
+## 11. Log
 
 | Tanggal | Perubahan |
 |---|---|
