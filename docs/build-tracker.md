@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5 ✅; Fase 6–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5 ✅; Fase 6 🟡 (S-6.1 selesai); Fase 7–12 belum |
 | 4.2 Sprint 4 | ⬜ | — |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -32,6 +32,19 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 - `Modul1ServiceProvider` masih dikomentari di `bootstrap/providers.php`; aktifkan di Fase 6, lalu ulangi Gerbang 5.
 - Interface `App\Contracts\Modul2\Assessment\AssessmentStatusProvider` dibuat lebih awal (dibutuhkan fallback). Tanda tangannya diambil dari panduan v4 §5.4 dan **perlu dicocokkan** dengan Spesifikasi Kontrak §3.13 di Fase 7.
 - Peta `FAKES` di `Modul1ContractFallbackProvider` masih kosong; diisi di Fase 7 saat Fake dibuat.
+
+## Tahap A — Fase 6 (kerangka 19 fitur) 🟡
+
+| ID | Tugas | Status |
+|---|---|---|
+| S-6.1 | Folder dasar | ✅ |
+| S-6.2 | `scripts/new-feature.ps1` | ⬜ |
+| S-6.3 | Buat 19 fitur | ⬜ |
+| S-6.4 | `Modul1ServiceProvider` | ⬜ |
+| S-6.5 | Bersihkan `routes/api.php` dan `routes/web.php` | ⬜ |
+| S-6.6 | Cek pola komponen Livewire 4 | ⬜ |
+
+**S-6.1:** dibuat `app/Modules/Modul1/{Features,Contracts}`, `app/Modules/Modul2/Features`, `tests/{Arch,Contracts,Smoke,Features}`, `scripts/`, `docs/adr/`, `.github/workflows/`. Setiap folder berisi `.gitkeep` agar terlacak Git. `.gitkeep` di `scripts/`, `docs/adr/`, dan `.github/workflows/` boleh dihapus setelah folder itu berisi berkas asli. Gerbang 6 belum bisa dicek sampai S-6.3 dan S-6.4 selesai.
 
 ## 4.5 Backlog Should
 
@@ -65,3 +78,4 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|
 | 1 Des 2026 | Tracker dibuat. 4.5 dan 4.6 dicoba dikerjakan; tidak bisa dimulai karena prasyaratnya (database, 19 fitur, FR Must) belum ada |
 | 1 Des 2026 | Fase 5 selesai; Gerbang 5 lolos |
+| 1 Des 2026 | S-6.1 selesai (folder dasar Fase 6) |
