@@ -351,3 +351,164 @@ Sebuah FR dianggap selesai bila:
 3. Putuskan Q-B1 dan Q-B2, lalu mulai Fase 10 (migrasi 01–03 dulu agar Auth/UserManagement bisa dikerjakan).
 4. Paralel: isi kontrak publik (Fase 7) dan Fake, lalu tag `contracts-v1.0.0`.
 5. Paralel (Frontend): porting `feat/layout-modul1` ke struktur baru (S-9.2).
+
+---
+
+## 10. Pembagian tugas anggota Kelompok 4
+
+Peran diambil dari `project-overview.md` §11. Setiap tugas punya satu **PJ** (penanggung jawab, yang membuka PR) dan **pendukung** (reviewer atau kontributor). Pembagian ini usulan dan perlu disetujui PM.
+
+### 10.1 Peran dan tanggung jawab umum
+
+| Anggota | Peran | Tanggung jawab utama di Modul 1 |
+|---|---|---|
+| Eliza Novita T. Rajagukguk | Project Manager | Jadwal sprint (Q-05), keputusan terbuka, koordinasi dengan Kelompok 5 dan dosen, tata kelola GitHub (label, proteksi, default branch) |
+| Rachel N. Gurning | System Analyst | Keputusan data (Q-B1, Q-B2), dokumen acuan, isi kontrak publik, review migrasi terhadap ERD v1.8, klarifikasi ke klien |
+| Amos Cornelius Ambarita | UI/UX (Scrum Master Sprint 3) | Desain layar per fitur, pola komponen UI, kepatuhan bahasa Indonesia / WIB / 360 px, usability test |
+| Bona Muara Jaya Sianturi | Backend | Platform & keamanan: `App\Shared`, kerangka fitur, Auth, UserManagement, Files, Notifications, Grouping, Readiness |
+| Thimoty Geraldino Sianipar | Backend | Data & konfigurasi: skema `schema/` + seeder, MasterData, Timeline, Configuration, Grading, Registration, Titles, Guidance, WeeklyReports, Documents |
+| Kifran Hutasoit | Frontend | UI dasar Vite, porting layout, view Livewire semua fitur, Dashboard, Workspace, Announcements (UI) |
+| Miftahul Jannah Siregar | QA / Tester | `tests/Pest.php`, tes Arch/Contracts/Smoke, tes wajib Route API §18.6 per fitur, CI, uji beban dan aksesibilitas Sprint 7 |
+
+### 10.2 Tahap A — Setup
+
+| Tugas | PJ | Pendukung |
+|---|---|---|
+| S-0.1 Commit perubahan lokal | Bona | — |
+| S-0.2 Dokumen acuan ke `docs/ref/` | Rachel | Eliza |
+| Fase 5 (S-5.1 s.d. S-5.6) | Bona | Thimoty |
+| Fase 6 (S-6.1 s.d. S-6.6) | Bona | Kifran (S-6.6) |
+| Fase 7 (S-7.1 s.d. S-7.4) kontrak + Fake | Thimoty | Rachel (isi spesifikasi), Bona |
+| Fase 8 (S-8.1 s.d. S-8.7) tes dasar | Miftahul | Bona |
+| Fase 9 (S-9.1 s.d. S-9.3) UI dasar + porting layout | Kifran | Amos |
+| Fase 10 S-10.1 s.d. S-10.5 skema `schema/` | Thimoty | Rachel (review ERD) |
+| Fase 10 S-10.6 seeder Laravel | Thimoty | Miftahul |
+| S-11.1, S-11.2 skrip dev + README | Bona | — |
+| S-11.3 ARCHITECTURE, SCHEMA, ADR, CHANGELOG | Rachel | Bona, Thimoty |
+| S-11.4 CODEOWNERS, template PR, CI | Miftahul | Bona |
+| S-12.1 s.d. S-12.3 label, branch, tag kontrak | Eliza | Thimoty (S-12.3) |
+
+### 10.3 Tahap B — Fitur Modul 1
+
+Kolom UI berlaku untuk view Livewire; Kifran membangun, Amos mendesain. QA (Miftahul) menulis tes wajib §18.6 untuk setiap fitur dan menjadi reviewer kedua semua PR.
+
+| Sprint | Fitur / FR | Backend (PJ) | Frontend | Catatan |
+|---|---|---|---|---|
+| S4 | Shared M00-12 (middleware) | Bona | — | |
+| S4 | Auth M00-01, -02, -10, -15 | Bona | Kifran | |
+| S4 | MasterData M00-04 | Thimoty | Kifran | |
+| S4 | UserManagement M00-03 | Bona | Kifran | |
+| S4 | Timeline M01-03 | Thimoty | Kifran | |
+| S4 | Configuration M01-01, -02 | Thimoty | Kifran | Rachel memvalidasi aturan prodi |
+| S4 | Grouping M03-02, -10 | Bona | Kifran | |
+| S4 | Titles M03-03, -04 | Thimoty | Kifran | |
+| S4 | Workspace M03-11 (a–b) | Bona | Kifran (PJ UI) | |
+| S4 | Dashboard M00-14 | Bona | Kifran (PJ) | Amos: konten Beranda (Q-16) |
+| S5 | Files M00-05, M05-05 | Bona | Kifran | |
+| S5 | Notifications M00-07 | Bona | Kifran | |
+| S5 | Announcements M00-08, -13 | Bona | Kifran (PJ UI) | |
+| S5 | Configuration M01-04, M04-10 | Thimoty | Kifran | |
+| S5 | Grading M01-06 | Thimoty | Kifran | |
+| S5 | Registration M01-05, M02-01…04 | Thimoty | Kifran | |
+| S5 | Grouping M03-12 + kontrak penguji | Bona | Kifran | PR berlabel `ack:k5` |
+| S5 | Workspace M03-11 (c) | Bona | Kifran | |
+| S5 | Guidance M04-01, -02, -03 | Thimoty | Kifran | Rachel: Q-19 |
+| S5 | WeeklyReports M04-12, -13 | Thimoty | Kifran | Rachel: Q-20 |
+| S6 | Grading M01-07 | Thimoty | Kifran | |
+| S6 | Guidance M04-05, -07 | Thimoty | Kifran | |
+| S6 | WeeklyReports M04-06, -14 | Thimoty | Kifran | |
+| S6 | Documents M05-01, -03, -04 | Thimoty | Kifran | |
+| S6 | Readiness M05-08 | Bona | — | Kontrak untuk K5 |
+| S6 | Monitoring M04-08 | Bona | Kifran | |
+| S6 | Grouping M03-07 (ekspor SK) | Bona | Kifran | |
+| S6 | Shared M00-11 (HTTPS, enkripsi) | Bona | — | Eliza: Q-14 |
+| S7 | T-7.1 demo kriptografi | Bona | — | Seluruh tim |
+| S7 | T-7.2 uji beban, T-7.4 Lighthouse | Miftahul | Kifran | |
+| S7 | T-7.3 usability | Amos | Miftahul | |
+| S7 | T-7.5 uji integrasi dengan K5 | Eliza | Seluruh tim | |
+| S7 | T-7.6 deployment | Bona | Thimoty | |
+
+Backlog Should (§4.5) diambil oleh PJ fitur yang sama setelah Must di sprint itu selesai.
+
+---
+
+## 11. Status kesiapan tugas
+
+Dicek terhadap repo pada 2 Desember 2026 (branch `main`, commit `e7b1690`).
+
+Legenda: 🟢 **Siap dikerjakan** (semua dependensi terpenuhi) · 🟡 **Siap sebagian** (bisa mulai, tapi ada bagian yang menunggu) · 🔴 **Terblokir** (menunggu tugas/keputusan lain) · ✅ **Selesai**.
+
+Catatan pembaruan kondisi sejak §2.1: Fase 5 sudah ada di repo (`SharedServiceProvider`, `NullAssessmentStatusProvider`, `Modul1ContractFallbackProvider`, `bootstrap/providers.php`, `composer.json` tanpa `artisan migrate`). `app/Modules/Modul1`, `schema/`, dan `tests/Pest.php` masih belum ada.
+
+### 11.1 Tahap A
+
+| Tugas | PJ | Status | Menunggu |
+|---|---|---|---|
+| S-0.1 | Bona | ✅ | — (`git status` bersih) |
+| S-0.2 | Rachel | 🟢 | — |
+| Fase 5 | Bona | ✅ | Verifikasi Gerbang 5 (`migrate` ditolak) |
+| Fase 6 | Bona | 🟢 | — |
+| Fase 7 | Thimoty | 🟡 | Kerangka bisa dibuat sekarang; isi butuh Spesifikasi Kontrak v1.0 di repo (S-0.2) |
+| Fase 8 S-8.1, S-8.5, S-8.6 | Miftahul | 🟢 | — |
+| Fase 8 S-8.2 s.d. S-8.4, S-8.7 | Miftahul | 🔴 | Fase 6 dan Fase 7 |
+| Fase 9 S-9.1, S-9.3 | Kifran | 🟢 | — |
+| Fase 9 S-9.2 porting layout | Kifran | 🔴 | Fase 6 (folder `Features/Dashboard`) |
+| Fase 10 S-10.1 s.d. S-10.3 | Thimoty | 🟢 | — |
+| Fase 10 migrasi 01 | Thimoty | 🟢 | — |
+| Fase 10 migrasi 02–03 | Thimoty | 🔴 | Q-B1, Q-B2 (Rachel), drawDB SQL di repo (S-0.2) |
+| Fase 10 migrasi 04–13 | Thimoty | 🔴 | Migrasi 02–03 |
+| S-10.6 seeder | Thimoty | 🔴 | Migrasi 01–03, Q-B1 |
+| S-11.1, S-11.2 | Bona | 🟢 | — |
+| S-11.3 | Rachel | 🟡 | ADR bisa sekarang; `SCHEMA.md` menunggu Fase 10 |
+| S-11.4 | Miftahul | 🟡 | Template PR/CODEOWNERS sekarang; CI menunggu Fase 8 |
+| S-12.1, S-12.2 | Eliza | 🟡 | Label bisa sekarang; proteksi branch menunggu Q-13 |
+| S-12.3 tag kontrak | Eliza | 🔴 | Fase 7 dan S-8.4 |
+
+### 11.2 Tahap B
+
+Semua fitur Modul 1 bergantung pada Fase 6 (kerangka fitur) dan Fase 10 migrasi yang relevan, sehingga **belum ada FR yang siap dikerjakan** saat ini. Kolom "Syarat mulai" adalah dependensi yang harus selesai lebih dulu.
+
+| Sprint | Fitur / FR | Status | Syarat mulai |
+|---|---|---|---|
+| S4 | Shared M00-12 | 🟡 | Fase 6 (bisa disiapkan tanpa database) |
+| S4 | Auth M00-01, -02, -10, -15 | 🔴 | Fase 6, migrasi 01 + 03, Q-B1 |
+| S4 | MasterData M00-04 | 🔴 | Fase 6, migrasi 02, Q-B2 |
+| S4 | UserManagement M00-03 | 🔴 | Auth |
+| S4 | Timeline M01-03 | 🔴 | MasterData, migrasi 04 |
+| S4 | Configuration M01-01, -02 | 🔴 | MasterData, Timeline |
+| S4 | Grouping M03-02, -10 | 🔴 | Configuration, migrasi 05 |
+| S4 | Titles M03-03, -04 | 🔴 | Grouping, migrasi 09 |
+| S4 | Workspace M03-11 (a–b) | 🔴 | Grouping, Titles |
+| S4 | Dashboard M00-14 | 🔴 | Auth, S-9.2 |
+| S5 | Files M00-05, M05-05 | 🔴 | Auth, migrasi 06 |
+| S5 | Notifications M00-07 | 🔴 | Auth, migrasi 13 |
+| S5 | Announcements M00-08, -13 | 🔴 | Files, Notifications |
+| S5 | Configuration M01-04, M04-10 | 🔴 | Files, migrasi 07 |
+| S5 | Grading M01-06 | 🔴 | Configuration S4 |
+| S5 | Registration M01-05, M02-01…04 | 🔴 | Files, Timeline, migrasi 08 |
+| S5 | Grouping M03-12 + kontrak penguji | 🔴 | Titles |
+| S5 | Workspace M03-11 (c) | 🔴 | Guidance |
+| S5 | Guidance M04-01, -02, -03 | 🔴 | Grouping, Files, Notifications, migrasi 10, Q-19 |
+| S5 | WeeklyReports M04-12, -13 | 🔴 | Guidance, migrasi 11, Q-20 |
+| S6 | Grading M01-07 | 🔴 | Grading S5 |
+| S6 | Guidance M04-05, -07 | 🔴 | Guidance S5 |
+| S6 | WeeklyReports M04-06, -14 | 🔴 | WeeklyReports S5 |
+| S6 | Documents M05-01, -03, -04 | 🔴 | Configuration S5, Files, migrasi 12 |
+| S6 | Readiness M05-08 | 🔴 | Guidance, WeeklyReports, Documents |
+| S6 | Monitoring M04-08 | 🔴 | Guidance, WeeklyReports |
+| S6 | Grouping M03-07 | 🔴 | Announcements |
+| S6 | Shared M00-11 | 🔴 | Q-14 |
+
+### 11.3 Yang bisa dikerjakan sekarang (per anggota)
+
+| Anggota | Tugas 🟢 / 🟡 |
+|---|---|
+| Eliza | Putuskan Q-05 dan Q-13, buat label S-12.1, ubah default branch (M8) |
+| Rachel | S-0.2, putuskan Q-B1 dan Q-B2, ADR (S-11.3) |
+| Amos | Desain layar Auth, MasterData, UserManagement, Dashboard (S4) |
+| Bona | Verifikasi Gerbang 5, Fase 6, S-11.1, S-11.2 |
+| Thimoty | Fase 10 S-10.1 s.d. S-10.3 + migrasi 01, kerangka Fase 7 |
+| Kifran | S-9.1, S-9.3; siapkan porting layout (S-9.2) begitu Fase 6 masuk |
+| Miftahul | S-8.1, S-8.5, S-8.6, template PR dan CODEOWNERS |
+
+Perbarui tabel 11.1 dan 11.2 setiap kali PR digabung.
