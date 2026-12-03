@@ -40,7 +40,7 @@ final class BerandaDemo
             ],
             'baaf' => [
                 ['judul' => '12 akun menunggu aktivasi', 'keterangan' => 'Tinjau dan aktifkan akun pengguna yang sudah diverifikasi.', 'route' => 'm1.akun.index'],
-                ['judul' => '3 ruangan tersedia', 'keterangan' => 'Kelola ketersediaan ruangan untuk kegiatan tugas akhir.', 'route' => 'm1.ruangan.index'],
+                ['judul' => '3 ruangan tersedia', 'keterangan' => 'Kelola ketersediaan ruangan untuk kegiatan tugas akhir.', 'route' => 'm1.master.rooms'],
             ],
             default => [],
         };

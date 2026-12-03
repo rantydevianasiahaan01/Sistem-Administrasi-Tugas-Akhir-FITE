@@ -16,9 +16,9 @@ Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum
 
 - **Setup:** Fase 1–7 dan 9 (S-9.2) **selesai di `main`** (Fase 7 lewat PR #28 dan #29). Fase 10 **selesai** di branch `feat/m1-fase10-database-seeder` (belum PR): skema terverifikasi di PostgreSQL 17, driver `database`, seeder baru. Belum ada: `tests/Pest.php` dan tes Arch/Contracts (Fase 8), CI, README, ADR.
 - **Database:** skema `schema/` **terverifikasi di PostgreSQL 17** (Docker `ta-paperless-pg`, 3 Des 2026): 8 migrasi naik/turun/naik bersih, 54 tabel di `ta_paperless` dan `ta_paperless_test`, 24/24 uji constraint lolos. Driver session/cache/queue di `.env.example` kini `database` (S-10.5). Seeder baru (S-10.6) di branch `feat/m1-fase10-database-seeder` (belum PR).
-- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) selesai di branch `feat/m1-auth` (belum PR). MasterData (CRUD), Grouping (gate), Titles, Workspace, Dashboard belum ada.
+- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) di `main` (PR #31). MasterData (M00-04) selesai di branch `feat/m1-master-data` (belum PR). Grouping (gate), Titles, Workspace, Dashboard belum ada.
 - **Masalah yang memblokir kini:** gaya kode (`pint --test` gagal di 29 berkas, hampir semuanya dari PR #22), `docs/ref/` belum ada, dan keputusan Q-B1/Q-B2 yang kini terjawab lewat migrasi tetapi belum tercatat di `ERD.md`. M10 (konflik `UserFactory.php`) sudah beres.
-- **Jalur kritis:** Auth selesai di `feat/m1-auth` (belum PR) → rapikan Pint (M13) → MasterData CRUD + `RoomReader` → Grouping (`GroupAccessGate` asli) → Titles → Workspace/Dashboard. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
+- **Jalur kritis:** Auth (PR #31) dan MasterData (`feat/m1-master-data`, belum PR) selesai → rapikan Pint (M13) → Grouping (`GroupAccessGate` asli) → Titles → Workspace/Dashboard. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
 
 ---
 
@@ -284,8 +284,8 @@ Total: 47 Must (S4 = 16, S5 = 19, S6 = 12) dan 10 Should.
 | Urutan | Fitur | Status | Yang sudah ada / yang kurang |
 |---|---|---|---|
 | 1 | Shared M00-12 | 🟡 | PR #21: HTTPS/HSTS nonaktif, CORS, limiter `web`, stack route. `feat/m1-auth`: cek akun aktif (`EnsureAccountIsActive`, §18.1 langkah 2) dan paksa ganti kata sandi di stack `WEB`/`API`; `role:*` diuji (Dosen → 403 di route `role:baaf`). Sisa: uji CSRF 419 manual (Pest melewati CSRF) |
-| 2 | Auth M00-01, -02, -10, -15 | ✅ kode + tes, belum PR | `feat/m1-auth`: login web Fortify (halaman FITE), `POST /auth/login` (sesi SPA), `POST /auth/tokens` (`modul1:*`/`modul2:*`), `DELETE /auth/tokens/current`, `POST /auth/logout`, `GET /me` (+ `menus[]`, kelompok MHS), `PUT /me/password`, `/profil`, `/profil/kata-sandi`, paksa ganti kata sandi sementara, akun nonaktif ditolak, limiter `login` 5/menit. 33 tes lolos |
-| 3 | MasterData M00-04 | 🟡 | Hanya `DatabasePeriodReader` (binding `PeriodReader`). Belum: CRUD periode (aktivasi 409), CRUD ruangan, `RoomReader`/`RoomData` |
+| 2 | Auth M00-01, -02, -10, -15 | ✅ PR #31 | `feat/m1-auth`: login web Fortify (halaman FITE), `POST /auth/login` (sesi SPA), `POST /auth/tokens` (`modul1:*`/`modul2:*`), `DELETE /auth/tokens/current`, `POST /auth/logout`, `GET /me` (+ `menus[]`, kelompok MHS), `PUT /me/password`, `/profil`, `/profil/kata-sandi`, paksa ganti kata sandi sementara, akun nonaktif ditolak, limiter `login` 5/menit. 33 tes lolos |
+| 3 | MasterData M00-04 | ✅ kode + tes, belum PR | `feat/m1-master-data`: `GET /study-programs`, CRUD `/academic-periods` (+ `activate` 409 bila sudah ada periode aktif, `deactivate`, hapus 409 bila dipakai/aktif), CRUD `/rooms` (+ `PATCH status`), `DatabaseRoomReader` (kontrak `RoomReader`), halaman Livewire `/master/periode` dan `/master/ruangan`. 22 tes lolos |
 | 4 | UserManagement M00-03 | 🟡 kode ada, tes lolos | 13 endpoint `/admin/*` (CRUD akun, status, peran, reset password, `coordinator-holders`, impor Excel + template + unduh kredensial sekali), `UserManagementPolicy`, `ProcessUserImport`, `App\Shared\Spreadsheet`. Menyimpang dari Route API: M17, M19, M20 |
 | 5 | Timeline M01-03 | 🟡 kode ada, tes lolos | `/timeline`, `/timelines`, CRUD kegiatan, impor .xlsx/.csv + template, `WindowService` (binding `TimelineWindowService`), `WeekCalendar`. Timeline bukan bagian snapshot |
 | 6 | Configuration M01-01, -02 | 🟡 kode ada, tes lolos | `GET/PUT profile`, CRUD tahap + urutan + status + rantai approval, `SnapshotConfigurationReader`, `SnapshotBuilder`, `StageDirectoryService`, versi konfigurasi. Kurang: dokumen wajib, template form, bobot, rubrik (S5) |
@@ -547,8 +547,8 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 | Sprint | Fitur / FR | Status | Catatan / syarat mulai |
 |---|---|---|---|
 | S4 | Shared M00-12 | 🟡 | PR #21 + `feat/m1-auth` (akun aktif, `role:*` diuji). Sisa: uji CSRF 419 manual pada form login |
-| S4 | Auth M00-01, -02, -10, -15 | ✅ | Selesai di `feat/m1-auth` (belum PR), 33 tes lolos. Lihat `build-tracker.md` |
-| S4 | MasterData M00-04 | 🟢 | `PeriodReader` ada; Auth sudah tersedia. Sisa: CRUD periode, CRUD ruangan, `RoomReader` asli (kontrak `RoomData`/`RoomReader` sudah ada) |
+| S4 | Auth M00-01, -02, -10, -15 | ✅ | Di `main` (PR #31), 33 tes lolos. Lihat `build-tracker.md` |
+| S4 | MasterData M00-04 | ✅ | Selesai di `feat/m1-master-data` (belum PR), 22 tes lolos; `RoomReader` asli = Fake pada data contoh. Lihat `build-tracker.md` |
 | S4 | UserManagement M00-03 | 🟡 | Kode ada, tes fitur lolos (M14). Tindak lanjut: M17, M19 (worker antrean), M20 |
 | S4 | Timeline M01-03 | 🟡 | Kode ada, tes fitur lolos (M14); `WindowService` = `FakeTimelineWindowService` pada data contoh |
 | S4 | Configuration M01-01, -02 | 🟡 | Kode ada, tes fitur lolos (M14); `SnapshotConfigurationReader` = Fake pada data contoh. Rachel memvalidasi aturan prodi |
@@ -582,8 +582,8 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 | Eliza | Putuskan Q-05 dan Q-13, buat label S-12.1, ubah default branch ke `develop` (M8), setujui M20 (bcrypt impor 10 putaran) |
 | Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
-| Bona | PR `feat/m1-auth`, uji CSRF manual (M00-12), Grouping + `GroupAccessGate` asli, S-11.1, S-11.2 |
-| Thimoty | Rapikan Pint (M13), PR `feat/m1-fase10-database-seeder` (S-10.5, S-10.6), worker antrean untuk impor (M19), lalu fitur S4 berikutnya |
+| Bona | Uji CSRF manual (M00-12), Grouping + `GroupAccessGate` asli, S-11.1, S-11.2 |
+| Thimoty | PR `feat/m1-master-data` (M00-04), rapikan Pint (M13), worker antrean untuk impor (M19), lalu Titles setelah Grouping |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
 | Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 62 kontrak, S-8.7 (perluas `ContractSampleSeederTest` ke 14 kontrak), template PR dan CODEOWNERS |
 
