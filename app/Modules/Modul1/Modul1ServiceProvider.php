@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1;
 
+use App\Shared\Http\Middleware\EnsureAccountIsActive;
+use App\Shared\Http\Middleware\EnsurePasswordIsChanged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -28,13 +30,18 @@ final class Modul1ServiceProvider extends ServiceProvider
      * Stack middleware FR-M00-12 (Route API §3.3, urutan §18.1).
      * ForceHttps dan CORS sudah global (bootstrap/app.php).
      * role:*, can:, dan throttle khusus dipasang per route di fitur.
-     * Pemeriksaan akun aktif (§18.1 langkah 2) menyusul bersama fitur Auth.
+     * EnsureAccountIsActive = §18.1 langkah 2 (akun aktif); EnsurePasswordIsChanged
+     * memaksa ganti kata sandi sementara (FR-M00-01 AC4–AC5). Keduanya hanya bekerja
+     * bila pengguna sudah login, jadi aman untuk halaman tamu.
      */
-    public const WEB = ['web', 'throttle:web'];
+    public const WEB = ['web', 'throttle:web', EnsureAccountIsActive::class, EnsurePasswordIsChanged::class];
 
     public const API_GUEST = ['api', 'throttle:api'];
 
-    public const API = ['api', 'auth:sanctum', 'abilities:modul1:*', 'throttle:api'];
+    public const API = [
+        'api', 'auth:sanctum', EnsureAccountIsActive::class, 'abilities:modul1:*',
+        EnsurePasswordIsChanged::class, 'throttle:api',
+    ];
 
     /** @var list<array<string, mixed>> */
     private array $featureBindings = [];

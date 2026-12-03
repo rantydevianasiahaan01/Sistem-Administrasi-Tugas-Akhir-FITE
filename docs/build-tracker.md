@@ -8,8 +8,8 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 ✅ (Fase 7 di PR #28, #29); Fase 10 ✅ (belum di-commit); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
+| 4.2 Sprint 4 | 🟡 | Auth M00-01, -02, -10, -15 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); fitur lain berjalan |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -119,7 +119,7 @@ Branch `feat/m1-fase7-fake-sampledata`, digabung ke `main` lewat PR #29. Acuan: 
 
 ## Tahap A — Fase 10 (skema, driver, seeder) ✅
 
-Branch `feat/m1-fase10-database-seeder` dari `main` `b7ea42a` (belum di-commit/PR). Database: kontainer Docker `ta-paperless-pg` (PostgreSQL 17.12). Service Windows `postgresql-x64-17` yang juga memakai port 5432 sudah dihentikan dan diubah ke Manual.
+Branch `feat/m1-fase10-database-seeder`, digabung ke `main` lewat PR #30. Database: kontainer Docker `ta-paperless-pg` (PostgreSQL 17.12). Service Windows `postgresql-x64-17` yang juga memakai port 5432 sudah dihentikan dan diubah ke Manual.
 
 | ID | Tugas | Status | Hasil |
 |---|---|---|---|
@@ -159,6 +159,52 @@ Branch `feat/m1-fase10-database-seeder` dari `main` `b7ea42a` (belum di-commit/P
 - Worker antrean (`queue:work`) untuk impor pengguna belum dijalankan (M19 sebagian).
 - Review ERD oleh Rachel (M16) masih terbuka.
 
+## 4.2 Sprint 4 — Auth M00-01, -02, -10, -15 ✅
+
+Branch `feat/m1-auth` dari `main` `7a842c8` (belum di-commit/PR). Acuan: Route API v3 §4.1, §4.6, §18.1–18.2. SRS tidak ada di repo, jadi kriteria diambil dari Route API.
+
+| HTTP / URL | Nama route | FR | Hasil |
+|---|---|---|---|
+| `GET /login`, `POST /login`, `POST /logout` | `login`, `login.store`, `logout` (Fortify) | M00-01, -10 | Halaman login FITE (porting `439ca4a`), `AccountAuthenticator`, regenerasi sesi bawaan Fortify |
+| `POST /api/v1/auth/login` | `api.v1.m1.auth.login` | M00-01, -10 | Sesi SPA (`/sanctum/csrf-cookie` dulu). 200 + profil; 422 salah/nonaktif; 422 bila bukan domain stateful (arahkan ke `/auth/tokens`) |
+| `POST /api/v1/auth/tokens` | `api.v1.m1.auth.tokens.store` | M00-15 | 201, token sekali tampil; `abilities[]` ⊆ {`modul1:*`, `modul2:*`}, lainnya 422 |
+| `DELETE /api/v1/auth/tokens/current` | `api.v1.m1.auth.tokens.destroy` | M00-15 | 204; sesi (bukan token) 422 |
+| `POST /api/v1/auth/logout` | `api.v1.m1.auth.logout` | M00-10 | 204; sesi dihapus atau token aktif dicabut |
+| `GET /api/v1/me` | `api.v1.m1.me` | M00-01, M03-10 | Profil, `role` global, prodi, kelompok (MHS), `must_change_password`, `menus[]` (Anak Penguji hanya bila menguji) |
+| `PUT /api/v1/me/password` | `api.v1.m1.me.password` | M00-01, -10 | Sesi/token lain diakhiri, yang dipakai tetap |
+| `GET /profil` | `m1.profile.show` | M00-01 | Profil Saya + form ubah kata sandi (porting T4-28) |
+| `GET`/`PUT /profil/kata-sandi` | `m1.profile.password[.update]` | M00-01 | Halaman wajib bagi kata sandi sementara; sukarela dari Profil |
+
+**Berkas utama:**
+
+| Berkas | Isi |
+|---|---|
+| `Features/Auth/Services/AccountAuthenticator.php` | Satu pintu login (web, sesi SPA, token): username huruf kecil, hash tetap dihitung bila username tidak ada, akun nonaktif ditolak setelah kata sandi benar, rehash bila perlu |
+| `Features/Auth/Services/PasswordChanger.php` | Validasi (`Password::defaults()` = min. 8, huruf + angka; harus beda dari lama), `must_change_password = false`, akhiri sesi/token lain |
+| `Features/Auth/Services/ProfileBuilder.php` | Isi `/me` dan halaman profil; prodi lewat `PeriodReader`, kelompok lewat `GroupAccessGate` (kontrak publik) |
+| `Features/Auth/Services/DatabaseSessionTerminator.php` | + `terminateOthers()` (kontrak `SessionTerminator` tidak berubah) |
+| `Features/Auth/Http/Controllers/{Session,Token,Me,Profile}Controller.php`, `Http/Requests/{Login,Token}Request.php` | Controller dan validasi |
+| `Features/Auth/routes/{web,api,api.guest}.php` | Logout dan cabut token di `api.guest.php` dengan `auth:sanctum` saja, supaya token `modul2:*` juga bisa mencabut dirinya |
+| `Features/Auth/Views/{login,profile/show,profile/password,profile/partials/password-form}.blade.php` | Porting UI T4-28 (tanpa email, BR-15) |
+| `app/Shared/Http/Middleware/EnsureAccountIsActive.php` | §18.1 langkah 2: akun nonaktif yang masih login → API 401 + token dicabut, web logout → `/login` |
+| `app/Shared/Http/Middleware/EnsurePasswordIsChanged.php` | `must_change_password` → web ke `/profil/kata-sandi`, API 403 `reasons[].code = password_change_required` (kecuali `/me`, `/me/password`, logout) |
+| `Modul1ServiceProvider` | Kedua middleware masuk stack `WEB` dan `API` |
+| `FortifyServiceProvider` | `loginView`, `authenticateUsing`, limiter `login` dengan respons sendiri (web: pesan di form; API: 429 + `Retry-After`) |
+| `AppServiceProvider` | `Password::defaults()` |
+| `lang/id/validation.php` | Pesan validasi bahasa Indonesia (sebagian; sisanya fallback `en`) |
+| `config/fortify.php`, `app/Actions/Fortify/*` | `updatePasswords()` dimatikan dan aksi Fortify dihapus (`PUT /user/password` tidak ada lagi) |
+| `resources/views/components/modul1/app-header.blade.php` | Menu Profil Saya dan Logout kini aktif |
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/Auth/AuthTest.php` 33 tes lolos (139 assertion): login web (huruf besar/kecil, salah, nonaktif, limit ke-6 → pesan di form), logout, paksa ganti kata sandi (web + API), validasi ganti kata sandi (5 kasus), akhiri sesi/token lain, akun dinonaktifkan saat login (web + API), sesi SPA, 429 + `Retry-After`, token `modul1:*`/`modul2:*`, ability tidak sah 422, `/me` (peran, prodi, kelompok, menu Anak Penguji), RBAC (Dosen → 403 di `role:baaf`). Seluruh suite: 136 tes non-`slow` + 1 `slow` lolos; DB tes bersih; Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Halaman profil memakai controller + Blade (porting T4-28), bukan komponen Livewire `Profile\Show`/`ChangePassword` seperti tabel Route API §4.6. Fungsinya sama; ubah ke Livewire bila tim mau konsisten.
+- Ganti kata sandi wajib mengisi kata sandi saat ini, juga di halaman paksa (halaman lama T4-28 tidak memintanya); sesuai `PUT /me/password` di Route API.
+- `/me.group` dan menu Anak Penguji memakai `GroupAccessGate`; sampai Grouping punya implementasi asli, mode `auto` memakai Fake (data `SampleData`).
+- `POST /auth/login` tidak memakai middleware `guest` (Route API menyebutnya): pada API, `guest` mengalihkan (302) pengguna yang sudah login. Login ulang cukup mengganti sesi.
+- Uji CSRF 419 tetap manual (Pest melewati CSRF): buka `/login`, hapus cookie `XSRF-TOKEN`/sesi, kirim form → 419.
+- Akun contoh seeder memakai kata sandi `password` (tanpa angka); tetap bisa login, aturan baru hanya berlaku saat mengganti kata sandi.
+
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
 Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3.3, §18.1, §18.2. Hanya bagian yang tidak menunggu tugas lain yang dikerjakan.
@@ -169,12 +215,12 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | Global: CORS dari env | ✅ | `config/cors.php` (`CORS_ALLOWED_ORIGINS`, `supports_credentials` untuk Sanctum) |
 | Global: `statefulApi()` | ✅ | Sudah ada (Fase 4.7) |
 | Autentikasi `auth` / `auth:sanctum` | ✅ | Di stack; diuji 401 API dan redirect web ke `/login` |
-| Akun aktif (§18.1 langkah 2) | ⛔ menunggu | Butuh tabel `users` (migrasi 03, Q-B1) dan fitur Auth M00-01 |
+| Akun aktif (§18.1 langkah 2) | ✅ | `EnsureAccountIsActive` di stack `WEB`/`API` (branch `feat/m1-auth`); diuji web + API |
 | Ability token `abilities:modul1:*` | ✅ | Sudah ada di stack API; diuji 200 (`modul1:*`) dan 403 (`modul2:*`) |
-| Peran global `role:*` | ⛔ menunggu | Alias spatie sudah ada; uji dan pemakaian butuh tabel peran (migrasi 03) + RoleSeeder (S-10.6) |
+| Peran global `role:*` | ✅ | Diuji di `AuthTest`: Dosen → 403, BAAF → 200 pada `/api/v1/admin/users` (`role:baaf`) |
 | Rate limit | ✅ | Limiter `web` 60/menit ditambahkan; `throttle:web` di semua route web Modul 1; 429 + `Retry-After` diuji |
 | Stack per jenis route | ✅ | Konstanta `Modul1ServiceProvider::WEB`, `API_GUEST`, `API` |
-| Uji CSRF 419 | ⛔ menunggu | Tidak bisa lewat Pest (CSRF dilewati saat unit test); uji manual setelah ada form login (Auth) |
+| Uji CSRF 419 | 🟡 siap diuji manual | Tidak bisa lewat Pest (CSRF dilewati saat unit test). Form login kini ada (Auth): uji manual di browser |
 
 **Verifikasi (3 Des 2026):** `tests/Smoke/Shared/MiddlewareStackTest.php` 10 tes lolos. Pint lolos.
 
@@ -221,3 +267,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 7 S-7.1 dan S-7.2 selesai di `feat/m1-fase7-kontrak-publik`: 62/62 berkas kontrak sesuai Spesifikasi §3, `AssessmentStatusProvider` disamakan dengan §3.13; Gerbang 7 lolos. S-7.3 belum |
 | 3 Des 2026 | Fase 7 S-7.3 selesai di `feat/m1-fase7-fake-sampledata`: `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. Fase 7 lengkap setelah PR ini masuk |
 | 3 Des 2026 | Fase 10 selesai di `feat/m1-fase10-database-seeder`: skema terverifikasi di PostgreSQL 17 (24/24 constraint, naik/turun bersih), kedua DB dimigrasi, driver `database`, 4 seeder + tes asli-vs-Fake. M1, M14, M15, M21 selesai. Fake S-7.3 diselaraskan (jendela per tahap). Gerbang 10 lolos |
+| 3 Des 2026 | Auth M00-01, -02, -10, -15 selesai di `feat/m1-auth`: login web FITE (Fortify), sesi SPA, token `modul1:*`/`modul2:*`, `/me`, ganti kata sandi (paksa + sukarela), akun aktif dan paksa ganti kata sandi di stack middleware, UI T4-28 diporting. 33 tes lolos; seluruh suite 136 + 1 slow lolos |

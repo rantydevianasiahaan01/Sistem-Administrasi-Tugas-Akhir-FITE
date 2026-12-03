@@ -9,9 +9,9 @@
     $user = auth()->user();
     $role = \App\Shared\Navigation\CurrentRole::for($user);
     $identitas = \App\Shared\Navigation\CurrentRole::identitas($user);
-    // Route profil dan logout disediakan fitur Auth (M00-01/-10); sebelum itu menu tampil redup.
-    $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profil') ? route('m1.profil') : '#';
-    $logoutUrl = \Illuminate\Support\Facades\Route::has('m1.logout') ? route('m1.logout') : null;
+    // Profil dari fitur Auth (m1.profile.show); logout sesi web dari Fortify (POST /logout).
+    $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profile.show') ? route('m1.profile.show') : '#';
+    $logoutUrl = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : null;
     $initials = \App\Shared\Navigation\Menu::initials($user->name);
 @endphp
 
