@@ -45,7 +45,7 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | 6 | 19 fitur + `Modul1ServiceProvider` | ✅ | PR #18. 19 folder + 19 `bindings.php`, `scripts/new-feature.ps1`, Livewire `addNamespace`, route bawaan dibersihkan, draf `docs/ARCHITECTURE.md`; Gerbang 6 lolos |
 | 7 | Kontrak publik | 🟡 | S-7.1, S-7.2, S-7.4 ✅ di branch `feat/m1-fase7-kontrak-publik` (belum PR): **62/62 berkas** sesuai Spesifikasi §3, termasuk `Groups` (`GroupAccessGate`), `Examiners`, `Announcements`, `Documents`, `Readiness`, `Progress`, dan `AssessmentStatusProvider` §3.13. Sisa: S-7.3 (`Fakes/` dan `SampleData`; peta `FAKES` masih kosong). `NotificationService` belum punya implementasi maupun Fake |
 | 8 | Pest, Arch, kunci kontrak | 🟡 | `tests/Pest.php`, `tests/Arch`, `tests/Contracts` belum ada. Ada: `tests/Smoke/Shared/MiddlewareStackTest.php` (10 tes, lolos), 5 berkas tes fitur Modul 1 dari PR #22 (belum terverifikasi, butuh database), dan tes Modul 2 (17 lolos). Semua tes memasang `uses(TestCase::class)` per berkas (lihat M12) |
-| 9 | UI Vite | 🟡 | `vite.config.js`, Tailwind 4 ada; `node_modules` belum terpasang; layout masih di branch lama |
+| 9 | UI Vite | 🟡 | `vite.config.js`, Tailwind 4 ada. S-9.2 (porting layout) selesai di branch `feat/m1-fase9-porting-layout` (belum di-commit/PR): Flux 2.13 terpasang, layout + komponen + Beranda contoh di struktur baru. S-9.1/S-9.3 masih di `chore/fase9-ui-dasar` |
 | 10 | `schema/` Sequelize + seeder | 🟡 | S-10.1 s.d. S-10.4 ada di `main` (PR #22): 8 migrasi, `lib/helpers.js`, `schema/tests/constraints.sql`. Klaim pengirim: 54 tabel, 24 uji constraint PASS di PostgreSQL 16. **Belum:** verifikasi di PostgreSQL 17 repo, S-10.5 (driver `database`), S-10.6 (seeder; `DatabaseSeeder` masih bawaan dan memakai `email`, M1) |
 | 11 | Dokumen, skrip, tata kelola | 🟡 | Ada: draf `docs/ARCHITECTURE.md`, folder `docs/adr/`, `.github/workflows/` (kosong), `README_Thimoty_Sprint4.md` (catatan serah-terima di akar repo; sebaiknya dipindah ke `docs/`). Belum: README proyek, `SCHEMA.md`, ADR, `dev.ps1`, CODEOWNERS, template PR, CI |
 | 12 | GitHub, branch, label, tag | 🟡 | Remote dan `develop` ada; default branch masih `chore/setup-modular-monolith` (M8); label, proteksi, tag kontrak belum |
@@ -61,7 +61,8 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 
 | Branch | Isi | Status |
 |---|---|---|
-| `origin/feat/profil-modul1` | Layout, sidebar per peran, komponen UI, Beranda, profil saya, ubah dan ganti kata sandi sementara, halaman login FITE (T4-25, T4-28, T4-38). Memuat `feat/layout-modul1` | Struktur lama; perlu diporting ke `Features/Auth` dan `Features/Dashboard` (S-9.2). Menyentuh pekerjaan Auth M00-01/-10/-15 |
+| `origin/feat/profil-modul1` | Layout, sidebar per peran, komponen UI, Beranda, profil saya, ubah dan ganti kata sandi sementara, halaman login FITE (T4-25, T4-28, T4-38). Memuat `feat/layout-modul1` | Bagian layout (commit `2750b27`) sudah diporting di S-9.2. Sisa: profil, ganti kata sandi, login (commit `439ca4a`) diporting ke `Features/Auth` bersama Auth M00-01/-10/-15 |
+| `feat/m1-fase9-porting-layout` (lokal) | S-9.2: porting layout, komponen UI, Beranda contoh, `DemoPeranSeeder`; `livewire/flux` | Belum di-commit/PR |
 | `origin/chore/fase9-ui-dasar` | `package-lock.json` (S-9.1) dan helper tanggal WIB (S-9.3) | Belum ada PR |
 | `origin/feat/layout-modul1` | Layout lama | Tercakup `feat/profil-modul1`; tutup bila sudah diporting |
 | `origin/chore/fase6-features` | Percobaan Fase 6 lama | Usang (diganti PR #18); aman dihapus |
@@ -73,7 +74,7 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | M1 ⚠ | `DatabaseSeeder` masih mengisi `email` (kolom yang tidak ada di ERD v1.8) | Terbuka | `php artisan db:seed` akan gagal | S-10.6 |
 | M2 | `composer.json` skrip `setup` dan `post-create-project-cmd` menjalankan `php artisan migrate` | ✅ Diperbaiki (Fase 5) | — | S-5.3 |
 | M3 | `routes/api.php` berisi `GET /user`; `routes/web.php` menampilkan `welcome` | ✅ Diperbaiki (PR #18) | — | S-6.5 |
-| M4 ⚠ | Branch `origin/feat/layout-modul1` dibuat di struktur lama `backend/` dan memakai `routes/modul1.php` | Terbuka | Tidak bisa di-merge langsung | S-9.2 |
+| M4 | Branch `origin/feat/layout-modul1` dibuat di struktur lama `backend/` dan memakai `routes/modul1.php` | ✅ Diporting (S-9.2, belum PR). Tutup branch lama setelah PR masuk | — | S-9.2 |
 | M5 | Perubahan `User.php`, `UserFactory.php`, `docs/ERD.md` belum di-commit | ✅ Sudah di-commit, tetapi lihat M10 | — | S-0.1 |
 | M6 | Nilai `users.account_type` | ✅ Terjawab di migrasi: `student`, `lecturer`, `coordinator`, `baaf`, `service` (enum `AccountType`). Perlu dicatat di `ERD.md` (masih v1.8) | — | Q-B1 (bagian 8) |
 | M7 | Dokumen acuan tidak ada di repo | 🟡 Sebagian (S-0.2): `docs/ref/` berisi Spesifikasi Kontrak Publik v1.0 dan Perubahan ERD v1.8. Belum: Keputusan Struktur Repo, SRS Rev30Nov (.docx), SQL drawDB (tidak lagi dibutuhkan, skema sudah ada) | Fase 7 kini bisa dikerjakan seluruhnya dari repo | S-0.2 |
@@ -161,7 +162,7 @@ Urutan mengikuti Panduan v4. Kode lengkap tiap langkah ada di panduan itu; tabel
 | ID | Tugas |
 |---|---|
 | S-9.1 | `npm install`, `npm run build` | 🟡 `package-lock.json` ada di branch `chore/fase9-ui-dasar` (belum ada PR) |
-| S-9.2 | Pindahkan isi `origin/feat/layout-modul1` ke struktur baru (M4): komponen bersama → `resources/views/components/{ui,modul1}`; layout → `resources/views/layouts`; Beranda → `Features/Dashboard/Views`; route `routes/modul1.php` → `Features/Dashboard/routes/web.php`; `DemoPeranSeeder` → digabung ke seeder Fase 10. Tutup branch lama setelah PR baru masuk |
+| S-9.2 | Pindahkan isi `origin/feat/layout-modul1` ke struktur baru (M4): komponen bersama → `resources/views/components/{ui,modul1}`; layout → `resources/views/layouts`; Beranda → `Features/Dashboard/Views`; route `routes/modul1.php` → `Features/Dashboard/routes/web.php`; `DemoPeranSeeder` → digabung ke seeder Fase 10. Tutup branch lama setelah PR baru masuk | ✅ Dikerjakan di `feat/m1-fase9-porting-layout` (belum PR). Lihat `build-tracker.md` |
 | S-9.3 | Helper tampilan tanggal WIB ("14 November 2026") di `App\Shared` | 🟡 Ada di branch `chore/fase9-ui-dasar` (belum ada PR) |
 
 ✅ **Gerbang 9:** `composer run dev` menampilkan halaman di `http://localhost:8000`.
@@ -525,7 +526,7 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 | Fase 8 S-8.6 | Miftahul | ✅ | plugin-arch 4.0.2 ikut Pest |
 | Fase 8 S-8.7 | Miftahul | 🔴 | Fake (S-7.3) |
 | Fase 9 S-9.1, S-9.3 | Kifran | 🟡 | Sudah ada di `chore/fase9-ui-dasar`; tinggal membuka PR |
-| Fase 9 S-9.2 porting layout | Kifran | 🟢 | Sumber: `origin/feat/profil-modul1`. Tujuan: `Features/Dashboard` dan `Features/Auth` |
+| Fase 9 S-9.2 porting layout | Kifran | ✅ | Selesai di `feat/m1-fase9-porting-layout` (belum PR). Porting login/profil ke `Features/Auth` ikut Auth M00-01 |
 | Fase 10 S-10.1 s.d. S-10.3 | Thimoty | ✅ | PR #22 |
 | Fase 10 S-10.4 | Thimoty | 🟡 | 8 migrasi ada; verifikasi di PostgreSQL 17 (M14, M15); review ERD oleh Rachel |
 | Fase 10 S-10.5 | Thimoty | 🟢 | Butuh Docker; ganti driver session/cache/queue ke `database` (M19) |
@@ -554,7 +555,7 @@ Semua tabel Modul 1 sudah ada di skema, jadi migrasi tidak lagi menghalangi fitu
 | S4 | Grouping M03-02, -10 | 🟢 | `GroupConfigSource` + `EligibilityStatusReader` asli + `ConfigurationSnapshotBuilder` sudah ada. Kontrak `Groups` (`GroupAccessGate`) sudah ada (S-7.2, menunggu PR) |
 | S4 | Titles M03-03, -04 | 🔴 | Grouping |
 | S4 | Workspace M03-11 (a–b) | 🔴 | Grouping, Titles |
-| S4 | Dashboard M00-14 | 🔴 | Auth, S-9.2 (S-9.2 sendiri 🟢) |
+| S4 | Dashboard M00-14 | 🔴 | Auth. Tampilan Beranda per peran sudah ada (S-9.2) dengan data contoh `BerandaDemo`; tinggal diganti data asli |
 | S5 | Files M00-05, M05-05 | 🟢 | Tabel `files` ada; butuh Auth. Kontrak `Files` baru 2/8 |
 | S5 | Notifications M00-07 | 🟢 | Tabel `notifications` ada; butuh Auth. `NotificationService` belum punya implementasi/Fake |
 | S5 | Announcements M00-08, -13 | 🔴 | Files, Notifications; kontrak `Announcements` belum ada |
