@@ -102,18 +102,28 @@ it('TAIF-3: pembimbing belum dipublikasikan, dosen tidak punya peran', function 
         ->and(app(ExaminerAssignmentService::class)->current(3))->toBeNull();
 });
 
-it('TAIF-4: jendela Extra terbuka, tutup setelah Extra berakhir, penguji sudah ada', function () {
+it('TAIF-4: Sidang TA-II di jendela Extra, tutup setelah Extra berakhir, penguji sudah ada', function () {
     $timeline = app(TimelineWindowService::class);
     $now = new DateTimeImmutable;
 
-    expect($timeline->windowForStage(4, S::STAGE_SEMPRO, $now)->phase)->toBe(WindowPhase::Extra)
-        ->and($timeline->isOpen(4, S::STAGE_SEMPRO, $now))->toBeTrue()
+    expect($timeline->windowForStage(4, S::STAGE_SIDANG, $now)->phase)->toBe(WindowPhase::Extra)
+        ->and($timeline->isOpen(4, S::STAGE_SIDANG, $now))->toBeTrue()
         ->and(app(ExaminerAssignmentService::class)->current(4)?->examiner1Id)->toBe(S::D3);
 
     $afterExtra = $now->modify('+10 days');
-    expect($timeline->windowForStage(4, S::STAGE_SEMPRO, $afterExtra)->phase)->toBe(WindowPhase::Closed)
-        ->and(fn () => $timeline->assertOpen(4, S::STAGE_SEMPRO, $afterExtra))
+    expect($timeline->windowForStage(4, S::STAGE_SIDANG, $afterExtra)->phase)->toBe(WindowPhase::Closed)
+        ->and(fn () => $timeline->assertOpen(4, S::STAGE_SIDANG, $afterExtra))
         ->toThrow(WindowClosedException::class);
+});
+
+it('jendela berlaku per tahap untuk semua kelompok (sama dengan WindowService asli)', function () {
+    $timeline = app(TimelineWindowService::class);
+
+    foreach (array_keys(S::GROUPS) as $groupId) {
+        expect($timeline->windowForStage($groupId, S::STAGE_SEMPRO)->phase)->toBe(WindowPhase::Normal)
+            ->and($timeline->windowForStage($groupId, S::STAGE_SIDANG)->phase)->toBe(WindowPhase::Extra);
+    }
+    expect($timeline->activitiesForStage(1, S::STAGE_SEMPRO))->toHaveCount(1); // hanya ta_activity
 });
 
 it('menolak pembimbing kelompok sebagai penguji (BR-33)', function () {

@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7 ✅ (S-7.1/S-7.2/S-7.4 di PR #28; S-7.3 belum di-commit); Fase 8–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 ✅ (Fase 7 di PR #28, #29); Fase 10 ✅ (belum di-commit); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -88,7 +88,7 @@ Isi berkas diambil langsung dari blok kode §3 (satu class per berkas, `use` han
 
 ## Tahap A — Fase 7 S-7.3 (Fake + `SampleData`) ✅
 
-Branch `feat/m1-fase7-fake-sampledata` dari `main` `f9afe75` (belum di-commit/PR). Acuan: Spesifikasi Kontrak §5.1–5.4.
+Branch `feat/m1-fase7-fake-sampledata`, digabung ke `main` lewat PR #29. Acuan: Spesifikasi Kontrak §5.1–5.4. Model jendela timeline dan beberapa nilai disesuaikan lagi di Fase 10 (lihat bagian berikut).
 
 | Berkas | Isi |
 |---|---|
@@ -115,7 +115,49 @@ Branch `feat/m1-fase7-fake-sampledata` dari `main` `f9afe75` (belum di-commit/PR
 - Sesuai §3.4, `Extra` dianggap terbuka. Pada waktu sekarang, `WindowClosedException` untuk TAIF-4 hanya muncul bila `$at` di luar jendela Extra. Skenario §5.3 menyebut keduanya; perlu dipastikan dengan Kelompok 5 bahwa ini yang dimaksud.
 - Nilai string mengikuti CHECK skema: `ta_1`/`ta_2`, `approval_chain`, `supervisor`/`coordinator`, `per_group`/`per_student`, `odd`/`even`.
 - Tes memakai `uses(TestCase::class)` sementara, seperti tes Smoke lain (M12/S-8.1).
-- Belum: tes kontrak bersama Fake vs asli dengan pola `->with(['fake', 'real'])` (S-8.7), `ContractSampleSeeder` dengan id yang sama (S-10.6, ingat M21).
+- Belum: tes kontrak bersama Fake vs asli dengan pola `->with(['fake', 'real'])` (S-8.7). `ContractSampleSeeder` selesai di Fase 10.
+
+## Tahap A — Fase 10 (skema, driver, seeder) ✅
+
+Branch `feat/m1-fase10-database-seeder` dari `main` `b7ea42a` (belum di-commit/PR). Database: kontainer Docker `ta-paperless-pg` (PostgreSQL 17.12). Service Windows `postgresql-x64-17` yang juga memakai port 5432 sudah dihentikan dan diubah ke Manual.
+
+| ID | Tugas | Status | Hasil |
+|---|---|---|---|
+| S-10.1–10.3 | Proyek Node, config, helper | ✅ PR #22 | `npm ci` di `schema/`. Perlu `schema/.env` (salin dari `schema/.env.example`); `config.js` membaca `schema/.env`, bukan `.env` akar |
+| S-10.4 | Verifikasi 8 migrasi | ✅ | DB sementara `ta_schema_check`: naik → 54 tabel; `constraints.sql` 24/24 PASS; `undo:all` → 0 tabel; naik lagi → 54. DB sementara dihapus |
+| S-10.5 | Migrasi + driver `database` | ✅ | `ta_paperless` dan `ta_paperless_test` masing-masing 54 tabel + `sequelize_meta`. `.env.example` dan `.env` lokal: `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` = `database` (diuji: tulis cache, antre job). `phpunit.xml` tetap `array`/`array`/`sync` |
+| S-10.6 | Seeder Laravel | ✅ | Lihat tabel berikut |
+
+| Seeder | Isi | Lingkungan |
+|---|---|---|
+| `RoleSeeder` | 4 peran spatie dari `AccountType::assignableRoleNames()` | semua |
+| `StudyProgramSeeder` | S1IF (1), S1SI (2), S1TE (3), upsert per id | semua |
+| `ContractSampleSeeder` | Skenario §5.3 dengan id `SampleData`: 2 periode, 4 ruangan, 15 pengguna + peran, pemegang akun Koordinator, konfigurasi + 2 tahap + rantai approval, 4 dokumen wajib, 4 kegiatan timeline, komponen penilaian/skala/klasifikasi, 9 pendaftaran, 4 kelompok (snapshot dari `ConfigurationSnapshotBuilder` asli), anggota, judul, pembimbing/penguji, 22 bimbingan (jadwal + MoM disetujui), 21 pengumpulan dokumen, 6 cek similarity, 46 file | local/testing |
+| `DemoUserSeeder` | BAAF awal `baaf`; Koordinator `koordinator.s1si`/`koordinator.s1te`; akun demo dari `config/modul1.php` (menggantikan `DemoPeranSeeder` S-9.2, berkas lama dihapus) | BAAF: semua (di luar local wajib `SEED_BAAF_PASSWORD`); sisanya local/testing |
+| `Concerns\ResetsIdentitySequences` | `setval` setelah id eksplisit (M21) | — |
+
+**Gerbang 10 (diverifikasi 3 Des 2026):** 55 tabel di `ta_paperless_test` (54 + `sequelize_meta`); `php artisan db:seed` sukses di `ta_paperless` dan aman dijalankan ulang; `php artisan test --exclude-group=slow` 103 lolos (483 assertion) + `--group=slow` 1 lolos; DB tes kosong setelah tes; Pint lolos untuk berkas baru/diubah.
+
+**M14 dan M15 selesai:** 40 tes fitur Modul 1 PR #22 + 1 tes `slow` (impor 500 baris, 42,7 dtk) lolos di PostgreSQL 17.
+
+**Tes baru:** `tests/Features/Modul1/Seeders/ContractSampleSeederTest.php` (7 tes): id = `SampleData`, skenario TAIF-1..4, M21, seeder bisa diulang, dan **implementasi asli = Fake** untuk `PeriodReader`, `ConfigurationReader`, `TimelineWindowService` pada data contoh.
+
+**Perubahan pada Fake S-7.3 (agar sama dengan implementasi asli dan skema):**
+- Jendela timeline kini **per tahap** untuk semua kelompok (seperti `WindowService` asli), bukan per kelompok: tahap 1 Normal terbuka; tahap 2 Normal tutup, Tambahan terbuka. Skenario TAIF-4 (`Extra`, `WindowClosedException` setelah Tambahan) diuji pada tahap 2 Sidang TA-II. Kunci `extra_window` per kelompok dihapus.
+- `activitiesForStage` hanya `ta_activity`; `between` ikut jendela Tambahan.
+- `SampleData::PARAMETERS` (parameter prodi lengkap) dipakai Fake dan seeder; sebelumnya Fake memakai parameter ringkas (ditemukan tes perbandingan).
+- TAIF-2: GenAI 6% + bukti terisi, karena `similarity_checks.genai_percent`/`genai_proof_file_id` NOT NULL.
+- `FakePeriodReader`: 3 prodi aktif, sama dengan `StudyProgramSeeder`.
+- `FakeSampleScenarioTest`: 29 tes (tambah tes jendela per tahap).
+
+**Catatan / sisa:**
+- Tanggal jendela timeline ditulis relatif terhadap hari seeding. Seed ulang (kosongkan DB lewat `cd schema && npm run db:migrate:undo:all && npm run db:migrate`, lalu `php artisan db:seed`) bila fase sudah bergeser.
+- Snapshot grading diisi seeder dari tabel yang sama selama `GradingConfigReader` (Grading, S5) belum ada.
+- Laporan mingguan (LA) belum di-seed; `missing_reports`/`isInactive` di `FakeProgressReader` belum punya padanan data.
+- `koordinator.demo` dilewati karena prodi 1 sudah punya Koordinator K1 (`koordinator.if`); pakai akun itu untuk demo Koordinator.
+- `DemoUserSeeder` membaca `env('SEED_BAAF_PASSWORD')` langsung; bila config di-cache di server, set variabel sebelum `config:cache` atau jalankan tanpa cache.
+- Worker antrean (`queue:work`) untuk impor pengguna belum dijalankan (M19 sebagian).
+- Review ERD oleh Rachel (M16) masih terbuka.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -178,3 +220,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
 | 3 Des 2026 | Fase 7 S-7.1 dan S-7.2 selesai di `feat/m1-fase7-kontrak-publik`: 62/62 berkas kontrak sesuai Spesifikasi §3, `AssessmentStatusProvider` disamakan dengan §3.13; Gerbang 7 lolos. S-7.3 belum |
 | 3 Des 2026 | Fase 7 S-7.3 selesai di `feat/m1-fase7-fake-sampledata`: `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. Fase 7 lengkap setelah PR ini masuk |
+| 3 Des 2026 | Fase 10 selesai di `feat/m1-fase10-database-seeder`: skema terverifikasi di PostgreSQL 17 (24/24 constraint, naik/turun bersih), kedua DB dimigrasi, driver `database`, 4 seeder + tes asli-vs-Fake. M1, M14, M15, M21 selesai. Fake S-7.3 diselaraskan (jendela per tahap). Gerbang 10 lolos |

@@ -51,13 +51,14 @@ final class FakeDocumentReader implements DocumentReader
         $similarity = null;
         if ($hasSimilarity && $uploaded) {
             $pending = $groupId === 2;
+            // similarity_checks mewajibkan kedua persentase dan kedua bukti (NOT NULL).
             $similarity = new SimilarityResult(
                 turnitinPercent: $pending ? 18.0 : 12.5,
-                genaiPercent: $pending ? null : 4.0,
+                genaiPercent: $pending ? 6.0 : 4.0,
                 exceedsLimit: false,
                 validation: $pending ? 'pending' : 'pass',
                 turnitinProofFileId: SampleData::proofFileId('turnitin', $groupId, $docId),
-                genaiProofFileId: $pending ? null : SampleData::proofFileId('genai', $groupId, $docId),
+                genaiProofFileId: SampleData::proofFileId('genai', $groupId, $docId),
             );
         }
 

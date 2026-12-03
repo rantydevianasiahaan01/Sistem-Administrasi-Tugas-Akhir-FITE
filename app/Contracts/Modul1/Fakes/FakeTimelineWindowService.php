@@ -12,9 +12,10 @@ use App\Contracts\Modul1\Timeline\WindowPhase;
 use DateTimeImmutable;
 
 /**
- * Tanggal jendela ditambatkan ke hari ini (SampleData::windowDates); pada
- * waktu sekarang TAIF-1..3 fase Normal dan TAIF-4 fase Extra. Normal dan Extra
- * dianggap terbuka; $at di luar keduanya memberi WindowClosedException.
+ * Jendela per tahap, sama untuk semua kelompok (seperti WindowService asli).
+ * Tanggal ditambatkan ke hari ini (SampleData::windowDates): pada waktu sekarang
+ * tahap 1 fase Normal, tahap 2 fase Extra. Normal dan Extra dianggap terbuka;
+ * $at di luar keduanya memberi WindowClosedException.
  */
 final class FakeTimelineWindowService implements TimelineWindowService
 {
@@ -31,7 +32,10 @@ final class FakeTimelineWindowService implements TimelineWindowService
 
     public function activitiesForStage(int $groupId, int $stageId): array
     {
-        return $this->activities($groupId, $stageId, null);
+        return array_values(array_filter(
+            $this->activities($groupId, $stageId, null),
+            static fn (ActivityWindow $w): bool => $w->activityType === 'ta_activity',
+        ));
     }
 
     public function isOpen(int $groupId, int $stageId, ?DateTimeImmutable $at = null): bool
@@ -56,12 +60,13 @@ final class FakeTimelineWindowService implements TimelineWindowService
             return [];
         }
 
-        // Timeline prodi memakai jadwal kelompok biasa (TAIF-1).
         $result = [];
         foreach (array_keys(SampleData::ACTIVITIES) as $stageId) {
-            foreach ($this->activities(1, $stageId, null) as $window) {
-                if ($window->normalOpenAt <= $to && $window->normalCloseAt >= $from) {
-                    $result[] = $window;
+            foreach ($this->activities(1, $stageId, null) as $w) {
+                $normal = $w->normalOpenAt <= $to && $w->normalCloseAt >= $from;
+                $extra = $w->extraOpenAt !== null && $w->extraOpenAt <= $to && $w->extraCloseAt >= $from;
+                if ($normal || $extra) {
+                    $result[] = $w;
                 }
             }
         }
@@ -80,7 +85,7 @@ final class FakeTimelineWindowService implements TimelineWindowService
         }
 
         $at ??= new DateTimeImmutable;
-        $d = SampleData::windowDates($groupId);
+        $d = SampleData::windowDates($stageId);
         $phase = self::phaseAt($d, $at);
 
         return array_map(

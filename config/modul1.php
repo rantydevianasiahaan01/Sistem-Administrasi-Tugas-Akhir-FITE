@@ -30,8 +30,8 @@ return [
     'default_role' => env('MODUL1_DEFAULT_ROLE', 'mahasiswa'),
 
     // Akun contoh untuk demo lokal (APP_ENV=local saja), dikunci per username (BR-15:
-    // tanpa email). Dibuat oleh Database\Seeders\Modul1\DemoPeranSeeder; digabung ke
-    // seeder demo Fase 10 (S-10.6).
+    // tanpa email). Dibuat oleh Database\Seeders\DemoUserSeeder (S-10.6). Akun
+    // koordinator demo dilewati bila prodinya sudah punya Koordinator aktif.
     'demo_accounts' => [
         '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001'],
         'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321'],

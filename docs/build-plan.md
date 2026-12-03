@@ -14,9 +14,9 @@ Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum
 
 ## 1. Ringkasan
 
-- **Setup:** Fase 1–6 **selesai di `main`**. Fase 10 sudah **sebagian besar masuk** lewat paket Thimoty (PR #22): proyek `schema/` dengan 8 migrasi untuk 54 tabel (S-10.1 s.d. S-10.4). Fase 7 sebagian (27 dari 62 berkas kontrak, belum ada Fake/`SampleData`). Belum ada: `tests/Pest.php` dan tes Arch/Contracts, seeder baru (S-10.6), CI, README, ADR, `docs/ref/`.
-- **Database:** skema ada di `schema/`, **tetapi belum terverifikasi di repo ini**: pengirim mengujinya di PostgreSQL 16 lokal (24 uji constraint), bukan PostgreSQL 17 repo, dan `.env.example` masih `SESSION_DRIVER/CACHE_STORE=file`, `QUEUE_CONNECTION=sync` (S-10.5 belum selesai).
-- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Pengirim menyatakan **tes Pest belum dijalankan**; saya hanya bisa menjalankan tes tanpa database (27 lolos), jadi tes fitur Modul 1 berstatus **belum terverifikasi**. Shared M00-12 sebagian sudah di-merge (PR #21). Auth, MasterData (CRUD), Grouping (gate), Titles, Workspace, Dashboard belum ada.
+- **Setup:** Fase 1–7 dan 9 (S-9.2) **selesai di `main`** (Fase 7 lewat PR #28 dan #29). Fase 10 **selesai** di branch `feat/m1-fase10-database-seeder` (belum PR): skema terverifikasi di PostgreSQL 17, driver `database`, seeder baru. Belum ada: `tests/Pest.php` dan tes Arch/Contracts (Fase 8), CI, README, ADR.
+- **Database:** skema `schema/` **terverifikasi di PostgreSQL 17** (Docker `ta-paperless-pg`, 3 Des 2026): 8 migrasi naik/turun/naik bersih, 54 tabel di `ta_paperless` dan `ta_paperless_test`, 24/24 uji constraint lolos. Driver session/cache/queue di `.env.example` kini `database` (S-10.5). Seeder baru (S-10.6) di branch `feat/m1-fase10-database-seeder` (belum PR).
+- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth, MasterData (CRUD), Grouping (gate), Titles, Workspace, Dashboard belum ada.
 - **Masalah yang memblokir kini:** gaya kode (`pint --test` gagal di 29 berkas, hampir semuanya dari PR #22), `docs/ref/` belum ada, dan keputusan Q-B1/Q-B2 yang kini terjawab lewat migrasi tetapi belum tercatat di `ERD.md`. M10 (konflik `UserFactory.php`) sudah beres.
 - **Jalur kritis:** verifikasi skema + tes Modul 1 di mesin berisi Docker → rapikan Pint → Auth (login, token, `/me`; kini berdiri sendiri karena tabel `users` sudah ada) → MasterData CRUD + `RoomReader` → Grouping (`GroupAccessGate`) → Titles → Workspace/Dashboard. Kontrak v1.0.0 harus siap **awal Sprint 4** agar Kelompok 5 bisa mulai; saat ini baru 27/62 berkas dan belum ada Fake.
 
@@ -44,9 +44,9 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | 5 | `App\Shared` (pemblokir migrate, fallback) | ✅ | `SharedServiceProvider`, `NullAssessmentStatusProvider`, `Modul1ContractFallbackProvider`, `config/modul1.php`; Gerbang 5 lolos |
 | 6 | 19 fitur + `Modul1ServiceProvider` | ✅ | PR #18. 19 folder + 19 `bindings.php`, `scripts/new-feature.ps1`, Livewire `addNamespace`, route bawaan dibersihkan, draf `docs/ARCHITECTURE.md`; Gerbang 6 lolos |
 | 7 | Kontrak publik | ✅ | S-7.1, S-7.2, S-7.4 ✅ di `main` (PR #28): **62/62 berkas** sesuai Spesifikasi §3. S-7.3 ✅ di branch `feat/m1-fase7-fake-sampledata` (belum PR): `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. `NotificationService` kini punya Fake (implementasi asli belum) |
-| 8 | Pest, Arch, kunci kontrak | 🟡 | `tests/Pest.php`, `tests/Arch`, `tests/Contracts` belum ada. Ada: `tests/Smoke/Shared/MiddlewareStackTest.php` (10 tes, lolos), 5 berkas tes fitur Modul 1 dari PR #22 (belum terverifikasi, butuh database), dan tes Modul 2 (17 lolos). Semua tes memasang `uses(TestCase::class)` per berkas (lihat M12) |
+| 8 | Pest, Arch, kunci kontrak | 🟡 | `tests/Pest.php`, `tests/Arch`, `tests/Contracts` belum ada. Ada: `tests/Smoke/Shared/MiddlewareStackTest.php` (10 tes, lolos), 5 berkas tes fitur Modul 1 dari PR #22 (lolos di PostgreSQL 17, M14), `tests/Smoke/Contracts` (S-7.3), `tests/Features/Modul1/Seeders` (S-10.6), dan tes Modul 2 (17 lolos). Semua tes memasang `uses(TestCase::class)` per berkas (lihat M12) |
 | 9 | UI Vite | 🟡 | `vite.config.js`, Tailwind 4 ada. S-9.2 (porting layout) selesai di branch `feat/m1-fase9-porting-layout` (belum di-commit/PR): Flux 2.13 terpasang, layout + komponen + Beranda contoh di struktur baru. S-9.1/S-9.3 masih di `chore/fase9-ui-dasar` |
-| 10 | `schema/` Sequelize + seeder | 🟡 | S-10.1 s.d. S-10.4 ada di `main` (PR #22): 8 migrasi, `lib/helpers.js`, `schema/tests/constraints.sql`. Klaim pengirim: 54 tabel, 24 uji constraint PASS di PostgreSQL 16. **Belum:** verifikasi di PostgreSQL 17 repo, S-10.5 (driver `database`), S-10.6 (seeder; `DatabaseSeeder` masih bawaan dan memakai `email`, M1) |
+| 10 | `schema/` Sequelize + seeder | ✅ | S-10.1 s.d. S-10.3 di `main` (PR #22). S-10.4 terverifikasi di PostgreSQL 17 (M14, M15). S-10.5 dan S-10.6 di branch `feat/m1-fase10-database-seeder` (belum PR): driver `database`, `RoleSeeder`, `StudyProgramSeeder`, `ContractSampleSeeder` (id = `SampleData`), `DemoUserSeeder`. Gerbang 10 lolos |
 | 11 | Dokumen, skrip, tata kelola | 🟡 | Ada: draf `docs/ARCHITECTURE.md`, folder `docs/adr/`, `.github/workflows/` (kosong), `README_Thimoty_Sprint4.md` (catatan serah-terima di akar repo; sebaiknya dipindah ke `docs/`). Belum: README proyek, `SCHEMA.md`, ADR, `dev.ps1`, CODEOWNERS, template PR, CI |
 | 12 | GitHub, branch, label, tag | 🟡 | Remote dan `develop` ada; default branch masih `chore/setup-modular-monolith` (M8); label, proteksi, tag kontrak belum |
 
@@ -71,7 +71,7 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 
 | # | Masalah | Status | Dampak | Perbaikan (tugas) |
 |---|---|---|---|---|
-| M1 ⚠ | `DatabaseSeeder` masih mengisi `email` (kolom yang tidak ada di ERD v1.8) | Terbuka | `php artisan db:seed` akan gagal | S-10.6 |
+| M1 | `DatabaseSeeder` masih mengisi `email` (kolom yang tidak ada di ERD v1.8) | ✅ Diperbaiki (S-10.6, `feat/m1-fase10-database-seeder`) | — | S-10.6 |
 | M2 | `composer.json` skrip `setup` dan `post-create-project-cmd` menjalankan `php artisan migrate` | ✅ Diperbaiki (Fase 5) | — | S-5.3 |
 | M3 | `routes/api.php` berisi `GET /user`; `routes/web.php` menampilkan `welcome` | ✅ Diperbaiki (PR #18) | — | S-6.5 |
 | M4 | Branch `origin/feat/layout-modul1` dibuat di struktur lama `backend/` dan memakai `routes/modul1.php` | ✅ Diporting (S-9.2, belum PR). Tutup branch lama setelah PR masuk | — | S-9.2 |
@@ -84,14 +84,14 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | M11 | `bootstrap/app.php` memakai nama kelas lengkap di blok alias | ✅ Diperbaiki di PR #21 | — | — |
 | M12 ⚠ | Semua tes memasang `uses(TestCase::class)` per berkas (Modul 2, 5 tes Modul 1, `MiddlewareStackTest`); tes fitur Modul 1 juga memasang `DatabaseTransactions` sendiri | Terbuka | `tests/Pest.php` (S-8.1) yang memasang hal yang sama untuk folder itu dapat bentrok atau tumpang tindih | Saat S-8.1, putuskan satu pola bersama Kelompok 5 (hapus `uses()` per berkas atau kecualikan foldernya) |
 | M13 ⚠ | `pint --test` gagal di 29 berkas (kontrak baru, fitur Configuration/Timeline/UserManagement/Registration, `App\Shared\Spreadsheet`, `UserFactory`, 6 berkas tes; fixer `ordered_imports`, `new_with_parentheses`, dll.) | **Baru, terbuka** | CI (S-11.4) tidak bisa hijau; DoD butir 7 tidak terpenuhi | Jalankan `vendor/bin/pint` lalu commit; PJ Thimoty (kode PR #22) |
-| M14 ⚠ | Tes fitur Modul 1 dari PR #22 belum pernah dijalankan (pengirim menyusun paket tanpa `vendor`). Saya juga tidak bisa menjalankannya: Docker mati, skema belum dimigrasikan | **Baru, terbuka** | Status UserManagement, Configuration, Timeline, Registration (verifikasi) bergantung pada hasil tes | Nyalakan Docker, `cd schema && npm run db:migrate:test`, lalu `php artisan test --filter=Modul1 --exclude-group=slow` dan `--group=slow` (impor 500 baris) |
-| M15 | Skema diuji di PostgreSQL 16, repo memakai 17 | **Baru, terbuka** | Risiko kecil (pengirim: tidak ada fitur khusus 17) | Ikut M14 |
+| M14 | Tes fitur Modul 1 dari PR #22 belum pernah dijalankan | ✅ Selesai 3 Des 2026: 40 tes + 1 tes `slow` (impor 500 baris, 42,7 dtk < 60 dtk) lolos di PostgreSQL 17; DB tes bersih setelahnya | — | — |
+| M15 | Skema diuji di PostgreSQL 16, repo memakai 17 | ✅ Selesai: 8 migrasi + 24 uji constraint lolos di PostgreSQL 17.12 | — | — |
 | M16 | `ERD.md` masih v1.8, migrasi memakai v1.8.1 dengan constraint tambahan: `users_username_lowercase_check`, alasan wajib di `ta_registrations` (needs_fix/ineligible), catatan wajib di `similarity_checks`, komentar wajib di `document_reviews`, CHECK ≥ 0/≥ 1 untuk version/order/week | **Baru, terbuka** | Dokumen dan skema berbeda | Rachel memperbarui `ERD.md` ke v1.8.1 |
 | M17 | Route API v3 berbeda dari implementasi: pemegang akun Koordinator memakai `lecturer_id` + `started_at` (ERD), bukan `holder_name`; `PUT /admin/users/{user}/role` hanya menyinkronkan peran spatie karena `account_type` tidak dapat diubah (ERD [D1]) | **Baru, terbuka** | Dokumen route menyesatkan Kelompok 5/Frontend | Rachel memperbarui Route API (versi 3.1) |
 | M18 | Alur kerja tidak sesuai urutan rencana: UserManagement, Configuration, Timeline selesai sebelum Auth (M00-01) dan MasterData CRUD; tes memakai `Sanctum::actingAs`. `Seed::bindRealReaders()` di tes mengikat implementasi asli secara manual | Catatan | Route API belum bisa dipakai nyata (belum ada login/token) | Auth menjadi prioritas berikutnya |
-| M19 | Impor pengguna: `QUEUE_CONNECTION=sync` di `.env.example`, padahal Route API menjanjikan 202 + antrean | Terbuka | Impor besar berjalan sinkron di request | S-10.5 (driver `database`) dan worker `queue:work` (butir terbuka §8) |
+| M19 | Impor pengguna: `QUEUE_CONNECTION=sync` di `.env.example`, padahal Route API menjanjikan 202 + antrean | 🟡 Driver `database` dipasang (S-10.5); worker `queue:work` dan perilaku 202 belum | Impor besar masih sinkron sampai worker dijalankan | Worker `queue:work` (butir terbuka §8) |
 | M20 | Impor pengguna memakai bcrypt 10 putaran (akun manual ≥ 12) agar 500 baris < 60 dtk | Keputusan, perlu disetujui | NFR-25 membolehkan ≥ 10 | Tim menyetujui; catat di ADR |
-| M21 | Seeder yang mengisi `id` eksplisit harus memanggil `setval(pg_get_serial_sequence(...))` (kolom identity tidak ikut maju) | Aturan baru | Insert berikutnya gagal di `*_pkey` | Wajib di S-10.6 dan `ContractSampleSeeder` |
+| M21 | Seeder yang mengisi `id` eksplisit harus memanggil `setval(pg_get_serial_sequence(...))` (kolom identity tidak ikut maju) | ✅ Diterapkan: trait `Database\Seeders\Concerns\ResetsIdentitySequences`, dipakai `StudyProgramSeeder` dan `ContractSampleSeeder`; diuji | — | S-10.6 |
 
 ---
 
@@ -174,9 +174,9 @@ Urutan mengikuti Panduan v4. Kode lengkap tiap langkah ada di panduan itu; tabel
 | S-10.1 | Inisialisasi proyek Node: `package.json`, `sequelize`, `pg`, `sequelize-cli`, skrip `db:migrate[:test|:status|:undo]` | ✅ PR #22 |
 | S-10.2 | `.sequelizerc`, `config/config.js`, `.env.example` (nama variabel sama dengan Laravel) | ✅ PR #22 |
 | S-10.3 | `lib/helpers.js` (`addPartialUniqueIndex`, `addCompositeForeignKey`, `addCheckIn`) | ✅ PR #22 |
-| S-10.4 | Tulis migrasi per kelompok tabel (urutan di bawah). SQL drawDB **hanya acuan kolom**, jangan dijalankan | 🟡 8 migrasi ada di `main` (klaim 54 tabel, 24 uji constraint di `schema/tests/constraints.sql`); belum diverifikasi di PostgreSQL 17 (M14, M15); review Rachel terhadap ERD belum tercatat |
-| S-10.5 | Jalankan ke `ta_paperless` dan `ta_paperless_test`; ganti driver session/cache/queue ke `database` | ⬜ Belum. `.env.example` masih `file`/`file`/`sync` (M19) |
-| S-10.6 | Tulis ulang seeder Laravel (M1): `StudyProgramSeeder` (S1IF, S1SI, S1TE), `RoleSeeder` (mahasiswa, dosen, koordinator, baaf), `DemoUserSeeder` (BAAF, 1 Koordinator per prodi, akun demo semua aktor), `ContractSampleSeeder` (id sama dengan `SampleData`) | ⬜ Belum. `DatabaseSeeder` masih bawaan (M1). Tes memakai helper `tests/Features/Modul1/Support/Seed.php`, bukan seeder. Ingat M21 (`setval`) |
+| S-10.4 | Tulis migrasi per kelompok tabel (urutan di bawah). SQL drawDB **hanya acuan kolom**, jangan dijalankan | ✅ Terverifikasi di PostgreSQL 17.12: 8 migrasi naik, `undo:all` bersih (0 tabel), naik lagi (54 tabel); `schema/tests/constraints.sql` 24/24 PASS. Review ERD oleh Rachel belum tercatat (M16) |
+| S-10.5 | Jalankan ke `ta_paperless` dan `ta_paperless_test`; ganti driver session/cache/queue ke `database` | ✅ Kedua DB 54 tabel + `sequelize_meta`. `.env.example` (dan `.env` lokal): `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` = `database`; diuji tulis cache dan antre job. `phpunit.xml` tetap `array`/`array`/`sync` untuk isolasi tes. Perlu `schema/.env` (salin dari `schema/.env.example`) |
+| S-10.6 | Tulis ulang seeder Laravel (M1): `StudyProgramSeeder` (S1IF, S1SI, S1TE), `RoleSeeder` (mahasiswa, dosen, koordinator, baaf), `DemoUserSeeder` (BAAF, 1 Koordinator per prodi, akun demo semua aktor), `ContractSampleSeeder` (id sama dengan `SampleData`) | ✅ Branch `feat/m1-fase10-database-seeder` (belum PR). `DatabaseSeeder` memanggil keempatnya; `DemoPeranSeeder` (S-9.2) digabung ke `DemoUserSeeder`. Tes `tests/Features/Modul1/Seeders/ContractSampleSeederTest.php` (7 lolos) termasuk perbandingan asli vs Fake untuk `PeriodReader`, `ConfigurationReader`, `TimelineWindowService` |
 
 **Realisasi migrasi di `main`** (8 berkas di `schema/migrations/`, dikelompokkan per modul, bukan seperti urutan 01–13 di bawah):
 
@@ -191,7 +191,7 @@ Urutan mengikuti Panduan v4. Kode lengkap tiap langkah ada di panduan itu; tabel
 | `...07-m04-bimbingan` | guidance_schedules, minutes_of_meetings, mom_attendances, action_items, weekly_activity_reports, la_feedbacks, guidance_forms, google_calendar_tokens |
 | `...08-m05-dokumen` | document_submissions, document_reviews, similarity_checks (dua FK komposit) |
 
-Dengan realisasi ini, **semua tabel Modul 1 sudah ada di skema**, jadi tidak ada lagi fitur yang terblokir oleh migrasi (hanya oleh verifikasi M14). Q-B1 dan Q-B2 (nilai `account_type`, `academic_periods.status`) sudah terjawab oleh migrasi.
+Dengan realisasi ini, **semua tabel Modul 1 sudah ada di skema** dan terverifikasi (M14, M15 selesai), jadi tidak ada lagi fitur yang terblokir oleh migrasi. Q-B1 dan Q-B2 (nilai `account_type`, `academic_periods.status`) sudah terjawab oleh migrasi.
 
 **Urutan migrasi yang disarankan semula** (tetap sebagai acuan dependensi FK; realisasinya di atas):
 
@@ -213,7 +213,7 @@ Dengan realisasi ini, **semua tabel Modul 1 sudah ada di skema**, jadi tidak ada
 
 Bila ada FK melingkar, buat tabel tanpa FK itu dulu, lalu tambah FK di migrasi berikutnya. Daftar nilai CHECK dan partial index wajib diambil dari ERD v1.8 / SRS NFR-19, bukan ditebak.
 
-✅ **Gerbang 10:** 55 tabel di `ta_paperless_test` (54 ERD + `sequelize_meta`), `php artisan db:seed` sukses, `vendor\bin\pest` lolos.
+✅ **Gerbang 10:** 55 tabel di `ta_paperless_test` (54 ERD + `sequelize_meta`), `php artisan db:seed` sukses, `vendor\bin\pest` lolos. **Lolos 3 Des 2026** (103 tes non-`slow` + 1 tes `slow`).
 
 ### A7. Fase 11–12 — Dokumen, CI, GitHub
 
@@ -279,21 +279,21 @@ Total: 47 Must (S4 = 16, S5 = 19, S6 = 12) dan 10 Should.
 
 **Kontrak publik yang harus berganti dari Fake ke asli di S4:** `PeriodReader`, `RoomReader`, `TimelineWindowService`, `ConfigurationReader` (sebagian), `GroupAccessGate`.
 
-**Realisasi Sprint 4 per 3 Desember 2026** (kode di `main`; "belum terverifikasi" = tes fitur belum dijalankan, lihat M14):
+**Realisasi Sprint 4 per 3 Desember 2026** (kode di `main`; tes fitur sudah dijalankan di PostgreSQL 17, M14 selesai):
 
 | Urutan | Fitur | Status | Yang sudah ada / yang kurang |
 |---|---|---|---|
 | 1 | Shared M00-12 | 🟡 | Sudah (PR #21): HTTPS/HSTS nonaktif, CORS, limiter `web`, stack route. Kurang: cek akun aktif (`active`), uji `role:*` dan CSRF (menunggu Auth) |
 | 2 | Auth M00-01, -02, -10, -15 | ⬜ | Hanya `SessionTerminator` (`DatabaseSessionTerminator`, dipakai UserManagement). Belum: login sesi, `POST /auth/login`, `/auth/tokens`, logout, `GET /me`, ganti kata sandi, paksa ganti password. Pekerjaan UI/profil/login ada di `origin/feat/profil-modul1` (belum diporting) |
 | 3 | MasterData M00-04 | 🟡 | Hanya `DatabasePeriodReader` (binding `PeriodReader`). Belum: CRUD periode (aktivasi 409), CRUD ruangan, `RoomReader`/`RoomData` |
-| 4 | UserManagement M00-03 | 🟡 kode ada, belum terverifikasi | 13 endpoint `/admin/*` (CRUD akun, status, peran, reset password, `coordinator-holders`, impor Excel + template + unduh kredensial sekali), `UserManagementPolicy`, `ProcessUserImport`, `App\Shared\Spreadsheet`. Menyimpang dari Route API: M17, M19, M20 |
-| 5 | Timeline M01-03 | 🟡 kode ada, belum terverifikasi | `/timeline`, `/timelines`, CRUD kegiatan, impor .xlsx/.csv + template, `WindowService` (binding `TimelineWindowService`), `WeekCalendar`. Timeline bukan bagian snapshot |
-| 6 | Configuration M01-01, -02 | 🟡 kode ada, belum terverifikasi | `GET/PUT profile`, CRUD tahap + urutan + status + rantai approval, `SnapshotConfigurationReader`, `SnapshotBuilder`, `StageDirectoryService`, versi konfigurasi. Kurang: dokumen wajib, template form, bobot, rubrik (S5) |
+| 4 | UserManagement M00-03 | 🟡 kode ada, tes lolos | 13 endpoint `/admin/*` (CRUD akun, status, peran, reset password, `coordinator-holders`, impor Excel + template + unduh kredensial sekali), `UserManagementPolicy`, `ProcessUserImport`, `App\Shared\Spreadsheet`. Menyimpang dari Route API: M17, M19, M20 |
+| 5 | Timeline M01-03 | 🟡 kode ada, tes lolos | `/timeline`, `/timelines`, CRUD kegiatan, impor .xlsx/.csv + template, `WindowService` (binding `TimelineWindowService`), `WeekCalendar`. Timeline bukan bagian snapshot |
+| 6 | Configuration M01-01, -02 | 🟡 kode ada, tes lolos | `GET/PUT profile`, CRUD tahap + urutan + status + rantai approval, `SnapshotConfigurationReader`, `SnapshotBuilder`, `StageDirectoryService`, versi konfigurasi. Kurang: dokumen wajib, template form, bobot, rubrik (S5) |
 | 7 | Grouping M03-02, -10 | ⬜ | Hanya `GroupConfigSourceService`. Belum: pembuatan kelompok, binding `{group}`, `GroupAccessGate`, `GroupConfigSnapshot` pemakai. `EligibilityStatusReader` sudah punya implementasi asli (`EligibilityStatusService`) dari Registration, bukan berbasis seeder |
 | 8 | Titles M03-03, -04 | ⬜ | — |
 | 9 | Workspace M03-11 (a–b) | ⬜ | — |
 | 10 | Dashboard M00-14 | ⬜ | Tampilan ada di `origin/feat/profil-modul1`; belum diporting |
-| (S5, lebih awal) | Registration verifikasi Koordinator (T4-37, bagian M02) | 🟡 kode ada, belum terverifikasi | `GET registrations`, `GET registrations/{id}`, `POST registrations/{id}/verify`, `RegistrationPolicy`, `ProofFileAccess`, `EligibilityStatusService`. Kurang (S5): syarat kelayakan M01-05, draf, ajukan, unggah bukti, ajukan ulang, riwayat. Notifikasi dilewati sampai `NotificationService` punya implementasi |
+| (S5, lebih awal) | Registration verifikasi Koordinator (T4-37, bagian M02) | 🟡 kode ada, tes lolos | `GET registrations`, `GET registrations/{id}`, `POST registrations/{id}/verify`, `RegistrationPolicy`, `ProofFileAccess`, `EligibilityStatusService`. Kurang (S5): syarat kelayakan M01-05, draf, ajukan, unggah bukti, ajukan ulang, riwayat. Notifikasi dilewati sampai `NotificationService` punya implementasi |
 
 Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader` (sebagian: tanpa `RoomReader`), `ConfigurationReader` (bagian stages/snapshot), `TimelineWindowService`. Belum: `RoomReader`, `GroupAccessGate`.
 
@@ -505,7 +505,7 @@ Dicek terhadap repo pada 3 Desember 2026 (branch `main`, commit `e4edab0`).
 
 Legenda: 🟢 **Siap dikerjakan** (semua dependensi terpenuhi) · 🟡 **Siap sebagian** (bisa mulai, tapi ada bagian yang menunggu) · 🔴 **Terblokir** (menunggu tugas/keputusan lain) · ✅ **Selesai**.
 
-Catatan verifikasi: status ✅ hanya dipakai bila saya melihat buktinya di repo. Kode PR #22 berstatus "kode ada, belum terverifikasi" karena tes fitur butuh database dan belum pernah dijalankan (M14). Tes tanpa database yang saya jalankan: 27 lolos (10 Smoke + 17 Modul 2).
+Catatan verifikasi: status ✅ hanya dipakai bila saya melihat buktinya di repo. Kode PR #22 kini "kode ada, tes lolos": tes fitur dijalankan di PostgreSQL 17 pada 3 Des 2026 (M14). Seluruh suite: 103 tes non-`slow` + 1 tes `slow` lolos.
 
 Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`, UserManagement, Configuration, Timeline, verifikasi kelayakan) sudah di `main`. M10 dan M11 selesai. Q-B1 dan Q-B2 terjawab lewat migrasi. Ditemukan M13–M21. `tests/Pest.php` dan `docs/ref/` masih belum ada.
 
@@ -528,11 +528,11 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 | Fase 9 S-9.1, S-9.3 | Kifran | 🟡 | Sudah ada di `chore/fase9-ui-dasar`; tinggal membuka PR |
 | Fase 9 S-9.2 porting layout | Kifran | ✅ | Selesai di `feat/m1-fase9-porting-layout` (belum PR). Porting login/profil ke `Features/Auth` ikut Auth M00-01 |
 | Fase 10 S-10.1 s.d. S-10.3 | Thimoty | ✅ | PR #22 |
-| Fase 10 S-10.4 | Thimoty | 🟡 | 8 migrasi ada; verifikasi di PostgreSQL 17 (M14, M15); review ERD oleh Rachel |
-| Fase 10 S-10.5 | Thimoty | 🟢 | Butuh Docker; ganti driver session/cache/queue ke `database` (M19) |
-| Fase 10 S-10.6 seeder | Thimoty | 🟢 | Tabel dan Q-B1 sudah ada; tulis ulang `DatabaseSeeder` (M1), ingat M21 (`setval`) |
+| Fase 10 S-10.4 | Thimoty | ✅ | Terverifikasi di PostgreSQL 17 (M14, M15); review ERD oleh Rachel masih terbuka (M16) |
+| Fase 10 S-10.5 | Thimoty | ✅ | Driver `database` di `feat/m1-fase10-database-seeder` (belum PR) |
+| Fase 10 S-10.6 seeder | Thimoty | ✅ | 4 seeder + tes di `feat/m1-fase10-database-seeder` (belum PR) |
 | M13 rapikan Pint | Thimoty | 🟢 | — |
-| M14 verifikasi tes Modul 1 | Thimoty + Miftahul | 🟢 | Docker + migrasi ke `ta_paperless_test` |
+| M14 verifikasi tes Modul 1 | Thimoty + Miftahul | ✅ | 41 tes lolos di PostgreSQL 17 |
 | M16 `ERD.md` v1.8.1, M17 Route API v3.1 | Rachel | 🟢 | — |
 | S-11.1, S-11.2 | Bona | 🟢 | — |
 | S-11.3 | Rachel | 🟡 | ADR, `SCHEMA.md` (kini bisa, skema sudah ada), melengkapi `ARCHITECTURE.md`; `CHANGELOG-kontrak.md` menunggu Fase 7 |
@@ -542,16 +542,16 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 
 ### 11.2 Tahap B
 
-Semua tabel Modul 1 sudah ada di skema, jadi migrasi tidak lagi menghalangi fitur. Penghalang yang tersisa adalah dependensi antarfitur, kontrak yang belum ada (Fase 7), dan verifikasi M14. "Kode ada" berarti terdapat implementasi di `main` yang belum terbukti lewat tes (M14).
+Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lagi menghalangi fitur. Penghalang yang tersisa adalah dependensi antarfitur. Kode PR #22 sudah terverifikasi lewat tes fitur (M14 selesai 3 Des 2026).
 
 | Sprint | Fitur / FR | Status | Catatan / syarat mulai |
 |---|---|---|---|
 | S4 | Shared M00-12 | 🟡 | Sudah (PR #21). Menunggu: cek akun aktif dan `role:*` (Auth), uji CSRF (form login) |
 | S4 | Auth M00-01, -02, -10, -15 | 🟢 | Tabel `users`, spatie, Sanctum sudah ada; `SessionTerminator` ada. UI login/profil ada di `feat/profil-modul1` (perlu diporting) |
 | S4 | MasterData M00-04 | 🟡 | `PeriodReader` ada. Sisa: CRUD periode (butuh Auth untuk uji nyata), CRUD ruangan, `RoomReader`/`RoomData` (kontrak belum ada) |
-| S4 | UserManagement M00-03 | 🟡 | Kode ada, belum terverifikasi (M14). Tindak lanjut: M17, M19, M20 |
-| S4 | Timeline M01-03 | 🟡 | Kode ada, belum terverifikasi (M14) |
-| S4 | Configuration M01-01, -02 | 🟡 | Kode ada, belum terverifikasi (M14). Rachel memvalidasi aturan prodi |
+| S4 | UserManagement M00-03 | 🟡 | Kode ada, tes fitur lolos (M14). Tindak lanjut: M17, M19 (worker antrean), M20 |
+| S4 | Timeline M01-03 | 🟡 | Kode ada, tes fitur lolos (M14); `WindowService` = `FakeTimelineWindowService` pada data contoh |
+| S4 | Configuration M01-01, -02 | 🟡 | Kode ada, tes fitur lolos (M14); `SnapshotConfigurationReader` = Fake pada data contoh. Rachel memvalidasi aturan prodi |
 | S4 | Grouping M03-02, -10 | 🟢 | `GroupConfigSource` + `EligibilityStatusReader` asli + `ConfigurationSnapshotBuilder` sudah ada. Kontrak `Groups` (`GroupAccessGate`) sudah ada (S-7.2, menunggu PR) |
 | S4 | Titles M03-03, -04 | 🔴 | Grouping |
 | S4 | Workspace M03-11 (a–b) | 🔴 | Grouping, Titles |
@@ -583,8 +583,8 @@ Semua tabel Modul 1 sudah ada di skema, jadi migrasi tidak lagi menghalangi fitu
 | Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
 | Bona | Auth (M00-01, -02, -10, -15), lalu `active`/`role:*` untuk M00-12, Grouping + `GroupAccessGate`, S-11.1, S-11.2 |
-| Thimoty | Verifikasi tes PR #22 (M14), rapikan Pint (M13), S-10.5, S-10.6, PR `feat/m1-fase7-fake-sampledata` (S-7.3), `ContractSampleSeeder` dengan id `SampleData` |
+| Thimoty | Rapikan Pint (M13), PR `feat/m1-fase10-database-seeder` (S-10.5, S-10.6), worker antrean untuk impor (M19), lalu fitur S4 berikutnya |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
-| Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 27 kontrak, ikut verifikasi M14, template PR dan CODEOWNERS |
+| Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 62 kontrak, S-8.7 (perluas `ContractSampleSeederTest` ke 14 kontrak), template PR dan CODEOWNERS |
 
 Perbarui tabel 11.1 dan 11.2 setiap kali PR digabung.
