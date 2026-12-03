@@ -43,7 +43,7 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | 4.8 | Rate limiter | ✅ | `web`, `api`, `uploads`, `imports`, `verify`, `login` (PR #21) |
 | 5 | `App\Shared` (pemblokir migrate, fallback) | ✅ | `SharedServiceProvider`, `NullAssessmentStatusProvider`, `Modul1ContractFallbackProvider`, `config/modul1.php`; Gerbang 5 lolos |
 | 6 | 19 fitur + `Modul1ServiceProvider` | ✅ | PR #18. 19 folder + 19 `bindings.php`, `scripts/new-feature.ps1`, Livewire `addNamespace`, route bawaan dibersihkan, draf `docs/ARCHITECTURE.md`; Gerbang 6 lolos |
-| 7 | Kontrak publik | 🟡 | S-7.1, S-7.2, S-7.4 ✅ di branch `feat/m1-fase7-kontrak-publik` (belum PR): **62/62 berkas** sesuai Spesifikasi §3, termasuk `Groups` (`GroupAccessGate`), `Examiners`, `Announcements`, `Documents`, `Readiness`, `Progress`, dan `AssessmentStatusProvider` §3.13. Sisa: S-7.3 (`Fakes/` dan `SampleData`; peta `FAKES` masih kosong). `NotificationService` belum punya implementasi maupun Fake |
+| 7 | Kontrak publik | ✅ | S-7.1, S-7.2, S-7.4 ✅ di `main` (PR #28): **62/62 berkas** sesuai Spesifikasi §3. S-7.3 ✅ di branch `feat/m1-fase7-fake-sampledata` (belum PR): `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. `NotificationService` kini punya Fake (implementasi asli belum) |
 | 8 | Pest, Arch, kunci kontrak | 🟡 | `tests/Pest.php`, `tests/Arch`, `tests/Contracts` belum ada. Ada: `tests/Smoke/Shared/MiddlewareStackTest.php` (10 tes, lolos), 5 berkas tes fitur Modul 1 dari PR #22 (belum terverifikasi, butuh database), dan tes Modul 2 (17 lolos). Semua tes memasang `uses(TestCase::class)` per berkas (lihat M12) |
 | 9 | UI Vite | 🟡 | `vite.config.js`, Tailwind 4 ada. S-9.2 (porting layout) selesai di branch `feat/m1-fase9-porting-layout` (belum di-commit/PR): Flux 2.13 terpasang, layout + komponen + Beranda contoh di struktur baru. S-9.1/S-9.3 masih di `chore/fase9-ui-dasar` |
 | 10 | `schema/` Sequelize + seeder | 🟡 | S-10.1 s.d. S-10.4 ada di `main` (PR #22): 8 migrasi, `lib/helpers.js`, `schema/tests/constraints.sql`. Klaim pengirim: 54 tabel, 24 uji constraint PASS di PostgreSQL 16. **Belum:** verifikasi di PostgreSQL 17 repo, S-10.5 (driver `database`), S-10.6 (seeder; `DatabaseSeeder` masih bawaan dan memakai `email`, M1) |
@@ -138,7 +138,7 @@ Urutan mengikuti Panduan v4. Kode lengkap tiap langkah ada di panduan itu; tabel
 |---|---|---|
 | S-7.1 | Jalankan skrip kerangka 62 berkas | ✅ Branch `feat/m1-fase7-kontrak-publik` (belum di-commit/PR). 62 berkas + `Fakes/.gitkeep`. Berkas langsung diisi (tidak lewat tahap `TODO: salin`) |
 | S-7.2 | Isi semua berkas dari Spesifikasi Kontrak v1.0 §3 (12 domain + `Modul2\Assessment`) | ✅ 62/62 terisi (35 baru, 1 ditimpa). `AssessmentStatusProvider` sudah sama dengan §3.13 (+ `AssessmentPhase`, `StageAssessmentStatus`). 26 berkas lama tidak diubah; selisihnya dengan §3 hanya tambahan yang kompatibel di `Common` (lihat tracker) |
-| S-7.3 | Tulis Fake per interface + `SampleData` (kelompok id 1–4, `TAIF-1`…`TAIF-4`) | ⬜ Belum ada. Spesifikasi Kontrak §5.3. Kontrak yang sudah punya implementasi asli (`PeriodReader`, `ConfigurationReader`, `TimelineWindowService`) tetap perlu Fake untuk mode `MODUL1_CONTRACTS=fake` |
+| S-7.3 | Tulis Fake per interface + `SampleData` (kelompok id 1–4, `TAIF-1`…`TAIF-4`) | ✅ Branch `feat/m1-fase7-fake-sampledata` (belum PR). `app/Contracts/Modul1/Fakes/`: `SampleData` + 14 Fake (termasuk `PeriodReader`, `ConfigurationReader`, `TimelineWindowService` untuk mode `fake`). Peta `FAKES` di `Modul1ContractFallbackProvider` terisi. Tes `tests/Smoke/Contracts/FakeSampleScenarioTest.php` (28 lolos). Id `SampleData` menjadi acuan `ContractSampleSeeder` (S-10.6) |
 | S-7.4 | Pastikan tidak ada lagi `TODO: salin` | ✅ Diperiksa setelah 62 berkas lengkap: tidak ada `TODO` di `app/Contracts` |
 
 ✅ **Gerbang 7:** 62 berkas, `php artisan about` tanpa error.
@@ -518,13 +518,13 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 | S-0.2 | Rachel | 🟡 | `docs/ref/` berisi Spesifikasi Kontrak v1.0 dan Perubahan ERD v1.8 (cukup untuk Fase 7). Sisa: Keputusan Struktur Repo, SRS Rev30Nov dalam Markdown |
 | Fase 5 | Bona | ✅ | — |
 | Fase 6 | Bona | ✅ | — (PR #18) |
-| Fase 7 S-7.1, S-7.2 | Thimoty | ✅ | 62/62 berkas di `feat/m1-fase7-kontrak-publik` (belum PR); `AssessmentStatusProvider` sudah sesuai §3.13 |
-| Fase 7 S-7.3 (Fake, `SampleData`) | Thimoty | 🟢 | Semua interface kini ada. Ikuti §5.2 (peta `FAKES` 14 kontrak) dan §5.3 (skenario `TAIF-1`…`TAIF-4`) |
+| Fase 7 S-7.1, S-7.2 | Thimoty | ✅ | 62/62 berkas, digabung di PR #28 |
+| Fase 7 S-7.3 (Fake, `SampleData`) | Thimoty | ✅ | 14 Fake + `SampleData` di `feat/m1-fase7-fake-sampledata` (belum PR) |
 | Fase 8 S-8.1, S-8.5 | Miftahul | 🟢 | — (putuskan pola `uses()` bersama Kelompok 5, M12) |
 | Fase 8 S-8.2 | Miftahul | 🟢 | — (tidak ada impor lintas fitur yang terlihat; jalankan untuk memastikan) |
 | Fase 8 S-8.3, S-8.4 | Miftahul | 🟢 | S-7.2 selesai (62 berkas, menunggu PR); kunci permukaan bisa dibuat untuk seluruh kontrak |
 | Fase 8 S-8.6 | Miftahul | ✅ | plugin-arch 4.0.2 ikut Pest |
-| Fase 8 S-8.7 | Miftahul | 🔴 | Fake (S-7.3) |
+| Fase 8 S-8.7 | Miftahul | 🟢 | Fake sudah ada (S-7.3, menunggu PR). `tests/Smoke/Contracts/FakeSampleScenarioTest.php` bisa jadi titik awal; ubah ke pola `->with(['fake', 'real'])` §5.4 |
 | Fase 9 S-9.1, S-9.3 | Kifran | 🟡 | Sudah ada di `chore/fase9-ui-dasar`; tinggal membuka PR |
 | Fase 9 S-9.2 porting layout | Kifran | ✅ | Selesai di `feat/m1-fase9-porting-layout` (belum PR). Porting login/profil ke `Features/Auth` ikut Auth M00-01 |
 | Fase 10 S-10.1 s.d. S-10.3 | Thimoty | ✅ | PR #22 |
@@ -538,7 +538,7 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 | S-11.3 | Rachel | 🟡 | ADR, `SCHEMA.md` (kini bisa, skema sudah ada), melengkapi `ARCHITECTURE.md`; `CHANGELOG-kontrak.md` menunggu Fase 7 |
 | S-11.4 | Miftahul | 🟡 | Template PR/CODEOWNERS sekarang; CI menunggu Fase 8 dan M13 |
 | S-12.1, S-12.2 | Eliza | 🟡 | Label dan default branch (M8) bisa sekarang; proteksi branch menunggu Q-13 |
-| S-12.3 tag kontrak | Eliza | 🔴 | Fase 7 (S-7.2, S-7.3) dan S-8.4 |
+| S-12.3 tag kontrak | Eliza | 🔴 | S-8.4 (Fase 7 selesai setelah PR S-7.3 masuk) |
 
 ### 11.2 Tahap B
 
@@ -583,7 +583,7 @@ Semua tabel Modul 1 sudah ada di skema, jadi migrasi tidak lagi menghalangi fitu
 | Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
 | Bona | Auth (M00-01, -02, -10, -15), lalu `active`/`role:*` untuk M00-12, Grouping + `GroupAccessGate`, S-11.1, S-11.2 |
-| Thimoty | Verifikasi tes PR #22 (M14), rapikan Pint (M13), S-10.5, S-10.6, PR `feat/m1-fase7-kontrak-publik` (S-7.1, S-7.2), lalu S-7.3 (Fake, `SampleData`) |
+| Thimoty | Verifikasi tes PR #22 (M14), rapikan Pint (M13), S-10.5, S-10.6, PR `feat/m1-fase7-fake-sampledata` (S-7.3), `ContractSampleSeeder` dengan id `SampleData` |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
 | Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 27 kontrak, ikut verifikasi M14, template PR dan CODEOWNERS |
 

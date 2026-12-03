@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7 S-7.1/S-7.2/S-7.4 ✅ (belum di-commit), S-7.3 belum; Fase 8–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7 ✅ (S-7.1/S-7.2/S-7.4 di PR #28; S-7.3 belum di-commit); Fase 8–12 belum |
 | 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -57,7 +57,7 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 
 ## Tahap A — Fase 7 S-7.1, S-7.2 (kontrak publik v1.0.0) ✅
 
-Branch `feat/m1-fase7-kontrak-publik` dari `main` (belum di-commit/PR). Acuan: Panduan v4.1 §7.1–7.2, `docs/ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md` §3.
+Branch `feat/m1-fase7-kontrak-publik`, digabung ke `main` lewat PR #28. Acuan: Panduan v4.1 §7.1–7.2, `docs/ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md` §3.
 
 | Domain (§) | Berkas | Status | Catatan |
 |---|---|---|---|
@@ -84,7 +84,38 @@ Isi berkas diambil langsung dari blok kode §3 (satu class per berkas, `use` han
 - 26 berkas lama dibandingkan dengan §3: semuanya sama kecuali `Common`, yang punya tambahan kompatibel: helper `ResourceNotFoundException::for()`, `NotAuthorizedException::for()`, `RuleViolationException::because()`, dan dua exception pertama tidak `final` (spesifikasi: `final`). Dibiarkan karena sudah dipakai kode PR #22. Perlu diputuskan sebelum kunci permukaan (S-8.4): ikuti spesifikasi (tambah `final`) atau catat sebagai bagian v1.0.0.
 - `NullAssessmentStatusProvider` tetap mengembalikan daftar kosong dan masih cocok dengan interface baru. §3.13 menyebut "semua tahap `NotStarted`"; daftar kosong dibaca begitu oleh Modul 1.
 - `pint --test` di `app/Contracts` masih gagal untuk 6 berkas lama (`Configuration` 4, `Notifications` 2; M13); bukan dari tugas ini.
-- Belum: S-7.3 (Fake + `SampleData`, peta `FAKES`), S-8.3/S-8.4 (tes kontrak dan kunci permukaan), tag `contracts-v1.0.0` (S-12.3).
+- Belum: S-8.3/S-8.4 (tes kontrak dan kunci permukaan), tag `contracts-v1.0.0` (S-12.3). S-7.3 dikerjakan di bagian berikut.
+
+## Tahap A — Fase 7 S-7.3 (Fake + `SampleData`) ✅
+
+Branch `feat/m1-fase7-fake-sampledata` dari `main` `f9afe75` (belum di-commit/PR). Acuan: Spesifikasi Kontrak §5.1–5.4.
+
+| Berkas | Isi |
+|---|---|
+| `app/Contracts/Modul1/Fakes/SampleData.php` | Id tetap §5.3: prodi 1 `S1IF`, periode 1, tahap 1 Sempro (`ta_1`), tahap 2 Sidang TA-II (`ta_2`). Pengguna M1–M9 (id 1–9), D1–D4 (101–104), K1 (201), B1 (301). Kelompok 1–4 (`TAIF-1`…`TAIF-4`), kegiatan timeline, dokumen wajib, id file contoh |
+| 14 `Fake*.php` | `FakeGroupAccessGate`, `FakeExaminerCandidateProvider`, `FakeExaminerAssignmentService`, `FakeTimelineWindowService`, `FakeConfigurationReader`, `FakeFileStorageService`, `FakeFileAccessService`, `FakeNotificationService`, `FakeAnnouncementService`, `FakePeriodReader`, `FakeRoomReader`, `FakeDocumentReader`, `FakeReadinessService`, `FakeProgressReader` |
+| `app/Shared/Providers/Modul1ContractFallbackProvider.php` | Peta `FAKES` diisi 14 kontrak (§5.2) |
+| `tests/Smoke/Contracts/FakeSampleScenarioTest.php` | 28 tes: pengikatan 14 Fake, skenario TAIF-1…4, BR-33, otorisasi/validasi, notifikasi, file, pengumuman, master data, mode `auto` |
+
+**Skenario yang dipenuhi (§5.3):**
+
+| Kelompok | Perilaku Fake |
+|---|---|
+| `TAIF-1` | Pembimbing D1/D2 dipublikasikan; bimbingan 8/8; dokumen disetujui; similarity `pass`; `ready = true`; jendela `Normal` |
+| `TAIF-2` | Bimbingan 6/8; Turnitin `pending`; `ready = false` dengan tepat 2 `reasons` |
+| `TAIF-3` | Pembimbing belum dipublikasikan (`rolesIn` dosen kosong, `lecturers` kosong); belum ada penguji |
+| `TAIF-4` | Jendela `Normal` tutup, `Extra` terbuka; `$at` setelah Extra → `WindowClosedException`; penguji D3/D4 sudah ada |
+| BR-33 | `assign(1, D1, D3, K1)` → `ExaminerConflictException`; `assign(3, D3, D4, K1)` berhasil |
+
+**Verifikasi (3 Des 2026):** 77 berkas di `app/Contracts` (62 kontrak + 15 Fake/SampleData); `tests/Smoke/Contracts` 28 lolos (84 assertion); `tests/Smoke` + `tests/Features/Modul2` 55 lolos; `pint --test` lolos untuk berkas baru/diubah. Mode `auto`: `PeriodReader` tetap memakai implementasi asli, `GroupAccessGate` memakai Fake.
+
+**Catatan / keputusan:**
+- Fake didaftarkan dengan `singleton`, bukan `bind` seperti contoh §5.2. Alasannya, Fake yang mencatat (`FakeNotificationService::sent()`, `FakeFileStorageService::stored()`, `FakeAnnouncementService::published()`, penetapan di `FakeExaminerAssignmentService`) harus memakai instance yang sama selama satu tes. Implementasi asli tidak terpengaruh.
+- Tanggal jendela timeline ditambatkan ke hari ini (T−7…T+7; TAIF-4: Normal T−14…T−7, Extra T−1…T+6), sehingga fase "sekarang" stabil kapan pun tes dijalankan. Geser `$at` untuk fase lain.
+- Sesuai §3.4, `Extra` dianggap terbuka. Pada waktu sekarang, `WindowClosedException` untuk TAIF-4 hanya muncul bila `$at` di luar jendela Extra. Skenario §5.3 menyebut keduanya; perlu dipastikan dengan Kelompok 5 bahwa ini yang dimaksud.
+- Nilai string mengikuti CHECK skema: `ta_1`/`ta_2`, `approval_chain`, `supervisor`/`coordinator`, `per_group`/`per_student`, `odd`/`even`.
+- Tes memakai `uses(TestCase::class)` sementara, seperti tes Smoke lain (M12/S-8.1).
+- Belum: tes kontrak bersama Fake vs asli dengan pola `->with(['fake', 'real'])` (S-8.7), `ContractSampleSeeder` dengan id yang sama (S-10.6, ingat M21).
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -146,3 +177,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
 | 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
 | 3 Des 2026 | Fase 7 S-7.1 dan S-7.2 selesai di `feat/m1-fase7-kontrak-publik`: 62/62 berkas kontrak sesuai Spesifikasi §3, `AssessmentStatusProvider` disamakan dengan §3.13; Gerbang 7 lolos. S-7.3 belum |
+| 3 Des 2026 | Fase 7 S-7.3 selesai di `feat/m1-fase7-fake-sampledata`: `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. Fase 7 lengkap setelah PR ini masuk |
