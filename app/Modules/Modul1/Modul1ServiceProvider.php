@@ -24,6 +24,18 @@ use Livewire\Livewire;
  */
 final class Modul1ServiceProvider extends ServiceProvider
 {
+    /**
+     * Stack middleware FR-M00-12 (Route API §3.3, urutan §18.1).
+     * ForceHttps dan CORS sudah global (bootstrap/app.php).
+     * role:*, can:, dan throttle khusus dipasang per route di fitur.
+     * Pemeriksaan akun aktif (§18.1 langkah 2) menyusul bersama fitur Auth.
+     */
+    public const WEB = ['web', 'throttle:web'];
+
+    public const API_GUEST = ['api', 'throttle:api'];
+
+    public const API = ['api', 'auth:sanctum', 'abilities:modul1:*', 'throttle:api'];
+
     /** @var list<array<string, mixed>> */
     private array $featureBindings = [];
 
@@ -77,14 +89,15 @@ final class Modul1ServiceProvider extends ServiceProvider
                 continue;
             }
             if (is_file("$dir/routes/web.php")) {
-                Route::middleware('web')->name('m1.')->group("$dir/routes/web.php");
+                // Halaman yang butuh login menambahkan ->middleware('auth')
+                Route::middleware(self::WEB)->name('m1.')->group("$dir/routes/web.php");
             }
             if (is_file("$dir/routes/api.guest.php")) {
-                Route::middleware(['api'])->prefix('api/v1')->name('api.v1.m1.')
+                Route::middleware(self::API_GUEST)->prefix('api/v1')->name('api.v1.m1.')
                     ->group("$dir/routes/api.guest.php");
             }
             if (is_file("$dir/routes/api.php")) {
-                Route::middleware(['api', 'auth:sanctum', 'abilities:modul1:*', 'throttle:api'])
+                Route::middleware(self::API)
                     ->prefix('api/v1')->name('api.v1.m1.')
                     ->group("$dir/routes/api.php");
             }
