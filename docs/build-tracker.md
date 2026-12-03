@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 9 S-9.2 ✅ (belum di-commit); sisanya belum |
 | 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -54,6 +54,35 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 - `/` mengarah ke `/dashboard`, tetapi route `/dashboard` dan `/login` baru ada setelah fitur Dashboard/Auth (sementara 404).
 - `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
 - `php artisan route:list` butuh ±30 detik di folder OneDrive.
+
+## Tahap A — Fase 9 S-9.2 (porting layout) ✅
+
+Branch `feat/m1-fase9-porting-layout` (belum di-commit/PR). Sumber: commit `2750b27` (`feat/layout-modul1`, termuat di `origin/feat/profil-modul1`), struktur lama `backend/` (M4).
+
+| Bagian | Asal (`backend/…`) | Tujuan | Catatan |
+|---|---|---|---|
+| Paket UI | `livewire/flux` | `composer.json` (`^2.13.1`) | Belum ada di `main`; semua komponen memakai Flux |
+| Token desain FITE M1 | `resources/css/app.css` | `resources/css/app.css` | + `@source` untuk `app/Modules/**/*.blade.php` dan stub Flux |
+| Komponen UI | `views/components/ui/*` (6) | `resources/views/components/ui/*` | button, alert, badge-status, empty-state, page-header, table |
+| Komponen navigasi | `views/components/modul1/*` (4) | `resources/views/components/modul1/*` | app-header, sidebar-nav, bottom-nav, logo; + `public/images/logo-del.svg` |
+| Layout | `layouts/app.blade.php`, `layouts/app/sidebar.blade.php`, `partials/head.blade.php` | `resources/views/layouts/…`, `resources/views/partials/head.blade.php` | Dipakai `<x-layouts::app>` |
+| Penentu peran + menu | `App\Modul1\Support\{CurrentRole,Menu}` | `App\Shared\Navigation\{CurrentRole,Menu}` | Dipakai lintas fitur (layout). Peran dari `users.account_type` (`AccountType::roleName()`), bukan email |
+| Menu per peran | `config/modul1.php` (lama) | `config/modul1.php` (`roles`, `menu`, `demo_accounts`, `default_role`) | Nama route `modul1.*` → `m1.*` |
+| Beranda per peran | `views/modul1/beranda/*`, `App\Modul1\Support\BerandaDemo` | `Features/Dashboard/Views/{index,beranda/*}`, `Features/Dashboard/Services/BerandaDemo.php` | Data contoh; diganti data asli di M00-14 |
+| Katalog komponen | `views/modul1/komponen.blade.php` | `Features/Dashboard/Views/komponen.blade.php` | Route `GET /komponen` (`m1.komponen`), hanya `APP_ENV=local` |
+| Route | `routes/modul1.php` + `routes/web.php` | `Features/Dashboard/routes/web.php` | `GET /dashboard` → `m1.dashboard` (middleware `auth`) |
+| Seeder demo | `database/seeders/Modul1/DemoPeranSeeder.php` | sama | Diubah ke `username` + `account_type` (tanpa email, BR-15). Belum dipanggil `DatabaseSeeder`; digabung di S-10.6 |
+
+**Verifikasi (3 Des 2026):** `route:list` memuat `m1.dashboard` dan `m1.komponen`; Beranda dirender untuk 4 peran (mahasiswa → kartu Kelompok, dosen/koordinator/BAAF → Ringkasan, identitas header benar); `npm run build` lolos; `pint --test` lolos untuk berkas baru; `tests/Smoke` 10 lolos.
+
+**Catatan / sisa:**
+- Header: menu **Profil Saya** dan **Logout** redup sampai fitur Auth menyediakan route `m1.profil` dan `m1.logout`.
+- `/dashboard` butuh login; route `login` belum ada (Auth M00-01), jadi akses tanpa sesi belum bisa diuji lewat browser.
+- Bagian profil/ganti kata sandi/login dari `feat/profil-modul1` (commit `439ca4a`) **tidak** termasuk S-9.2; diporting ke `Features/Auth` bersama M00-01/-10/-15.
+- `@fonts` di `partials/head` lama dihapus (bukan direktif bawaan); font Inter dimuat lewat `app.css`.
+- `npm install` dijalankan karena `node_modules` belum ada; `public/build` tidak di-commit.
+- Tutup `origin/feat/layout-modul1` setelah PR ini masuk.
+- `pint --test` untuk seluruh repo masih gagal di 29 berkas lama (M13), bukan dari S-9.2.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -114,3 +143,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
 | 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
 | 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
+| 3 Des 2026 | Fase 9 S-9.2 selesai di `feat/m1-fase9-porting-layout`: layout, komponen UI, Beranda contoh, `DemoPeranSeeder` diporting ke struktur baru; `livewire/flux` dipasang. M4 ditutup (menunggu PR) |
