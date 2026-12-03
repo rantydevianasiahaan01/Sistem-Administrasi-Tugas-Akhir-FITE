@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 9 S-9.2 ✅ (belum di-commit); sisanya belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7 S-7.1/S-7.2/S-7.4 ✅ (belum di-commit), S-7.3 belum; Fase 8–12 belum |
 | 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -55,34 +55,36 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 - `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
 - `php artisan route:list` butuh ±30 detik di folder OneDrive.
 
-## Tahap A — Fase 9 S-9.2 (porting layout) ✅
+## Tahap A — Fase 7 S-7.1, S-7.2 (kontrak publik v1.0.0) ✅
 
-Branch `feat/m1-fase9-porting-layout` (belum di-commit/PR). Sumber: commit `2750b27` (`feat/layout-modul1`, termuat di `origin/feat/profil-modul1`), struktur lama `backend/` (M4).
+Branch `feat/m1-fase7-kontrak-publik` dari `main` (belum di-commit/PR). Acuan: Panduan v4.1 §7.1–7.2, `docs/ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md` §3.
 
-| Bagian | Asal (`backend/…`) | Tujuan | Catatan |
+| Domain (§) | Berkas | Status | Catatan |
 |---|---|---|---|
-| Paket UI | `livewire/flux` | `composer.json` (`^2.13.1`) | Belum ada di `main`; semua komponen memakai Flux |
-| Token desain FITE M1 | `resources/css/app.css` | `resources/css/app.css` | + `@source` untuk `app/Modules/**/*.blade.php` dan stub Flux |
-| Komponen UI | `views/components/ui/*` (6) | `resources/views/components/ui/*` | button, alert, badge-status, empty-state, page-header, table |
-| Komponen navigasi | `views/components/modul1/*` (4) | `resources/views/components/modul1/*` | app-header, sidebar-nav, bottom-nav, logo; + `public/images/logo-del.svg` |
-| Layout | `layouts/app.blade.php`, `layouts/app/sidebar.blade.php`, `partials/head.blade.php` | `resources/views/layouts/…`, `resources/views/partials/head.blade.php` | Dipakai `<x-layouts::app>` |
-| Penentu peran + menu | `App\Modul1\Support\{CurrentRole,Menu}` | `App\Shared\Navigation\{CurrentRole,Menu}` | Dipakai lintas fitur (layout). Peran dari `users.account_type` (`AccountType::roleName()`), bukan email |
-| Menu per peran | `config/modul1.php` (lama) | `config/modul1.php` (`roles`, `menu`, `demo_accounts`, `default_role`) | Nama route `modul1.*` → `m1.*` |
-| Beranda per peran | `views/modul1/beranda/*`, `App\Modul1\Support\BerandaDemo` | `Features/Dashboard/Views/{index,beranda/*}`, `Features/Dashboard/Services/BerandaDemo.php` | Data contoh; diganti data asli di M00-14 |
-| Katalog komponen | `views/modul1/komponen.blade.php` | `Features/Dashboard/Views/komponen.blade.php` | Route `GET /komponen` (`m1.komponen`), hanya `APP_ENV=local` |
-| Route | `routes/modul1.php` + `routes/web.php` | `Features/Dashboard/routes/web.php` | `GET /dashboard` → `m1.dashboard` (middleware `auth`) |
-| Seeder demo | `database/seeders/Modul1/DemoPeranSeeder.php` | sama | Diubah ke `username` + `account_type` (tanpa email, BR-15). Belum dipanggil `DatabaseSeeder`; digabung di S-10.6 |
+| `Common` (3.1) | 5 | ✅ sudah ada | Tidak diubah |
+| `Groups` (3.2) | 5 | ✅ baru | `GroupRole`, `GroupMember`, `GroupLecturer`, `GroupSummary`, `GroupAccessGate` |
+| `Examiners` (3.3) | 5 | ✅ baru | `ExaminerCandidate`, `ExaminerAssignment`, `ExaminerConflictException`, `ExaminerCandidateProvider`, `ExaminerAssignmentService` |
+| `Timeline` (3.4) | 4 | ✅ sudah ada | Tidak diubah |
+| `Configuration` (3.5) | 10 | ✅ sudah ada | Tidak diubah |
+| `Files` (3.6) | 8 | ✅ 6 baru | `FileRule`, `FileStoreRequest`, `FileMetadata`, `SignedFileUrl`, `FileStorageService`, `FileAccessService` |
+| `Notifications` (3.7) | 2 | ✅ sudah ada | Tidak diubah |
+| `Announcements` (3.8) | 3 | ✅ baru | `AnnouncementDraft`, `AnnouncementRef`, `AnnouncementService` |
+| `MasterData` (3.9) | 5 | ✅ 2 baru | `RoomData`, `RoomReader` |
+| `Documents` (3.10) | 4 | ✅ baru | `SubmissionStatus`, `SimilarityResult`, `SubmittedDocument`, `DocumentReader` |
+| `Readiness` (3.11) | 4 | ✅ baru | `ReadinessCheck`, `MemberReadiness`, `GroupReadiness`, `ReadinessService` |
+| `Progress` (3.12) | 4 | ✅ baru | `GuidanceProgress`, `GroupProgress`, `CalendarEvent`, `ProgressReader` |
+| `Modul2\Assessment` (3.13) | 3 | ✅ 2 baru, 1 ditimpa | `AssessmentPhase`, `StageAssessmentStatus` baru; `AssessmentStatusProvider` disamakan dengan §3.13 (tipe elemen `StageAssessmentStatus`, bukan `object`) |
+| **Total** | **62** | ✅ | 35 baru + 1 ditimpa + 26 tetap; ditambah `app/Contracts/Modul1/Fakes/.gitkeep` |
 
-**Verifikasi (3 Des 2026):** `route:list` memuat `m1.dashboard` dan `m1.komponen`; Beranda dirender untuk 4 peran (mahasiswa → kartu Kelompok, dosen/koordinator/BAAF → Ringkasan, identitas header benar); `npm run build` lolos; `pint --test` lolos untuk berkas baru; `tests/Smoke` 10 lolos.
+Isi berkas diambil langsung dari blok kode §3 (satu class per berkas, `use` hanya yang dipakai), jadi tidak ada tahap `TODO: salin`.
+
+**Gerbang 7 (diverifikasi 3 Des 2026):** 62 berkas di `app/Contracts`; tidak ada `TODO`; `php -l` lolos semua; `composer dump-autoload` lolos; 62 tipe termuat lewat autoload (class/interface/enum); `php artisan about` jalan; `pint --test` lolos untuk 36 berkas baru/diubah; `tests/Smoke` + `tests/Features/Modul2` 27 lolos.
 
 **Catatan / sisa:**
-- Header: menu **Profil Saya** dan **Logout** redup sampai fitur Auth menyediakan route `m1.profil` dan `m1.logout`.
-- `/dashboard` butuh login; route `login` belum ada (Auth M00-01), jadi akses tanpa sesi belum bisa diuji lewat browser.
-- Bagian profil/ganti kata sandi/login dari `feat/profil-modul1` (commit `439ca4a`) **tidak** termasuk S-9.2; diporting ke `Features/Auth` bersama M00-01/-10/-15.
-- `@fonts` di `partials/head` lama dihapus (bukan direktif bawaan); font Inter dimuat lewat `app.css`.
-- `npm install` dijalankan karena `node_modules` belum ada; `public/build` tidak di-commit.
-- Tutup `origin/feat/layout-modul1` setelah PR ini masuk.
-- `pint --test` untuk seluruh repo masih gagal di 29 berkas lama (M13), bukan dari S-9.2.
+- 26 berkas lama dibandingkan dengan §3: semuanya sama kecuali `Common`, yang punya tambahan kompatibel: helper `ResourceNotFoundException::for()`, `NotAuthorizedException::for()`, `RuleViolationException::because()`, dan dua exception pertama tidak `final` (spesifikasi: `final`). Dibiarkan karena sudah dipakai kode PR #22. Perlu diputuskan sebelum kunci permukaan (S-8.4): ikuti spesifikasi (tambah `final`) atau catat sebagai bagian v1.0.0.
+- `NullAssessmentStatusProvider` tetap mengembalikan daftar kosong dan masih cocok dengan interface baru. §3.13 menyebut "semua tahap `NotStarted`"; daftar kosong dibaca begitu oleh Modul 1.
+- `pint --test` di `app/Contracts` masih gagal untuk 6 berkas lama (`Configuration` 4, `Notifications` 2; M13); bukan dari tugas ini.
+- Belum: S-7.3 (Fake + `SampleData`, peta `FAKES`), S-8.3/S-8.4 (tes kontrak dan kunci permukaan), tag `contracts-v1.0.0` (S-12.3).
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -143,4 +145,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
 | 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
 | 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
-| 3 Des 2026 | Fase 9 S-9.2 selesai di `feat/m1-fase9-porting-layout`: layout, komponen UI, Beranda contoh, `DemoPeranSeeder` diporting ke struktur baru; `livewire/flux` dipasang. M4 ditutup (menunggu PR) |
+| 3 Des 2026 | Fase 7 S-7.1 dan S-7.2 selesai di `feat/m1-fase7-kontrak-publik`: 62/62 berkas kontrak sesuai Spesifikasi §3, `AssessmentStatusProvider` disamakan dengan §3.13; Gerbang 7 lolos. S-7.3 belum |
