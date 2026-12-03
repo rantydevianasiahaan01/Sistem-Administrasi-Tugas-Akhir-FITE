@@ -1,6 +1,6 @@
 # Build Tracker — Modul 1
 
-Acuan: [build-plan.md](build-plan.md). Diperbarui: 1 Desember 2026.
+Acuan: [build-plan.md](build-plan.md). Diperbarui: 3 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5 ✅; Fase 6–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7–12 belum |
 | 4.2 Sprint 4 | ⬜ | — |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -32,6 +32,28 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 - `Modul1ServiceProvider` masih dikomentari di `bootstrap/providers.php`; aktifkan di Fase 6, lalu ulangi Gerbang 5.
 - Interface `App\Contracts\Modul2\Assessment\AssessmentStatusProvider` dibuat lebih awal (dibutuhkan fallback). Tanda tangannya diambil dari panduan v4 §5.4 dan **perlu dicocokkan** dengan Spesifikasi Kontrak §3.13 di Fase 7.
 - Peta `FAKES` di `Modul1ContractFallbackProvider` masih kosong; diisi di Fase 7 saat Fake dibuat.
+
+## Tahap A — Fase 6 (kerangka 19 fitur) ✅
+
+Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
+
+| ID | Tugas | Status | Berkas |
+|---|---|---|---|
+| S-6.1 | Folder dasar | ✅ | `app/Modules/Modul1/{Features,Contracts}`, `tests/{Arch,Contracts,Smoke,Features}`, `scripts/`, `docs/adr/`, `.github/workflows/` (`app/Modules/Modul2/Features` sudah ada dari Kelompok 5) |
+| S-6.2 | Skrip pembuat fitur | ✅ | `scripts/new-feature.ps1` |
+| S-6.3 | 19 fitur L0 → L5 | ✅ | `app/Modules/Modul1/Features/*`, `tests/Features/Modul1/*` |
+| S-6.4 | Provider Modul 1 | ✅ | `app/Modules/Modul1/Modul1ServiceProvider.php`; diaktifkan di `bootstrap/providers.php` |
+| S-6.5 | Bersihkan route bawaan (M3) | ✅ | `routes/api.php` (hapus `GET /user`), `routes/web.php` (`/` → `/dashboard`) |
+| S-6.6 | Pola komponen Livewire 4 | ✅ | `Livewire::addNamespace("modul1-<slug>")` di provider; dicatat di `docs/ARCHITECTURE.md` |
+
+**Gerbang 6 (diverifikasi 3 Des 2026):** 19 folder fitur, 19 `bindings.php`; `composer dump-autoload` dan `php artisan route:list` tanpa error (21 route, tidak ada lagi `api/v1/user`); namespace Livewire `modul1-master-data` → `App\Modules\Modul1\Features\MasterData\Livewire`; Pint lolos.
+**Gerbang 5 diulang:** `migrate`, `migrate:fresh`, `db:wipe`, `schema:dump` tetap ditolak "diblokir".
+
+**Catatan / sisa:**
+- Skrip panduan v4 (`Set-Content`) menulis CRLF sehingga Pint gagal (`line_ending`). Skrip di repo sudah diganti menulis LF; panduan sudah diperbarui ke v4.1.
+- `/` mengarah ke `/dashboard`, tetapi route `/dashboard` dan `/login` baru ada setelah fitur Dashboard/Auth (sementara 404).
+- `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
+- `php artisan route:list` butuh ±30 detik di folder OneDrive.
 
 ## 4.5 Backlog Should
 
@@ -65,3 +87,5 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|
 | 1 Des 2026 | Tracker dibuat. 4.5 dan 4.6 dicoba dikerjakan; tidak bisa dimulai karena prasyaratnya (database, 19 fitur, FR Must) belum ada |
 | 1 Des 2026 | Fase 5 selesai; Gerbang 5 lolos |
+| 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
+| 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
