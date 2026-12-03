@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Modul1\Modul1ServiceProvider;
+use App\Modules\Modul2\Modul2ServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Shared\Providers\Modul1ContractFallbackProvider;
@@ -12,6 +13,6 @@ return [
     FortifyServiceProvider::class,
     SharedServiceProvider::class,
     Modul1ServiceProvider::class,
-    // App\Modules\Modul2\Modul2ServiceProvider::class,   // ditambahkan Kelompok 5
+    Modul2ServiceProvider::class,
     Modul1ContractFallbackProvider::class,
 ];
