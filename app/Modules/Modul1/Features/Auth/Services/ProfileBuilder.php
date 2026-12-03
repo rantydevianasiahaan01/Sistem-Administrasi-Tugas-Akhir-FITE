@@ -16,7 +16,7 @@ use App\Models\User;
  * prodi, kelompok TA (mahasiswa), must_change_password, dan menus[] sesuai peran.
  *
  * Data lintas fitur hanya lewat kontrak publik (R2): prodi dari PeriodReader,
- * kelompok dari GroupAccessGate (Fake sampai Grouping punya implementasi asli).
+ * kelompok dari GroupAccessGate (implementasi asli fitur Grouping).
  * Menu "Anak Penguji" hanya muncul bila dosen punya penugasan penguji aktif.
  */
 final class ProfileBuilder
