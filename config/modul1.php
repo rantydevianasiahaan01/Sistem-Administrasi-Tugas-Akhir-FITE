@@ -58,6 +58,7 @@ return [
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Anak Bimbingan', 'icon' => 'users', 'route' => 'm1.anak-bimbingan.index'],
+            ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index'],
             ['label' => 'Anak Penguji', 'icon' => 'book-open', 'route' => 'm1.anak-penguji.index'],
             ['label' => 'Topik Saya', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
         ],
@@ -69,6 +70,7 @@ return [
             ['label' => 'Konfigurasi', 'icon' => 'adjustments-horizontal', 'route' => 'm1.konfigurasi.index'],
             ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.verifikasi.index'],
             ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.groups.index'],
+            ['label' => 'Penetapan Pembimbing', 'icon' => 'check', 'route' => 'm1.supervisors.validation'],
             ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
             ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.template-form.index'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],

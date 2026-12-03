@@ -9,6 +9,7 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
 use App\Modules\Modul1\Features\Grouping\Services\GroupService;
+use App\Modules\Modul1\Features\Grouping\Services\SupervisorService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -48,6 +49,22 @@ final class Groups extends Component
         try {
             $groups->delete($group);
             $this->notice = "Kelompok {$group->name} dihapus.";
+        } catch (RuleViolationException $e) {
+            $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
+        }
+    }
+
+    /** Publikasi pembimbing (FR-M03-04 AC4). */
+    public function publish(int $id, SupervisorService $supervisors): void
+    {
+        $this->notice = null;
+        $this->problems = [];
+        $group = Group::query()->findOrFail($id);
+        Gate::authorize('publish', $group);
+
+        try {
+            $supervisors->publish($group);
+            $this->notice = "Pembimbing kelompok {$group->name} dipublikasikan.";
         } catch (RuleViolationException $e) {
             $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
         }
