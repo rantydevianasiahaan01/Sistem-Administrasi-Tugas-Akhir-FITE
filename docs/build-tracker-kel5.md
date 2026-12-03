@@ -14,7 +14,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 3 / 11 (K5-A2, K5-A3, K5-A4 ✅) |
 | M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
-| M08 `Assessment` | ⬜ | 0 / 9 |
+| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.8 🟡 (logika + tes, belum route/Policy/model) |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
 | M09 `Revisions` | ⬜ | 0 / 5 |
 | M10 `FinalGrades` | ⬜ | 0 / 6 |
@@ -129,8 +129,21 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | F08.5 | Rekap nilai otomatis | M | 🟢 | ⬜ |
 | F08.6 | Keputusan hasil sidang | M | 🟡 | ⬜ |
 | F08.7 | Nilai bimbingan | M | 🟡 | ⬜ |
-| F08.8 | Kunci nilai, hash, buka kunci | M | 🟢 | ⬜ |
+| F08.8 | Kunci nilai, hash, buka kunci | M | 🟢 | 🟡 |
 | F08.9 | Sesi daring | S | 🟢 | ⬜ |
+
+**F08.8 (3 Des 2026, branch `feat/m2-assessment-score-lock`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Status kunci nilai (`draft`, `submitted`, `unlocked`) & status integritas (`valid`, `tampered`, `unlocked`) | `Assessment/Data/ScoreLockStatus.php`, `Assessment/Data/IntegrityStatus.php` | ✅ |
+| DTO hasil kunci, buka kunci (dengan entri `decision_history`), dan hasil cek integritas | `Assessment/Data/ScoreLockRecord.php`, `ScoreUnlockRecord.php`, `IntegrityCheckResult.php` | ✅ |
+| `computeHash` (SHA-256 kanonis), `lock` (409 bila sudah terkunci/kosong), `assertEditable` (409), `unlock` (422 bila `reason` kosong, 409 bila belum terkunci), `verify` (deteksi tamper) | `Assessment/Services/ScoreLockService.php` | ✅ |
+| Form Request `reason` wajib (unlock) | `Assessment/Http/Requests/UnlockScoreRequest.php` | ✅ |
+| Tes: 19 kasus lolos (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
+| Model + migrasi tabel `score_sheets`, `score_items`, `administration_scores` | — | ⛔ menunggu migrasi `schema/` K4 (ERD Modul 2 sudah ada) |
+| Route web/API, Controller, Policy Koordinator TA (`GroupAccessGate` / `CoordinatorAccessResolver`), notifikasi penilai | — | ⛔ menunggu tabel Modul 2 dan keputusan `CoordinatorAccessResolver` |
+| UI Livewire | — | ⬜ bagian frontend |
 
 ### F00.9 — `Signatures`
 
@@ -192,3 +205,4 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | 1 Des 2026 | F06.6 🟡: logika tolak dan ajukan ulang + 17 tes lolos (branch `feat/m2-submissions-tolak-ajukan-ulang`); route, Policy, dan penyimpanan menunggu prasyarat |
 | 3 Des 2026 | Cek `main` (`4a40548`): kontrak publik Modul 1 + 14 Fake + `SampleData`, `StageAssessmentStatus`, skema/seeder (Fase 10), Auth Modul 1, `new-feature.ps1` sudah di `main`. Status fitur Modul 2 tidak berubah. Rinci di bagian "Pembaruan dari `main`" |
 | 3 Des 2026 | K5-A3, K5-A4 ✅: `Modul2ServiceProvider` dibuat dan diaktifkan; `route:list` tanpa error, Pint (berkas Modul 2) dan 17 tes Modul 2 lolos |
+| 3 Des 2026 | F08.8 🟡: logika kunci nilai SHA-256, verifikasi integritas (tamper), dan buka kunci beralasan + 19 tes lolos (branch `feat/m2-assessment-score-lock`); model, route, dan Policy menunggu migrasi tabel Modul 2 |
