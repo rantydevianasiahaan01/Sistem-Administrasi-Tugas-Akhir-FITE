@@ -14,7 +14,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 3 / 11 (K5-A2, K5-A3, K5-A4 ✅) |
 | M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
-| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.5, F08.8 🟡 (logika + tes, belum route/Policy/model) |
+| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.5, F08.6, F08.8 🟡 (logika + tes, belum route/Policy/model) |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
 | M09 `Revisions` | ⬜ | 0 / 5 |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; F10.2, F10.3 🟡 (logika + tes, belum model/route) |
@@ -127,10 +127,20 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | F08.3 | Lembar masukan penguji | M | 🟢 | ⬜ |
 | F08.4 | Lembar nilai rubrik | M | 🟡 | ⬜ |
 | F08.5 | Rekap nilai otomatis | M | 🟢 | 🟡 |
-| F08.6 | Keputusan hasil sidang | M | 🟡 | ⬜ |
+| F08.6 | Keputusan hasil sidang | M | 🟡 | 🟡 |
 | F08.7 | Nilai bimbingan | M | 🟡 | ⬜ |
 | F08.8 | Kunci nilai, hash, buka kunci | M | 🟢 | 🟡 |
 | F08.9 | Sesi daring | S | 🟢 | ⬜ |
+
+**F08.6 (3 Des 2026, branch `feat/m2-assessment-minutes-decision`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum status berita acara (`draft`, `submitted`, `confirmed`), outcome (`passed`, `failed`), tindak lanjut (`complete_stage`, `open_revisions`, `close_session_failed`) & DTO prasyarat/keputusan/konfirmasi | `Assessment/Data/MinutesStatus.php`, `MinutesOutcome.php`, `MinutesFollowUp.php`, `MinutesPrerequisites.php`, `ClassificationRule.php`, `StudentDecisionInput.php`, `StudentDecisionResult.php`, `MinutesSubmissionResult.php`, `MinutesEndorsementStatus.php` | ✅ |
+| `assertPrerequisitesMet` (409), `suggestClassification` (< 57 Tidak Lulus), `submit` (versi baru, catatan wajib bila Tidak Lulus = 422, kunci hasil `carried_over` = 409, tolak bila `confirmed` = 409), `evaluateEndorsements` (konfirmasi 4 dosen) | `Assessment/Services/AssessmentMinutesService.php` | ✅ |
+| Form Request pengisian berita acara & keputusan per mahasiswa | `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php` | ✅ |
+| Tes: 16 kasus lolos termasuk pemetaan `FakeConfigurationReader` (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
+| Model `assessment_minutes` & `assessment_results`, pembangkitan PDF berita acara, route & Policy Ketua Sidang | — | ⛔ menunggu migrasi `schema/` K4 dan F00.9 |
 
 **F08.5 (3 Des 2026, branch `feat/m2-assessment-score-calculator`) — 🟡 logika selesai:**
 
@@ -236,3 +246,4 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | 3 Des 2026 | F10.3 🟡: logika konversi angka ke huruf & klasifikasi lulus berbasis snapshot konfigurasi + 23 tes lolos (branch `feat/m2-finalgrades-grade-conversion`) |
 | 3 Des 2026 | F10.2 🟡: logika rekap nilai akhir TA-I/TA-II berbasis bobot konfigurasi tanpa pembulatan antara + 13 tes lolos (branch `feat/m2-finalgrades-recap-calculator`) |
 | 3 Des 2026 | F08.5 🟡: logika hitung nilai otomatis dari butir rubrik, porsi penilai, dan nilai sementara kegiatan + 18 tes lolos (branch `feat/m2-assessment-score-calculator`) |
+| 3 Des 2026 | F08.6 🟡: logika keputusan hasil sidang, prasyarat berita acara, kunci hasil bawaan sesi sebelumnya, dan konfirmasi 4 dosen + 16 tes lolos (branch `feat/m2-assessment-minutes-decision`) |
