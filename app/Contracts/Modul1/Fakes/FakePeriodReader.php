@@ -10,7 +10,7 @@ use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Contracts\Modul1\MasterData\StudyProgramData;
 use DateTimeImmutable;
 
-/** Prodi 1 (S1IF) aktif, prodi 2 (S1SI) nonaktif; periode aktif 1 dan periode lama 2. */
+/** Prodi sama dengan StudyProgramSeeder (1 S1IF, 2 S1SI, 3 S1TE); periode aktif 1 dan periode lama 2 (prodi 1). */
 final class FakePeriodReader implements PeriodReader
 {
     public function activePeriod(int $studyProgramId): ?PeriodData
@@ -67,7 +67,8 @@ final class FakePeriodReader implements PeriodReader
     {
         return [
             new StudyProgramData(SampleData::STUDY_PROGRAM_ID, 'S1IF', 'S1 Informatika', true),
-            new StudyProgramData(2, 'S1SI', 'S1 Sistem Informasi', false),
+            new StudyProgramData(2, 'S1SI', 'S1 Sistem Informasi', true),
+            new StudyProgramData(3, 'S1TE', 'S1 Teknik Elektro', true),
         ];
     }
 

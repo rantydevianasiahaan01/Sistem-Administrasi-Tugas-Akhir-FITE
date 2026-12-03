@@ -19,10 +19,13 @@ use DateTimeImmutable;
  *    Turnitin/GenAI lulus, siap maju, jendela Normal terbuka.
  *  - Kelompok 2 TAIF-2: bimbingan 6/8, Turnitin belum divalidasi, belum siap (2 alasan).
  *  - Kelompok 3 TAIF-3: pembimbing BELUM dipublikasikan, belum punya penguji.
- *  - Kelompok 4 TAIF-4: jendela Normal tutup, jendela Tambahan terbuka, sudah punya penguji.
+ *  - Kelompok 4 TAIF-4: sudah punya penguji; pengajuan Sidang TA-II (tahap 2) berada
+ *    di jendela Tambahan (Normal sudah tutup).
  *
- * Tanggal jendela ditambatkan ke hari ini, supaya fase "sekarang" tetap sama
- * kapan pun tes dijalankan; geser $at untuk menguji fase lain.
+ * Jendela timeline berlaku per periode dan tahap untuk semua kelompok (sama dengan
+ * WindowService asli): tahap 1 Normal terbuka; tahap 2 Normal tutup, Tambahan terbuka.
+ * Tanggal ditambatkan ke hari ini, supaya fase "sekarang" tetap sama kapan pun tes
+ * dijalankan; geser $at untuk menguji fase lain.
  */
 final class SampleData
 {
@@ -67,6 +70,15 @@ final class SampleData
 
     public const GUIDANCE_MINIMUM = 8;
 
+    /** program_configurations.parameters prodi 1 (Rancangan Skema Konfigurasi v2.0 Tabel 4.1). */
+    public const PARAMETERS = [
+        'max_group_members' => 3, 'co_supervisor_count' => 1,
+        'min_guidance' => ['count' => self::GUIDANCE_MINIMUM, 'per' => 'semester'], 'lecturer_quota' => null,
+        'inactive_weeks_n' => 2, 'la_frequency' => 'weekly', 'la_deadline' => ['day' => 'fri', 'time' => '23:59'],
+        'timeline_weeks' => ['first' => 1, 'last' => 22], 'extra_window_label' => 'Tambahan',
+        'group_code_format' => 'TA{code}-{period}-{seq:02}',
+    ];
+
     /** @var array<int, array{name: string, username: string}> */
     public const USERS = [
         self::M1 => ['name' => 'Nadia Siregar', 'username' => '11s22001'],
@@ -95,7 +107,7 @@ final class SampleData
      * @var array<int, array{
      *     name: string, code: string, title: ?string, room: string, published: bool,
      *     members: list<int>, primary: int, secondary: int, examiners: ?array{0: int, 1: int},
-     *     guidance: int, missing_reports: int, inactive: bool, extra_window: bool
+     *     guidance: int, missing_reports: int, inactive: bool
      * }>
      */
     public const GROUPS = [
@@ -103,29 +115,29 @@ final class SampleData
             'name' => 'Kelompok 1', 'code' => 'TAIF-1', 'title' => 'Sistem Monitoring Kualitas Air',
             'room' => 'c', 'published' => true, 'members' => [self::M1, self::M2, self::M3],
             'primary' => self::D1, 'secondary' => self::D2, 'examiners' => null,
-            'guidance' => 8, 'missing_reports' => 0, 'inactive' => false, 'extra_window' => false,
+            'guidance' => 8, 'missing_reports' => 0, 'inactive' => false,
         ],
         2 => [
             'name' => 'Kelompok 2', 'code' => 'TAIF-2', 'title' => 'Aplikasi Presensi Berbasis QR',
             'room' => 'b', 'published' => true, 'members' => [self::M4, self::M5],
             'primary' => self::D1, 'secondary' => self::D2, 'examiners' => null,
-            'guidance' => 6, 'missing_reports' => 2, 'inactive' => false, 'extra_window' => false,
+            'guidance' => 6, 'missing_reports' => 2, 'inactive' => false,
         ],
         3 => [
             'name' => 'Kelompok 3', 'code' => 'TAIF-3', 'title' => null,
             'room' => 'a', 'published' => false, 'members' => [self::M6, self::M7],
             'primary' => self::D1, 'secondary' => self::D2, 'examiners' => null,
-            'guidance' => 0, 'missing_reports' => 4, 'inactive' => true, 'extra_window' => false,
+            'guidance' => 0, 'missing_reports' => 4, 'inactive' => true,
         ],
         4 => [
             'name' => 'Kelompok 4', 'code' => 'TAIF-4', 'title' => 'Klasifikasi Citra Daun Kopi',
             'room' => 'c', 'published' => true, 'members' => [self::M8, self::M9],
             'primary' => self::D2, 'secondary' => self::D1, 'examiners' => [self::D3, self::D4],
-            'guidance' => 8, 'missing_reports' => 0, 'inactive' => false, 'extra_window' => true,
+            'guidance' => 8, 'missing_reports' => 0, 'inactive' => false,
         ],
     ];
 
-    /** @return array{name: string, code: string, title: ?string, room: string, published: bool, members: list<int>, primary: int, secondary: int, examiners: ?array{0: int, 1: int}, guidance: int, missing_reports: int, inactive: bool, extra_window: bool}|null */
+    /** @return array{name: string, code: string, title: ?string, room: string, published: bool, members: list<int>, primary: int, secondary: int, examiners: ?array{0: int, 1: int}, guidance: int, missing_reports: int, inactive: bool}|null */
     public static function group(int $groupId): ?array
     {
         return self::GROUPS[$groupId] ?? null;
@@ -185,21 +197,23 @@ final class SampleData
     }
 
     /**
-     * Jendela kegiatan per kelompok, ditambatkan ke awal hari ini (T):
-     * normal = [T-7 hari, T+7 hari]; untuk kelompok dengan `extra_window`,
-     * normal = [T-14, T-7] dan tambahan = [T-1, T+6].
-     * Fase dihitung dari waktu acuan $at, jadi $at = T+10 memberi fase Closed.
+     * Jendela kegiatan per tahap (berlaku untuk semua kelompok di periode itu),
+     * ditambatkan ke awal hari ini (T):
+     *  - tahap 1 (Sempro): normal = [T-7 hari, T+7 hari], tanpa tambahan;
+     *  - tahap 2 (Sidang TA-II): normal = [T-14, T-7], tambahan = [T-1, T+6].
+     * Fase dihitung dari waktu acuan $at, jadi $at = T+10 pada tahap 2 memberi Closed.
+     * ContractSampleSeeder menulis tanggal yang sama (relatif terhadap hari seeding).
      *
      * @return array{normalOpen: DateTimeImmutable, normalClose: DateTimeImmutable, extraOpen: ?DateTimeImmutable, extraClose: ?DateTimeImmutable}
      */
-    public static function windowDates(int $groupId): array
+    public static function windowDates(int $stageId): array
     {
         $today = new DateTimeImmutable('today');
         $day = static fn (int $n): DateTimeImmutable => $n >= 0
             ? $today->add(new DateInterval("P{$n}D"))
             : $today->sub(new DateInterval('P'.abs($n).'D'));
 
-        if (self::group($groupId)['extra_window'] ?? false) {
+        if ($stageId === self::STAGE_SIDANG) {
             return [
                 'normalOpen' => $day(-14), 'normalClose' => $day(-7),
                 'extraOpen' => $day(-1), 'extraClose' => $day(6),

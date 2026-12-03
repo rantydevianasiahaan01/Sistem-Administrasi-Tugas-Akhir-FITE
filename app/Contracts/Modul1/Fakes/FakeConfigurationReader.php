@@ -26,7 +26,7 @@ final class FakeConfigurationReader implements ConfigurationReader
         return new GroupConfigSnapshot(
             groupId: $groupId,
             version: 1,
-            parameters: ['min_guidance' => SampleData::GUIDANCE_MINIMUM, 'max_members' => 3],
+            parameters: SampleData::PARAMETERS,
             stages: [
                 $this->stage(SampleData::STAGE_SEMPRO, 'Seminar Proposal', 1, 'ta_1', 1),
                 $this->stage(SampleData::STAGE_SIDANG, 'Sidang TA-II', 2, 'ta_2', 3),
