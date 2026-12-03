@@ -8,7 +8,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7–12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7 S-7.1/S-7.2/S-7.4 ✅ (belum di-commit), S-7.3 belum; Fase 8–12 belum |
 | 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
@@ -54,6 +54,37 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 - `/` mengarah ke `/dashboard`, tetapi route `/dashboard` dan `/login` baru ada setelah fitur Dashboard/Auth (sementara 404).
 - `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
 - `php artisan route:list` butuh ±30 detik di folder OneDrive.
+
+## Tahap A — Fase 7 S-7.1, S-7.2 (kontrak publik v1.0.0) ✅
+
+Branch `feat/m1-fase7-kontrak-publik` dari `main` (belum di-commit/PR). Acuan: Panduan v4.1 §7.1–7.2, `docs/ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md` §3.
+
+| Domain (§) | Berkas | Status | Catatan |
+|---|---|---|---|
+| `Common` (3.1) | 5 | ✅ sudah ada | Tidak diubah |
+| `Groups` (3.2) | 5 | ✅ baru | `GroupRole`, `GroupMember`, `GroupLecturer`, `GroupSummary`, `GroupAccessGate` |
+| `Examiners` (3.3) | 5 | ✅ baru | `ExaminerCandidate`, `ExaminerAssignment`, `ExaminerConflictException`, `ExaminerCandidateProvider`, `ExaminerAssignmentService` |
+| `Timeline` (3.4) | 4 | ✅ sudah ada | Tidak diubah |
+| `Configuration` (3.5) | 10 | ✅ sudah ada | Tidak diubah |
+| `Files` (3.6) | 8 | ✅ 6 baru | `FileRule`, `FileStoreRequest`, `FileMetadata`, `SignedFileUrl`, `FileStorageService`, `FileAccessService` |
+| `Notifications` (3.7) | 2 | ✅ sudah ada | Tidak diubah |
+| `Announcements` (3.8) | 3 | ✅ baru | `AnnouncementDraft`, `AnnouncementRef`, `AnnouncementService` |
+| `MasterData` (3.9) | 5 | ✅ 2 baru | `RoomData`, `RoomReader` |
+| `Documents` (3.10) | 4 | ✅ baru | `SubmissionStatus`, `SimilarityResult`, `SubmittedDocument`, `DocumentReader` |
+| `Readiness` (3.11) | 4 | ✅ baru | `ReadinessCheck`, `MemberReadiness`, `GroupReadiness`, `ReadinessService` |
+| `Progress` (3.12) | 4 | ✅ baru | `GuidanceProgress`, `GroupProgress`, `CalendarEvent`, `ProgressReader` |
+| `Modul2\Assessment` (3.13) | 3 | ✅ 2 baru, 1 ditimpa | `AssessmentPhase`, `StageAssessmentStatus` baru; `AssessmentStatusProvider` disamakan dengan §3.13 (tipe elemen `StageAssessmentStatus`, bukan `object`) |
+| **Total** | **62** | ✅ | 35 baru + 1 ditimpa + 26 tetap; ditambah `app/Contracts/Modul1/Fakes/.gitkeep` |
+
+Isi berkas diambil langsung dari blok kode §3 (satu class per berkas, `use` hanya yang dipakai), jadi tidak ada tahap `TODO: salin`.
+
+**Gerbang 7 (diverifikasi 3 Des 2026):** 62 berkas di `app/Contracts`; tidak ada `TODO`; `php -l` lolos semua; `composer dump-autoload` lolos; 62 tipe termuat lewat autoload (class/interface/enum); `php artisan about` jalan; `pint --test` lolos untuk 36 berkas baru/diubah; `tests/Smoke` + `tests/Features/Modul2` 27 lolos.
+
+**Catatan / sisa:**
+- 26 berkas lama dibandingkan dengan §3: semuanya sama kecuali `Common`, yang punya tambahan kompatibel: helper `ResourceNotFoundException::for()`, `NotAuthorizedException::for()`, `RuleViolationException::because()`, dan dua exception pertama tidak `final` (spesifikasi: `final`). Dibiarkan karena sudah dipakai kode PR #22. Perlu diputuskan sebelum kunci permukaan (S-8.4): ikuti spesifikasi (tambah `final`) atau catat sebagai bagian v1.0.0.
+- `NullAssessmentStatusProvider` tetap mengembalikan daftar kosong dan masih cocok dengan interface baru. §3.13 menyebut "semua tahap `NotStarted`"; daftar kosong dibaca begitu oleh Modul 1.
+- `pint --test` di `app/Contracts` masih gagal untuk 6 berkas lama (`Configuration` 4, `Notifications` 2; M13); bukan dari tugas ini.
+- Belum: S-7.3 (Fake + `SampleData`, peta `FAKES`), S-8.3/S-8.4 (tes kontrak dan kunci permukaan), tag `contracts-v1.0.0` (S-12.3).
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -114,3 +145,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
 | 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
 | 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
+| 3 Des 2026 | Fase 7 S-7.1 dan S-7.2 selesai di `feat/m1-fase7-kontrak-publik`: 62/62 berkas kontrak sesuai Spesifikasi §3, `AssessmentStatusProvider` disamakan dengan §3.13; Gerbang 7 lolos. S-7.3 belum |
