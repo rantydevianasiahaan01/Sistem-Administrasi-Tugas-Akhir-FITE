@@ -1,6 +1,6 @@
 # Build Tracker — Modul 2 (Kelompok 5)
 
-Acuan: [build-plan-kel5.md](build-plan-kel5.md). Diperbarui: 1 Desember 2026.
+Acuan: [build-plan-kel5.md](build-plan-kel5.md). Diperbarui: 3 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -11,7 +11,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Bagian | Status | Catatan |
 |---|---|---|
 | Aset `app/Modules/Modul2/Features/` | ✅ | 8 folder fitur (K5-A2) |
-| Tahap A (setup Modul 2) | 🟡 | 1 / 11 (K5-A2 ✅) |
+| Tahap A (setup Modul 2) | 🟡 | 3 / 11 (K5-A2, K5-A3, K5-A4 ✅) |
 | M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
 | M08 `Assessment` | ⬜ | 0 / 9 |
@@ -27,13 +27,33 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Aset | Status | Keterangan |
 |---|---|---|
 | `app/Modules/Modul2/Features/` | ✅ | Ditambahkan ke `main` lewat branch `docs/m2-build-tracker` (hanya `.gitkeep`) |
-| `scripts/new-feature.ps1` | ⬜ | Belum ada di `main`; sudah ada di `chore/setup-modular-monolith` (commit `b0c4e02`, S-6.2). Lihat kendala di bawah |
+| `scripts/new-feature.ps1` | ✅ | Sudah ada di `main` (3 Des 2026; sebelumnya hanya di `chore/setup-modular-monolith`, commit `b0c4e02`, S-6.2). Kendala PowerShell 7 di bawah masih berlaku |
 
 **Perbedaan branch (1 Des 2026):** `main` belum memuat hasil Fase 6 Kelompok 4 (`scripts/`, `app/Modules/Modul1/`), yang saat ini ada di `chore/setup-modular-monolith`.
 
 **Lingkungan lokal (1 Des 2026):** `composer install` dan `.env` (dari `.env.example` + `key:generate`) sudah disiapkan, sehingga Pest dan Pint bisa dijalankan. `php artisan route:list` belum dicek karena `Modul2ServiceProvider` belum ada.
 
 **Kendala untuk K5-A2:** `scripts/new-feature.ps1` memakai `Set-Content -Encoding utf8NoBOM`, yang hanya didukung PowerShell 7+. Perintah `pwsh` tidak ditemukan di mesin pengembangan ini (Windows PowerShell 5.1). Pasang PowerShell 7 sebelum menjalankan skrip, atau minta Kelompok 4 menyesuaikan skripnya. Di PowerShell 5.1 skrip diperkirakan gagal di tengah jalan dan meninggalkan folder fitur tanpa `bindings.php`.
+
+## Pembaruan dari `main` (3 Des 2026, HEAD `4a40548`)
+
+Dicatat dari hasil cek isi repo (tidak menjalankan Pest/Pint/`route:list`). Perbandingan dengan posisi 1 Des (`bf37bec`): 126 berkas berubah. Yang berdampak ke Modul 2:
+
+| Yang sudah ada di `main` | Dampak ke Modul 2 |
+|---|---|
+| Kontrak publik Modul 1 lengkap (S-7.1, S-7.2, PR #28): 62 berkas, 12 grup (Announcements, Common, Configuration, Documents, Examiners, Files, Groups, MasterData, Notifications, Progress, Readiness, Timeline). Sudah ada `GroupAccessGate`, `ReadinessService`, `ProgressReader`, `DocumentReader`, `ExaminerCandidateProvider`, `ExaminerAssignmentService`, `FileStorageService`, `FileAccessService`, `AnnouncementService`, `RoomReader` | Blocker utama di build plan §2.2 sebagian besar terbuka: interface sudah bisa dipakai. Implementasi asli Modul 1 belum ada untuk sebagian besar (Fake yang dipakai) |
+| 14 Fake + `SampleData` (S-7.3, PR #29), didaftarkan di `Modul1ContractFallbackProvider` sebagai singleton (`MODUL1_CONTRACTS=fake` memaksa Fake) | Kode Modul 2 bisa ditulis dan dites memakai Fake (kelompok `TAIF-1`…`TAIF-4`) |
+| `AssessmentStatusProvider` kini mengembalikan `list<StageAssessmentStatus>`; ada `StageAssessmentStatus` dan `AssessmentPhase` | K5-A6 secara bentuk sudah terpenuhi di sisi K4; perlu diperiksa ulang oleh K5 terhadap Spesifikasi §3.13 sebelum dianggap ✅ |
+| Fase 10: skema database 8 migrasi diverifikasi, seeder Laravel (`RoleSeeder`, `StudyProgramSeeder`, `DemoUserSeeder`, `ContractSampleSeeder`), `lang/id/validation.php` | Data uji untuk Modul 2 tersedia. Tabel Modul 2 tetap belum ada (belum ada ERD, K5-A9) |
+| Auth Modul 1 (login, token API, profil, ganti kata sandi; M00-01, -02, -10, -15; PR #31), middleware `EnsureAccountIsActive` dan `EnsurePasswordIsChanged`, `CurrentRole`/`Menu` | Dasar autentikasi Sanctum untuk route Modul 2. Ability `modul2:*` belum diperiksa |
+| UI dasar Modul 1 (layout, komponen `ui/*`, Beranda; Fase 9) | Bagian frontend, tidak dikerjakan backend K5 |
+| `docs/build-plan.md` dan `docs/build-tracker.md` K4 diperbarui | Acuan status Modul 1 |
+
+**Masih belum ada di `main` (dicek 3 Des 2026):** `Modul2ServiceProvider` (sekarang dibuat di lokal, lihat K5-A3), `tests/Pest.php`, tes Arch dan kunci kontrak (`tests/Arch`, `tests/Contracts` hanya `.gitkeep`), tag `contracts-v1.0.0`, `.github/CODEOWNERS`, workflow CI, tabel dan ERD Modul 2. Kode fitur Modul 2 tetap hanya F06.6.
+
+**Dampak ke penanda build plan** (usulan, belum diubah di build plan): fitur 🟡/⛔ yang menunggu kontrak interface (F06.2, F06.3, F06.4, F07.1, F07.2, F07.4, F07.5, F09.2, F11.1, F12.1–F12.4) kini bisa dikerjakan dengan Fake; yang menunggu implementasi asli tetap menunggu Sprint 4–6 K4.
+
+Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-pembagian-kerja`, `docs/build-plan-kel5`, `chore/m2-kerangka-fitur-setup`. `chore/m2-kerangka-fitur` dan `feat/m2-submissions-tolak-ajukan-ulang` sudah masuk `main`.
 
 ## Tahap A — Setup Modul 2
 
@@ -43,8 +63,10 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 |---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17 | 🟢 | ⬜ |
 | K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1` | 🟢 | ✅ |
-| K5-A3 | Buat `Modul2ServiceProvider` | 🟢 | ⬜ |
-| K5-A4 | Aktifkan provider di `bootstrap/providers.php` | 🟢 | ⬜ |
+| K5-A3 | Buat `Modul2ServiceProvider` | 🟢 | ✅ |
+| K5-A4 | Aktifkan provider di `bootstrap/providers.php` | 🟢 | ✅ |
+
+**K5-A3, K5-A4 (3 Des 2026, lokal, belum di-push):** `app/Modules/Modul2/Modul2ServiceProvider.php` meniru `Modul1ServiceProvider`: membaca `bindings.php` (`bind`, `file_access` dengan tag `modul1.file_access`, `policies`, `listeners`), view dan Livewire namespace `modul2-<slug>`, route web `m2.`, API `api.v1.m2.` dengan `abilities:modul2:*`, API tamu tanpa auth (untuk `/verify/{code}`). Diaktifkan di `bootstrap/providers.php` sebelum `Modul1ContractFallbackProvider`. Cek: `php -l` lolos; `php artisan route:list` tanpa error (68 route, belum ada route Modul 2 karena fitur belum punya `routes/*.php`); `pint --test` untuk `app/Modules/Modul2`, `bootstrap/providers.php`, `tests/Features/Modul2` lolos; `pest tests/Features/Modul2` 17 tes lolos (36 assertion) dengan 17 peringatan karena `.env` tidak ada di lokal. Catatan: `pint --test` seluruh repo gagal di 28 berkas milik K4 (kontrak Modul 1, fitur Modul 1, tes Modul 1), bukan berkas Modul 2.
 | K5-A5 | Folder tes dan konfigurasi Pest Modul 2 | 🟢 | ⬜ |
 | K5-A6 | Samakan `AssessmentStatusProvider` dengan Spesifikasi Kontrak §3.13 | 🟡 | ⬜ |
 | K5-A7 | Daftarkan `AssessmentStatusProvider` asli | ⛔ | ⛔ |
@@ -168,3 +190,5 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | 1 Des 2026 | Tracker dibuat. Aset `app/Modules/Modul2/Features/` ditambahkan di branch `docs/m2-build-tracker` dengan target `main` |
 | 1 Des 2026 | K5-A2 selesai di branch `chore/m2-kerangka-fitur`: 8 fitur Modul 2 dan 8 folder tes dibuat (manual, mengikuti `new-feature.ps1`) |
 | 1 Des 2026 | F06.6 🟡: logika tolak dan ajukan ulang + 17 tes lolos (branch `feat/m2-submissions-tolak-ajukan-ulang`); route, Policy, dan penyimpanan menunggu prasyarat |
+| 3 Des 2026 | Cek `main` (`4a40548`): kontrak publik Modul 1 + 14 Fake + `SampleData`, `StageAssessmentStatus`, skema/seeder (Fase 10), Auth Modul 1, `new-feature.ps1` sudah di `main`. Status fitur Modul 2 tidak berubah. Rinci di bagian "Pembaruan dari `main`" |
+| 3 Des 2026 | K5-A3, K5-A4 ✅: `Modul2ServiceProvider` dibuat dan diaktifkan; `route:list` tanpa error, Pint (berkas Modul 2) dan 17 tes Modul 2 lolos |
