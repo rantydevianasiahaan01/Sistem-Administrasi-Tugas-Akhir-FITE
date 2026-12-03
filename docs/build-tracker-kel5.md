@@ -17,7 +17,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.8 🟡 (logika + tes, belum route/Policy/model) |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
 | M09 `Revisions` | ⬜ | 0 / 5 |
-| M10 `FinalGrades` | ⬜ | 0 / 6 |
+| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; F10.3 🟡 (logika + tes, belum model/route) |
 | M11 `Graduation` | ⬜ | 0 / 7 |
 | M12 `Progress` | ⬜ | 0 / 7 |
 | **Total fitur** | ⬜ | **0 / 50** |
@@ -167,10 +167,19 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 |---|---|---|---|---|
 | F10.1 | Nilai administrasi | M | 🟡 | ⬜ |
 | F10.2 | Rekap nilai akhir | M | 🟢 | ⬜ |
-| F10.3 | Konversi huruf dan klasifikasi lulus | M | 🟢 | ⬜ |
+| F10.3 | Konversi huruf dan klasifikasi lulus | M | 🟢 | 🟡 |
 | F10.4 | Finalisasi dan publikasi nilai | M | 🟡 | ⬜ |
 | F10.5 | Ekspor nilai untuk BAA | M | 🟡 | ⬜ |
 | F10.6 | Banding nilai | S | 🟢 | ⬜ |
+
+**F10.3 (3 Des 2026, branch `feat/m2-finalgrades-grade-conversion`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Status penilaian (`assessed`, `unassessed` / "Belum dinilai") & DTO hasil konversi | `FinalGrades/Data/GradeConversionStatus.php`, `FinalGrades/Data/GradeConversionResult.php` | ✅ |
+| `convert`, `convertFromSnapshot`, `validateScale` (tolak kosong/tumpang tindih/batas lulus invalid = 409), `displayScore` (pembulatan ke atas, `null` → belum dinilai bukan E, nilai luar 0–100 = 422) | `FinalGrades/Services/GradeConverterService.php` | ✅ |
+| Tes: 23 kasus lolos termasuk skala S1IF & `FakeConfigurationReader` (`pest tests/Features/Modul2/FinalGrades`), Pint lolos | `tests/Features/Modul2/FinalGrades/GradeConverterServiceTest.php` | ✅ |
+| Integrasi dengan `final_grades` dan skala prodi nyata | — | ⛔ menunggu migrasi `schema/` K4 dan seed skala nilai |
 
 ### M11 — `Graduation`
 
@@ -206,3 +215,4 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | 3 Des 2026 | Cek `main` (`4a40548`): kontrak publik Modul 1 + 14 Fake + `SampleData`, `StageAssessmentStatus`, skema/seeder (Fase 10), Auth Modul 1, `new-feature.ps1` sudah di `main`. Status fitur Modul 2 tidak berubah. Rinci di bagian "Pembaruan dari `main`" |
 | 3 Des 2026 | K5-A3, K5-A4 ✅: `Modul2ServiceProvider` dibuat dan diaktifkan; `route:list` tanpa error, Pint (berkas Modul 2) dan 17 tes Modul 2 lolos |
 | 3 Des 2026 | F08.8 🟡: logika kunci nilai SHA-256, verifikasi integritas (tamper), dan buka kunci beralasan + 19 tes lolos (branch `feat/m2-assessment-score-lock`); model, route, dan Policy menunggu migrasi tabel Modul 2 |
+| 3 Des 2026 | F10.3 🟡: logika konversi angka ke huruf & klasifikasi lulus berbasis snapshot konfigurasi + 23 tes lolos (branch `feat/m2-finalgrades-grade-conversion`) |
