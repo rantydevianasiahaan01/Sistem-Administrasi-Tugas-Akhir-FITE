@@ -59,10 +59,19 @@
                 </td>
                 <td class="text-end">
                     {{-- Koordinator hanya melihat kelompok prodinya; hak dicek ulang di aksi delete. --}}
-                    @if ($canCreate && ! $g->supervisorsPublished)
-                        <x-ui.button size="sm" variant="danger" wire:click="delete({{ $g->id }})"
-                            wire:confirm="Hapus kelompok {{ $g->name }}?">Hapus</x-ui.button>
-                    @endif
+                    <div class="flex flex-wrap justify-end gap-1">
+                        @if ($canCreate)
+                            <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.title', $g->id) }}">Judul</x-ui.button>
+                        @endif
+                        @if ($canCreate && ! $g->supervisorsPublished)
+                            @if ($g->currentTitle)
+                                <x-ui.button size="sm" wire:click="publish({{ $g->id }})"
+                                    wire:confirm="Publikasikan pembimbing kelompok {{ $g->name }}?">Publikasikan pembimbing</x-ui.button>
+                            @endif
+                            <x-ui.button size="sm" variant="danger" wire:click="delete({{ $g->id }})"
+                                wire:confirm="Hapus kelompok {{ $g->name }}?">Hapus</x-ui.button>
+                        @endif
+                    </div>
                 </td>
             </tr>
         @endforeach

@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Titles, Workspace, Dashboard belum |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Workspace, Dashboard belum |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -238,7 +238,7 @@ Branch `feat/m1-master-data`, digabung ke `main` lewat PR #33. Acuan: Route API 
 
 ## 4.2 Sprint 4 — Grouping M03-02, -10 ✅
 
-Branch `feat/m1-grouping` dari `main` `f066e59` (belum di-commit/PR). Acuan: Route API v3 §7.1 dan halaman web M03, Spesifikasi Kontrak §2.5 dan §3.2, `architect.md` glosarium (`TAIF-1`). SRS tidak ada di repo; AC diambil dari Route API.
+Branch `feat/m1-grouping`, digabung ke `main` lewat PR #34. Acuan: Route API v3 §7.1 dan halaman web M03, Spesifikasi Kontrak §2.5 dan §3.2, `architect.md` glosarium (`TAIF-1`). SRS tidak ada di repo; AC diambil dari Route API.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -268,8 +268,48 @@ Branch `feat/m1-grouping` dari `main` `f066e59` (belum di-commit/PR). Acuan: Rou
 - Filter `stage_id` di `GET /groups` belum diterapkan: kelompok tidak menyimpan tahap berjalan (menunggu pengajuan per tahap Modul 2).
 - Ubah kelompok (`PUT`) baru lewat API; halaman `/kelompok` hanya daftar + hapus. Tambahkan form ubah bila tim butuh.
 - PGJ "terbatas" di `GET /groups/{group}` belum dibedakan (melihat isi yang sama); pembatasan isi untuk penguji ada di Workspace (M03-11 AC5).
-- Pembimbing belum bisa ditetapkan/dipublikasikan (M03-04, bersama Titles); tes memakai insert langsung ke `group_lecturers`.
+- Pembimbing belum bisa ditetapkan/dipublikasikan (M03-04, bersama Titles); tes memakai insert langsung ke `group_lecturers`. → Selesai di Titles (bagian berikut).
 - Mengubah anggota tidak mengubah `config_snapshot` (tetap snapshot saat dibentuk, BR-36).
+
+## 4.2 Sprint 4 — Titles M03-03, -04 ✅
+
+Branch `feat/m1-titles` dari `main` `c25d942` (belum di-commit/PR). Acuan: Route API v3 §7.2, §7.3, halaman web M03, §17.2 (kontrak internal). SRS tidak ada di repo; AC diambil dari Route API. Bagian penetapan/publikasi pembimbing milik Grouping (Route API kolom "Fitur") dikerjakan bersama di branch ini.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /groups/{group}/title-proposals` | `api.v1.m1.groups.title-proposals.index` | Anggota, KOOR prodi | Usulan aktif dulu, lalu riwayat; lainnya 403 |
+| `POST /groups/{group}/title-proposals` | `…groups.title-proposals.store` | Anggota | M03-03 AC1–AC2: 201 `pending_lecturer`; usulan aktif sudah ada → 409 `active_proposal_exists`; isi tidak lengkap 422 |
+| `GET /title-proposals` | `…title-proposals.index` | DSN | Usulan `pending_lecturer` di prodi dosen; **tanpa** `group_id`/pengusul (AC5) |
+| `GET /title-proposals/{id}` | `…title-proposals.show` | Anggota, DSN prodi, KOOR | Field mengikuti peran (dosen: judul, deskripsi, bidang, status) |
+| `POST /title-proposals/{id}/claim` | `…title-proposals.claim` | DSN prodi | AC3: `lockForUpdate`; sudah diambil → 409 `proposal_taken`; dosen prodi lain 403 |
+| `POST /title-proposals/{id}/decline` | `…title-proposals.decline` | DSN prodi | AC4: `reason` wajib; usulan `rejected`, kelompok bisa mengajukan lagi |
+| `GET /supervisor-validations` | `…supervisor-validations.index` | KOOR | Antrean usulan `selected` di prodinya |
+| `POST /title-proposals/{id}/approve-supervisor` | `…title-proposals.approve-supervisor` | KOOR prodi | M03-04 AC1, AC3: satu transaksi → dosen pengambil = Pembimbing 1 (`source_proposal_id`), `secondary_supervisor_id?` = Pembimbing 2, `current_title` kelompok terisi, ruang kelompok tahap b; belum publik. P1 = P2 409, P2 bukan dosen aktif prodi 422 (rollback) |
+| `POST /title-proposals/{id}/reject-supervisor` | `…title-proposals.reject-supervisor` | KOOR prodi | AC2: `note` wajib; kembali `pending_lecturer`, bisa diambil dosen lain |
+| `PUT /groups/{group}/supervisors` | `…groups.supervisors.assign` (Grouping) | KOOR prodi | Penetapan langsung `primary_id`, `secondary_id?`, `quota_override_reason?`; pembimbing lama dicabut (`revoked_at`); setelah publikasi 409 |
+| `POST /groups/{group}/supervisors/publish` | `…groups.supervisors.publish` (Grouping) | KOOR prodi | AC4: butuh Pembimbing 1 (409 `supervisor_missing`); `is_published`, tahap c, notifikasi anggota + pembimbing |
+| `POST /supervisor-mappings/publish` | `…supervisor-mappings.publish` (Grouping) | KOOR | Massal; `published[]` + `skipped[]` (belum siap / bukan prodinya) |
+| `GET /supervisor-mappings` | `…supervisor-mappings.index` (Grouping) | Semua pengguna prodi itu, BAAF | Kelompok yang pembimbingnya sudah dipublikasikan; filter `period_id` |
+| `/kelompok/{group}/judul` | `m1.groups.title` | Anggota, KOOR | Livewire `modul1-titles::group-title`: form usulan + riwayat |
+| `/usulan-judul` | `m1.title-proposals.index` | DSN | Livewire `modul1-titles::lecturer-proposals`: ambil / tolak + usulan yang diambil |
+| `/penetapan-pembimbing` | `m1.supervisors.validation` | KOOR | Livewire `modul1-titles::supervisor-validations`: setujui (pilih P2) / tolak |
+| `/kelompok` | `m1.groups.index` | KOOR | + tombol "Judul" dan "Publikasikan pembimbing" (kelompok berjudul, belum publik) |
+
+**Berkas utama:**
+- Titles: `Models/TitleProposal`, `Data/ProposalStatus`, `Services/TitleProposalService`, `Policies/TitleProposalPolicy`, `Http/Controllers/{TitleProposal,SupervisorValidation,GroupTitlePage}Controller`, `Http/{Requests/TitleProposalRequest,Resources/TitleProposalResource}`, `Livewire/{GroupTitle,LecturerProposals,SupervisorValidations}`, `Views/{pages,livewire}`, `routes/{api,web}.php`, `bindings.php` (policy).
+- Grouping: kontrak internal `Contracts/Grouping/{SupervisorAssignmentService,GroupTitleWriter,GroupReader}`; `Services/{SupervisorService,DatabaseGroupReader}`, `Http/Controllers/SupervisorController`, `GroupPolicy` (+ `assignSupervisors`, `publish`), aksi `publish` di `Livewire/Groups`.
+- `GroupRouteBinding`: `{group}` kini menjadi `GroupSummary` juga untuk route Modul 1 yang controller-nya **di luar** fitur Grouping (Titles), karena model `Group` privat milik Grouping (R2). Route Grouping dan closure tetap menerima model.
+- `config/modul1.php`: menu Dosen "Usulan Judul", menu Koordinator "Penetapan Pembimbing".
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/Titles/TitlesTest.php` 16 tes lolos: ajukan + 409 aktif kedua, validasi 422 dan 403 per peran + 404, riwayat per peran, daftar dosen tanpa identitas kelompok (AC5) dan dibatasi prodi, klaim + 409 + 403 prodi lain, tolak dosen + ajukan ulang, antrean validasi per prodi, setujui (P1/P2, `source_proposal_id`, judul, tahap b, belum publik di gate), setujui gagal tanpa efek samping (rollback), tolak pilihan dosen lalu diambil dosen lain, publikasi (409 tanpa P1, 403 prodi lain, tahap c, gate aktif, notifikasi lewat spy, pemetaan per prodi), penetapan langsung (409/422, pencabutan, 409 setelah publikasi), publikasi massal, akses halaman, alur penuh lewat Livewire, tolak lewat Livewire. Seluruh suite 199 tes lolos (1522 assertion); DB tes bersih; Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Berkas proposal singkat (`short_proposal_file`) belum diterima: menunggu fitur Files (S5) dan resolver hak unduh Titles.
+- Kuota bimbingan dosen (M03-06, Should) belum diperiksa; `quota_override_reason` hanya disimpan.
+- Penolakan oleh satu dosen langsung membuat usulan `rejected` (sesuai alur status Route API §7). Bila tim ingin usulan tetap terbuka untuk dosen lain, perlu tabel penolakan per dosen.
+- Notifikasi memakai kontrak `NotificationService`; implementasi asli belum ada (S5), jadi mode `auto` memakai Fake yang hanya mengenal pengguna `SampleData`.
+- `TitleProposalReader` (kontrak internal untuk Workspace) belum dibuat; dibuat bersama Workspace M03-11.
+- Ganti judul setelah disetujui (M03-08, Should) dan ganti pembimbing setelah publikasi (M03-09) belum ada.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -300,13 +340,13 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
 | M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
-| M03-06 | Grouping — beban bimbingan | ⛔ | Titles S4 (Grouping M03-02/-10 sudah ada) |
+| M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
 | M05-06 | Files — pratinjau PDF | ⛔ | Files S5 |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
-| M03-08 | Titles — ganti judul | ⛔ | Titles S4 |
-| M03-09 | Grouping — ganti pembimbing/anggota | ⛔ | Penetapan pembimbing M03-04 (Titles S4); pembentukan kelompok sudah ada |
-| M03-01 | Titles — topik dosen | ⛔ | Titles S4 |
+| M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
+| M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
+| M03-01 | Titles — topik dosen | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`) |
 | M01-08 | Configuration — salin konfigurasi | ⛔ | Configuration, Timeline, Grading, Registration |
 | M04-11 | Guidance — Google Calendar | ⛔ | Guidance S5, keputusan Q-23 |
 
@@ -337,3 +377,5 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | MasterData M00-04 selesai di `feat/m1-master-data`: API prodi, periode (AC3 aktivasi 409, AC4 BAAF 403, hapus 409 bila dipakai), ruangan, `DatabaseRoomReader`, halaman Livewire `/master/periode` dan `/master/ruangan` (komponen Livewire pertama). 22 tes lolos; seluruh suite 159 lolos |
 | 3 Des 2026 | MasterData digabung ke `main` (PR #33) |
 | 3 Des 2026 | Grouping M03-02, -10 selesai di `feat/m1-grouping` (belum di-commit/PR): `/groups` (daftar, next-name, available-students, buat, detail, ubah, hapus), penamaan `TA<kode>-<n>` + kode resmi, `DatabaseGroupAccessGate` (asli = Fake pada data contoh), binding `{group}` §2.5, kunci `route_bindings` di provider, halaman Livewire `/kelompok` dan `/kelompok/buat`. 22 tes lolos; seluruh suite 183 lolos |
+| 3 Des 2026 | Grouping digabung ke `main` (PR #34) |
+| 3 Des 2026 | Titles M03-03, -04 selesai di `feat/m1-titles` (belum di-commit/PR): usulan judul (satu aktif), daftar dosen tanpa identitas (AC5), klaim `FOR UPDATE`, tolak dosen, validasi Koordinator (setujui → Pembimbing 1/2 + judul dalam satu transaksi, tolak → `pending_lecturer`), penetapan langsung + publikasi pembimbing (tunggal/massal) + pemetaan, kontrak internal `SupervisorAssignmentService`/`GroupTitleWriter`/`GroupReader`, binding `{group}` → `GroupSummary` untuk fitur selain Grouping, halaman `/kelompok/{group}/judul`, `/usulan-judul`, `/penetapan-pembimbing`. 16 tes lolos; seluruh suite 199 lolos |

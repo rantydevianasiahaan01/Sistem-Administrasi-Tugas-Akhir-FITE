@@ -15,7 +15,7 @@ use App\Modules\Modul1\Features\Grouping\Models\Group;
  * - Buat: Koordinator TA aktif yang terikat prodi.
  * - Lihat: siapa pun yang punya peran di kelompok (anggota, pembimbing/penguji yang
  *   dipublikasikan, Koordinator prodinya, BAAF). Lintas kelompok = 403 (NFR-26).
- * - Ubah/hapus: Koordinator prodi kelompok.
+ * - Ubah/hapus, tetapkan dan publikasikan pembimbing: Koordinator prodi kelompok.
  */
 final class GroupPolicy
 {
@@ -42,6 +42,18 @@ final class GroupPolicy
     }
 
     public function delete(User $user, Group $group): bool
+    {
+        return $this->update($user, $group);
+    }
+
+    /** PUT /groups/{group}/supervisors (M03-04 AC3). */
+    public function assignSupervisors(User $user, Group $group): bool
+    {
+        return $this->update($user, $group);
+    }
+
+    /** POST /groups/{group}/supervisors/publish (M03-04 AC4). */
+    public function publish(User $user, Group $group): bool
     {
         return $this->update($user, $group);
     }
