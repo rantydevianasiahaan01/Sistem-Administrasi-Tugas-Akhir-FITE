@@ -14,7 +14,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 3 / 11 (K5-A2, K5-A3, K5-A4 ✅) |
 | M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
 | M07 `Scheduling` | ⬜ | 0 / 8 |
-| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.8 🟡 (logika + tes, belum route/Policy/model) |
+| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.5, F08.8 🟡 (logika + tes, belum route/Policy/model) |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
 | M09 `Revisions` | ⬜ | 0 / 5 |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; F10.2, F10.3 🟡 (logika + tes, belum model/route) |
@@ -126,11 +126,20 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | F08.2 | Daftar hadir | M | 🟢 | ⬜ |
 | F08.3 | Lembar masukan penguji | M | 🟢 | ⬜ |
 | F08.4 | Lembar nilai rubrik | M | 🟡 | ⬜ |
-| F08.5 | Rekap nilai otomatis | M | 🟢 | ⬜ |
+| F08.5 | Rekap nilai otomatis | M | 🟢 | 🟡 |
 | F08.6 | Keputusan hasil sidang | M | 🟡 | ⬜ |
 | F08.7 | Nilai bimbingan | M | 🟡 | ⬜ |
 | F08.8 | Kunci nilai, hash, buka kunci | M | 🟢 | 🟡 |
 | F08.9 | Sesi daring | S | 🟢 | ⬜ |
+
+**F08.5 (3 Des 2026, branch `feat/m2-assessment-score-calculator`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO masukan/rincian butir rubrik, hasil per penilai, rekap komponen, dan nilai sementara kegiatan | `Assessment/Data/RubricItemScore.php`, `RubricItemBreakdown.php`, `AssessorScoreSheetResult.php`, `ComponentScoreRecap.php`, `ProvisionalStageScore.php` | ✅ |
+| `calculateSheetScore`, `calculateComponent`, `calculateComponentFromConfig`, `calculateProvisionalScore` (tanpa pembulatan antara, penilai belum kirim → "Belum dinilai" bukan 0, 409 bobot/porsi tidak valid, 422 skor luar 0–100) | `Assessment/Services/ScoreCalculatorService.php` | ✅ |
+| Tes: 18 kasus lolos termasuk S1IF NS/NB & `FakeConfigurationReader` (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/ScoreCalculatorServiceTest.php` | ✅ |
+| Integrasi dengan `score_sheets`, `score_items`, dan tampilan penelusuran | — | ⛔ menunggu migrasi `schema/` K4 |
 
 **F08.8 (3 Des 2026, branch `feat/m2-assessment-score-lock`) — 🟡 logika selesai:**
 
@@ -226,3 +235,4 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | 3 Des 2026 | F08.8 🟡: logika kunci nilai SHA-256, verifikasi integritas (tamper), dan buka kunci beralasan + 19 tes lolos (branch `feat/m2-assessment-score-lock`); model, route, dan Policy menunggu migrasi tabel Modul 2 |
 | 3 Des 2026 | F10.3 🟡: logika konversi angka ke huruf & klasifikasi lulus berbasis snapshot konfigurasi + 23 tes lolos (branch `feat/m2-finalgrades-grade-conversion`) |
 | 3 Des 2026 | F10.2 🟡: logika rekap nilai akhir TA-I/TA-II berbasis bobot konfigurasi tanpa pembulatan antara + 13 tes lolos (branch `feat/m2-finalgrades-recap-calculator`) |
+| 3 Des 2026 | F08.5 🟡: logika hitung nilai otomatis dari butir rubrik, porsi penilai, dan nilai sementara kegiatan + 18 tes lolos (branch `feat/m2-assessment-score-calculator`) |
