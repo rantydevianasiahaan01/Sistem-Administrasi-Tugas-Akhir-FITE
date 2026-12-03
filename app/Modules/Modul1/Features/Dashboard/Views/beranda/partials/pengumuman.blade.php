@@ -28,6 +28,13 @@
         </label>
     </div>
 
+    @if ($pengumuman === [])
+        <x-ui.empty-state
+            title="Belum ada pengumuman"
+            :description="($tersedia ?? false) ? 'Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.' : 'Fitur pengumuman sedang dikembangkan.'"
+        />
+    @endif
+
     @foreach ($pengumuman as $i => $p)
         <article
             x-show="kategori === '' || kategori === @js($p['kategori'])"

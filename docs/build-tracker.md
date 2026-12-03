@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Dashboard belum |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -313,7 +313,7 @@ Branch `feat/m1-titles`, digabung ke `main` lewat PR #36. Acuan: Route API v3 §
 
 ## 4.2 Sprint 4 — Workspace M03-11 tahap a–b ✅
 
-Branch `feat/m1-workspace` dari `main` `bf78b6e` (belum di-commit/PR). Acuan: Route API v3 §4.1 (`GET /me/group`), §7.1 (`GET /groups/{group}/workspace`), halaman web M03 (`/kelompok/{group}`), §17.2 (`TitleProposalReader`), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi, "terbuka bertahap a–b–c"). SRS tidak ada di repo; AC diambil dari Route API.
+Branch `feat/m1-workspace`, digabung ke `main` lewat PR #39. Acuan: Route API v3 §4.1 (`GET /me/group`), §7.1 (`GET /groups/{group}/workspace`), halaman web M03 (`/kelompok/{group}`), §17.2 (`TitleProposalReader`), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi, "terbuka bertahap a–b–c"). SRS tidak ada di repo; AC diambil dari Route API.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -340,7 +340,41 @@ Branch `feat/m1-workspace` dari `main` `bf78b6e` (belum di-commit/PR). Acuan: Ro
 - BAAF tidak termasuk aktor ruang kelompok di Route API §7.1, jadi 403; perlu konfirmasi bila BAAF butuh melihat (mis. untuk artefak akhir Modul 2).
 - Template form ditaruh di tahap c; bila tim ingin template bisa diunduh lebih awal (tahap b), ubah `WorkspaceFeatures::FEATURES['templates']['stage']`.
 - Halaman ruang kelompok memakai Blade biasa (tanpa Livewire) karena isinya hanya baca.
-- Menu Dosen "Anak Bimbingan" (M03-12, S5) belum ada; dosen membuka ruang kelompok lewat tautan langsung.
+- Menu Dosen "Anak Bimbingan" (M03-12, S5) belum ada; dosen membuka ruang kelompok lewat tautan langsung. → Sementara lewat daftar "Kelompok Anda" di Beranda (Dashboard).
+
+## 4.2 Sprint 4 — Dashboard M00-14 ✅
+
+Branch `feat/m1-dashboard` dari `main` `da4033e` (belum di-commit/PR). Acuan: Route API v3 §4.5 (`GET /dashboard`), §4.6 (`/` dan `/beranda` → `dashboard`), A9 (Beranda milik Modul 1, kartu Modul 2), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi). Isi per peran mengikuti contoh Figma "Beranda · <Peran>" (S-9.2) yang diganti data asli. Q-16 (konten Beranda) belum diputuskan; isi di bawah adalah usulan.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/dashboard` | `api.v1.m1.dashboard` | Semua akun login | Isi Beranda (di bawah); tamu 401 |
+| `/dashboard` | `m1.dashboard` | Semua akun login | Halaman Beranda (Blade, isi sama dengan API); tamu → `/login` |
+| `/beranda`, `/` | `m1.beranda` | — | Diarahkan ke `/dashboard` |
+
+**Isi per peran (`data`):**
+
+| Peran | Isi |
+|---|---|
+| Semua | `period` (periode aktif prodi atau "Belum ada periode aktif"; BAAF `null`), `timeline[]` (kegiatan periode aktif lewat `TimelineWindowService::between`: berlangsung + akan datang, maks. 4; status `ongoing`/`upcoming`/`done`), `announcements[]` kosong + `announcements_available: false` (fitur Announcements S5), `password_reminder` |
+| MHS | `group` (nama, kode resmi, judul, tahap ruang a/b/c, anggota, pembimbing setelah publikasi, tautan ruang kelompok) atau `null`; `assessments[]` tahap aktif dari snapshot + fase Modul 2 (`NullAssessmentStatusProvider` → `not_started`) |
+| DSN | Kartu: kelompok bimbingan, kelompok uji, usulan judul menunggu dosen di prodi; `groups[]` kelompok tempat dosen berperan + tautan ruang |
+| KOOR | Kartu antrean periode aktif: pendaftaran `pending`, mahasiswa Layak belum berkelompok, usulan `selected` menunggu validasi, kelompok berjudul belum dipublikasikan. Tanpa periode aktif: satu kartu ajakan ke Master Data |
+| BAAF | `programs[]` (prodi, periode aktif, jumlah kelompok), kartu akun nonaktif dan ruangan aktif |
+
+Setiap kartu: `key`, `count`, `title`, `description`, `route`, `url` (`null` bila halaman tujuan belum didaftarkan fiturnya; kartu tampil tanpa tautan).
+
+**Berkas utama:** `Features/Dashboard/` — `Services/DashboardBuilder`, `Http/Controllers/DashboardController`, `routes/{web,api}.php`, `Views/index.blade.php`, `Views/beranda/index.blade.php` + partial `kelompok-saya`, `ringkasan`, `kelompok-dosen` (baru), `prodi` (baru), `pengumuman` (keadaan kosong), `timeline`. `Services/BerandaDemo` (data contoh S-9.2) dihapus. Kontrak internal baru `Contracts/Registration/RegistrationQueueReader` + `Features/Registration/Services/RegistrationQueueService`; `TitleProposalReader::countByStatus()` (+ implementasi di Titles).
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/Dashboard/DashboardTest.php` 11 tes lolos (109 assertion): MHS (kartu kelompok tahap a lalu c setelah publikasi, kemajuan penilaian `not_started`, tanpa kelompok `null`), DSN (hitungan 0 → 1 bimbingan, penguji, daftar kelompok + peran), KOOR (antrean berubah mengikuti alur usulan → klaim → setujui; tanpa periode aktif), BAAF (ringkasan prodi, akun nonaktif, ruangan), timeline (yang lewat disembunyikan, urut, maks. 4, status), pengumuman/pengingat, halaman web per peran, `/beranda` dan `/` → `/dashboard`, tamu → `/login` dan 401. Seluruh suite 276 tes lolos (1945 assertion, termasuk tes Modul 2 yang masuk `main`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Pengumuman kosong sampai fitur Announcements (M00-08, -13, S5) dibuat; `AnnouncementService` baru punya `publish`, jadi perlu metode baca (mis. `latestFor(userId)`) saat fitur itu dikerjakan.
+- `password_reminder` hanya `true` bila `must_change_password`; halaman web sebenarnya sudah dialihkan ke `/profil/kata-sandi` oleh middleware, jadi pengingat ini terutama untuk klien API.
+- Data Beranda memakai jenis akun asli (`account_type`), bukan pratinjau lokal `?sebagai=`; sidebar tetap mengikuti `CurrentRole`.
+- Kartu yang menuju halaman belum ada (mis. `m1.verifikasi.index`, `m1.anak-bimbingan.index`, `m1.akun.index`) tampil tanpa tautan dan otomatis aktif saat route-nya didaftarkan.
+- Kartu progres Modul 2 untuk DSN/KOOR (ringkasan lintas kelompok) belum ada; MHS sudah. Bisa ditambah setelah Kelompok 5 mendaftarkan `AssessmentStatusProvider`.
+- Q-16 (konten Beranda Dosen/Koordinator/BAAF) perlu dikonfirmasi Amos/klien.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -412,3 +446,5 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Titles M03-03, -04 selesai di `feat/m1-titles` (belum di-commit/PR): usulan judul (satu aktif), daftar dosen tanpa identitas (AC5), klaim `FOR UPDATE`, tolak dosen, validasi Koordinator (setujui → Pembimbing 1/2 + judul dalam satu transaksi, tolak → `pending_lecturer`), penetapan langsung + publikasi pembimbing (tunggal/massal) + pemetaan, kontrak internal `SupervisorAssignmentService`/`GroupTitleWriter`/`GroupReader`, binding `{group}` → `GroupSummary` untuk fitur selain Grouping, halaman `/kelompok/{group}/judul`, `/usulan-judul`, `/penetapan-pembimbing`. 16 tes lolos; seluruh suite 199 lolos |
 | 3 Des 2026 | Titles digabung ke `main` (PR #36) |
 | 3 Des 2026 | Workspace M03-11 tahap a–b selesai di `feat/m1-workspace` (belum di-commit/PR): `GET /groups/{group}/workspace`, `GET /me/group`, halaman `/kelompok/{group}` dan `/kelompok-saya`, tahap ruang a–b–c, fitur terbuka/terkunci + alasan (terbuka otomatis saat route fitur S5–S6 terdaftar), penguji terbatas (AC5), kemajuan penilaian via `AssessmentStatusProvider`, kontrak internal `TitleProposalReader`. 11 tes lolos; seluruh suite 229 lolos |
+| 3 Des 2026 | Workspace digabung ke `main` (PR #39) |
+| 3 Des 2026 | Dashboard M00-14 selesai di `feat/m1-dashboard` (belum di-commit/PR): `GET /api/v1/dashboard` + halaman `/dashboard` (`/`, `/beranda` → `/dashboard`) dengan data asli per peran (MHS kelompok + progres Modul 2, DSN bimbingan/uji, KOOR antrean, BAAF lintas prodi), timeline periode aktif, pengumuman menyusul S5; `BerandaDemo` dihapus; kontrak internal `RegistrationQueueReader` + `TitleProposalReader::countByStatus`. 11 tes lolos; seluruh suite 276 lolos. Semua FR Must Sprint 4 kini punya kode |

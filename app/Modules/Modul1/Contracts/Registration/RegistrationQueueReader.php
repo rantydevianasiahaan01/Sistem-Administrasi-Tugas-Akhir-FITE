@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul1\Contracts\Registration;
+
+/**
+ * Kontrak internal (disediakan Registration, dipakai Dashboard). Jumlah pendaftaran per status
+ * tanpa membaca ta_registrations langsung (R2).
+ */
+interface RegistrationQueueReader
+{
+    /** Pendaftaran berstatus `pending` (menunggu verifikasi Koordinator) di periode itu. */
+    public function pendingCount(int $periodId): int;
+
+    /** Pendaftaran berstatus `eligible` di periode itu. */
+    public function eligibleCount(int $periodId): int;
+}
