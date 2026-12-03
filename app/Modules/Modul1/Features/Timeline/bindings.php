@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+use App\Contracts\Modul1\Timeline\TimelineWindowService;
+use App\Modules\Modul1\Features\Timeline\Services\WindowService;
+
+// Fitur Timeline (L1): timeline_activities. Membaca tahap lewat StageDirectory (Configuration)
+// dan periode kelompok lewat GroupConfigSource (Grouping) — keduanya kontrak internal (DIP).
 return [
-    'bind' => [],
+    'bind' => [
+        TimelineWindowService::class => WindowService::class, // kontrak publik → Modul 2
+    ],
     'file_access' => [],
 ];

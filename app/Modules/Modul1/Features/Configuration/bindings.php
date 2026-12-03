@@ -2,10 +2,25 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+use App\Contracts\Modul1\Configuration\ConfigurationReader;
+use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Contracts\Configuration\GradingConfigChanged;
+use App\Modules\Modul1\Contracts\Configuration\StageDirectory;
+use App\Modules\Modul1\Features\Configuration\Listeners\BumpVersionOnGradingChange;
+use App\Modules\Modul1\Features\Configuration\Services\SnapshotBuilder;
+use App\Modules\Modul1\Features\Configuration\Services\SnapshotConfigurationReader;
+use App\Modules\Modul1\Features\Configuration\Services\StageDirectoryService;
+
+// Fitur Configuration (L2): program_configurations, stages, stage_approval_steps,
+// required_documents, form_templates.
 return [
-    'bind' => [],
+    'bind' => [
+        ConfigurationReader::class => SnapshotConfigurationReader::class,       // kontrak publik
+        ConfigurationSnapshotBuilder::class => SnapshotBuilder::class,           // internal → Grouping
+        StageDirectory::class => StageDirectoryService::class,                   // internal → Timeline
+    ],
     'file_access' => [],
+    'listeners' => [
+        GradingConfigChanged::class => [BumpVersionOnGradingChange::class],
+    ],
 ];

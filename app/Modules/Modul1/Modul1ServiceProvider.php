@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1;
 
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -13,9 +15,18 @@ use Livewire\Livewire;
  * Memuat 19 fitur Modul 1 dari app/Modules/Modul1/Features/<Fitur>:
  * bindings.php (kontrak + resolver file), Views (namespace modul1-<slug>),
  * dan routes (web: m1., API: api.v1.m1.).
+ *
+ * Kunci bindings.php:
+ *  - 'bind'        => [Kontrak::class => Implementasi::class]
+ *  - 'file_access' => [ResolverHakUnduh::class]           (tag modul1.file_access)
+ *  - 'policies'    => [Model::class => Policy::class]      (Gate::policy)
+ *  - 'listeners'   => [Event::class => [Listener::class]]  (Event::listen)
  */
 final class Modul1ServiceProvider extends ServiceProvider
 {
+    /** @var list<array<string, mixed>> */
+    private array $featureBindings = [];
+
     public function register(): void
     {
         foreach ($this->featureDirs() as $dir) {
@@ -24,6 +35,7 @@ final class Modul1ServiceProvider extends ServiceProvider
                 continue;
             }
             $b = require $file;
+            $this->featureBindings[] = $b;
             foreach ($b['bind'] ?? [] as $abstract => $concrete) {
                 $this->app->bind($abstract, $concrete);
             }
@@ -35,6 +47,17 @@ final class Modul1ServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        foreach ($this->featureBindings as $b) {
+            foreach ($b['policies'] ?? [] as $model => $policy) {
+                Gate::policy($model, $policy);
+            }
+            foreach ($b['listeners'] ?? [] as $event => $listeners) {
+                foreach ((array) $listeners as $listener) {
+                    Event::listen($event, $listener);
+                }
+            }
+        }
+
         foreach ($this->featureDirs() as $dir) {
             $slug = Str::kebab(basename($dir));
 

@@ -46,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (QueryException $e, Request $request) {
             $status = match ($e->errorInfo[0] ?? null) {
                 '23505' => 409,   // unique_violation
+                '23503' => 409,   // foreign_key_violation (RESTRICT: data masih dipakai)
                 '23514' => 422,   // check_violation
                 default => null,
             };
@@ -54,9 +55,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;      // biarkan handler bawaan
             }
 
-            $message = $status === 409
-                ? 'Data bentrok dengan data yang sudah ada.'
-                : 'Data tidak memenuhi aturan.';
+            $message = match ($e->errorInfo[0]) {
+                '23505' => 'Data bentrok dengan data yang sudah ada.',
+                '23503' => 'Data masih dipakai oleh data lain sehingga tidak dapat diubah atau dihapus.',
+                default => 'Data tidak memenuhi aturan.',
+            };
 
             return $request->expectsJson()
                 ? response()->json(['message' => $message], $status)
