@@ -15,4 +15,73 @@ return [
         'hsts_max_age' => (int) env('MODUL1_HSTS_MAX_AGE', 31536000), // 1 tahun
         'hsts_include_subdomains' => (bool) env('MODUL1_HSTS_INCLUDE_SUBDOMAINS', false),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tampilan: peran dan menu sidebar per jenis akun (S-9.2, porting T4-25)
+    |--------------------------------------------------------------------------
+    | Sumber: Figma "KELOMPOK 4" > FITE M1 / 03 · Navigation & actors >
+    | 02 / Sidebars by actor. Urutan dan label mengikuti desain.
+    | Item yang route-nya belum ada tampil redup; otomatis aktif begitu
+    | fitur mendaftarkan route dengan nama itu (prefiks nama m1.).
+    */
+
+    // Dipakai bila jenis akun belum bisa ditentukan (account_type kosong/akun layanan).
+    'default_role' => env('MODUL1_DEFAULT_ROLE', 'mahasiswa'),
+
+    // Akun contoh untuk demo lokal (APP_ENV=local saja), dikunci per username (BR-15:
+    // tanpa email). Dibuat oleh Database\Seeders\Modul1\DemoPeranSeeder; digabung ke
+    // seeder demo Fase 10 (S-10.6).
+    'demo_accounts' => [
+        '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001'],
+        'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321'],
+        'koordinator.demo' => ['role' => 'koordinator', 'name' => 'Koordinator TA IF', 'identitas' => 'Koordinator TA · Informatika'],
+        'baaf.demo' => ['role' => 'baaf', 'name' => 'Maya Simanjuntak', 'identitas' => 'BAA FITE'],
+    ],
+
+    'roles' => [
+        'mahasiswa' => 'Mahasiswa',
+        'dosen' => 'Dosen',
+        'koordinator' => 'Koordinator TA',
+        'baaf' => 'BAAF',
+    ],
+
+    'menu' => [
+        'mahasiswa' => [
+            ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
+            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.pendaftaran.index'],
+            ['label' => 'Kelompok Saya', 'icon' => 'users', 'route' => 'm1.kelompok.index'],
+            ['label' => 'Bimbingan', 'icon' => 'book-open', 'route' => 'm1.bimbingan.index'],
+            ['label' => 'Dokumen', 'icon' => 'folder', 'route' => 'm1.dokumen.index'],
+        ],
+
+        'dosen' => [
+            ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
+            ['label' => 'Anak Bimbingan', 'icon' => 'users', 'route' => 'm1.anak-bimbingan.index'],
+            ['label' => 'Anak Penguji', 'icon' => 'book-open', 'route' => 'm1.anak-penguji.index'],
+            ['label' => 'Topik Saya', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
+        ],
+
+        'koordinator' => [
+            ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
+            ['label' => 'Data Peserta', 'icon' => 'users', 'route' => 'm1.peserta.index'],
+            ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master-data.index'],
+            ['label' => 'Konfigurasi', 'icon' => 'adjustments-horizontal', 'route' => 'm1.konfigurasi.index'],
+            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.verifikasi.index'],
+            ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.kelompok-pembimbing.index'],
+            ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
+            ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.template-form.index'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+        ],
+
+        'baaf' => [
+            ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
+            ['label' => 'Verifikasi', 'icon' => 'check', 'route' => 'm1.baaf-verifikasi.index'],
+            ['label' => 'Dokumen Resmi', 'icon' => 'document-text', 'route' => 'm1.dokumen-resmi.index'],
+            ['label' => 'Kelola Akun', 'icon' => 'users', 'route' => 'm1.akun.index'],
+            ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master-data.index'],
+            ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.ruangan.index'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+        ],
+    ],
 ];
