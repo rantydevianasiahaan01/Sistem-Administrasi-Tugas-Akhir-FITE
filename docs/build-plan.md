@@ -76,7 +76,7 @@ Dicek pada 3 Desember 2026 terhadap `main` (`e4edab0`).
 | M4 ⚠ | Branch `origin/feat/layout-modul1` dibuat di struktur lama `backend/` dan memakai `routes/modul1.php` | Terbuka | Tidak bisa di-merge langsung | S-9.2 |
 | M5 | Perubahan `User.php`, `UserFactory.php`, `docs/ERD.md` belum di-commit | ✅ Sudah di-commit, tetapi lihat M10 | — | S-0.1 |
 | M6 | Nilai `users.account_type` | ✅ Terjawab di migrasi: `student`, `lecturer`, `coordinator`, `baaf`, `service` (enum `AccountType`). Perlu dicatat di `ERD.md` (masih v1.8) | — | Q-B1 (bagian 8) |
-| M7 ⚠ | Dokumen acuan **tidak ada di repo**: Spesifikasi Kontrak Publik v1.0, Keputusan Struktur Repo, SRS Rev30Nov, drawDB SQL Part 1–4 | Terbuka (`docs/ref/` belum ada) | Fase 7 (isi kontrak) dan Fase 10 (migrasi) tidak bisa dikerjakan hanya dari repo | S-0.2 |
+| M7 | Dokumen acuan tidak ada di repo | 🟡 Sebagian (S-0.2): `docs/ref/` berisi Spesifikasi Kontrak Publik v1.0 dan Perubahan ERD v1.8. Belum: Keputusan Struktur Repo, SRS Rev30Nov (.docx), SQL drawDB (tidak lagi dibutuhkan, skema sudah ada) | Fase 7 kini bisa dikerjakan seluruhnya dari repo | S-0.2 |
 | M8 ⚠ | Default branch remote adalah `chore/setup-modular-monolith`, bukan `main`/`develop` | Terbuka | PR otomatis mengarah ke branch yang salah | S-12.2 |
 | M9 | Pest Arch: tidak ada `pestphp/pest-plugin-arch` di `composer.json` | ✅ Terjawab: plugin-arch 4.0.2 ikut Pest 4.7.8 | — | S-8.6 |
 | M10 | `UserFactory.php` berisi penanda konflik merge | ✅ Diperbaiki di PR #22 (memakai `account_type` dan state `lecturer()`, `coordinator()`, `baaf()`) | — | — |
@@ -414,7 +414,7 @@ Sebuah FR dianggap selesai bila:
 2. **Rapikan gaya kode (M13):** `vendor/bin/pint` lalu commit, supaya CI (S-11.4) bisa hijau.
 3. **Auth (M00-01, -02, -10, -15)** menjadi prioritas Bona: login sesi, `POST /auth/login`, `/auth/tokens`, `GET /me`, ganti kata sandi, cek akun aktif (`active`). Koordinasikan dengan `origin/feat/profil-modul1` (login FITE dan profil sudah dibuat di sana).
 4. **MasterData** (CRUD periode + ruangan, `RoomReader`/`RoomData`), lalu **Grouping** (`GroupAccessGate`, pembuatan kelompok, binding `{group}`).
-5. S-0.2: Thimoty sudah memegang Spesifikasi Kontrak dan SRS; minta dimasukkan ke `docs/ref/` agar sisa kontrak (35 berkas) dan Fake bisa dikerjakan.
+5. ✅ S-0.2 (bagian yang dibutuhkan Fase 7): Spesifikasi Kontrak sudah di `docs/ref/`. Lanjutkan Fase 7 penuh: sisa 35 berkas kontrak, Fake, `SampleData`, lalu S-8.3/S-8.4/S-8.7 dan tag `contracts-v1.0.0`.
 6. Rachel: perbarui `ERD.md` ke v1.8.1 (M16) dan Route API ke v3.1 (M17).
 7. Paralel: `tests/Pest.php` + tes Arch/Contracts (Miftahul, perhatikan M12), S-10.5/S-10.6 (driver `database` dan seeder, perhatikan M1, M21), buka PR untuk `chore/fase9-ui-dasar`, dan porting layout (S-9.2).
 
@@ -514,11 +514,11 @@ Perubahan sejak versi 0.2: PR #21 (M00-12 sebagian) dan PR #22 (skema `schema/`,
 |---|---|---|---|
 | S-0.1 | Bona | ✅ | — |
 | M10 `UserFactory.php` | Bona | ✅ | Selesai di PR #22 |
-| S-0.2 | Rachel | 🟢 | — (belum ada `docs/ref/`; Thimoty memegang salinan Spesifikasi Kontrak dan SRS) |
+| S-0.2 | Rachel | 🟡 | `docs/ref/` berisi Spesifikasi Kontrak v1.0 dan Perubahan ERD v1.8 (cukup untuk Fase 7). Sisa: Keputusan Struktur Repo, SRS Rev30Nov dalam Markdown |
 | Fase 5 | Bona | ✅ | — |
 | Fase 6 | Bona | ✅ | — (PR #18) |
-| Fase 7 S-7.1, S-7.2 | Thimoty | 🟡 | 27/62 berkas terisi; isi sisa butuh Spesifikasi Kontrak v1.0 di repo (S-0.2). Cocokkan `AssessmentStatusProvider` dengan §3.13 |
-| Fase 7 S-7.3 (Fake, `SampleData`) | Thimoty | 🟡 | Bisa untuk kontrak yang sudah ada; sisanya menunggu S-7.2 |
+| Fase 7 S-7.1, S-7.2 | Thimoty | 🟢 | 27/62 berkas terisi; sisa 35 berkas disalin dari `docs/ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md` §3. Cocokkan `AssessmentStatusProvider` dengan §3.13 (tambah `AssessmentPhase`, `StageAssessmentStatus`) |
+| Fase 7 S-7.3 (Fake, `SampleData`) | Thimoty | 🟢 | Ikuti §5.2 (peta `FAKES` 14 kontrak) dan §5.3 (skenario `TAIF-1`…`TAIF-4`). Fake kontrak yang belum ada interface-nya dibuat setelah S-7.2 bagian domain itu |
 | Fase 8 S-8.1, S-8.5 | Miftahul | 🟢 | — (putuskan pola `uses()` bersama Kelompok 5, M12) |
 | Fase 8 S-8.2 | Miftahul | 🟢 | — (tidak ada impor lintas fitur yang terlihat; jalankan untuk memastikan) |
 | Fase 8 S-8.3, S-8.4 | Miftahul | 🟡 | Bisa untuk 27 berkas yang ada; kunci permukaan harus dibuat ulang setelah S-7.2 selesai |
@@ -579,10 +579,10 @@ Semua tabel Modul 1 sudah ada di skema, jadi migrasi tidak lagi menghalangi fitu
 | Anggota | Tugas 🟢 / 🟡 |
 |---|---|
 | Eliza | Putuskan Q-05 dan Q-13, buat label S-12.1, ubah default branch ke `develop` (M8), setujui M20 (bcrypt impor 10 putaran) |
-| Rachel | S-0.2 (`docs/ref/`), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
+| Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
 | Bona | Auth (M00-01, -02, -10, -15), lalu `active`/`role:*` untuk M00-12, Grouping + `GroupAccessGate`, S-11.1, S-11.2 |
-| Thimoty | Verifikasi tes PR #22 (M14), rapikan Pint (M13), S-10.5, S-10.6, S-7.1 dan S-7.2 sisa, serahkan dokumen acuan ke `docs/ref/` |
+| Thimoty | Verifikasi tes PR #22 (M14), rapikan Pint (M13), S-10.5, S-10.6, Fase 7 penuh (S-7.1 s.d. S-7.4) dari `docs/ref/` |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
 | Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 27 kontrak, ikut verifikasi M14, template PR dan CODEOWNERS |
 
