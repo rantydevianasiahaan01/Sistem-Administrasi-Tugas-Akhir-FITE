@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Workspace, Dashboard belum |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Dashboard belum |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -273,7 +273,7 @@ Branch `feat/m1-grouping`, digabung ke `main` lewat PR #34. Acuan: Route API v3 
 
 ## 4.2 Sprint 4 — Titles M03-03, -04 ✅
 
-Branch `feat/m1-titles` dari `main` `c25d942` (belum di-commit/PR). Acuan: Route API v3 §7.2, §7.3, halaman web M03, §17.2 (kontrak internal). SRS tidak ada di repo; AC diambil dari Route API. Bagian penetapan/publikasi pembimbing milik Grouping (Route API kolom "Fitur") dikerjakan bersama di branch ini.
+Branch `feat/m1-titles`, digabung ke `main` lewat PR #36. Acuan: Route API v3 §7.2, §7.3, halaman web M03, §17.2 (kontrak internal). SRS tidak ada di repo; AC diambil dari Route API. Bagian penetapan/publikasi pembimbing milik Grouping (Route API kolom "Fitur") dikerjakan bersama di branch ini.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -308,8 +308,39 @@ Branch `feat/m1-titles` dari `main` `c25d942` (belum di-commit/PR). Acuan: Route
 - Kuota bimbingan dosen (M03-06, Should) belum diperiksa; `quota_override_reason` hanya disimpan.
 - Penolakan oleh satu dosen langsung membuat usulan `rejected` (sesuai alur status Route API §7). Bila tim ingin usulan tetap terbuka untuk dosen lain, perlu tabel penolakan per dosen.
 - Notifikasi memakai kontrak `NotificationService`; implementasi asli belum ada (S5), jadi mode `auto` memakai Fake yang hanya mengenal pengguna `SampleData`.
-- `TitleProposalReader` (kontrak internal untuk Workspace) belum dibuat; dibuat bersama Workspace M03-11.
+- `TitleProposalReader` (kontrak internal untuk Workspace) belum dibuat; dibuat bersama Workspace M03-11. → Selesai di Workspace (bagian berikut).
 - Ganti judul setelah disetujui (M03-08, Should) dan ganti pembimbing setelah publikasi (M03-09) belum ada.
+
+## 4.2 Sprint 4 — Workspace M03-11 tahap a–b ✅
+
+Branch `feat/m1-workspace` dari `main` `bf78b6e` (belum di-commit/PR). Acuan: Route API v3 §4.1 (`GET /me/group`), §7.1 (`GET /groups/{group}/workspace`), halaman web M03 (`/kelompok/{group}`), §17.2 (`TitleProposalReader`), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi, "terbuka bertahap a–b–c"). SRS tidak ada di repo; AC diambil dari Route API.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /groups/{group}/workspace` | `api.v1.m1.groups.workspace` | Anggota, PBB/PGJ (setelah publikasi), KOOR prodi | Ringkasan ruang kelompok (isi di bawah). BAAF, mahasiswa lain, Koordinator prodi lain, dosen yang belum dipublikasikan → 403; kelompok tidak ada 404 |
+| `GET /me/group` | `api.v1.m1.me.group` | MHS | Ringkasan ruang kelompok milik mahasiswa; `data: null` bila belum berkelompok; peran lain 403 |
+| `/kelompok/{group}` | `m1.groups.workspace` | sama dengan API | Halaman Blade: judul, tahap a–b–c, usulan judul, anggota, pembimbing/penguji, kartu fitur (terbuka + tombol Buka / terkunci + alasan), kemajuan penilaian |
+| `/kelompok-saya` | `m1.kelompok.index` | MHS | Menu "Kelompok Saya": diarahkan ke `/kelompok/{group}`, atau keadaan kosong bila belum berkelompok |
+| `/kelompok` | `m1.groups.index` | KOOR | + tombol "Ruang" per kelompok |
+
+**Isi ringkasan (`data`):** `group` (nama, kode resmi, judul, status publikasi), `viewer` (`roles[]`, `limited`), `room_stage` (`code`, `label`, `description`, `steps[a,b,c]` dengan `reached`/`current`), `members[]`, `lecturers[]` (+ `role_label`), `title_proposal` (aktif atau terakhir ditolak; hanya anggota/Koordinator), `assessments[]` (tahap aktif dari snapshot + fase dari `AssessmentStatusProvider`), `features[]` (`key`, `label`, `open`, `url`, `opens_at_stage`, `locked_reason{code,message}`).
+
+**Aturan yang diterapkan:**
+- Tahap dari `ta_groups.room_stage` lewat `GroupSummary::roomStage`: **a** kelompok dibentuk → **b** judul disetujui (`GroupTitleWriter`) → **c** pembimbing dipublikasikan (`SupervisorService::publish`).
+- Fitur: judul (tahap a); template, jadwal bimbingan, MoM, LA, formulir bimbingan, dokumen, similarity, kesiapan, pengajuan/jadwal sidang (tahap c). Alasan terkunci: `title_not_approved` (tahap a), `supervisors_not_published` (tahap b), `feature_unavailable` (route fitur belum terdaftar). Fitur terbuka **otomatis** begitu fiturnya mendaftarkan route dengan nama dari Route API (`m1.groups.sessions`, `.moms`, `.weekly-reports`, `.templates`, `.guidance-forms`, `.documents`, `.similarity`, `.readiness`, `m2.submissions.group`).
+- Penguji tanpa peran lain hanya melihat `title`, `documents`, `assessment_schedule` (AC5) dan tidak melihat usulan judul. Pembimbing tidak mendapat tautan halaman judul (halaman itu untuk anggota dan Koordinator).
+- Hanya membaca kontrak (`GroupAccessGate`, `TitleProposalReader`, `ConfigurationReader`, `AssessmentStatusProvider`); Workspace tidak punya tabel (L5).
+
+**Berkas utama:** `Features/Workspace/` — `Data/{RoomStage,WorkspaceFeatures}`, `Services/WorkspaceBuilder`, `Http/Controllers/WorkspaceController`, `Views/pages/{workspace,no-group}.blade.php`, `routes/{api,web}.php`, `bindings.php`. Kontrak internal baru `Contracts/Titles/{TitleProposalReader,TitleProposalSummary}` + `Features/Titles/Services/DatabaseTitleProposalReader` (didaftarkan di `Titles/bindings.php`). Tombol "Ruang" di `Grouping/Views/livewire/groups.blade.php`.
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/Workspace/WorkspaceTest.php` 11 tes lolos (106 assertion): tahap a (judul terbuka + tautan, fitur lain terkunci `title_not_approved`, kemajuan penilaian `not_started` dari `NullAssessmentStatusProvider`), usulan judul tampil untuk Koordinator, tahap b (`supervisors_not_published`), tahap c (pembimbing tampil, `feature_unavailable`, terbuka otomatis setelah route didaftarkan), akses per peran (403 untuk 4 aktor, 404, pembimbing setelah publikasi), isi pembimbing, penguji terbatas (AC5), `/me/group`, halaman `/kelompok/{group}`, `/kelompok-saya` (redirect/kosong/403), menu "Kelompok Saya" tersedia di `/me`. Seluruh suite 229 tes lolos (1687 assertion); Pint lolos untuk berkas baru/diubah (sisa kegagalan Pint hanya berkas lama PR #22, M13).
+
+**Catatan / sisa:**
+- Tahap c (S5) baru berupa kerangka: kartu fitur terbuka otomatis, tetapi ringkasan isinya (jumlah bimbingan valid, LA terakhir, status dokumen) menunggu `GuidanceProgressReader`, `WeeklyReportReader`, `DocumentStatusReader`.
+- BAAF tidak termasuk aktor ruang kelompok di Route API §7.1, jadi 403; perlu konfirmasi bila BAAF butuh melihat (mis. untuk artefak akhir Modul 2).
+- Template form ditaruh di tahap c; bila tim ingin template bisa diunduh lebih awal (tahap b), ubah `WorkspaceFeatures::FEATURES['templates']['stage']`.
+- Halaman ruang kelompok memakai Blade biasa (tanpa Livewire) karena isinya hanya baca.
+- Menu Dosen "Anak Bimbingan" (M03-12, S5) belum ada; dosen membuka ruang kelompok lewat tautan langsung.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -379,3 +410,5 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Grouping M03-02, -10 selesai di `feat/m1-grouping` (belum di-commit/PR): `/groups` (daftar, next-name, available-students, buat, detail, ubah, hapus), penamaan `TA<kode>-<n>` + kode resmi, `DatabaseGroupAccessGate` (asli = Fake pada data contoh), binding `{group}` §2.5, kunci `route_bindings` di provider, halaman Livewire `/kelompok` dan `/kelompok/buat`. 22 tes lolos; seluruh suite 183 lolos |
 | 3 Des 2026 | Grouping digabung ke `main` (PR #34) |
 | 3 Des 2026 | Titles M03-03, -04 selesai di `feat/m1-titles` (belum di-commit/PR): usulan judul (satu aktif), daftar dosen tanpa identitas (AC5), klaim `FOR UPDATE`, tolak dosen, validasi Koordinator (setujui → Pembimbing 1/2 + judul dalam satu transaksi, tolak → `pending_lecturer`), penetapan langsung + publikasi pembimbing (tunggal/massal) + pemetaan, kontrak internal `SupervisorAssignmentService`/`GroupTitleWriter`/`GroupReader`, binding `{group}` → `GroupSummary` untuk fitur selain Grouping, halaman `/kelompok/{group}/judul`, `/usulan-judul`, `/penetapan-pembimbing`. 16 tes lolos; seluruh suite 199 lolos |
+| 3 Des 2026 | Titles digabung ke `main` (PR #36) |
+| 3 Des 2026 | Workspace M03-11 tahap a–b selesai di `feat/m1-workspace` (belum di-commit/PR): `GET /groups/{group}/workspace`, `GET /me/group`, halaman `/kelompok/{group}` dan `/kelompok-saya`, tahap ruang a–b–c, fitur terbuka/terkunci + alasan (terbuka otomatis saat route fitur S5–S6 terdaftar), penguji terbatas (AC5), kemajuan penilaian via `AssessmentStatusProvider`, kontrak internal `TitleProposalReader`. 11 tes lolos; seluruh suite 229 lolos |

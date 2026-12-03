@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul1\Contracts\Titles;
+
+/**
+ * Kontrak internal (disediakan Titles, dipakai Workspace; Route API §17.2).
+ * Membaca usulan judul tanpa menyentuh tabel title_proposals langsung (R2).
+ */
+interface TitleProposalReader
+{
+    /** Usulan aktif (pending_lecturer/selected/approved) kelompok itu; null bila tidak ada. */
+    public function activeForGroup(int $groupId): ?TitleProposalSummary;
+
+    /** Usulan terakhir (aktif atau ditolak) — untuk menampilkan alasan penolakan terakhir. */
+    public function latestForGroup(int $groupId): ?TitleProposalSummary;
+}
