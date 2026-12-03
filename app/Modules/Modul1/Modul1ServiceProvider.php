@@ -23,6 +23,7 @@ use Livewire\Livewire;
  *  - 'file_access' => [ResolverHakUnduh::class]           (tag modul1.file_access)
  *  - 'policies'    => [Model::class => Policy::class]      (Gate::policy)
  *  - 'listeners'   => [Event::class => [Listener::class]]  (Event::listen)
+ *  - 'route_bindings' => ['param' => Binder::class]        (Route::bind, Binder::bind($value, $route))
  */
 final class Modul1ServiceProvider extends ServiceProvider
 {
@@ -74,6 +75,9 @@ final class Modul1ServiceProvider extends ServiceProvider
                 foreach ((array) $listeners as $listener) {
                     Event::listen($event, $listener);
                 }
+            }
+            foreach ($b['route_bindings'] ?? [] as $parameter => $binder) {
+                Route::bind($parameter, $binder); // memanggil $binder::bind($value, $route)
             }
         }
 

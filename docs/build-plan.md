@@ -16,9 +16,9 @@ Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum
 
 - **Setup:** Fase 1–7 dan 9 (S-9.2) **selesai di `main`** (Fase 7 lewat PR #28 dan #29). Fase 10 **selesai** di branch `feat/m1-fase10-database-seeder` (belum PR): skema terverifikasi di PostgreSQL 17, driver `database`, seeder baru. Belum ada: `tests/Pest.php` dan tes Arch/Contracts (Fase 8), CI, README, ADR.
 - **Database:** skema `schema/` **terverifikasi di PostgreSQL 17** (Docker `ta-paperless-pg`, 3 Des 2026): 8 migrasi naik/turun/naik bersih, 54 tabel di `ta_paperless` dan `ta_paperless_test`, 24/24 uji constraint lolos. Driver session/cache/queue di `.env.example` kini `database` (S-10.5). Seeder baru (S-10.6) di branch `feat/m1-fase10-database-seeder` (belum PR).
-- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) di `main` (PR #31). MasterData (M00-04) selesai di branch `feat/m1-master-data` (belum PR). Grouping (gate), Titles, Workspace, Dashboard belum ada.
+- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) di `main` (PR #31). MasterData (M00-04) di `main` (PR #33). Grouping M03-02, -10 (pembentukan kelompok, penamaan, `GroupAccessGate` asli, binding `{group}`) selesai di branch `feat/m1-grouping` (belum di-commit/PR). Titles, Workspace, Dashboard belum ada.
 - **Masalah yang memblokir kini:** gaya kode (`pint --test` gagal di 29 berkas, hampir semuanya dari PR #22), `docs/ref/` belum ada, dan keputusan Q-B1/Q-B2 yang kini terjawab lewat migrasi tetapi belum tercatat di `ERD.md`. M10 (konflik `UserFactory.php`) sudah beres.
-- **Jalur kritis:** Auth (PR #31) dan MasterData (`feat/m1-master-data`, belum PR) selesai → rapikan Pint (M13) → Grouping (`GroupAccessGate` asli) → Titles → Workspace/Dashboard. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
+- **Jalur kritis:** Auth (PR #31), MasterData (PR #33), dan Grouping M03-02/-10 (`feat/m1-grouping`, belum PR) selesai → rapikan Pint (M13) → Titles (butuh `SupervisorAssignmentService` dari Grouping) → Workspace/Dashboard. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
 
 ---
 
@@ -289,13 +289,13 @@ Total: 47 Must (S4 = 16, S5 = 19, S6 = 12) dan 10 Should.
 | 4 | UserManagement M00-03 | 🟡 kode ada, tes lolos | 13 endpoint `/admin/*` (CRUD akun, status, peran, reset password, `coordinator-holders`, impor Excel + template + unduh kredensial sekali), `UserManagementPolicy`, `ProcessUserImport`, `App\Shared\Spreadsheet`. Menyimpang dari Route API: M17, M19, M20 |
 | 5 | Timeline M01-03 | 🟡 kode ada, tes lolos | `/timeline`, `/timelines`, CRUD kegiatan, impor .xlsx/.csv + template, `WindowService` (binding `TimelineWindowService`), `WeekCalendar`. Timeline bukan bagian snapshot |
 | 6 | Configuration M01-01, -02 | 🟡 kode ada, tes lolos | `GET/PUT profile`, CRUD tahap + urutan + status + rantai approval, `SnapshotConfigurationReader`, `SnapshotBuilder`, `StageDirectoryService`, versi konfigurasi. Kurang: dokumen wajib, template form, bobot, rubrik (S5) |
-| 7 | Grouping M03-02, -10 | ⬜ | Hanya `GroupConfigSourceService`. Belum: pembuatan kelompok, binding `{group}`, `GroupAccessGate`, `GroupConfigSnapshot` pemakai. `EligibilityStatusReader` sudah punya implementasi asli (`EligibilityStatusService`) dari Registration, bukan berbasis seeder |
+| 7 | Grouping M03-02, -10 | ✅ kode + tes, belum di-commit/PR | `feat/m1-grouping`: `GET /groups` (+ filter `period_id`, `supervisor_id`), `GET /groups/next-name`, `GET /groups/available-students`, `POST /groups`, `GET`/`PUT`/`DELETE /groups/{group}`; nama `TA<kode>-<n>` + kode resmi dari `group_code_format`; anggota dari `EligibilityStatusReader` asli (bukan seeder); `config_snapshot` dari `ConfigurationSnapshotBuilder`; `DatabaseGroupAccessGate` (kontrak publik, asli = Fake pada data contoh); binding `{group}` §2.5; halaman Livewire `/kelompok` dan `/kelompok/buat`. 22 tes lolos. Belum: filter `stage_id`, ubah kelompok lewat UI |
 | 8 | Titles M03-03, -04 | ⬜ | — |
 | 9 | Workspace M03-11 (a–b) | ⬜ | — |
 | 10 | Dashboard M00-14 | ⬜ | Tampilan ada di `origin/feat/profil-modul1`; belum diporting |
 | (S5, lebih awal) | Registration verifikasi Koordinator (T4-37, bagian M02) | 🟡 kode ada, tes lolos | `GET registrations`, `GET registrations/{id}`, `POST registrations/{id}/verify`, `RegistrationPolicy`, `ProofFileAccess`, `EligibilityStatusService`. Kurang (S5): syarat kelayakan M01-05, draf, ajukan, unggah bukti, ajukan ulang, riwayat. Notifikasi dilewati sampai `NotificationService` punya implementasi |
 
-Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader` (sebagian: tanpa `RoomReader`), `ConfigurationReader` (bagian stages/snapshot), `TimelineWindowService`. Belum: `RoomReader`, `GroupAccessGate`.
+Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader`, `RoomReader` (PR #33), `ConfigurationReader` (bagian stages/snapshot), `TimelineWindowService`, `GroupAccessGate` (`feat/m1-grouping`, belum PR). Semua kontrak S4 kini punya implementasi asli.
 
 ### 4.3 Sprint 5 — Platform berkas, pendaftaran, bimbingan, LA (19 FR)
 
@@ -548,14 +548,14 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 |---|---|---|---|
 | S4 | Shared M00-12 | 🟡 | PR #21 + `feat/m1-auth` (akun aktif, `role:*` diuji). Sisa: uji CSRF 419 manual pada form login |
 | S4 | Auth M00-01, -02, -10, -15 | ✅ | Di `main` (PR #31), 33 tes lolos. Lihat `build-tracker.md` |
-| S4 | MasterData M00-04 | ✅ | Selesai di `feat/m1-master-data` (belum PR), 22 tes lolos; `RoomReader` asli = Fake pada data contoh. Lihat `build-tracker.md` |
+| S4 | MasterData M00-04 | ✅ | Di `main` (PR #33), 22 tes lolos; `RoomReader` asli = Fake pada data contoh. Lihat `build-tracker.md` |
 | S4 | UserManagement M00-03 | 🟡 | Kode ada, tes fitur lolos (M14). Tindak lanjut: M17, M19 (worker antrean), M20 |
 | S4 | Timeline M01-03 | 🟡 | Kode ada, tes fitur lolos (M14); `WindowService` = `FakeTimelineWindowService` pada data contoh |
 | S4 | Configuration M01-01, -02 | 🟡 | Kode ada, tes fitur lolos (M14); `SnapshotConfigurationReader` = Fake pada data contoh. Rachel memvalidasi aturan prodi |
-| S4 | Grouping M03-02, -10 | 🟢 | `GroupConfigSource` + `EligibilityStatusReader` asli + `ConfigurationSnapshotBuilder` sudah ada. Kontrak `Groups` (`GroupAccessGate`) sudah ada (S-7.2, menunggu PR) |
-| S4 | Titles M03-03, -04 | 🔴 | Grouping |
-| S4 | Workspace M03-11 (a–b) | 🔴 | Grouping, Titles |
-| S4 | Dashboard M00-14 | 🔴 | Grouping (Auth sudah ada). Tampilan Beranda per peran sudah ada (S-9.2) dengan data contoh `BerandaDemo`; tinggal diganti data asli |
+| S4 | Grouping M03-02, -10 | ✅ | Selesai di `feat/m1-grouping` (belum di-commit/PR), 22 tes lolos; `GroupAccessGate` asli = Fake pada data contoh. Lihat `build-tracker.md` |
+| S4 | Titles M03-03, -04 | 🟢 | Grouping M03-02/-10 sudah ada (tunggu PR `feat/m1-grouping`). Perlu kontrak internal `SupervisorAssignmentService` di Grouping untuk M03-04 |
+| S4 | Workspace M03-11 (a–b) | 🔴 | Titles (Grouping sudah ada) |
+| S4 | Dashboard M00-14 | 🟢 | Auth + Grouping sudah ada. Tampilan Beranda per peran sudah ada (S-9.2) dengan data contoh `BerandaDemo`; tinggal diganti data asli |
 | S5 | Files M00-05, M05-05 | 🟢 | Tabel `files` ada; butuh Auth. Kontrak `Files` baru 2/8 |
 | S5 | Notifications M00-07 | 🟢 | Tabel `notifications` ada; butuh Auth. `NotificationService` belum punya implementasi/Fake |
 | S5 | Announcements M00-08, -13 | 🔴 | Files, Notifications; kontrak `Announcements` belum ada |
@@ -582,8 +582,8 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 | Eliza | Putuskan Q-05 dan Q-13, buat label S-12.1, ubah default branch ke `develop` (M8), setujui M20 (bcrypt impor 10 putaran) |
 | Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
-| Bona | Uji CSRF manual (M00-12), Grouping + `GroupAccessGate` asli, S-11.1, S-11.2 |
-| Thimoty | PR `feat/m1-master-data` (M00-04), rapikan Pint (M13), worker antrean untuk impor (M19), lalu Titles setelah Grouping |
+| Bona | Uji CSRF manual (M00-12), commit + PR `feat/m1-grouping` (M03-02, -10; reviewer Kifran), `SupervisorAssignmentService` untuk Titles, S-11.1, S-11.2 |
+| Thimoty | Rapikan Pint (M13), worker antrean untuk impor (M19), Titles M03-03/-04 setelah PR Grouping masuk |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
 | Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 62 kontrak, S-8.7 (perluas `ContractSampleSeederTest` ke 14 kontrak), template PR dan CODEOWNERS |
 

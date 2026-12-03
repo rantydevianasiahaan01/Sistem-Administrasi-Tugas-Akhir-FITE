@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Grouping, Titles, Workspace, Dashboard belum |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Titles, Workspace, Dashboard belum |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -207,7 +207,7 @@ Branch `feat/m1-auth`, digabung ke `main` lewat PR #31. Acuan: Route API v3 §4.
 
 ## 4.2 Sprint 4 — MasterData M00-04 ✅
 
-Branch `feat/m1-master-data` dari `main` `4a40548` (belum di-commit/PR). Acuan: Route API v3 §4.3, §4.6. SRS tidak ada di repo; AC3 (satu periode aktif) dan AC4 (BAAF tidak boleh mengubah periode) diambil dari Route API.
+Branch `feat/m1-master-data`, digabung ke `main` lewat PR #33. Acuan: Route API v3 §4.3, §4.6. SRS tidak ada di repo; AC3 (satu periode aktif) dan AC4 (BAAF tidak boleh mengubah periode) diambil dari Route API.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -235,6 +235,41 @@ Branch `feat/m1-master-data` dari `main` `4a40548` (belum di-commit/PR). Acuan: 
 - Mengubah `start_date` periode yang sudah punya timeline tetap diizinkan; nomor minggu kegiatan bisa bergeser. Perlu keputusan tim bila ingin dikunci.
 - Kalender semester (kegiatan `info`) dikelola di Timeline, bukan di sini (Route API §4.3).
 - Belum ada FK ke `rooms` di skema Modul 1; 409 hapus ruangan baru berlaku setelah tabel jadwal Modul 2 merujuknya.
+
+## 4.2 Sprint 4 — Grouping M03-02, -10 ✅
+
+Branch `feat/m1-grouping` dari `main` `f066e59` (belum di-commit/PR). Acuan: Route API v3 §7.1 dan halaman web M03, Spesifikasi Kontrak §2.5 dan §3.2, `architect.md` glosarium (`TAIF-1`). SRS tidak ada di repo; AC diambil dari Route API.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /groups` | `api.v1.m1.groups.index` | KOOR (prodinya), BAAF (semua, `filter[study_program_id]`) | Paginasi; filter `period_id`, `supervisor_id` (pembimbing aktif); Dosen/MHS 403 |
+| `GET /groups/next-name` | `…groups.next-name` | KOOR | M03-10 AC1: `TA<kode>-<n>` berikutnya di periode aktif, mis. `TAIF-4` |
+| `GET /groups/available-students` | `…groups.available-students` | KOOR | M03-02 AC2: mahasiswa Layak (`EligibilityStatusReader` asli) tanpa kelompok aktif |
+| `POST /groups` | `…groups.store` | KOOR | 201. Nama salah format, anggota > `max_group_members`, belum Layak → 422; nama dipakai (`group_name_taken`), mahasiswa sudah berkelompok (`student_already_grouped` + `student_id`), tidak ada periode aktif (`no_active_period`), profil konfigurasi belum ada → 409 |
+| `GET /groups/{group}` | `…groups.show` | Anggota, PBB/PGJ (setelah publikasi), KOOR prodinya, BAAF | Anggota, `current_title`, pembimbing/penguji, kode resmi; lainnya 403; tidak ada 404 |
+| `PUT /groups/{group}` | `…groups.update` | KOOR prodinya | Ganti nama (kode resmi ikut) dan anggota; anggota keluar = `is_active false` + `left_at`. Setelah publikasi 409 `supervisors_published` |
+| `DELETE /groups/{group}` | `…groups.destroy` | KOOR prodinya | 204; 409 bila sudah ada usulan judul, pembimbing/penguji, atau jadwal bimbingan |
+| `/kelompok` | `m1.groups.index` | KOOR (kelola), BAAF (baca) | Livewire `modul1-grouping::groups`: daftar, filter periode, cari, hapus |
+| `/kelompok/buat` | `m1.groups.create` | KOOR | Livewire `modul1-grouping::create-group`: nama terisi usulan, pilih anggota Layak |
+
+**Berkas utama:** `Features/Grouping/` — `Models/{Group,GroupMember,GroupLecturer}`, `Services/{GroupService,GroupNaming,DatabaseGroupAccessGate,GroupRouteBinding}`, `Policies/GroupPolicy`, `Http/{Controllers/GroupController,Requests/GroupRequest,Resources/GroupResource}`, `Livewire/{Groups,CreateGroup}`, `Views/{pages,livewire}`, `routes/{api,web}.php`, `bindings.php` (+ `GroupAccessGate`, policy, `route_bindings`). Lainnya: `Modul1ServiceProvider` mendukung kunci baru `route_bindings` di `bindings.php` (`Route::bind` di `boot()`, tetap berlaku saat route di-cache); menu Koordinator "Kelompok & Pembimbing" diarahkan ke `m1.groups.index`.
+
+**Aturan yang diterapkan:**
+- Nama = `TA` + kode prodi tanpa jenjang + `-` + nomor (`S1IF` → `TAIF-n`, `IF` → `TAIF-n`); huruf kecil dinormalkan. Nomor urut = angka pada nama (`sequence_number`).
+- Kode resmi dari parameter `group_code_format` di snapshot (`TA{code}-{period}-{seq:02}` → `TAIF-2026/2027-01`).
+- Kelompok selalu dibentuk di periode **aktif** prodi Koordinator; `config_snapshot`/`config_version` disalin dari `ConfigurationSnapshotBuilder` (BR-36).
+- `GroupAccessGate`: pembimbing/penguji hanya dihitung bila `group_lecturers.is_active` dan `ta_groups.is_published`; Koordinator = akun Koordinator aktif prodi kelompok; BAAF = akun BAAF aktif. Urutan peran sama dengan Fake.
+- Binding `{group}`: route berawalan `api.v1.m2.`/`m2.` menerima `GroupSummary`, route Modul 1 menerima model `Group`; bukan angka/tidak ada → 404.
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/Grouping/GroupingTest.php` 22 tes lolos (163 assertion): penamaan (usulan berikutnya, kode prodi tanpa jenjang, format salah 422, huruf kecil, nama dipakai 409), mahasiswa tersedia, pembentukan + kode resmi + snapshot, validasi (batas, belum Layak, kosong), sudah berkelompok 409, tanpa periode aktif 409, hak akses per peran, daftar per peran + filter, detail per peran (403 lintas kelompok/prodi, 404), ubah sebelum/sesudah publikasi, hapus 204/409, gate (peran sebelum/sesudah publikasi, Koordinator/BAAF, `summariesFor`), `/me` memakai gate asli, binding §2.5 (Modul 2 → `GroupSummary`, Modul 1 → model), halaman Livewire. `ContractSampleSeederTest` + 1 tes: **`GroupAccessGate` asli = Fake** untuk semua metode pada data contoh. `FakeSampleScenarioTest` mode `auto` disesuaikan (`GroupAccessGate` kini asli; `ExaminerCandidateProvider` tetap Fake). Seluruh suite 183 tes lolos (1314 assertion); DB tes bersih; Pint lolos untuk berkas baru/diubah; `route:list` menampilkan 7 route API + 2 halaman.
+
+**Catatan / sisa:**
+- Data contoh `SampleData`/`ContractSampleSeeder` memakai `name` = `Kelompok 1` dan `official_code` = `TAIF-1`, berbeda dari aturan M03-10 (`name` = `TAIF-1`, kode resmi `TAIF-2026/2027-01`). Tidak diubah karena skenario §5.3 dipakai Kelompok 5; perlu disepakati sebelum tag `contracts-v1.0.0`. `next-name` tetap benar pada data contoh (`TAIF-5`).
+- Filter `stage_id` di `GET /groups` belum diterapkan: kelompok tidak menyimpan tahap berjalan (menunggu pengajuan per tahap Modul 2).
+- Ubah kelompok (`PUT`) baru lewat API; halaman `/kelompok` hanya daftar + hapus. Tambahkan form ubah bila tim butuh.
+- PGJ "terbatas" di `GET /groups/{group}` belum dibedakan (melihat isi yang sama); pembatasan isi untuk penguji ada di Workspace (M03-11 AC5).
+- Pembimbing belum bisa ditetapkan/dipublikasikan (M03-04, bersama Titles); tes memakai insert langsung ke `group_lecturers`.
+- Mengubah anggota tidak mengubah `config_snapshot` (tetap snapshot saat dibentuk, BR-36).
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -265,12 +300,12 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
 | M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
-| M03-06 | Grouping — beban bimbingan | ⛔ | Grouping + Titles S4 |
+| M03-06 | Grouping — beban bimbingan | ⛔ | Titles S4 (Grouping M03-02/-10 sudah ada) |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
 | M05-06 | Files — pratinjau PDF | ⛔ | Files S5 |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
 | M03-08 | Titles — ganti judul | ⛔ | Titles S4 |
-| M03-09 | Grouping — ganti pembimbing/anggota | ⛔ | Grouping S4 |
+| M03-09 | Grouping — ganti pembimbing/anggota | ⛔ | Penetapan pembimbing M03-04 (Titles S4); pembentukan kelompok sudah ada |
 | M03-01 | Titles — topik dosen | ⛔ | Titles S4 |
 | M01-08 | Configuration — salin konfigurasi | ⛔ | Configuration, Timeline, Grading, Registration |
 | M04-11 | Guidance — Google Calendar | ⛔ | Guidance S5, keputusan Q-23 |
@@ -300,3 +335,5 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 10 selesai di `feat/m1-fase10-database-seeder`: skema terverifikasi di PostgreSQL 17 (24/24 constraint, naik/turun bersih), kedua DB dimigrasi, driver `database`, 4 seeder + tes asli-vs-Fake. M1, M14, M15, M21 selesai. Fake S-7.3 diselaraskan (jendela per tahap). Gerbang 10 lolos |
 | 3 Des 2026 | Auth M00-01, -02, -10, -15 selesai di `feat/m1-auth`: login web FITE (Fortify), sesi SPA, token `modul1:*`/`modul2:*`, `/me`, ganti kata sandi (paksa + sukarela), akun aktif dan paksa ganti kata sandi di stack middleware, UI T4-28 diporting. 33 tes lolos; seluruh suite 136 + 1 slow lolos |
 | 3 Des 2026 | MasterData M00-04 selesai di `feat/m1-master-data`: API prodi, periode (AC3 aktivasi 409, AC4 BAAF 403, hapus 409 bila dipakai), ruangan, `DatabaseRoomReader`, halaman Livewire `/master/periode` dan `/master/ruangan` (komponen Livewire pertama). 22 tes lolos; seluruh suite 159 lolos |
+| 3 Des 2026 | MasterData digabung ke `main` (PR #33) |
+| 3 Des 2026 | Grouping M03-02, -10 selesai di `feat/m1-grouping` (belum di-commit/PR): `/groups` (daftar, next-name, available-students, buat, detail, ubah, hapus), penamaan `TA<kode>-<n>` + kode resmi, `DatabaseGroupAccessGate` (asli = Fake pada data contoh), binding `{group}` §2.5, kunci `route_bindings` di provider, halaman Livewire `/kelompok` dan `/kelompok/buat`. 22 tes lolos; seluruh suite 183 lolos |

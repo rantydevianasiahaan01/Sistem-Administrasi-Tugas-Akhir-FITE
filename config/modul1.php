@@ -68,7 +68,7 @@ return [
             ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master.periods'],
             ['label' => 'Konfigurasi', 'icon' => 'adjustments-horizontal', 'route' => 'm1.konfigurasi.index'],
             ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.verifikasi.index'],
-            ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.kelompok-pembimbing.index'],
+            ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.groups.index'],
             ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
             ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.template-form.index'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],

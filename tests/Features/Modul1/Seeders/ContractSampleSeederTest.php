@@ -5,12 +5,14 @@ declare(strict_types=1);
 // S-10.6 — Seeder Laravel: urutan DatabaseSeeder, id ContractSampleSeeder = SampleData,
 // sequence identity maju (M21), dan implementasi asli memberi hasil yang sama dengan Fake.
 
+use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\Fakes;
 use App\Contracts\Modul1\Fakes\SampleData as S;
 use App\Contracts\Modul1\Timeline\WindowPhase;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotConfigurationReader;
+use App\Modules\Modul1\Features\Grouping\Services\DatabaseGroupAccessGate;
 use App\Modules\Modul1\Features\MasterData\Services\DatabasePeriodReader;
 use App\Modules\Modul1\Features\MasterData\Services\DatabaseRoomReader;
 use App\Modules\Modul1\Features\Timeline\Services\WindowService;
@@ -85,6 +87,30 @@ it('PeriodReader asli = Fake', function () {
         ->and($real->forStudyProgram(S::STUDY_PROGRAM_ID))->toEqual($fake->forStudyProgram(S::STUDY_PROGRAM_ID))
         ->and($real->studyProgram(1))->toEqual($fake->studyProgram(1))
         ->and($real->studyPrograms())->toEqual($fake->studyPrograms());
+});
+
+it('GroupAccessGate asli = Fake', function () {
+    $real = app(DatabaseGroupAccessGate::class);
+    $fake = new Fakes\FakeGroupAccessGate;
+    $users = [...array_keys(S::USERS), 9999];
+
+    foreach (array_keys(S::GROUPS) as $groupId) {
+        expect($real->summary($groupId))->toEqual($fake->summary($groupId));
+        foreach ($users as $userId) {
+            expect($real->rolesIn($groupId, $userId))->toBe($fake->rolesIn($groupId, $userId))
+                ->and($real->isMember($groupId, $userId))->toBe($fake->isMember($groupId, $userId))
+                ->and($real->isPrimarySupervisor($groupId, $userId))->toBe($fake->isPrimarySupervisor($groupId, $userId))
+                ->and($real->isSecondarySupervisor($groupId, $userId))->toBe($fake->isSecondarySupervisor($groupId, $userId))
+                ->and($real->isExaminer($groupId, $userId))->toBe($fake->isExaminer($groupId, $userId))
+                ->and($real->isCoordinatorOf($groupId, $userId))->toBe($fake->isCoordinatorOf($groupId, $userId));
+        }
+    }
+    foreach ($users as $userId) {
+        expect($real->summariesFor($userId))->toEqual($fake->summariesFor($userId))
+            ->and($real->summariesFor($userId, S::PERIOD_ID + 1))->toEqual($fake->summariesFor($userId, S::PERIOD_ID + 1));
+    }
+    expect($real->rolesIn(999, S::K1))->toBe([])
+        ->and(fn () => $real->summary(999))->toThrow(ResourceNotFoundException::class);
 });
 
 it('RoomReader asli = Fake', function () {

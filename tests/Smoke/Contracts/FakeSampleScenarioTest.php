@@ -215,5 +215,6 @@ it('mode auto: implementasi asli tetap menang', function () {
 
     expect(config('modul1.contracts'))->toBe('auto')
         ->and(app(PeriodReader::class))->not->toBeInstanceOf(Fakes\FakePeriodReader::class)
-        ->and(app(GroupAccessGate::class))->toBeInstanceOf(Fakes\FakeGroupAccessGate::class);
+        ->and(app(GroupAccessGate::class))->not->toBeInstanceOf(Fakes\FakeGroupAccessGate::class)
+        ->and(app(ExaminerCandidateProvider::class))->toBeInstanceOf(Fakes\FakeExaminerCandidateProvider::class);
 });
