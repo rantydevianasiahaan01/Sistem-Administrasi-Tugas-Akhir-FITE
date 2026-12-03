@@ -1,0 +1,337 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul1\Features\Dashboard\Services;
+
+use App\Contracts\Modul1\Common\ResourceNotFoundException;
+use App\Contracts\Modul1\Configuration\ConfigurationReader;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupLecturer;
+use App\Contracts\Modul1\Groups\GroupMember;
+use App\Contracts\Modul1\Groups\GroupRole;
+use App\Contracts\Modul1\Groups\GroupSummary;
+use App\Contracts\Modul1\MasterData\PeriodData;
+use App\Contracts\Modul1\MasterData\PeriodReader;
+use App\Contracts\Modul1\MasterData\RoomReader;
+use App\Contracts\Modul1\Timeline\ActivityWindow;
+use App\Contracts\Modul1\Timeline\TimelineWindowService;
+use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
+use App\Models\AccountType;
+use App\Models\User;
+use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
+use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use DateTimeImmutable;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Carbon;
+
+/**
+ * Isi Beranda per peran akun (FR-M00-14; Route API v3 §4.5). Fitur komposisi (L5):
+ * hanya membaca kontrak, tidak punya tabel, tidak dipakai fitur lain.
+ *
+ * - Semua: periode aktif prodi, timeline prodi (TimelineWindowService::between),
+ *   pengumuman (menyusul fitur Announcements S5), pengingat ganti kata sandi.
+ * - MHS: kartu kelompok (GroupAccessGate) + kemajuan penilaian Modul 2 (AssessmentStatusProvider).
+ * - DSN: jumlah kelompok bimbingan / uji + daftar kelompok, usulan judul menunggu dosen.
+ * - KOOR: antrean (pendaftaran menunggu verifikasi, usulan menunggu validasi, kelompok siap
+ *   dipublikasikan, mahasiswa Layak belum berkelompok).
+ * - BAAF: ringkasan lintas prodi (periode aktif + jumlah kelompok per prodi, akun nonaktif, ruangan aktif).
+ */
+final class DashboardBuilder
+{
+    private const TIMELINE_LIMIT = 4;
+
+    public function __construct(
+        private readonly PeriodReader $periods,
+        private readonly RoomReader $rooms,
+        private readonly GroupAccessGate $gate,
+        private readonly GroupReader $groups,
+        private readonly TitleProposalReader $titles,
+        private readonly RegistrationQueueReader $registrations,
+        private readonly TimelineWindowService $timeline,
+        private readonly ConfigurationReader $configuration,
+        private readonly AssessmentStatusProvider $assessments,
+        private readonly Router $router,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function build(User $user, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= new DateTimeImmutable;
+        $role = $user->account_type?->roleName();
+        $period = $user->study_program_id !== null ? $this->periods->activePeriod($user->study_program_id) : null;
+
+        $data = [
+            'role' => $role,
+            'role_label' => $user->account_type?->label(),
+            'name' => $user->name,
+            'period' => $this->period($period, $user),
+            'password_reminder' => (bool) $user->must_change_password,
+            'cards' => [],
+            'group' => null,
+            'groups' => [],
+            'programs' => [],
+            'assessments' => [],
+            'announcements' => [],
+            'announcements_available' => false, // fitur Announcements (M00-08, -13) menyusul S5
+            'timeline' => $period !== null ? $this->timeline($period, $now) : [],
+        ];
+
+        return match ($user->account_type) {
+            AccountType::Student => $this->forStudent($data, $user),
+            AccountType::Lecturer => $this->forLecturer($data, $user),
+            AccountType::Coordinator => $this->forCoordinator($data, $user, $period),
+            AccountType::Baaf => $this->forBaaf($data),
+            default => $data,
+        };
+    }
+
+    /** @param array<string, mixed> $data */
+    private function forStudent(array $data, User $user): array
+    {
+        foreach ($this->gate->summariesFor($user->id) as $g) {
+            if ($this->gate->isMember($g->id, $user->id)) {
+                $data['group'] = $this->groupCard($g);
+                $data['assessments'] = $this->assessmentProgress($g->id);
+                break;
+            }
+        }
+
+        return $data;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function forLecturer(array $data, User $user): array
+    {
+        $supervised = 0;
+        $examined = 0;
+        foreach ($this->gate->summariesFor($user->id) as $g) {
+            $roles = $this->gate->rolesIn($g->id, $user->id);
+            $isSupervisor = in_array(GroupRole::PrimarySupervisor, $roles, true) || in_array(GroupRole::SecondarySupervisor, $roles, true);
+            $isExaminer = in_array(GroupRole::Examiner1, $roles, true) || in_array(GroupRole::Examiner2, $roles, true);
+            $supervised += $isSupervisor ? 1 : 0;
+            $examined += $isExaminer ? 1 : 0;
+            $data['groups'][] = [
+                'id' => $g->id,
+                'name' => $g->name,
+                'title' => $g->currentTitle,
+                'role_label' => implode(', ', array_map(fn (GroupRole $r) => $this->roleLabel($r), array_values(array_filter(
+                    $roles, fn (GroupRole $r) => $r !== GroupRole::Member && $r !== GroupRole::Coordinator,
+                )))),
+                'url' => $this->url('m1.groups.workspace', ['group' => $g->id]),
+            ];
+        }
+
+        $pendingTitles = $user->study_program_id === null ? 0
+            : $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer');
+
+        $data['cards'] = [
+            $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.anak-bimbingan.index'),
+            $this->card('examined_groups', $examined, "$examined kelompok uji", 'Kelompok yang Anda uji pada seminar dan sidang.', 'm1.anak-penguji.index'),
+            $this->card('pending_title_proposals', $pendingTitles, "$pendingTitles usulan judul menunggu dosen", 'Ambil usulan judul di prodi Anda untuk menjadi calon Pembimbing 1.', 'm1.title-proposals.index'),
+        ];
+
+        return $data;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function forCoordinator(array $data, User $user, ?PeriodData $period): array
+    {
+        if ($user->study_program_id === null || $period === null) {
+            $data['cards'] = [$this->card('no_active_period', 0, 'Belum ada periode aktif', 'Aktifkan periode akademik prodi di Master Data.', 'm1.master.periods')];
+
+            return $data;
+        }
+
+        $groupIds = $this->groups->groupIdsInProgram($user->study_program_id, $period->id);
+        $readyToPublish = 0;
+        $grouped = 0;
+        foreach ($groupIds as $id) {
+            $g = $this->gate->summary($id);
+            $grouped += count($g->members);
+            $readyToPublish += ($g->currentTitle !== null && ! $g->supervisorsPublished) ? 1 : 0;
+        }
+        $pendingRegistrations = $this->registrations->pendingCount($period->id);
+        $ungrouped = max(0, $this->registrations->eligibleCount($period->id) - $grouped);
+        $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
+
+        $data['cards'] = [
+            $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.verifikasi.index'),
+            $this->card('ungrouped_students', $ungrouped, "$ungrouped mahasiswa Layak belum berkelompok", 'Bentuk kelompok dari mahasiswa yang sudah berstatus Layak.', 'm1.groups.create'),
+            $this->card('awaiting_supervisor_validation', $awaitingValidation, "$awaitingValidation usulan menunggu validasi pembimbing", 'Setujui atau tolak dosen yang mengambil usulan judul.', 'm1.supervisors.validation'),
+            $this->card('ready_to_publish', $readyToPublish, "$readyToPublish kelompok siap dipublikasikan", 'Judul sudah disetujui; publikasikan pembimbingnya.', 'm1.groups.index'),
+        ];
+
+        return $data;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function forBaaf(array $data): array
+    {
+        foreach ($this->periods->studyPrograms() as $p) {
+            $active = $this->periods->activePeriod($p->id);
+            $data['programs'][] = [
+                'id' => $p->id,
+                'code' => $p->code,
+                'name' => $p->name,
+                'active_period' => $active === null ? null : $active->name.' '.$this->semesterLabel($active->semester),
+                'group_count' => $active === null ? 0 : count($this->groups->groupIdsInProgram($p->id, $active->id)),
+            ];
+        }
+
+        // users adalah satu-satunya model lintas fitur (R2), boleh dibaca langsung.
+        $inactive = User::query()->where('is_active', false)->count();
+        $rooms = count($this->rooms->all());
+
+        $data['cards'] = [
+            $this->card('inactive_accounts', $inactive, "$inactive akun nonaktif", 'Tinjau dan aktifkan akun pengguna bila perlu.', 'm1.akun.index'),
+            $this->card('active_rooms', $rooms, "$rooms ruangan aktif", 'Kelola ruangan untuk seminar dan sidang TA.', 'm1.master.rooms'),
+        ];
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function groupCard(GroupSummary $g): array
+    {
+        $stageLabels = ['a' => 'Ruang a · Kelompok dibentuk', 'b' => 'Ruang b · Judul disetujui', 'c' => 'Ruang c · Pembimbing aktif'];
+
+        return [
+            'id' => $g->id,
+            'name' => $g->name,
+            'official_code' => $g->officialCode,
+            'current_title' => $g->currentTitle,
+            'room_stage' => $g->roomStage,
+            'room_stage_label' => $stageLabels[$g->roomStage] ?? $g->roomStage,
+            'supervisors_published' => $g->supervisorsPublished,
+            'members' => array_map(fn (GroupMember $m) => ['student_id' => $m->studentId, 'name' => $m->name, 'username' => $m->username], $g->members),
+            'lecturers' => array_map(fn (GroupLecturer $l) => [
+                'lecturer_id' => $l->lecturerId, 'name' => $l->name, 'role' => $l->role->value, 'role_label' => $this->roleLabel($l->role),
+            ], $g->lecturers),
+            'url' => $this->url('m1.groups.workspace', ['group' => $g->id]),
+        ];
+    }
+
+    /**
+     * Kartu progres Modul 2 (Route API §4.5). NullAssessmentStatusProvider → semua tahap belum dimulai.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function assessmentProgress(int $groupId): array
+    {
+        try {
+            $stages = $this->configuration->snapshotForGroup($groupId)->stages;
+        } catch (ResourceNotFoundException) {
+            return [];
+        }
+        $statuses = [];
+        foreach ($this->assessments->forGroup($groupId) as $s) {
+            $statuses[$s->stageId] = $s;
+        }
+
+        $result = [];
+        foreach ($stages as $stage) {
+            if (! $stage->isActive) {
+                continue;
+            }
+            $s = $statuses[$stage->id] ?? null;
+            $result[] = [
+                'stage_id' => $stage->id,
+                'name' => $stage->name,
+                'order' => $stage->order,
+                'phase' => $s?->phase->value ?? 'not_started',
+                'scheduled_at' => $s?->scheduledAt?->format(DATE_ATOM),
+                'result_label' => $s?->resultLabel,
+            ];
+        }
+        usort($result, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+        return $result;
+    }
+
+    /**
+     * Kegiatan timeline periode aktif: yang sedang berlangsung dan yang akan datang dulu
+     * (maks. 4, sesuai desain Beranda); bila semua sudah lewat, empat terakhir.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function timeline(PeriodData $period, DateTimeImmutable $now): array
+    {
+        $items = array_map(fn (ActivityWindow $a) => [
+            'activity_id' => $a->activityId,
+            'name' => $a->name,
+            'week_number' => $a->weekNumber,
+            'starts_at' => $a->normalOpenAt?->format(DATE_ATOM),
+            'ends_at' => ($a->extraCloseAt ?? $a->normalCloseAt)?->format(DATE_ATOM),
+            'date_label' => $this->dateRange($a->normalOpenAt, $a->extraCloseAt ?? $a->normalCloseAt),
+            'status' => $this->activityStatus($a, $now),
+        ], $this->timeline->between($period->id, $period->startDate, $period->endDate->setTime(23, 59, 59)));
+
+        $upcoming = array_values(array_filter($items, fn ($i) => $i['status'] !== 'done'));
+
+        return array_slice($upcoming !== [] ? $upcoming : array_slice($items, -self::TIMELINE_LIMIT), 0, self::TIMELINE_LIMIT);
+    }
+
+    private function activityStatus(ActivityWindow $a, DateTimeImmutable $now): string
+    {
+        $in = fn (?DateTimeImmutable $o, ?DateTimeImmutable $c) => $o !== null && $c !== null && $now >= $o && $now <= $c;
+        if ($in($a->normalOpenAt, $a->normalCloseAt) || $in($a->extraOpenAt, $a->extraCloseAt)) {
+            return 'ongoing';
+        }
+        $end = $a->extraCloseAt ?? $a->normalCloseAt;
+
+        return $end !== null && $now > $end ? 'done' : 'upcoming';
+    }
+
+    /** @return array<string, mixed>|null */
+    private function period(?PeriodData $period, User $user): ?array
+    {
+        if ($user->study_program_id === null) {
+            return null;
+        }
+
+        return $period === null
+            ? ['id' => null, 'name' => null, 'semester_label' => null, 'status_label' => 'Belum ada periode aktif']
+            : ['id' => $period->id, 'name' => $period->name, 'semester_label' => $this->semesterLabel($period->semester), 'status_label' => 'Periode aktif'];
+    }
+
+    /** @return array{key: string, count: int, title: string, description: string, route: string, url: ?string} */
+    private function card(string $key, int $count, string $title, string $description, string $route): array
+    {
+        return ['key' => $key, 'count' => $count, 'title' => $title, 'description' => $description, 'route' => $route, 'url' => $this->url($route)];
+    }
+
+    /** URL bila route sudah didaftarkan fiturnya; null bila belum (kartu tampil tanpa tautan). */
+    private function url(string $route, array $params = []): ?string
+    {
+        return $this->router->has($route) ? route($route, $params) : null;
+    }
+
+    private function dateRange(?DateTimeImmutable $from, ?DateTimeImmutable $to): string
+    {
+        $fmt = fn (DateTimeImmutable $d) => Carbon::instance($d)->timezone(config('app.timezone'))->locale('id')->translatedFormat('j M Y');
+
+        return match (true) {
+            $from !== null && $to !== null => $fmt($from).' – '.$fmt($to),
+            $from !== null => $fmt($from),
+            default => '-',
+        };
+    }
+
+    private function semesterLabel(string $semester): string
+    {
+        return $semester === 'odd' ? 'Ganjil' : 'Genap';
+    }
+
+    private function roleLabel(GroupRole $role): string
+    {
+        return match ($role) {
+            GroupRole::PrimarySupervisor => 'Pembimbing 1',
+            GroupRole::SecondarySupervisor => 'Pembimbing 2',
+            GroupRole::Examiner1 => 'Penguji 1',
+            GroupRole::Examiner2 => 'Penguji 2',
+            default => $role->value,
+        };
+    }
+}

@@ -31,6 +31,15 @@ final class DatabaseTitleProposalReader implements TitleProposalReader
         return $p === null ? null : $this->toSummary($p);
     }
 
+    public function countByStatus(array $groupIds, string $status): int
+    {
+        if ($groupIds === []) {
+            return 0;
+        }
+
+        return TitleProposal::query()->whereIn('ta_group_id', $groupIds)->where('status', $status)->count();
+    }
+
     private function toSummary(TitleProposal $p): TitleProposalSummary
     {
         return new TitleProposalSummary(
