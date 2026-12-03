@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth M00-01, -02, -10, -15 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); fitur lain berjalan |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual); Grouping, Titles, Workspace, Dashboard belum |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -161,7 +161,7 @@ Branch `feat/m1-fase10-database-seeder`, digabung ke `main` lewat PR #30. Databa
 
 ## 4.2 Sprint 4 — Auth M00-01, -02, -10, -15 ✅
 
-Branch `feat/m1-auth` dari `main` `7a842c8` (belum di-commit/PR). Acuan: Route API v3 §4.1, §4.6, §18.1–18.2. SRS tidak ada di repo, jadi kriteria diambil dari Route API.
+Branch `feat/m1-auth`, digabung ke `main` lewat PR #31. Acuan: Route API v3 §4.1, §4.6, §18.1–18.2. SRS tidak ada di repo, jadi kriteria diambil dari Route API.
 
 | HTTP / URL | Nama route | FR | Hasil |
 |---|---|---|---|
@@ -204,6 +204,37 @@ Branch `feat/m1-auth` dari `main` `7a842c8` (belum di-commit/PR). Acuan: Route A
 - `POST /auth/login` tidak memakai middleware `guest` (Route API menyebutnya): pada API, `guest` mengalihkan (302) pengguna yang sudah login. Login ulang cukup mengganti sesi.
 - Uji CSRF 419 tetap manual (Pest melewati CSRF): buka `/login`, hapus cookie `XSRF-TOKEN`/sesi, kirim form → 419.
 - Akun contoh seeder memakai kata sandi `password` (tanpa angka); tetap bisa login, aturan baru hanya berlaku saat mengganti kata sandi.
+
+## 4.2 Sprint 4 — MasterData M00-04 ✅
+
+Branch `feat/m1-master-data` dari `main` `4a40548` (belum di-commit/PR). Acuan: Route API v3 §4.3, §4.6. SRS tidak ada di repo; AC3 (satu periode aktif) dan AC4 (BAAF tidak boleh mengubah periode) diambil dari Route API.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /study-programs` | `api.v1.m1.study-programs.index` | Semua | Prodi aktif (`?include_inactive=1` untuk semua) |
+| `GET /academic-periods` | `…academic-periods.index` | KOOR (prodinya), BAAF (semua) | Paginasi; `filter[study_program_id]` (BAAF), `filter[status]`; dosen/MHS 403 |
+| `GET /academic-periods/{period}` | `…academic-periods.show` | KOOR prodinya, BAAF | 404 bila tidak ada |
+| `POST /academic-periods` | `…academic-periods.store` | KOOR prodinya | 201, status `draft`; nama `YYYY/YYYY`, semester `odd`/`even`, `end_date > start_date` (422); nama + semester ganda 409; prodi lain/BAAF 403 |
+| `PUT /academic-periods/{period}` | `…academic-periods.update` | KOOR prodinya | BAAF 403 (AC4) |
+| `POST …/{period}/activate` | `…academic-periods.activate` | KOOR prodinya | 409 `active_period_exists` bila prodi sudah punya periode aktif (AC3); `lockForUpdate` + partial unique index |
+| `POST …/{period}/deactivate` | `…academic-periods.deactivate` | KOOR prodinya | Status `inactive` |
+| `DELETE /academic-periods/{period}` | `…academic-periods.destroy` | KOOR prodinya | 204; 409 `period_active` / `period_in_use` (dengan daftar data yang memakai) |
+| `GET`, `POST /rooms` | `…rooms.index`, `…rooms.store` | BAAF (KOOR lihat) | Paginasi, `search`, `filter[is_active]`; nama unik, kapasitas 1–1000 (422) |
+| `PUT`, `DELETE /rooms/{room}` | `…rooms.update`, `…rooms.destroy` | BAAF | DELETE 409 bila dipakai jadwal (FK, berlaku setelah tabel Modul 2 ada) |
+| `PATCH /rooms/{room}/status` | `…rooms.status` | BAAF | Aktif/nonaktif |
+| `/master/periode` | `m1.master.periods` | KOOR (kelola), BAAF (baca, filter prodi) | Livewire `modul1-master-data::periods` |
+| `/master/ruangan` | `m1.master.rooms` | BAAF | Livewire `modul1-master-data::rooms` |
+
+**Berkas utama:** `Features/MasterData/` — `Models/{AcademicPeriod,StudyProgram,Room}`, `Data/PeriodStatus`, `Services/{AcademicPeriodService,RoomService,DatabaseRoomReader}`, `Policies/{AcademicPeriodPolicy,RoomPolicy}`, `Http/{Controllers,Requests,Resources}`, `Livewire/{Periods,Rooms}`, `Views/{pages,livewire}`, `routes/{api,web}.php`, `bindings.php` (+ `RoomReader`, policies). Lainnya: menu sidebar Koordinator/BAAF di `config/modul1.php` diarahkan ke `m1.master.periods`/`m1.master.rooms` (juga tautan di `BerandaDemo`), `lang/id/validation.php` ditambah 9 kunci.
+
+**Verifikasi (3 Des 2026):** `tests/Features/Modul1/MasterData/MasterDataTest.php` 22 tes lolos (97 assertion): prodi, CRUD periode, validasi, ganda 409, AC3 (aktivasi kedua 409, berhasil setelah nonaktifkan), AC4 (BAAF dan Koordinator prodi lain 403), daftar per peran + filter, hapus 204/409 (aktif, tahap, timeline), CRUD ruangan, validasi ruangan, Koordinator hanya lihat, `RoomReader` asli, halaman Livewire (akses per peran, buat, aktivasi 409 tampil di halaman, validasi, kelola ruangan, aksi tanpa hak 403). `ContractSampleSeederTest` + 1 tes: `RoomReader` asli = Fake. Seluruh suite 159 tes lolos; DB tes bersih; Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Ini komponen Livewire pertama di repo; pola `addNamespace` (S-6.6) terbukti jalan: `<livewire:modul1-master-data::periods />` di dalam `x-layouts::app`.
+- Hapus periode memeriksa 10 tabel yang merujuk `academic_periods` (baca `exists` saja). Alasannya `timeline_activities` memakai `ON DELETE CASCADE`, sehingga tanpa pemeriksaan ini timeline ikut terhapus diam-diam.
+- Mengubah `start_date` periode yang sudah punya timeline tetap diizinkan; nomor minggu kegiatan bisa bergeser. Perlu keputusan tim bila ingin dikunci.
+- Kalender semester (kegiatan `info`) dikelola di Timeline, bukan di sini (Route API §4.3).
+- Belum ada FK ke `rooms` di skema Modul 1; 409 hapus ruangan baru berlaku setelah tabel jadwal Modul 2 merujuknya.
 
 ## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
 
@@ -268,3 +299,4 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Fase 7 S-7.3 selesai di `feat/m1-fase7-fake-sampledata`: `SampleData` + 14 Fake, peta `FAKES` terisi, 28 tes skenario §5.3 lolos. Fase 7 lengkap setelah PR ini masuk |
 | 3 Des 2026 | Fase 10 selesai di `feat/m1-fase10-database-seeder`: skema terverifikasi di PostgreSQL 17 (24/24 constraint, naik/turun bersih), kedua DB dimigrasi, driver `database`, 4 seeder + tes asli-vs-Fake. M1, M14, M15, M21 selesai. Fake S-7.3 diselaraskan (jendela per tahap). Gerbang 10 lolos |
 | 3 Des 2026 | Auth M00-01, -02, -10, -15 selesai di `feat/m1-auth`: login web FITE (Fortify), sesi SPA, token `modul1:*`/`modul2:*`, `/me`, ganti kata sandi (paksa + sukarela), akun aktif dan paksa ganti kata sandi di stack middleware, UI T4-28 diporting. 33 tes lolos; seluruh suite 136 + 1 slow lolos |
+| 3 Des 2026 | MasterData M00-04 selesai di `feat/m1-master-data`: API prodi, periode (AC3 aktivasi 409, AC4 BAAF 403, hapus 409 bila dipakai), ruangan, `DatabaseRoomReader`, halaman Livewire `/master/periode` dan `/master/ruangan` (komponen Livewire pertama). 22 tes lolos; seluruh suite 159 lolos |

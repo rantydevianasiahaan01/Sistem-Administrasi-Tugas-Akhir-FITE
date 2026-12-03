@@ -12,6 +12,7 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotConfigurationReader;
 use App\Modules\Modul1\Features\MasterData\Services\DatabasePeriodReader;
+use App\Modules\Modul1\Features\MasterData\Services\DatabaseRoomReader;
 use App\Modules\Modul1\Features\Timeline\Services\WindowService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -84,6 +85,16 @@ it('PeriodReader asli = Fake', function () {
         ->and($real->forStudyProgram(S::STUDY_PROGRAM_ID))->toEqual($fake->forStudyProgram(S::STUDY_PROGRAM_ID))
         ->and($real->studyProgram(1))->toEqual($fake->studyProgram(1))
         ->and($real->studyPrograms())->toEqual($fake->studyPrograms());
+});
+
+it('RoomReader asli = Fake', function () {
+    $real = app(DatabaseRoomReader::class);
+    $fake = new Fakes\FakeRoomReader;
+
+    expect($real->all())->toEqual($fake->all())
+        ->and($real->all(activeOnly: false))->toEqual($fake->all(activeOnly: false))
+        ->and($real->find(3))->toEqual($fake->find(3))
+        ->and($real->find(999))->toBeNull();
 });
 
 it('ConfigurationReader asli = Fake', function () {
