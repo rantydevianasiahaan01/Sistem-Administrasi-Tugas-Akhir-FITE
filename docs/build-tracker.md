@@ -50,7 +50,7 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 **Gerbang 5 diulang:** `migrate`, `migrate:fresh`, `db:wipe`, `schema:dump` tetap ditolak "diblokir".
 
 **Catatan / sisa:**
-- Skrip panduan v4 (`Set-Content`) menulis CRLF sehingga Pint gagal (`line_ending`). Skrip di repo sudah diganti menulis LF; panduan v4 §6.2 perlu diperbarui.
+- Skrip panduan v4 (`Set-Content`) menulis CRLF sehingga Pint gagal (`line_ending`). Skrip di repo sudah diganti menulis LF; panduan sudah diperbarui ke v4.1.
 - `/` mengarah ke `/dashboard`, tetapi route `/dashboard` dan `/login` baru ada setelah fitur Dashboard/Auth (sementara 404).
 - `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
 - `php artisan route:list` butuh ±30 detik di folder OneDrive.
@@ -88,3 +88,4 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 | 1 Des 2026 | Tracker dibuat. 4.5 dan 4.6 dicoba dikerjakan; tidak bisa dimulai karena prasyaratnya (database, 19 fitur, FR Must) belum ada |
 | 1 Des 2026 | Fase 5 selesai; Gerbang 5 lolos |
 | 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
+| 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
