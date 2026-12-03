@@ -9,7 +9,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–6 ✅; Fase 7–12 belum |
-| 4.2 Sprint 4 | ⬜ | — |
+| 4.2 Sprint 4 | 🟡 | Shared M00-12 🟡 sebagian (belum di-commit); fitur lain menunggu Fase 7–10 |
 | 4.3 Sprint 5 | ⬜ | — |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
@@ -55,6 +55,30 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 - `docs/ARCHITECTURE.md` masih draf; isi lengkap di S-11.3.
 - `php artisan route:list` butuh ±30 detik di folder OneDrive.
 
+## 4.2 Sprint 4 — Shared M00-12 (stack middleware) 🟡 sebagian
+
+Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3.3, §18.1, §18.2. Hanya bagian yang tidak menunggu tugas lain yang dikerjakan.
+
+| Lapisan (§3.3) | Status | Implementasi / menunggu |
+|---|---|---|
+| Global: `ForceHttps` + HSTS | ✅ disiapkan, **nonaktif** | `app/Shared/Http/Middleware/ForceHttps.php`, global (`prepend`) di `bootstrap/app.php`. HTTP → 308 ke HTTPS; HSTS dari `config/modul1.php`. Diaktifkan di S6 (M00-11) dengan `MODUL1_FORCE_HTTPS=true` |
+| Global: CORS dari env | ✅ | `config/cors.php` (`CORS_ALLOWED_ORIGINS`, `supports_credentials` untuk Sanctum) |
+| Global: `statefulApi()` | ✅ | Sudah ada (Fase 4.7) |
+| Autentikasi `auth` / `auth:sanctum` | ✅ | Di stack; diuji 401 API dan redirect web ke `/login` |
+| Akun aktif (§18.1 langkah 2) | ⛔ menunggu | Butuh tabel `users` (migrasi 03, Q-B1) dan fitur Auth M00-01 |
+| Ability token `abilities:modul1:*` | ✅ | Sudah ada di stack API; diuji 200 (`modul1:*`) dan 403 (`modul2:*`) |
+| Peran global `role:*` | ⛔ menunggu | Alias spatie sudah ada; uji dan pemakaian butuh tabel peran (migrasi 03) + RoleSeeder (S-10.6) |
+| Rate limit | ✅ | Limiter `web` 60/menit ditambahkan; `throttle:web` di semua route web Modul 1; 429 + `Retry-After` diuji |
+| Stack per jenis route | ✅ | Konstanta `Modul1ServiceProvider::WEB`, `API_GUEST`, `API` |
+| Uji CSRF 419 | ⛔ menunggu | Tidak bisa lewat Pest (CSRF dilewati saat unit test); uji manual setelah ada form login (Auth) |
+
+**Verifikasi (3 Des 2026):** `tests/Smoke/Shared/MiddlewareStackTest.php` 10 tes lolos. Pint lolos.
+
+**Catatan / sisa:**
+- File tes memakai `uses(TestCase::class)` sementara. Hapus baris itu setelah `tests/Pest.php` (S-8.1, Miftahul) dibuat, karena Pest.php memasang TestCase untuk folder Smoke.
+- ⚠ **`database/factories/UserFactory.php` berisi penanda konflik merge** (`<<<<<<< HEAD`, sejak commit `3387c6a`). Semua pemakaian `User::factory()` error (ParseError). Perlu diperbaiki tim dengan memilih versi yang benar (terkait `account_type`, Q-B1). Tes middleware sengaja tidak memakai factory.
+- `.env` lokal dan `.env.example` mendapat `MODUL1_FORCE_HTTPS`, `MODUL1_HSTS_*`, `CORS_ALLOWED_ORIGINS`.
+
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
@@ -89,3 +113,4 @@ Dikerjakan di branch `chore/m1-fase-6-kerangka-fitur` (belum di-commit/PR).
 | 1 Des 2026 | Fase 5 selesai; Gerbang 5 lolos |
 | 3 Des 2026 | Fase 6 selesai; Gerbang 6 lolos, Gerbang 5 diulang dan tetap lolos. M3 diperbaiki |
 | 3 Des 2026 | Panduan Inisialisasi diperbarui ke v4.1: Fase 1–6 disamakan dengan repo (lihat §0.2a panduan) |
+| 3 Des 2026 | Shared M00-12 dikerjakan sebagian (HTTPS/HSTS disiapkan, CORS, limiter web, stack route); akun aktif, `role:*`, dan uji CSRF menunggu Auth/migrasi 03. Ditemukan konflik merge di `UserFactory.php` |
