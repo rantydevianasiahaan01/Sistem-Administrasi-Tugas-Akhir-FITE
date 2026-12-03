@@ -16,7 +16,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M07 `Scheduling` | ⬜ | 0 / 8 |
 | M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.5, F08.6, F08.8 🟡 (logika + tes, belum route/Policy/model) |
 | F00.9 `Signatures` | ⬜ | 0 / 1 |
-| M09 `Revisions` | ⬜ | 0 / 5 |
+| M09 `Revisions` | 🟡 | 0 / 5 selesai; F09.3 🟡 (logika + tes, belum route/Policy/model) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; F10.2, F10.3 🟡 (logika + tes, belum model/route) |
 | M11 `Graduation` | ⬜ | 0 / 7 |
 | M12 `Progress` | ⬜ | 0 / 7 |
@@ -176,9 +176,19 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 |---|---|---|---|---|
 | F09.1 | Daftar revisi dari keputusan final | M | 🟡 | ⬜ |
 | F09.2 | Unggah revisi mahasiswa | M | ⛔ | ⛔ |
-| F09.3 | Persetujuan penguji dan pembimbing | M | 🟢 | ⬜ |
+| F09.3 | Persetujuan penguji dan pembimbing | M | 🟢 | 🟡 |
 | F09.4 | Pemantauan revisi terlambat | M | ⛔ | ⛔ |
 | F09.5 | Perpanjangan tenggat revisi | S | 🟢 | ⬜ |
+
+**F09.3 (3 Des 2026, branch `feat/m2-revisions-approval`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum status revisi (`open`, `submitted`, `returned`, `completed`), keputusan (`approved`, `returned`) & DTO hasil persetujuan | `Revisions/Data/RevisionStatus.php`, `RevisionApprovalDecision.php`, `RevisionApprovalResult.php` | ✅ |
+| `approve` (catatan opsional; selesai hanya bila 4 dosen setuju) & `requestChanges` (catatan wajib = 422, membuka putaran baru; tolak status non-`submitted`/peran invalid/keputusan ganda = 409) | `Revisions/Services/RevisionApprovalService.php` | ✅ |
+| Form Request `ApproveRevisionRequest` dan `RequestRevisionChangesRequest` | `Revisions/Http/Requests/` | ✅ |
+| Tes: 12 kasus lolos (`pest tests/Features/Modul2/Revisions`), Pint lolos | `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
+| Model `revisions` & `revision_approvals`, route web/API, Policy dosen panitia | — | ⛔ menunggu migrasi `schema/` K4 |
 
 ### M10 — `FinalGrades`
 
@@ -247,3 +257,4 @@ Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-
 | 3 Des 2026 | F10.2 🟡: logika rekap nilai akhir TA-I/TA-II berbasis bobot konfigurasi tanpa pembulatan antara + 13 tes lolos (branch `feat/m2-finalgrades-recap-calculator`) |
 | 3 Des 2026 | F08.5 🟡: logika hitung nilai otomatis dari butir rubrik, porsi penilai, dan nilai sementara kegiatan + 18 tes lolos (branch `feat/m2-assessment-score-calculator`) |
 | 3 Des 2026 | F08.6 🟡: logika keputusan hasil sidang, prasyarat berita acara, kunci hasil bawaan sesi sebelumnya, dan konfirmasi 4 dosen + 16 tes lolos (branch `feat/m2-assessment-minutes-decision`) |
+| 3 Des 2026 | F09.3 🟡: logika persetujuan 4 dosen dan pengembalian revisi bercatatan wajib + 12 tes lolos (branch `feat/m2-revisions-approval`) |
