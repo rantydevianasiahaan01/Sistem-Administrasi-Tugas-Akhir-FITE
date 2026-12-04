@@ -179,7 +179,7 @@ final class DashboardBuilder
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
 
         $data['cards'] = [
-            $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.verifikasi.index'),
+            $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.registrations.queue'),
             $this->card('ungrouped_students', $ungrouped, "$ungrouped mahasiswa Layak belum berkelompok", 'Bentuk kelompok dari mahasiswa yang sudah berstatus Layak.', 'm1.groups.create'),
             $this->card('awaiting_supervisor_validation', $awaitingValidation, "$awaitingValidation usulan menunggu validasi pembimbing", 'Setujui atau tolak dosen yang mengambil usulan judul.', 'm1.supervisors.validation'),
             $this->card('ready_to_publish', $readyToPublish, "$readyToPublish kelompok siap dipublikasikan", 'Judul sudah disetujui; publikasikan pembimbingnya.', 'm1.groups.index'),

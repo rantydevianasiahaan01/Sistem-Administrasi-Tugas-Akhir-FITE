@@ -26,6 +26,13 @@ return [
         'orphan_grace_hours' => 24,                         // berkas tanpa baris `files` dihapus setelah ini
     ],
 
+    // Pendaftaran TA (FR-M02-01…04). Jendela = kegiatan timeline periode yang namanya diawali kata ini (R7);
+    // bila tidak ada kegiatan seperti itu, pendaftaran dianggap terbuka. Bukti: PDF/JPG/PNG.
+    'registration' => [
+        'window_activity' => env('MODUL1_REGISTRATION_ACTIVITY', 'Pendaftaran'),
+        'evidence_max_mb' => (int) env('MODUL1_REGISTRATION_EVIDENCE_MB', 5),
+    ],
+
     // Pengumuman (FR-M00-08, FR-M00-13). Tempat terbit bawaan untuk kolom announcements.published_place
     // bila pembuat tidak mengisinya (perlu dikonfirmasi, Q-16).
     'announcements' => [
@@ -65,7 +72,7 @@ return [
     'menu' => [
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.pendaftaran.index'],
+            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form'],
             ['label' => 'Kelompok Saya', 'icon' => 'users', 'route' => 'm1.kelompok.index'],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'route' => 'm1.bimbingan.index'],
             ['label' => 'Dokumen', 'icon' => 'folder', 'route' => 'm1.dokumen.index'],
@@ -84,7 +91,7 @@ return [
             ['label' => 'Data Peserta', 'icon' => 'users', 'route' => 'm1.peserta.index'],
             ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master.periods'],
             ['label' => 'Konfigurasi', 'icon' => 'adjustments-horizontal', 'route' => 'm1.konfigurasi.index'],
-            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.verifikasi.index'],
+            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.registrations.queue'],
             ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.groups.index'],
             ['label' => 'Penetapan Pembimbing', 'icon' => 'check', 'route' => 'm1.supervisors.validation'],
             ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
