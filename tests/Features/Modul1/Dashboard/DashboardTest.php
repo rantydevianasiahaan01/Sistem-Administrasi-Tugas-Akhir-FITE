@@ -180,7 +180,7 @@ describe('bagian bersama', function () {
             ->and(array_column($timeline, 'status'))->toBe(['ongoing', 'upcoming', 'upcoming', 'upcoming']);
     });
 
-    it('pengumuman dari fitur Announcements (kosong bila belum ada); pengingat kata sandi', function () {
+    it('pengumuman dari AnnouncementFeed (kosong bila belum ada); pengingat kata sandi', function () {
         dashboardAs($this, $this->d1)
             ->assertJsonPath('data.announcements', [])
             ->assertJsonPath('data.announcements_available', true)

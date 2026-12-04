@@ -20,6 +20,7 @@ use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
+use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  * hanya membaca kontrak, tidak punya tabel, tidak dipakai fitur lain.
  *
  * - Semua: periode aktif prodi, timeline prodi (TimelineWindowService::between),
- *   pengumuman (fitur Announcements lewat kontrak internal AnnouncementFeed), pengingat ganti kata sandi.
+ *   pengumuman (AnnouncementFeed, maks. 5, disematkan di atas), pengingat ganti kata sandi.
  * - MHS: kartu kelompok (GroupAccessGate) + kemajuan penilaian Modul 2 (AssessmentStatusProvider).
  * - DSN: jumlah kelompok bimbingan / uji + daftar kelompok, usulan judul menunggu dosen.
  * - KOOR: antrean (pendaftaran menunggu verifikasi, usulan menunggu validasi, kelompok siap
@@ -53,8 +54,8 @@ final class DashboardBuilder
         private readonly TimelineWindowService $timeline,
         private readonly ConfigurationReader $configuration,
         private readonly AssessmentStatusProvider $assessments,
-        private readonly AnnouncementFeed $announcements,
         private readonly Router $router,
+        private readonly AnnouncementFeed $announcements,
     ) {}
 
     /** @return array<string, mixed> */
@@ -75,8 +76,8 @@ final class DashboardBuilder
             'groups' => [],
             'programs' => [],
             'assessments' => [],
-            'announcements' => $this->announcements->latestFor($user->id),
-            'announcements_available' => true, // fitur Announcements (M00-08, -13)
+            'announcements' => $this->announcements($user),
+            'announcements_available' => true,
             'timeline' => $period !== null ? $this->timeline($period, $now) : [],
         ];
 
@@ -87,6 +88,25 @@ final class DashboardBuilder
             AccountType::Baaf => $this->forBaaf($data),
             default => $data,
         };
+    }
+
+    /** @return list<array<string, mixed>> pengumuman Beranda (FR-M00-13, lewat kontrak internal AnnouncementFeed) */
+    private function announcements(User $user): array
+    {
+        return array_map(static fn (AnnouncementSummary $a) => [
+            'id' => $a->id,
+            'category' => $a->category,
+            'category_label' => $a->categoryLabel,
+            'title' => $a->title,
+            'excerpt' => $a->excerpt,
+            'pinned' => $a->pinned,
+            'published_at' => $a->publishedAt->format(DATE_ATOM),
+            'expires_at' => $a->expiresAt->format('Y-m-d'),
+            'attachment' => $a->attachmentFileId !== null
+                ? ['file_id' => $a->attachmentFileId, 'name' => $a->attachmentName, 'size' => $a->attachmentSize]
+                : null,
+            'url' => $a->url,
+        ], $this->announcements->latestFor($user->id));
     }
 
     /** @param array<string, mixed> $data */
@@ -129,8 +149,8 @@ final class DashboardBuilder
             : $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer');
 
         $data['cards'] = [
-            $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.anak-bimbingan.index'),
-            $this->card('examined_groups', $examined, "$examined kelompok uji", 'Kelompok yang Anda uji pada seminar dan sidang.', 'm1.anak-penguji.index'),
+            $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.lecturer.supervised'),
+            $this->card('examined_groups', $examined, "$examined kelompok uji", 'Kelompok yang Anda uji pada seminar dan sidang.', 'm1.lecturer.examined'),
             $this->card('pending_title_proposals', $pendingTitles, "$pendingTitles usulan judul menunggu dosen", 'Ambil usulan judul di prodi Anda untuk menjadi calon Pembimbing 1.', 'm1.title-proposals.index'),
         ];
 
@@ -159,7 +179,7 @@ final class DashboardBuilder
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
 
         $data['cards'] = [
-            $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.verifikasi.index'),
+            $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.registrations.queue'),
             $this->card('ungrouped_students', $ungrouped, "$ungrouped mahasiswa Layak belum berkelompok", 'Bentuk kelompok dari mahasiswa yang sudah berstatus Layak.', 'm1.groups.create'),
             $this->card('awaiting_supervisor_validation', $awaitingValidation, "$awaitingValidation usulan menunggu validasi pembimbing", 'Setujui atau tolak dosen yang mengambil usulan judul.', 'm1.supervisors.validation'),
             $this->card('ready_to_publish', $readyToPublish, "$readyToPublish kelompok siap dipublikasikan", 'Judul sudah disetujui; publikasikan pembimbingnya.', 'm1.groups.index'),

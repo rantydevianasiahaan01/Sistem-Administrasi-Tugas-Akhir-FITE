@@ -6,7 +6,6 @@ declare(strict_types=1);
 
 use App\Models\AccountType;
 use App\Modules\Modul1\Features\Configuration\Livewire\Settings;
-use App\Modules\Modul1\Features\Registration\Livewire\Requirements;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -46,17 +45,11 @@ it('tahapan: tambah setelah profil ada, nonaktifkan, hapus', function () {
     expect(DB::table('stages')->where('id', $ids[1])->value('order'))->toBeLessThan(DB::table('stages')->where('id', $ids[0])->value('order'));
 });
 
-it('syarat kelayakan: tambah, ubah, nonaktifkan; nama unik per periode', function () {
+it('tab lainnya menautkan ke Syarat Kelayakan, Dokumen Wajib, dan Template Form', function () {
     $this->actingAs($this->koor);
-    Livewire::test(Requirements::class)
-        ->set('name', 'IPK')->set('valueType', 'number')->set('minValue', '2.00')->call('save')->assertSee('ditambahkan')
-        ->set('name', 'Sertifikat Bahasa Inggris')->set('alternatives', 'TOEFL ITP ≥ 475, IELTS ≥ 5.5')->call('save')
-        ->set('name', 'IPK')->call('save')->assertHasErrors(['name']);
-    $req = DB::table('eligibility_requirements')->where('study_program_id', $this->if)->where('name', 'Sertifikat Bahasa Inggris')->first();
-    expect(json_decode($req->alternatives, true))->toBe(['TOEFL ITP ≥ 475', 'IELTS ≥ 5.5']);
-
-    Livewire::test(Requirements::class)->call('toggle', $req->id)->assertSee('dinonaktifkan');
-    expect(DB::table('eligibility_requirements')->where('id', $req->id)->value('is_active'))->toBeFalse();
+    Livewire::test(Settings::class)->set('tab', 'lainnya')
+        ->assertSee('Syarat kelayakan')->assertSee('Dokumen wajib per tahap')->assertSee('Template form resmi')
+        ->assertSee(route('m1.config.eligibility.home'));
 });
 
 it('hanya Koordinator yang bisa membuka konfigurasi', function () {

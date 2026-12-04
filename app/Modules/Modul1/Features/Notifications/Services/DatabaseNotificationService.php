@@ -120,8 +120,9 @@ final class DatabaseNotificationService implements NotificationService
                     'updated_at' => $now,
                 ];
             }
-            if ($rows !== []) {
-                Notification::query()->insert($rows);
+            // Batas parameter PostgreSQL (65.535): sisipkan per 500 baris (mis. pengumuman ke semua prodi).
+            foreach (array_chunk($rows, 500) as $chunk) {
+                Notification::query()->insert($chunk);
             }
         });
     }

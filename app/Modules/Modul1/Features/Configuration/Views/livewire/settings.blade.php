@@ -1,6 +1,6 @@
 {{-- Konfigurasi Prodi (Figma K19). --}}
 @php
-    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'syarat' => 'Syarat kelayakan', 'lainnya' => 'Timeline · Dokumen · Penilaian'];
+    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'lainnya' => 'Syarat · Dokumen · Template'];
     $phase = ['ta_1' => 'TA-I', 'ta_2' => 'TA-II'];
 @endphp
 <div class="space-y-4">
@@ -112,12 +112,25 @@
         </x-ui.card>
     @endif
 
-    @if ($tab === 'syarat')
-        <livewire:modul1-registration::requirements />
-    @endif
-
     @if ($tab === 'lainnya')
-        <x-ui.empty-state icon="adjustments-horizontal" title="Timeline kegiatan, dokumen wajib, bobot penilaian, dan skala nilai"
-            description="Tabel dan layanannya sudah ada di database (timeline_activities, required_documents, assessment_components, grade_scales). Halamannya dibuat bersama fitur Bimbingan, Dokumen, dan Penilaian." />
+        @php
+            $tautan = [
+                ['m1.config.eligibility.home', 'check-badge', 'Syarat kelayakan', 'Syarat sks, IPK, nilai perilaku, dan bahasa Inggris untuk pendaftaran TA (FR-M01-05).'],
+                ['m1.config.required-documents.home', 'document-check', 'Dokumen wajib per tahap', 'Dokumen yang harus diunggah kelompok pada setiap tahap (FR-M01-04).'],
+                ['m1.config.form-templates.home', 'document-duplicate', 'Template form resmi', 'Template MoM, LA, dan form lain yang diunduh mahasiswa (FR-M04-10).'],
+            ];
+        @endphp
+        <div class="grid gap-4 md:grid-cols-3">
+            @foreach ($tautan as [$route, $icon, $judul, $isi])
+                <x-ui.card class="flex flex-col gap-3 p-5">
+                    <flux:icon :icon="$icon" variant="outline" class="size-6 text-fite-primary" />
+                    <h2 class="text-[15px] font-semibold text-fite-text">{{ $judul }}</h2>
+                    <p class="flex-1 text-sm text-fite-text-secondary">{{ $isi }}</p>
+                    @if (Route::has($route))
+                        <x-ui.button variant="outline" size="sm" :href="route($route)" wire:navigate class="self-start">Buka</x-ui.button>
+                    @endif
+                </x-ui.card>
+            @endforeach
+        </div>
     @endif
 </div>

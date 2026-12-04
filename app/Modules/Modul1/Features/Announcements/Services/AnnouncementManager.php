@@ -4,265 +4,280 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Announcements\Services;
 
+use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Files\FileRule;
 use App\Contracts\Modul1\Files\FileStorageService;
 use App\Contracts\Modul1\Files\FileStoreRequest;
+use App\Contracts\Modul1\Notifications\NotificationData;
+use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\AccountType;
 use App\Models\User;
-use App\Modules\Modul1\Features\Announcements\Data\AnnouncementCategory;
 use App\Modules\Modul1\Features\Announcements\Models\Announcement;
 use App\Modules\Modul1\Features\Announcements\Models\AnnouncementAttachment;
-use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
+use App\Modules\Modul1\Features\Announcements\Models\AnnouncementTarget;
+use App\Shared\Validation\ValidUploadedFile;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Logika pengumuman (FR-M00-08, FR-M00-13): terbit langsung saat dibuat, target semua prodi atau
- * prodi tertentu, disematkan di atas, tayang sampai Exp. Date, satu lampiran PDF aktif (≤ 10 MB).
- * Koordinator hanya boleh menargetkan "semua" atau prodinya sendiri; BAAF boleh prodi mana pun.
- * Hanya pembuat yang boleh mengubah, menyematkan, atau menghapus (AnnouncementPolicy).
+ * Orkestrator pengumuman (FR-M00-08, FR-M00-13; Route API §4.4). Dipakai API, Livewire, dan
+ * AnnouncementService (kontrak publik), jadi aturan ada di satu tempat:
+ *
+ * - Pembuat: akun Koordinator atau BAAF yang aktif. Hanya pembuat yang mengubah, menghapus,
+ *   menerbitkan, menyematkan, dan mengelola lampiran (AS-06).
+ * - Kategori per pembuat: Koordinator → `coordinator`, `info`; BAAF → `fite`, `baaf`, `info`.
+ * - Target: BAAF `all` atau prodi mana pun; Koordinator hanya prodinya sendiri (R3).
+ * - Draf boleh judul/isi kosong; terbit wajib judul, isi, dan Exp. Date belum lewat (AC1–AC2 → 422).
+ * - Isi disimpan sebagai teks polos (tag HTML dibuang) dan ditampilkan ter-escape.
+ * - Lampiran: PDF ≤ 10 MB lewat FileStorageService; lampiran baru menggantikan yang lama (M00-08).
+ * - Saat terbit, akun aktif di target diberi notifikasi (setelah commit, lewat NotificationService).
  */
 final class AnnouncementManager
 {
     public const MAX_ATTACHMENT_MB = 10;
 
-    public function __construct(private readonly FileStorageService $files) {}
+    public function __construct(
+        private readonly FileStorageService $files,
+        private readonly NotificationService $notifications,
+    ) {}
 
-    /**
-     * @param  array{category: string, title: string, content: string, target_type: string, program_ids?: list<int>, expires_at: string, is_pinned?: bool}  $data
-     */
-    public function create(User $actor, array $data, ?UploadedFile $attachment = null): Announcement
+    public static function canAuthor(User $user): bool
     {
-        $data = $this->normalize($actor, $data);
-        $this->validateAttachment($attachment);
+        return $user->is_active && in_array($user->account_type, [AccountType::Coordinator, AccountType::Baaf], true);
+    }
 
-        return DB::transaction(function () use ($actor, $data, $attachment) {
-            $announcement = Announcement::query()->create([
-                'category' => $data['category'],
-                'title' => $data['title'],
-                'content' => $data['content'],
-                'target_type' => $data['target_type'],
-                'is_pinned' => $data['is_pinned'],
-                'expires_at' => $data['expires_at'],
-                'published_place' => $this->creatorLabel($actor),
-                'published_at' => CarbonImmutable::now(),
-                'created_by' => $actor->id,
-            ]);
-            $this->syncPrograms($announcement, $data['program_ids']);
-            if ($attachment !== null) {
-                $this->attach($announcement, $attachment, $actor);
+    /** @return list<string> */
+    public static function categoriesFor(User $user): array
+    {
+        return $user->isBaaf() ? ['fite', 'baaf', 'info'] : ['coordinator', 'info'];
+    }
+
+    /** @param array<string, mixed> $input */
+    public function create(User $actor, array $input): Announcement
+    {
+        $this->ensureAuthor($actor);
+        [$attributes, $programIds] = $this->validated($actor, $input);
+
+        return DB::transaction(function () use ($actor, $attributes, $programIds) {
+            $a = Announcement::query()->create([...$attributes, 'created_by' => $actor->id, 'published_at' => null]);
+            $this->syncTargets($a, $programIds);
+
+            return $a->load('targets');
+        });
+    }
+
+    /** @param array<string, mixed> $input */
+    public function update(Announcement $a, User $actor, array $input): Announcement
+    {
+        $this->ensureOwner($a, $actor);
+        [$attributes, $programIds] = $this->validated($actor, $input, $a);
+        if ($a->isPublished()) {
+            $this->assertPublishable($attributes['title'], $attributes['content'], $attributes['expires_at']);
+        }
+
+        return DB::transaction(function () use ($a, $attributes, $programIds) {
+            $a->fill($attributes)->save();
+            $this->syncTargets($a, $programIds);
+
+            return $a->load('targets');
+        });
+    }
+
+    public function delete(Announcement $a, User $actor): void
+    {
+        $this->ensureOwner($a, $actor);
+        $a->delete(); // announcement_study_program dan announcement_attachments ikut terhapus (ON DELETE CASCADE)
+    }
+
+    /** AC1–AC2: 422 bila judul/isi kosong atau Exp. Date sudah lewat. Menerbitkan ulang tidak mengubah waktu terbit. */
+    public function publish(Announcement $a, User $actor): Announcement
+    {
+        $this->ensureOwner($a, $actor);
+        $this->assertPublishable($a->title, $a->content, $a->expires_at->toDateString());
+        if ($a->isPublished()) {
+            return $a;
+        }
+
+        $published = DB::transaction(function () use ($a) {
+            $locked = Announcement::query()->lockForUpdate()->findOrFail($a->id);
+            if ($locked->isPublished()) {
+                return null;
             }
+            $locked->forceFill(['published_at' => now()])->save();
 
-            return $announcement;
+            return $locked;
         });
+
+        if ($published !== null) {
+            $this->notifyAudience($published->load('targets'), $actor);
+        }
+
+        return $a->refresh()->load('targets');
     }
 
-    /** @param array{category: string, title: string, content: string, target_type: string, program_ids?: list<int>, expires_at: string, is_pinned?: bool} $data */
-    public function update(Announcement $announcement, User $actor, array $data, ?UploadedFile $attachment = null): Announcement
+    /** AC3: sematkan / lepas sematan. */
+    public function pin(Announcement $a, User $actor, bool $pinned): Announcement
     {
-        $data = $this->normalize($actor, $data);
-        $this->validateAttachment($attachment);
+        $this->ensureOwner($a, $actor);
+        $a->forceFill(['is_pinned' => $pinned])->save();
 
-        return DB::transaction(function () use ($announcement, $actor, $data, $attachment) {
-            $announcement->update([
-                'category' => $data['category'],
-                'title' => $data['title'],
-                'content' => $data['content'],
-                'target_type' => $data['target_type'],
-                'is_pinned' => $data['is_pinned'],
-                'expires_at' => $data['expires_at'],
+        return $a;
+    }
+
+    /** M00-08: lampiran PDF ≤ 10 MB; menggantikan lampiran aktif sebelumnya. */
+    public function attach(Announcement $a, User $actor, UploadedFile $file, string $field = 'file'): AnnouncementAttachment
+    {
+        $this->ensureOwner($a, $actor);
+        Validator::make([$field => $file], [$field => ['required', new ValidUploadedFile(FileRule::pdfOnly(self::MAX_ATTACHMENT_MB))]])
+            ->validate();
+
+        return DB::transaction(function () use ($a, $actor, $file) {
+            Announcement::query()->lockForUpdate()->findOrFail($a->id);
+            $meta = $this->files->store($file, new FileStoreRequest(
+                uploadedBy: $actor->id, kind: 'lampiran_pengumuman', rule: FileRule::pdfOnly(self::MAX_ATTACHMENT_MB),
+            ));
+
+            AnnouncementAttachment::query()->where('announcement_id', $a->id)->where('is_active', true)
+                ->update(['is_active' => false, 'replaced_at' => now()]);
+
+            return AnnouncementAttachment::query()->create([
+                'announcement_id' => $a->id, 'file_id' => $meta->id, 'is_active' => true, 'uploaded_at' => now(),
             ]);
-            $this->syncPrograms($announcement, $data['program_ids']);
-            if ($attachment !== null) {
-                $this->attach($announcement, $attachment, $actor);
-            }
-
-            return $announcement->refresh();
         });
     }
 
-    public function togglePin(Announcement $announcement): Announcement
+    /** @return bool false bila file itu bukan lampiran aktif pengumuman ini */
+    public function detach(Announcement $a, User $actor, int $fileId): bool
     {
-        $announcement->update(['is_pinned' => ! $announcement->is_pinned]);
+        $this->ensureOwner($a, $actor);
 
-        return $announcement;
+        return AnnouncementAttachment::query()->where('announcement_id', $a->id)->where('file_id', $fileId)
+            ->where('is_active', true)->update(['is_active' => false, 'replaced_at' => now()]) > 0;
     }
 
-    public function delete(Announcement $announcement): void
+    public function ensureAuthor(User $actor): void
     {
-        // Pivot dan lampiran ikut terhapus (ON DELETE CASCADE); berkas fisik dibersihkan files:prune-orphans.
-        $announcement->delete();
-    }
-
-    /** Pengumuman yang boleh dilihat pengguna: tayang, target semua prodi atau prodinya. BAAF melihat semua. */
-    public function visibleTo(User $user, bool $includeExpired = false): Builder
-    {
-        $query = Announcement::query()
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('published_at');
-
-        if (! $includeExpired) {
-            $query->whereDate('expires_at', '>=', CarbonImmutable::today('Asia/Jakarta'));
+        if (! self::canAuthor($actor)) {
+            throw NotAuthorizedException::for('membuat pengumuman (hanya Koordinator TA atau BAAF)');
         }
-        if ($user->account_type === AccountType::Baaf) {
-            return $query;
+    }
+
+    public function ensureOwner(Announcement $a, User $actor): void
+    {
+        $this->ensureAuthor($actor);
+        if ($a->created_by !== $actor->id) {
+            throw NotAuthorizedException::for('mengubah pengumuman milik akun lain');
         }
-
-        return $query->where(function (Builder $q) use ($user) {
-            $q->where('target_type', 'all')
-                ->orWhere('created_by', $user->id)
-                ->orWhereIn('id', DB::table('announcement_study_program')
-                    ->select('announcement_id')
-                    ->where('study_program_id', $user->study_program_id ?? 0));
-        });
-    }
-
-    /** @return list<AnnouncementCategory> */
-    public function categoriesFor(User $user): array
-    {
-        return AnnouncementCategory::allowedFor($user->account_type);
-    }
-
-    /** Prodi yang boleh dijadikan target: BAAF semua, Koordinator hanya prodinya. @return Collection<int, object{id: int, code: string, name: string}> */
-    public function targetPrograms(User $user): Collection
-    {
-        $query = DB::table('study_programs')->orderBy('code')->select('id', 'code', 'name');
-        if ($user->account_type !== AccountType::Baaf) {
-            $query->where('id', $user->study_program_id ?? 0);
-        }
-
-        return $query->get();
-    }
-
-    /** @return array<int, list<string>> id pengumuman → kode prodi target */
-    public function programCodes(array $announcementIds): array
-    {
-        return DB::table('announcement_study_program as asp')
-            ->join('study_programs as sp', 'sp.id', '=', 'asp.study_program_id')
-            ->whereIn('asp.announcement_id', $announcementIds ?: [0])
-            ->orderBy('sp.code')
-            ->get(['asp.announcement_id', 'sp.code'])
-            ->groupBy('announcement_id')
-            ->map(fn (Collection $rows) => $rows->pluck('code')->all())
-            ->all();
-    }
-
-    /** @return list<int> */
-    public function programIdsOf(Announcement $announcement): array
-    {
-        return DB::table('announcement_study_program')->where('announcement_id', $announcement->id)
-            ->pluck('study_program_id')->map(fn ($id) => (int) $id)->all();
-    }
-
-    /** Lampiran aktif per pengumuman. @return array<int, array{file_id: int, nama: string, ukuran: string}> */
-    public function activeAttachments(array $announcementIds): array
-    {
-        return DB::table('announcement_attachments as aa')
-            ->join('files as f', 'f.id', '=', 'aa.file_id')
-            ->whereIn('aa.announcement_id', $announcementIds ?: [0])
-            ->where('aa.is_active', true)
-            ->get(['aa.announcement_id', 'aa.file_id', 'f.original_name', 'f.size'])
-            ->mapWithKeys(fn ($r) => [(int) $r->announcement_id => [
-                'file_id' => (int) $r->file_id,
-                'nama' => (string) $r->original_name,
-                'ukuran' => self::formatSize((int) $r->size),
-            ]])
-            ->all();
-    }
-
-    public function creatorLabel(User $user): string
-    {
-        if ($user->account_type === AccountType::Baaf) {
-            return 'BAAF FITE';
-        }
-        $code = DB::table('study_programs')->where('id', $user->study_program_id ?? 0)->value('code');
-
-        return trim('Koordinator TA '.($code ?? ''));
-    }
-
-    public static function formatSize(int $bytes): string
-    {
-        return $bytes >= 1048576 ? round($bytes / 1048576, 1).' MB' : max(1, (int) round($bytes / 1024)).' KB';
     }
 
     /**
-     * Aturan kategori/target per peran; dipanggil Livewire dan kontrak publik.
-     *
-     * @return array{category: string, title: string, content: string, target_type: string, program_ids: list<int>, expires_at: string, is_pinned: bool}
+     * @param  array<string, mixed>  $input
+     * @return array{0: array<string, mixed>, 1: list<int>}
      */
-    private function normalize(User $actor, array $data): array
+    private function validated(User $actor, array $input, ?Announcement $current = null): array
     {
-        $allowed = array_map(fn (AnnouncementCategory $c) => $c->value, $this->categoriesFor($actor));
-        if (! in_array($data['category'] ?? null, $allowed, true)) {
-            throw ValidationException::withMessages(['category' => 'Kategori tidak boleh dipakai akun Anda.']);
-        }
-        if (CarbonImmutable::parse($data['expires_at'])->lt(CarbonImmutable::today('Asia/Jakarta'))) {
-            throw ValidationException::withMessages(['expires_at' => 'Exp. Date tidak boleh sebelum hari ini.']);
+        $data = Validator::make($input, [
+            'category' => ['required', Rule::in(self::categoriesFor($actor))],
+            'title' => ['nullable', 'string', 'max:255'],
+            'body' => ['nullable', 'string', 'max:20000'],
+            'target_type' => ['required', Rule::in(['all', 'program'])],
+            'study_program_ids' => ['nullable', 'array', 'required_if:target_type,program'],
+            'study_program_ids.*' => ['integer', 'distinct', Rule::exists('study_programs', 'id')],
+            'expires_at' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.Announcement::todayString()],
+            'published_place' => ['nullable', 'string', 'max:100'],
+            'is_pinned' => ['nullable', 'boolean'],
+        ], [
+            'category.in' => 'Kategori tidak tersedia untuk akun Anda.',
+            'expires_at.after_or_equal' => 'Exp. Date tidak boleh sebelum hari ini.',
+            'study_program_ids.required_if' => 'Pilih minimal satu prodi target.',
+        ], [
+            'category' => 'kategori', 'title' => 'judul', 'body' => 'isi', 'target_type' => 'target',
+            'study_program_ids' => 'prodi target', 'expires_at' => 'Exp. Date', 'published_place' => 'tempat terbit',
+        ])->validate();
+
+        $programIds = $data['target_type'] === 'program'
+            ? array_values(array_unique(array_map('intval', $data['study_program_ids'] ?? [])))
+            : [];
+
+        if ($actor->isCoordinator() && ($data['target_type'] !== 'program' || $programIds !== [(int) $actor->study_program_id])) {
+            throw ValidationException::withMessages([
+                'target_type' => 'Koordinator TA hanya dapat menargetkan pengumuman ke prodinya sendiri.',
+            ]);
         }
 
-        $programIds = [];
-        if (($data['target_type'] ?? 'all') === 'program') {
-            $allowedIds = $this->targetPrograms($actor)->pluck('id')->map(fn ($id) => (int) $id)->all();
-            $programIds = array_values(array_unique(array_map('intval', $data['program_ids'] ?? [])));
-            if ($programIds === []) {
-                throw ValidationException::withMessages(['program_ids' => 'Pilih minimal satu prodi target.']);
-            }
-            if (array_diff($programIds, $allowedIds) !== []) {
-                throw ValidationException::withMessages(['program_ids' => 'Anda hanya boleh menargetkan prodi Anda sendiri.']);
-            }
-        }
-
-        return [
+        $attributes = [
             'category' => $data['category'],
-            'title' => trim($data['title']),
-            'content' => trim($data['content']),
-            'target_type' => $programIds === [] ? 'all' : 'program',
-            'program_ids' => $programIds,
-            'expires_at' => CarbonImmutable::parse($data['expires_at'])->toDateString(),
-            'is_pinned' => (bool) ($data['is_pinned'] ?? false),
+            'title' => trim((string) ($data['title'] ?? '')),
+            'content' => self::plainText((string) ($data['body'] ?? '')),
+            'target_type' => $data['target_type'],
+            'expires_at' => $data['expires_at'],
+            'published_place' => trim((string) ($data['published_place'] ?? '')) ?: ($current?->published_place ?? (string) config('modul1.announcements.default_place', 'Sitoluama')),
         ];
+        if (array_key_exists('is_pinned', $data) && $data['is_pinned'] !== null) {
+            $attributes['is_pinned'] = (bool) $data['is_pinned'];
+        }
+
+        return [$attributes, $programIds];
     }
 
-    private function validateAttachment(?UploadedFile $attachment): void
+    private function assertPublishable(string $title, string $content, string $expiresAt): void
     {
-        if ($attachment === null) {
-            return;
+        $errors = [];
+        if (trim($title) === '') {
+            $errors['title'] = 'Judul wajib diisi sebelum diterbitkan.';
         }
-        try {
-            $this->files->validate($attachment, FileRule::pdfOnly(self::MAX_ATTACHMENT_MB));
-        } catch (ValidationException $e) {
-            throw ValidationException::withMessages(['attachment' => $e->validator->errors()->first() ?: 'Lampiran harus PDF maksimal 10 MB.']);
+        if (trim($content) === '') {
+            $errors['body'] = 'Isi pengumuman wajib diisi sebelum diterbitkan.';
+        }
+        if ($expiresAt < Announcement::todayString()) {
+            $errors['expires_at'] = 'Exp. Date sudah lewat; perbarui sebelum diterbitkan.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
         }
     }
 
     /** @param list<int> $programIds */
-    private function syncPrograms(Announcement $announcement, array $programIds): void
+    private function syncTargets(Announcement $a, array $programIds): void
     {
-        DB::table('announcement_study_program')->where('announcement_id', $announcement->id)->delete();
-        foreach ($programIds as $id) {
-            DB::table('announcement_study_program')->insert(['announcement_id' => $announcement->id, 'study_program_id' => $id]);
+        AnnouncementTarget::query()->where('announcement_id', $a->id)->delete();
+        if ($programIds !== []) {
+            AnnouncementTarget::query()->insert(array_map(
+                fn (int $id) => ['announcement_id' => $a->id, 'study_program_id' => $id],
+                $programIds,
+            ));
         }
     }
 
-    private function attach(Announcement $announcement, UploadedFile $file, User $actor): void
+    private function notifyAudience(Announcement $a, User $actor): void
     {
-        $stored = $this->files->store($file, new FileStoreRequest(
-            uploadedBy: $actor->id,
-            kind: 'pengumuman',
-            rule: FileRule::pdfOnly(self::MAX_ATTACHMENT_MB),
-            ownerUserId: $actor->id,
-        ));
-        $now = CarbonImmutable::now();
-        AnnouncementAttachment::query()->where('announcement_id', $announcement->id)->where('is_active', true)
-            ->update(['is_active' => false, 'replaced_at' => $now]);
-        AnnouncementAttachment::query()->create([
-            'announcement_id' => $announcement->id,
-            'file_id' => $stored->id,
-            'is_active' => true,
-            'uploaded_at' => $now,
-        ]);
+        $recipients = User::query()->where('is_active', true)->whereKeyNot($actor->id)
+            ->where('account_type', '!=', AccountType::Service->value)
+            ->when($a->target_type === 'program', fn ($q) => $q->whereIn('study_program_id', $a->programIds()))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        foreach (array_chunk($recipients, 500) as $chunk) {
+            $this->notifications->notifyMany($chunk, new NotificationData(
+                type: 'm1.announcement_published',
+                title: '['.$a->categoryLabel().'] '.Str::limit($a->title, 120),
+                body: Str::limit($a->content, 200),
+                routeName: 'm1.announcements.show',
+                routeParams: ['announcement' => $a->id],
+                dedupeKey: "m1.announcement_published:{$a->id}",
+                context: ['announcement_id' => $a->id],
+            ));
+        }
+    }
+
+    /** Teks polos: tag HTML dibuang, baris baru disamakan (Route API: body disanitasi). */
+    public static function plainText(string $value): string
+    {
+        $text = strip_tags(str_replace(["\r\n", "\r"], "\n", $value));
+
+        return trim((string) preg_replace("/\n{3,}/", "\n\n", $text));
     }
 }

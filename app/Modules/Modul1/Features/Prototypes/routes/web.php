@@ -7,12 +7,13 @@ declare(strict_types=1);
 |
 | - Hanya didaftarkan bila config('modul1.prototype_pages') = true (env MODUL1_PROTOTYPE_PAGES).
 | - Didaftarkan setelah aplikasi selesai boot dan HANYA bila nama route-nya belum dipakai fitur asli.
-|   Jadi begitu fitur asli (mis. Announcements) mendaftarkan `m1.pengumuman.index`, halaman
+|   Jadi begitu fitur asli (mis. Announcements) mendaftarkan `m1.announcements.index`, halaman
 |   prototipe di sini otomatis tidak dipakai lagi. Hapus barisnya bila sudah tidak perlu.
 | - Nama route sama dengan menu sidebar (config/modul1.php > menu).
 */
 
 use App\Modules\Modul1\Modul1ServiceProvider;
+use App\Modules\Modul2\Modul2ServiceProvider;
 use Illuminate\Support\Facades\Route;
 
 app()->booted(function () {
@@ -28,19 +29,32 @@ app()->booted(function () {
         'timeline.index' => ['timeline', 'timeline', $semua],
         // Mahasiswa
         // Dosen
-        'anak-bimbingan.index' => ['kelompok-bimbingan', 'dosen-kelompok-bimbingan', 'dosen'],
-        'anak-penguji.index' => ['anak-penguji', 'dosen-anak-penguji', 'dosen'],
         'topik.index' => ['topik-saya', 'dosen-topik', 'dosen'],
         // Koordinator TA
         'topik-dosen.index' => ['topik-dosen', 'koordinator-topik-dosen', 'koordinator'],
-        'penguji.index' => ['penguji', 'koordinator-penguji', 'koordinator'],
         'perubahan.index' => ['pengajuan-perubahan', 'koordinator-perubahan', 'koordinator'],
         'monitoring.index' => ['pemantauan-bimbingan', 'koordinator-pemantauan', 'koordinator'],
         'validasi-mom.index' => ['validasi-mom', 'koordinator-validasi-mom', 'koordinator'],
         'validasi-dokumen.index' => ['validasi-dokumen', 'koordinator-validasi-dokumen', 'koordinator'],
-        'template-form.index' => ['template-form', 'koordinator-template-form', 'koordinator'],
         // BAAF
         'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
+    ];
+
+    // Modul 2 (milik Kelompok 5): nama route dan URL mengikuti docs/Rancangan_Route_API_Modul1_Modul2_v3.md
+    // (Halaman web M06–M12). Begitu Kelompok 5 mendaftarkan nama yang sama, halaman ini otomatis tidak dipakai.
+    // nama route (tanpa m2.) => [URI, view, peran]
+    $m2 = [
+        'submissions.queue' => ['pengajuan-sidang', 'm2-pengajuan-sidang', 'dosen|koordinator|baaf'],
+        'examiners.index' => ['penetapan-penguji', 'koordinator-penguji', 'koordinator'],
+        'schedules.index' => ['jadwal-sidang', 'm2-jadwal-sidang', $semua],
+        'sessions.scores' => ['jadwal-sidang/{assessmentSchedule}/nilai', 'm2-lembar-nilai', 'dosen|koordinator'],
+        'revisions.overdue' => ['pemantauan/revisi', 'm2-revisi', 'koordinator'],
+        'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator|baaf'],
+        'final-grades.mine' => ['nilai-saya', 'm2-nilai-saya', 'mahasiswa'],
+        'graduation.index' => ['kelulusan', 'm2-kelulusan', 'koordinator|baaf'],
+        'repository' => ['repositori', 'm2-repositori', $semua],
+        'reports' => ['laporan', 'm2-laporan', 'koordinator|baaf'],
+        'exports.index' => ['ekspor', 'm2-ekspor', 'baaf'], // belum ada di rancangan route; usulan untuk Kelompok 5
     ];
 
     // Nama route yang ditambahkan lewat ->name() baru terbaca Route::has() setelah lookup disegarkan.
@@ -50,6 +64,15 @@ app()->booted(function () {
         foreach ($pages as $name => [$uri, $view, $roles]) {
             if (Route::has("m1.$name")) {
                 continue; // fitur asli sudah ada
+            }
+            Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
+        }
+    });
+
+    Route::middleware([...Modul2ServiceProvider::WEB, 'auth'])->name('m2.')->group(function () use ($m2) {
+        foreach ($m2 as $name => [$uri, $view, $roles]) {
+            if (Route::has("m2.$name")) {
+                continue; // fitur asli Kelompok 5 sudah ada
             }
             Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
         }

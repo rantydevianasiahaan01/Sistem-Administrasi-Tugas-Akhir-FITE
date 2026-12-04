@@ -29,6 +29,9 @@ final class EligibilityRequirement extends Model
 
     protected function casts(): array
     {
-        return ['alternatives' => 'array', 'requires_proof' => 'boolean', 'is_active' => 'boolean'];
+        return [
+            'study_program_id' => 'integer', 'academic_period_id' => 'integer',
+            'alternatives' => 'array', 'requires_proof' => 'boolean', 'is_active' => 'boolean',
+        ];
     }
 }
