@@ -28,7 +28,6 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
         ->assertOk()->assertSee($judul)->assertSee('Prototipe');
 })->with([
     ['mahasiswa', '/pendaftaran', 'Status & Riwayat Kelayakan'],
-    ['mahasiswa', '/pengumuman', 'Pengumuman'],
     ['mahasiswa', '/timeline', 'Timeline Periode'],
     ['dosen', '/kelompok-bimbingan', 'Kelompok Bimbingan'],
     ['dosen', '/anak-penguji', 'Anak Penguji'],
@@ -42,7 +41,6 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
     ['koordinator', '/konfigurasi', 'Konfigurasi Prodi'],
     ['koordinator', '/template-form', 'Template Form Resmi'],
-    ['koordinator', '/pengumuman', 'Kelola Pengumuman'],
     ['baaf', '/kelola-akun', 'Kelola Akun'],
     ['baaf', '/pendaftaran-ta', 'Pendaftaran & Bukti Syarat'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],

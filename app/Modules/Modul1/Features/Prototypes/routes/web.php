@@ -25,7 +25,6 @@ app()->booted(function () {
     // nama route (tanpa m1.) => [URI, view, peran]
     $pages = [
         // Bersama
-        'pengumuman.index' => ['pengumuman', 'pengumuman', $semua],
         'timeline.index' => ['timeline', 'timeline', $semua],
         // Mahasiswa
         'pendaftaran.index' => ['pendaftaran', 'mahasiswa-pendaftaran', 'mahasiswa'],
@@ -48,6 +47,9 @@ app()->booted(function () {
         'baaf-verifikasi.index' => ['pendaftaran-ta', 'baaf-pendaftaran', 'baaf'],
         'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
     ];
+
+    // Nama route yang ditambahkan lewat ->name() baru terbaca Route::has() setelah lookup disegarkan.
+    app('router')->getRoutes()->refreshNameLookups();
 
     Route::middleware([...Modul1ServiceProvider::WEB, 'auth'])->name('m1.')->group(function () use ($pages) {
         foreach ($pages as $name => [$uri, $view, $roles]) {
