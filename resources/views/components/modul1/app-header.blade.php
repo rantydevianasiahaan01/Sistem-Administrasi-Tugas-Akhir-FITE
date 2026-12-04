@@ -13,6 +13,7 @@
     $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profile.show') ? route('m1.profile.show') : '#';
     $logoutUrl = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : null;
     $initials = \App\Shared\Navigation\Menu::initials($user->name);
+    $periodeKoor = \App\Shared\Navigation\CurrentRole::periodeKoordinator($user);
 @endphp
 
 <header {{ $attributes->class('sticky top-0 z-40 bg-[#0066CC] text-white dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
@@ -38,6 +39,21 @@
         </button>
 
         <div class="flex-1"></div>
+
+        {{-- Figma K01–K42: penanda prodi · periode untuk Koordinator TA --}}
+        @if ($periodeKoor)
+            <flux:dropdown position="bottom" align="end" class="me-4 hidden md:block">
+                <button type="button" class="flex h-9 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-[13px] font-medium hover:bg-white/15">
+                    {{ $periodeKoor['label'] }}
+                    <flux:icon.chevron-down variant="micro" class="size-4" />
+                </button>
+                <flux:menu>
+                    @foreach ($periodeKoor['periods'] ?: [$periodeKoor['label']] as $p)
+                        <flux:menu.item :icon="$p === $periodeKoor['label'] ? 'check' : null">{{ $p }}</flux:menu.item>
+                    @endforeach
+                </flux:menu>
+            </flux:dropdown>
+        @endif
 
         {{-- Mode terang/gelap (partials/tema) --}}
         <button

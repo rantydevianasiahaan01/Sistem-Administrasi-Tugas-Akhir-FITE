@@ -1,7 +1,3 @@
-@if (auth()->user()?->hasRole('baaf'))
-    {{-- BAAF: Figma "PERUBAHAN · HTML v6" --}}
-    @include('modul1-prototypes::pages.m2-baaf-ruang-zoom')
-@else
 {{--
     PROTOTIPE Modul 2 · M07 Jadwal sidang (m2.schedules.index, /jadwal-sidang). Data contoh.
     Mahasiswa: alur Seminar & Sidang kelompoknya. Dosen/Koordinator/BAAF: daftar jadwal sesuai peran.
@@ -117,4 +113,3 @@
         @endif
     @endif
 </x-layouts::app>
-@endif

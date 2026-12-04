@@ -1,7 +1,3 @@
-@if (auth()->user()?->hasRole('baaf'))
-    {{-- BAAF: Figma "PERUBAHAN · HTML v6" --}}
-    @include('modul1-prototypes::pages.m2-baaf-artefak')
-@else
 {{-- PROTOTIPE Modul 2 · M11 Kelulusan (m2.graduation.index, /kelulusan). Data contoh. --}}
 @php
     $role = auth()->user()?->getRoleNames()->first() ?? 'baaf';
@@ -52,4 +48,3 @@
         </x-ui.table>
     </div>
 </x-layouts::app>
-@endif

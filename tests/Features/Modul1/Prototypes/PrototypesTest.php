@@ -42,8 +42,16 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['dosen', '/jadwal-sidang/1/nilai', 'Lembar Nilai'],
     ['koordinator', '/penetapan-penguji', 'Penetapan Penguji'],
     ['koordinator', '/pemantauan/revisi', 'Pemantauan Revisi'],
-    ['koordinator', '/nilai-akhir', 'Nilai Akhir TA'],
-    ['koordinator', '/laporan', 'Laporan Tugas Akhir'],
+    // Koordinator Modul 2 (Figma K11–K17, K32)
+    ['koordinator', '/ringkasan-asesmen', 'Dashboard Koordinator TA · S1IF'],
+    ['koordinator', '/pengajuan-sidang', 'Approval Pengajuan'],
+    ['koordinator', '/pengajuan-sidang?tahap=ta1', 'Menunggu approval · Sidang TA-I'],
+    ['koordinator', '/jadwal-sidang', 'Penjadwalan Seminar/Sidang'],
+    ['koordinator', '/nilai-akhir', 'Nilai Akhir · S1IF'],
+    ['koordinator', '/nilai-akhir/TAIF-1', 'Nilai Akhir · TAIF-1'],
+    ['koordinator', '/kunci-nilai', 'Belum ada nilai terkunci.'],
+    ['koordinator', '/laporan', 'Monitoring & Statistik'],
+    ['koordinator', '/ekspor', 'Ekspor Rekap & Nilai'],
     ['mahasiswa', '/nilai-saya', 'Nilai & Kelulusan'],
     ['mahasiswa', '/repositori', 'Repositori TA'],
     ['koordinator', '/kelulusan', 'Kelulusan TA'],
@@ -79,4 +87,15 @@ it('menu BAAF mengikuti revisi Figma: Akun Pengguna, tanpa Master Data, submenu 
     $html = $this->actingAs($this->users['baaf'])->get('/dashboard')->assertOk()->getContent();
     expect($html)->toContain('Akun Pengguna')->toContain('Ringkasan Asesmen')->toContain('Arsip Digital')
         ->toContain('Ekspor Rekap &amp; Jadwal')->not->toContain('Master Data')->not->toContain('Kelola Akun');
+});
+
+it('menu Koordinator mengikuti Figma K01–K42 dan header menampilkan prodi · periode', function () {
+    $html = $this->actingAs($this->users['koordinator'])->get('/dashboard')->assertOk()->getContent();
+    expect($html)->toContain('Approval Pengajuan')->toContain('Penjadwalan')->toContain('Kunci Nilai')
+        ->toContain('Monitoring &amp; Statistik')->toContain('Ekspor Rekap')->toContain('IF · ')
+        ->not->toContain('Pemantauan Revisi')->not->toContain('Syarat Kelayakan');
+});
+
+it('pratinjau nilai kelompok yang tidak ada menghasilkan 404', function () {
+    $this->actingAs($this->users['koordinator'])->get('/nilai-akhir/TAIF-99')->assertNotFound();
 });

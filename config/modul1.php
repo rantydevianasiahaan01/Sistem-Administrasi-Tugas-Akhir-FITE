@@ -108,9 +108,10 @@ return [
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
+        // Figma K01–K42 (PROTIPE DAN DESAIN; tidak berubah di revisi HTML v6).
         'koordinator' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.registrations.queue'],
+            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue'],
             ['label' => 'Kelompok', 'icon' => 'users', 'children' => [
                 ['label' => 'Pemetaan Kelompok', 'route' => 'm1.groups.index'],
                 ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index'],
@@ -119,27 +120,28 @@ return [
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
-                ['label' => 'Pemantauan Bimbingan', 'route' => 'm1.monitoring.index'],
+                ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
                 ['label' => 'Validasi MoM & LA MoM', 'route' => 'm1.validasi-mom.index'],
                 ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index'],
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
-                ['label' => 'Pengajuan Sidang', 'route' => 'm2.submissions.queue'],
-                ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
-                ['label' => 'Pemantauan Revisi', 'route' => 'm2.revisions.overdue'],
+                ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
+                ['label' => 'Approval Pengajuan', 'route' => 'm2.submissions.queue'],
+                ['label' => 'Penjadwalan', 'route' => 'm2.schedules.index'],
             ]],
-            ['label' => 'Nilai', 'icon' => 'academic-cap', 'children' => [
+            ['label' => 'Nilai', 'icon' => 'star', 'children' => [
                 ['label' => 'Nilai Akhir', 'route' => 'm2.final-grades.index'],
-                ['label' => 'Kelulusan', 'route' => 'm2.graduation.index'],
+                ['label' => 'Kunci Nilai', 'route' => 'm2.score-locks.index'],
             ]],
-            ['label' => 'Laporan', 'icon' => 'chart-bar', 'route' => 'm2.reports'],
+            ['label' => 'Laporan', 'icon' => 'chart-bar', 'children' => [
+                ['label' => 'Monitoring & Statistik', 'route' => 'm2.reports'],
+                ['label' => 'Ekspor Rekap', 'route' => 'm2.exports.index'],
+            ]],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
-                ['label' => 'Syarat Kelayakan', 'route' => 'm1.config.eligibility.home'],
-                ['label' => 'Dokumen Wajib', 'route' => 'm1.config.required-documents.home'],
-                ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
+                ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
             ]],
         ],
 

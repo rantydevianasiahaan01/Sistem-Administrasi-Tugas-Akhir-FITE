@@ -168,6 +168,27 @@ Halaman Figma baru `PERUBAHAN · HTML v6` hanya mengubah layar BAAF (Mahasiswa, 
   `/nilai-akhir` hanya untuk Dosen/Koordinator. Alur pengajuan: Pembimbing (Siap Maju) → Koordinator → BAAF (ruang/Zoom).
 - Komponen baru `<x-ui.panel-table>` (kartu berjudul + tabel dengan baris kosong).
 
+## Tahap 10: layar Koordinator TA disamakan dengan Figma K01–K42
+
+Revisi HTML v6 tidak mengubah layar Koordinator, tetapi beberapa layar Koordinator di "PROTIPE DAN DESAIN"
+belum diikuti sebelumnya:
+- **Menu Koordinator** (K01): Kelompok (Pemetaan · Topik Dosen · Pembimbing · Penguji · Pengajuan Perubahan),
+  Bimbingan (Pemantauan · Validasi MoM & LA MoM · Validasi Dokumen), Seminar & Sidang (Ringkasan Asesmen ·
+  Approval Pengajuan · Penjadwalan), Nilai (Nilai Akhir · Kunci Nilai), Laporan (Monitoring & Statistik ·
+  Ekspor Rekap), Pengaturan (Konfigurasi Prodi · Periode · Template Form). Syarat kelayakan & dokumen wajib
+  tetap dibuka dari tab Konfigurasi Prodi.
+- **Header Koordinator**: penanda "S1IF · 2026/2027 Ganjil" (`CurrentRole::periodeKoordinator`) dan subjudul
+  "Pemegang: <dosen>" dari `coordinator_account_holders`.
+- **Prototipe Modul 2 Koordinator**: Dashboard/Ringkasan (K11, `m2.overview`), Approval Pengajuan per tahap
+  (K12, K26–K28, `m2.submissions.queue`), Penjadwalan per tahap (K13, K29–K31, `m2.schedules.index`), Nilai Akhir
+  (K14) + pratinjau kelompok (K32–K42, usulan `m2.final-grades.show` /nilai-akhir/{kelompok}), Kunci Nilai (K15,
+  usulan `m2.score-locks.index`), Monitoring & Statistik (K16, `m2.reports`), Ekspor Rekap & Nilai (K17,
+  `m2.exports.index`). Data contoh di `Features/Prototypes/Data/kelompok-contoh.php`.
+- Route prototipe bisa memetakan peran → view (`pages/m2-per-peran`), karena satu URL punya layar berbeda
+  untuk Koordinator, BAAF, dan peran lain.
+- Catatan: Figma K12 menulis "lolos verifikasi BAAF", sedangkan revisi B04 menyatakan berkas pengajuan tidak
+  diverifikasi BAAF; prototipe mengikuti revisi terbaru.
+
 ## Belum dikerjakan
 
 - Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.
@@ -179,4 +200,4 @@ Halaman Figma baru `PERUBAHAN · HTML v6` hanya mengubah layar BAAF (Mahasiswa, 
 
 ## Uji
 
-`php vendor/bin/pest` → 474 tes lolos (setelah merge main #52–#53).
+`php vendor/bin/pest` → 483 tes lolos.
