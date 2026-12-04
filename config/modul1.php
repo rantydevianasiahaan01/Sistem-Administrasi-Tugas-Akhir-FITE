@@ -39,6 +39,10 @@ return [
     // Dipakai bila jenis akun belum bisa ditentukan (account_type kosong/akun layanan).
     'default_role' => env('MODUL1_DEFAULT_ROLE', 'mahasiswa'),
 
+    // Halaman prototipe (Features/Prototypes): tampilan Figma berisi data contoh untuk menu
+    // yang fiturnya belum dibuat. Matikan (false) sebelum dipakai sungguhan.
+    'prototype_pages' => (bool) env('MODUL1_PROTOTYPE_PAGES', true),
+
     // Akun contoh untuk demo lokal (APP_ENV=local saja), dikunci per username (BR-15:
     // tanpa email). Dibuat oleh Database\Seeders\DemoUserSeeder (S-10.6). Akun
     // koordinator demo dilewati bila prodinya sudah punya Koordinator aktif.
@@ -105,7 +109,7 @@ return [
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.seminar.index'],
             ['label' => 'Nilai', 'icon' => 'academic-cap', 'route' => 'm2.nilai.index'],
-            ['label' => 'Laporan', 'icon' => 'chart-bar', 'route' => 'm1.laporan.index'],
+            ['label' => 'Laporan', 'icon' => 'chart-bar', 'route' => 'm2.laporan.index'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
@@ -123,7 +127,7 @@ return [
             ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master.periods'],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],
             ['label' => 'SK Pembimbing', 'icon' => 'document-text', 'route' => 'm1.dokumen-resmi.index'],
-            ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'route' => 'm1.ekspor.index'],
+            ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'route' => 'm2.ekspor.index'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
         ],
     ],

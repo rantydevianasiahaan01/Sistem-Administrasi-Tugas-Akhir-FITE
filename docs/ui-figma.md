@@ -22,13 +22,37 @@ Perubahan perilaku kecil:
 - Header tabel Periode tidak lagi hilang kolom aksinya (`array_filter` membuang `''`).
 - Tes login: label "Username" → "Nama pengguna".
 
-## Belum dikerjakan (di luar cakupan / perlu fitur dulu)
+## Halaman prototipe (tahap 2)
 
-- Halaman yang fiturnya belum ada di `main` tetap terkunci di sidebar: Pendaftaran, Kelola Akun (B02, sedang dikerjakan di `feat/m1-kelola-akun-ui`), Pengumuman, Bimbingan/MoM/LA, Dokumen, Konfigurasi, Template Form, Laporan, dan seluruh layar Modul 2.
+Menu Modul 1 yang fiturnya belum ada kini membuka **halaman prototipe**: tampilan sesuai Figma,
+berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Prototipe".
+
+- Lokasi: `app/Modules/Modul1/Features/Prototypes/` (`routes/web.php` + `Views/pages/*.blade.php`).
+- Nama route = nama route menu (mis. `m1.akun.index`). Route prototipe **hanya** didaftarkan bila
+  nama itu belum dipakai fitur asli, jadi begitu fitur asli mendaftarkan route yang sama,
+  halaman prototipe otomatis tidak dipakai. Hapus baris/berkasnya bila sudah tidak perlu.
+- Dibatasi per peran (`role:*`). Matikan semuanya dengan `MODUL1_PROTOTYPE_PAGES=false`.
+- Komponen baru: `ui.tabs`, `ui.pills`, `ui.stepper`, `ui.info-box`, `ui.field`, `ui.prototype-note`.
+- Tes: `tests/Features/Modul1/Prototypes/PrototypesTest.php`.
+
+| Peran | Halaman (Figma) | URL |
+|---|---|---|
+| Semua | Pengumuman (M12/D13) · Kelola Pengumuman (K18/B12) | `/pengumuman` |
+| Semua | Timeline Periode (M15/D16/K24/B15) | `/timeline` |
+| Mahasiswa | Pendaftaran TA (M02) | `/pendaftaran` |
+| Dosen | Kelompok Bimbingan (D03), Anak Penguji (D08), Topik TA (D11) | `/kelompok-bimbingan`, `/anak-penguji`, `/topik-saya` |
+| Koordinator TA | Pendaftaran (K02), Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/verifikasi-pendaftaran`, `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
+| BAAF | Kelola Akun (B02), Pendaftaran (B03), SK Pembimbing (B10) | `/kelola-akun`, `/pendaftaran-ta`, `/sk-pembimbing` |
+
+## Belum dikerjakan
+
+- Menu Modul 2 (Seminar & Sidang, Nilai, Kelulusan, Repositori TA, Laporan, Ekspor, Jadwal) tetap terkunci; milik Kelompok 5.
+- Tombol di halaman prototipe belum melakukan apa pun; modal (Buat akun, Tolak, dll.) belum dibuat.
+- Konfigurasi Prodi: baru tab "Profil prodi"; tab lain menampilkan keadaan kosong.
 - Ikon: memakai Heroicons (Flux), bukan set ikon `⚙ Icons` dari Figma (warna ikon Figma tertanam per keadaan).
 - Badge jumlah di sidebar (mis. "Seminar & Sidang 1") belum ada sumber datanya.
 - Versi mobile mengikuti tata letak responsif yang sudah ada (bottom nav), belum dicocokkan layar 📱 satu per satu.
 
 ## Uji
 
-`php vendor/bin/pest` → 362 tes lolos.
+`php vendor/bin/pest` → 383 tes lolos.
