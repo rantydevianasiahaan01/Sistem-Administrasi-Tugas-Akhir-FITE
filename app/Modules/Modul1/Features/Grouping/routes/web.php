@@ -6,6 +6,7 @@ declare(strict_types=1);
 // /kelompok/{group} (ruang kelompok) milik fitur Workspace.
 
 use App\Modules\Modul1\Features\Grouping\Http\Controllers\LecturerGroupsController;
+use App\Modules\Modul1\Features\Grouping\Http\Controllers\SupervisorSkController;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +19,10 @@ Route::middleware('auth')->prefix('kelompok')->name('groups.')->group(function (
 Route::middleware('auth')->controller(LecturerGroupsController::class)->name('lecturer.')->group(function () {
     Route::get('anak-bimbingan', 'supervisedPage')->name('supervised');
     Route::get('anak-penguji', 'examinedPage')->name('examined');
+});
+
+// Data SK Pembimbing (FR-M03-07): pratinjau + unduh .xlsx untuk Koordinator dan BAAF.
+Route::middleware('auth')->controller(SupervisorSkController::class)->prefix('sk-pembimbing')->name('supervisors.sk')->group(function () {
+    Route::get('/', 'page');
+    Route::get('unduh', 'download')->name('.download');
 });

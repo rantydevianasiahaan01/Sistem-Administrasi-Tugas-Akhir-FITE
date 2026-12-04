@@ -11,7 +11,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
 | 4.3 Sprint 5 | 🟡 | Files ✅ (PR #44), Notifications ✅ (PR #45), Announcements ✅ (PR #46; migrasi `09`), Configuration M01-04/M04-10 ✅ (PR #47), Registration ✅ (PR #50), Grouping M03-12 + kontrak penguji ✅ (PR #51), Grading M01-06 ✅ (`feat/m1-grading`, di-commit `f90cd3e` dan di-push, PR belum tercatat). Sisa S5: Guidance, WeeklyReports, Workspace tahap c |
-| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅ (`feat/m1-documents`, di-commit `4ccff03` dan di-push, PR belum tercatat): `DocumentReader` asli. Grading M01-07 ✅ (`feat/m1-grade-scale`, belum di-commit/PR): `ConfigurationReader` kini asli penuh. Fitur S6 lain belum |
+| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅ (`feat/m1-documents`, di-commit `4ccff03` dan di-push, PR belum tercatat): `DocumentReader` asli. Grading M01-07 ✅ (`feat/m1-grade-scale`, di-commit `a9f91d5` dan di-push, PR belum tercatat): `ConfigurationReader` kini asli penuh. Grouping M03-07 ✅ (`feat/m1-supervisor-sk`, belum di-commit/PR): ekspor data SK Pembimbing. Fitur S6 lain belum |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
 
@@ -722,7 +722,7 @@ Fitur "Dokumen" dan "Similarity (Turnitin & GenAI)" di ruang kelompok (Workspace
 
 ## 4.4 Sprint 6 — Grading M01-07 ✅
 
-Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 di-commit `f90cd3e` dan di-push, PR belum tercatat; dokumen bersambung). Belum di-commit/PR. Acuan: Route API v3 §5 (`CP/grade-scale`, halaman `/konfigurasi/{studyProgram}/{period}/skala-nilai`), Spesifikasi Kontrak v1.0 §3.5 (`GradeBand`, `ResultClassification`, `GroupConfigSnapshot::gradeFor` dengan batas inklusif), ERD v1.8.1 `grade_scales` (huruf unik per prodi-periode, `min_score ≤ max_score`, `is_min_pass`, `is_max_extra_window`) dan `result_classifications` (nama unik, `order`), PRD Modul 2 AC-F10.3-01 (skala S1IF, batas bawah inklusif) dan AC-F08.6-02 (kategori keputusan S1IF), R-16/BR-36. Tidak ada perubahan skema.
+Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 di-commit `f90cd3e` dan di-push, PR belum tercatat; dokumen bersambung). Di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale`; PR belum tercatat. Acuan: Route API v3 §5 (`CP/grade-scale`, halaman `/konfigurasi/{studyProgram}/{period}/skala-nilai`), Spesifikasi Kontrak v1.0 §3.5 (`GradeBand`, `ResultClassification`, `GroupConfigSnapshot::gradeFor` dengan batas inklusif), ERD v1.8.1 `grade_scales` (huruf unik per prodi-periode, `min_score ≤ max_score`, `is_min_pass`, `is_max_extra_window`) dan `result_classifications` (nama unik, `order`), PRD Modul 2 AC-F10.3-01 (skala S1IF, batas bawah inklusif) dan AC-F08.6-02 (kategori keputusan S1IF), R-16/BR-36. Tidak ada perubahan skema.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -745,6 +745,28 @@ Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 d
 - `result_classifications` tidak punya penanda lulus (catatan T2 di `ERD-modul2.md`); Modul 2 masih bergantung pada urutan/nama.
 - Data contoh `ContractSampleSeeder` tetap memakai skala lamanya (A 81–100, …); tidak diubah agar tes perbandingan Fake tetap sama.
 - Menu Koordinator belum punya item "Skala Nilai"; pintu masuk `/konfigurasi/skala-nilai`.
+- Halaman memakai komponen dasar Flux; penyesuaian ke Figma belum.
+
+## 4.4 Sprint 6 — Grouping M03-07 (data SK Pembimbing) ✅
+
+Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M01-07 di-commit `a9f91d5` dan di-push, PR belum tercatat; hanya dokumen yang bersambung, kode M03-07 tidak bergantung pada Grading/Documents). Belum di-commit/PR. Acuan: Route API v3 §7.3 (`GET /exports/supervisor-sk`, `exportSk,Group`, `?period_id=`, header `X-Skipped-Groups`; "Penerbitan SK Pembimbing memakai `POST /announcements` + lampiran PDF"), `project-overview.md` (SK ditandatangani Dekan di luar sistem; BAAF menerbitkan SK). Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/exports/supervisor-sk?period_id=` | `api.v1.m1.exports.supervisor-sk` | Koordinator (prodinya), BAAF (semua prodi) | .xlsx `Data_SK_Pembimbing_<PRODI>_<periode>_<Ganjil/Genap>.xlsx`, sheet "SK Pembimbing", kolom: No, Kode Kelompok, Nama Kelompok, NIM, Nama Mahasiswa, Kelas, Judul TA, NIP/Kode Pembimbing 1, Pembimbing 1, NIP/Kode Pembimbing 2, Pembimbing 2 (semua sel teks). Satu baris per anggota aktif, urut nomor kelompok. Kelompok yang pembimbingnya belum dipublikasikan, tanpa Pembimbing 1 aktif, atau tanpa anggota aktif dilewati: kodenya di header `X-Skipped-Groups` (dipisah koma), jumlah kelompok yang diekspor di `X-Exported-Groups` (AC1–AC2). Koordinator tanpa `period_id` = periode aktif prodinya; periode prodi lain 403. BAAF tanpa `period_id` 422. Periode tidak ada 404. Tidak ada kelompok siap 409 `no_published_groups`. Dosen/Mahasiswa 403 |
+| `/sk-pembimbing` | `m1.supervisors.sk` | Koordinator, BAAF | Livewire: pilih periode (BAAF juga prodi), ringkasan "n kelompok · m mahasiswa siap diekspor", daftar kelompok yang dilewati + alasan, tabel pratinjau, tombol "Unduh .xlsx", tautan ke Kelola Pengumuman untuk menerbitkan SK bertanda tangan (PDF) |
+| `/sk-pembimbing/unduh?period_id=` | `m1.supervisors.sk.download` | Koordinator, BAAF | Unduhan web (sesi) dengan logika dan header yang sama |
+
+**Penerbitan SK:** tidak ada endpoint baru; SK yang sudah ditandatangani Dekan diterbitkan lewat pengumuman berlampiran PDF (FR-M00-08, PR #46). Halaman SK hanya menautkan ke `/kelola/pengumuman` (Grouping tidak mengimpor kelas fitur Announcements, R1).
+
+**Berkas utama:** `Features/Grouping/` — `Services/SupervisorSkExport` (hak periode, pratinjau, berkas, nama berkas, header), `Http/Controllers/SupervisorSkController` (API + halaman + unduhan web), `Livewire/SupervisorSk` + `Views/livewire/supervisor-sk.blade.php`, `Views/pages/supervisor-sk.blade.php`, `Policies/GroupPolicy::exportSk`, `routes/{api,web}.php`. Memakai `App\Shared\Spreadsheet\SpreadsheetWriter`.
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Grouping/SkPembimbingTest.php` 5 tes lolos (78 assertion): Koordinator tanpa `period_id` → periode aktif, isi .xlsx dibaca ulang dengan `SpreadsheetReader` (3 baris, kolom lengkap, P2 kosong bila tidak ada), nama berkas, `X-Skipped-Groups` = `TAIF-3,TAIF-4` (belum dipublikasikan, tanpa anggota), `X-Exported-Groups` = 2; BAAF wajib `period_id` (422) dan boleh prodi mana pun, periode tidak ada 404, Koordinator prodi lain/Dosen/Mahasiswa 403; periode tanpa kelompok 409, P2 dicabut → kolom kosong, P1 dicabut → kelompok dilewati; halaman + unduhan web per peran; Livewire (pratinjau, alasan dilewati, tautan unduh, ganti periode → kosong tanpa tombol unduh, Koordinator tidak bisa pindah prodi/periode prodi lain (403), BAAF pindah prodi → periode aktif prodi itu). Seluruh `tests/Features/Modul1/Grouping` 40 tes lolos; seluruh suite 462 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Format kolom mengikuti tafsiran tim (belum ada contoh SK dari BAAF/Dekan); perlu konfirmasi (Q-29 di build plan). Kelompok tanpa judul tetap ikut dengan judul kosong.
+- Menu belum punya item "SK Pembimbing" (Koordinator: "Kelompok & Pembimbing"; BAAF: "Dokumen Resmi" `m1.dokumen-resmi.index` masih redup). Pintu masuk: `/sk-pembimbing`.
+- Header `X-Skipped-Groups` belum masuk `Access-Control-Expose-Headers`; perlu bila klien lintas origin membacanya.
 - Halaman memakai komponen dasar Flux; penyesuaian ke Figma belum.
 
 ## 4.5 Backlog Should
@@ -813,3 +835,5 @@ Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 d
 | 5 Des 2026 | Grading M01-06 selesai di `feat/m1-grading` (cabang dari `feat/m1-documents`, belum di-commit/PR): komponen penilaian berpohon per fase (maks. 3 tingkat), simpan sekaligus, bobot tiap tingkat = 100% (422 + selisih), porsi penilai = 100%, rubrik `{label, description?, max_score}`, versi naik lewat `GradingConfigChanged`, hapus 409 bila periode punya kelompok/nilai, `GET/PUT CP/stages/{stage}/assessment-components`, `GradingConfigReader` asli (snapshot kelompok memuat komponen/porsi/rubrik), halaman `/konfigurasi/{prodi}/{periode}/penilaian` + `/konfigurasi/penilaian`. 11 tes lolos; seluruh suite 448 lolos |
 | 5 Des 2026 | Grading M01-06 di-commit (`f90cd3e`) dan di-push ke `origin/feat/m1-grading` (PR belum tercatat) |
 | 5 Des 2026 | Grading M01-07 selesai di `feat/m1-grade-scale` (cabang dari `feat/m1-grading`, belum di-commit/PR): skala nilai tanpa celah/tumpang tindih 0–100 (422 + `issues`), bobot huruf tidak turun, tepat satu minimum lulus, maks. satu huruf jendela Tambahan, klasifikasi hasil (per `id`, urutan, hapus 409 bila dipakai), versi naik lewat `GradingConfigChanged`, `GET/PUT CP/grade-scale`, halaman `/konfigurasi/{prodi}/{periode}/skala-nilai` (templat S1IF) + `/konfigurasi/skala-nilai`; snapshot memuat skala + klasifikasi, `ConfigurationReader` asli penuh. 9 tes lolos; seluruh suite 457 lolos |
+| 5 Des 2026 | Grading M01-07 di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale` (PR belum tercatat) |
+| 5 Des 2026 | Grouping M03-07 selesai di `feat/m1-supervisor-sk` (cabang dari `feat/m1-grade-scale`, belum di-commit/PR): `GET /exports/supervisor-sk` (.xlsx satu baris per mahasiswa, kelompok yang belum dipublikasikan/tanpa P1/tanpa anggota dilewati + header `X-Skipped-Groups`, Koordinator periode prodinya, BAAF `period_id` wajib, 409 bila tidak ada kelompok siap), halaman `/sk-pembimbing` (pratinjau + unduh + tautan Kelola Pengumuman untuk terbit SK PDF). 5 tes lolos; seluruh suite 462 lolos |
