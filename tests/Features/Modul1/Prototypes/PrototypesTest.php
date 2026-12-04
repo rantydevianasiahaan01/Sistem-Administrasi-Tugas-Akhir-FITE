@@ -46,15 +46,25 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/laporan', 'Laporan Tugas Akhir'],
     ['mahasiswa', '/nilai-saya', 'Nilai & Kelulusan'],
     ['mahasiswa', '/repositori', 'Repositori TA'],
-    ['baaf', '/pengajuan-sidang', 'Periksa berkas'],
-    ['baaf', '/kelulusan', 'Kelulusan TA'],
-    ['baaf', '/ekspor', 'Ekspor Data'],
+    ['koordinator', '/kelulusan', 'Kelulusan TA'],
+    // BAAF (Figma "PERUBAHAN · HTML v6" B04–B11, B16–B21)
+    ['baaf', '/ringkasan-asesmen', 'Dashboard BAAF'],
+    ['baaf', '/jadwal-sidang', 'Ruang & Tautan Zoom'],
+    ['baaf', '/jadwal-sidang?tahap=ta1', 'Perlu ruang & tautan Zoom · Sidang TA-I'],
+    ['baaf', '/kelulusan', 'Verifikasi Artefak Akhir'],
+    ['baaf', '/kelulusan?tahap=ta1', 'pantau di tab Sidang TA-II'],
+    ['baaf', '/kelulusan/surat', 'Penerbitan STMS dan Surat Keterangan Lulus TA'],
+    ['baaf', '/kelulusan/arsip', 'TA-FITE / 2026/2027 / S1IF / TAIF-1'],
+    ['baaf', '/ekspor', 'Ekspor Rekap'],
 ]);
 
 it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
     $this->actingAs($this->users['mahasiswa'])->get('/sk-pembimbing')->assertForbidden();
     $this->actingAs($this->users['mahasiswa'])->get('/nilai-akhir')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/ekspor')->assertForbidden();
+    // BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai (Figma revisi HTML v6).
+    $this->actingAs($this->users['baaf'])->get('/pengajuan-sidang')->assertForbidden();
+    $this->actingAs($this->users['baaf'])->get('/nilai-akhir')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/konfigurasi')->assertForbidden();
     auth()->logout();
     $this->get('/pengumuman')->assertRedirect('/login');
@@ -64,3 +74,9 @@ it('tidak ada lagi menu terkunci di sidebar keempat peran', function (string $ro
     $html = $this->actingAs($this->users[$role])->get('/dashboard')->assertOk()->getContent();
     expect($html)->not->toContain('(belum tersedia)')->not->toContain('aria-disabled="true" tabindex="-1"');
 })->with(['mahasiswa', 'dosen', 'koordinator', 'baaf']);
+
+it('menu BAAF mengikuti revisi Figma: Akun Pengguna, tanpa Master Data, submenu Kelulusan', function () {
+    $html = $this->actingAs($this->users['baaf'])->get('/dashboard')->assertOk()->getContent();
+    expect($html)->toContain('Akun Pengguna')->toContain('Ringkasan Asesmen')->toContain('Arsip Digital')
+        ->toContain('Ekspor Rekap &amp; Jadwal')->not->toContain('Master Data')->not->toContain('Kelola Akun');
+});

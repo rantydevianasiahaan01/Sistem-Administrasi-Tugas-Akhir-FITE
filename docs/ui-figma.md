@@ -146,6 +146,28 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 - Login: kartu "Akun uji (khusus demo)" dihapus.
 - Tes: `tests/Features/Modul1/Tampilan/TampilanTest.php`.
 
+## Tahap 9: revisi Figma "PERUBAHAN · HTML v6" (layar BAAF B01–B21)
+
+Halaman Figma baru `PERUBAHAN · HTML v6` hanya mengubah layar BAAF (Mahasiswa, Dosen, Koordinator, Login tetap).
+- **Menu BAAF**: "Kelola Akun" → "Akun Pengguna"; "Master Data" dihapus (milik Koordinator TA); submenu
+  Seminar & Sidang (Ringkasan Asesmen · Ruang & Tautan Zoom), Kelulusan (Verifikasi Artefak · Penerbitan
+  Surat · Arsip Digital), Ekspor (Ekspor Rekap & Jadwal). Ikon menu semua peran kembali ke ikon Figma.
+  Subjudul akun BAAF di header: "Biro Administrasi Akademik FITE".
+- **B01 Beranda BAAF**: "Beranda · BAAF", kartu Akun mahasiswa · Akun dosen · Akun nonaktif · Pendaftaran
+  masuk (FITE), kartu "Seminar, Sidang & Kelulusan · perlu tindakan". Ringkasan prodi dan "ruangan aktif"
+  tidak lagi tampil (data API `programs`/`cards` tetap ada). Kontrak `RegistrationQueueReader::submittedCount()`.
+- **B02 Akun Pengguna**: tab "Pemegang akun Koordinator" dihapus; filter Cari · Peran · Prodi; ubah/buat
+  akun lewat modal (B02_02) dengan catatan "Peran akun tetap (BR-16). Koordinator TA memakai akun khusus terpisah."
+- **B03 Pendaftaran**: label status "Menunggu Verifikasi", "Perlu Perbaikan", "Tidak Layak".
+- **B09 Ruangan**: deskripsi baru, kolom "Nama", kapasitas angka saja, kotak cari dihapus.
+- **Modul 2 BAAF (prototipe)**: Ringkasan Asesmen (`m2.overview`, /ringkasan-asesmen), Ruang & Tautan Zoom
+  per tahap (`m2.schedules.index` untuk BAAF), Verifikasi Artefak per tahap (`m2.graduation.index` untuk BAAF),
+  Penerbitan Surat (`m2.graduation.letters`, /kelulusan/surat), Arsip Digital (`m2.graduation.archive`,
+  /kelulusan/arsip), Ekspor Rekap & Jadwal (`m2.exports.index`). Nama route baru = usulan untuk Kelompok 5.
+- BAAF tidak memverifikasi berkas pengajuan seminar/sidang dan tidak melihat nilai: `/pengajuan-sidang` dan
+  `/nilai-akhir` hanya untuk Dosen/Koordinator. Alur pengajuan: Pembimbing (Siap Maju) → Koordinator → BAAF (ruang/Zoom).
+- Komponen baru `<x-ui.panel-table>` (kartu berjudul + tabel dengan baris kosong).
+
 ## Belum dikerjakan
 
 - Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.
@@ -157,4 +179,4 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 
 ## Uji
 
-`php vendor/bin/pest` → 473 tes lolos.
+`php vendor/bin/pest` → 481 tes lolos.

@@ -22,14 +22,24 @@
         </div>
     @endif
 
-    <x-ui.page-header
-        title="Beranda"
-        :description="($data['role'] === 'mahasiswa' ? 'Peserta '.$periode : $data['role_label'].' · '.$periode).' · Selamat datang, '.$data['name'].'.'"
-    />
+    @if ($data['role'] === 'baaf')
+        {{-- Figma B01: "Beranda · BAAF" + unit dan prodi yang dinaungi --}}
+        <x-ui.page-header
+            title="Beranda · BAAF"
+            :description="'Biro Administrasi Akademik FITE · menaungi '.implode(', ', $data['program_codes'] ?? []).'.'"
+        />
+    @else
+        <x-ui.page-header
+            title="Beranda"
+            :description="($data['role'] === 'mahasiswa' ? 'Peserta '.$periode : $data['role_label'].' · '.$periode).' · Selamat datang, '.$data['name'].'.'"
+        />
+    @endif
 
     {{-- Bagian khusus peran --}}
     @if ($data['role'] === 'mahasiswa')
         @include('modul1-dashboard::beranda.partials.kelompok-saya', ['kelompok' => $data['group'], 'assessments' => $data['assessments']])
+    @elseif ($data['role'] === 'baaf')
+        @include('modul1-dashboard::beranda.partials.baaf', ['stats' => $data['stats'] ?? [], 'actions' => $data['actions'] ?? []])
     @else
         @include('modul1-dashboard::beranda.partials.ringkasan', ['ringkasan' => $data['cards']])
         @if ($data['groups'] !== [])

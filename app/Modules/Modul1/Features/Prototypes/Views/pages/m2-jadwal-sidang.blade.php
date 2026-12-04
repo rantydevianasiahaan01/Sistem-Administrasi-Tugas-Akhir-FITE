@@ -1,3 +1,7 @@
+@if (auth()->user()?->hasRole('baaf'))
+    {{-- BAAF: Figma "PERUBAHAN · HTML v6" --}}
+    @include('modul1-prototypes::pages.m2-baaf-ruang-zoom')
+@else
 {{--
     PROTOTIPE Modul 2 · M07 Jadwal sidang (m2.schedules.index, /jadwal-sidang). Data contoh.
     Mahasiswa: alur Seminar & Sidang kelompoknya. Dosen/Koordinator/BAAF: daftar jadwal sesuai peran.
@@ -26,8 +30,8 @@
             <x-ui.stepper :steps="[
                 ['label' => 'Diajukan', 'state' => 'done'],
                 ['label' => 'Siap Maju (Pembimbing)', 'state' => 'done'],
-                ['label' => 'Verifikasi BAAF', 'state' => 'done'],
                 ['label' => 'Disetujui Koordinator', 'state' => 'done'],
+                ['label' => 'Ruang & undangan (BAAF)', 'state' => 'done'],
                 ['label' => 'Pelaksanaan', 'state' => 'current'],
                 ['label' => 'Revisi', 'state' => 'todo'],
             ]" />
@@ -63,7 +67,7 @@
             <x-ui.card class="p-5">
                 <h2 class="text-[17px] font-semibold text-fite-text">Riwayat</h2>
                 <ol class="mt-4 space-y-4 border-s border-fite-border ps-4 text-sm">
-                    @foreach ([['10 Des 2026 14.12', 'Jadwal dipublikasikan BAAF'], ['8 Des 2026 09.40', 'Disetujui Koordinator TA'], ['5 Des 2026 11.05', 'Berkas lengkap (BAAF)'], ['3 Des 2026 16.20', 'Surat Siap Maju diisi Pembimbing Utama'], ['2 Des 2026 10.00', 'Pengajuan dikirim Nadia Siregar']] as [$t, $e])
+                    @foreach ([['10 Des 2026 14.12', 'Ruang GD 711 ditetapkan & undangan dipublikasikan BAAF'], ['8 Des 2026 09.40', 'Disetujui Koordinator TA'], ['3 Des 2026 16.20', 'Surat Siap Maju diisi Pembimbing Utama'], ['2 Des 2026 10.00', 'Pengajuan dikirim Nadia Siregar']] as [$t, $e])
                         <li><p class="font-medium text-fite-text">{{ $e }}</p><p class="text-xs text-fite-text-secondary">{{ $t }}</p></li>
                     @endforeach
                 </ol>
@@ -113,3 +117,4 @@
         @endif
     @endif
 </x-layouts::app>
+@endif

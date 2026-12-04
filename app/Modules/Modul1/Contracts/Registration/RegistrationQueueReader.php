@@ -15,4 +15,7 @@ interface RegistrationQueueReader
 
     /** Pendaftaran berstatus `eligible` di periode itu. */
     public function eligibleCount(int $periodId): int;
+
+    /** Pendaftaran yang sudah diajukan (semua status selain `draft`) di periode itu; Beranda BAAF. */
+    public function submittedCount(int $periodId): int;
 }

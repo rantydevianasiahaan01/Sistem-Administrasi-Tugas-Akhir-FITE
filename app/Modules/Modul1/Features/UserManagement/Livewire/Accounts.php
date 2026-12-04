@@ -7,11 +7,9 @@ namespace App\Modules\Modul1\Features\UserManagement\Livewire;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Models\AccountType;
 use App\Models\User;
-use App\Modules\Modul1\Features\UserManagement\Models\CoordinatorAccountHolder;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Modules\Modul1\Features\UserManagement\Services\UserImportService;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -64,13 +62,6 @@ final class Accounts extends Component
     public string $identityType = 'KTM';
 
     public bool $identityVerified = false;
-
-    // Pemegang akun Koordinator
-    public ?int $holderAccountId = null;
-
-    public string $holderLecturerId = '';
-
-    public string $holderStartedAt = '';
 
     // Impor
     public $importFile = null;
@@ -199,32 +190,6 @@ final class Accounts extends Component
         $this->closePanels(keepCredential: true);
     }
 
-    public function startHolder(int $accountId): void
-    {
-        $account = $this->target($accountId);
-        abort_unless($account->isCoordinator(), 422);
-        $this->closePanels();
-        $this->holderAccountId = $accountId;
-        $this->holderStartedAt = CarbonImmutable::today('Asia/Jakarta')->toDateString();
-    }
-
-    public function saveHolder(UserAccountService $accounts): void
-    {
-        $account = $this->target((int) $this->holderAccountId);
-        $this->validate([
-            'holderLecturerId' => ['required', 'integer', Rule::exists('users', 'id')->where('account_type', AccountType::Lecturer->value)],
-            'holderStartedAt' => ['required', 'date_format:Y-m-d'],
-        ], ['holderLecturerId.required' => 'Pilih dosen pemegang akun.']);
-
-        try {
-            $accounts->assignCoordinatorHolder($account, (int) $this->holderLecturerId, CarbonImmutable::parse($this->holderStartedAt), $this->actor());
-            $this->notice = "Pemegang akun {$account->username} diperbarui.";
-            $this->closePanels();
-        } catch (RuleViolationException $e) {
-            $this->problem = $e->getMessage();
-        }
-    }
-
     public function startImport(UserImportService $imports): void
     {
         Gate::authorize('import', User::class);
@@ -241,7 +206,7 @@ final class Accounts extends Component
     public function closePanels(bool $keepCredential = false): void
     {
         $this->reset(['showForm', 'editingId', 'name', 'username', 'formRole', 'formProgram', 'formClass',
-            'resetId', 'identityType', 'identityVerified', 'holderAccountId', 'holderLecturerId', 'holderStartedAt']);
+            'resetId', 'identityType', 'identityVerified',]);
         if (! $keepCredential) {
             $this->credential = null;
         }
@@ -260,19 +225,11 @@ final class Accounts extends Component
             ->paginate(15);
 
         $programs = DB::table('study_programs')->orderBy('code')->get(['id', 'code', 'name']);
-        $coordinators = User::query()->where('account_type', AccountType::Coordinator->value)->orderBy('username')->get();
-        $holders = CoordinatorAccountHolder::query()->whereIn('coordinator_user_id', $coordinators->pluck('id'))->whereNull('ended_at')
-            ->get()->keyBy('coordinator_user_id');
-        $lecturers = User::query()->where('account_type', AccountType::Lecturer->value)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'study_program_id']);
 
         return view('modul1-user-management::livewire.accounts', [
             'users' => $users,
             'programs' => $programs,
             'programCodes' => $programs->pluck('code', 'id'),
-            'coordinators' => $coordinators,
-            'holders' => $holders,
-            'lecturers' => $lecturers,
-            'lecturerNames' => $lecturers->pluck('name', 'id'),
             'import' => $this->importId ? UserImport::query()->find($this->importId) : null,
             'roles' => ['mahasiswa' => 'Mahasiswa', 'dosen' => 'Dosen', 'koordinator' => 'Koordinator TA', 'baaf' => 'BAAF'],
             'me' => $this->actor(),

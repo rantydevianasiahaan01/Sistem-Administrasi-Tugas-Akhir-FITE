@@ -211,6 +211,26 @@ final class DashboardBuilder
             $this->card('active_rooms', $rooms, "$rooms ruangan aktif", 'Kelola ruangan untuk seminar dan sidang TA.', 'm1.master.rooms'),
         ];
 
+        // Figma B01 (revisi HTML v6): empat angka + "Seminar, Sidang & Kelulusan · perlu tindakan".
+        $submitted = 0;
+        foreach ($data['programs'] as $p) {
+            $active = $this->periods->activePeriod($p['id']);
+            $submitted += $active === null ? 0 : $this->registrations->submittedCount($active->id);
+        }
+        $data['stats'] = [
+            ['key' => 'student_accounts', 'label' => 'Akun mahasiswa', 'value' => User::query()->where('account_type', AccountType::Student->value)->count()],
+            ['key' => 'lecturer_accounts', 'label' => 'Akun dosen', 'value' => User::query()->where('account_type', AccountType::Lecturer->value)->count()],
+            ['key' => 'inactive_accounts', 'label' => 'Akun nonaktif', 'value' => $inactive],
+            ['key' => 'registrations_submitted', 'label' => 'Pendaftaran masuk (FITE)', 'value' => $submitted],
+        ];
+        // Angka Modul 2 belum tersedia (Kelompok 5); tautan ke halaman BAAF Modul 2.
+        $data['actions'] = [
+            ['label' => 'Ruang & tautan Zoom', 'value' => 0, 'url' => $this->url('m2.schedules.index')],
+            ['label' => 'Artefak menunggu verifikasi', 'value' => 0, 'url' => $this->url('m2.graduation.index')],
+            ['label' => 'Surat siap diterbitkan', 'value' => 0, 'url' => $this->url('m2.graduation.letters')],
+        ];
+        $data['program_codes'] = array_column($data['programs'], 'code');
+
         return $data;
     }
 

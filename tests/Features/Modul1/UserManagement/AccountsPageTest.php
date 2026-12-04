@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Halaman Kelola Akun BAAF (/kelola-akun, Figma B02): buat akun + kata sandi awal tampil sekali,
+// Halaman Akun Pengguna BAAF (/kelola-akun, Figma B02): buat akun + kata sandi awal tampil sekali,
 // ubah, nonaktifkan/aktifkan, reset kata sandi dengan verifikasi identitas, pemegang Koordinator.
 
 use App\Models\AccountType;
@@ -84,15 +84,23 @@ it('reset kata sandi wajib verifikasi identitas', function () {
         ->and(Hash::check($page->get('credential')['password'], $dosen->password))->toBeTrue();
 });
 
-it('satu akun Koordinator aktif per prodi; pemegang akun bisa diganti', function () {
+it('satu akun Koordinator aktif per prodi', function () {
     $koor = Seed::user(AccountType::Coordinator, $this->if);
     $this->actingAs($this->baaf);
     Livewire::test(Accounts::class)->call('create')
         ->set('name', 'Koor kedua')->set('username', 'koor.kedua')->set('formRole', 'koordinator')->set('formProgram', (string) $this->if)
         ->call('save')->assertSet('problem', fn ($p) => is_string($p) && $p !== '');
     expect(User::query()->where('username', 'koor.kedua')->exists())->toBeFalse();
+});
 
-    Livewire::test(Accounts::class)->set('tab', 'koordinator')->call('startHolder', $koor->id)
-        ->set('holderLecturerId', (string) $this->dosen->id)->call('saveHolder')->assertHasNoErrors()->assertSee('Pemegang akun');
-    expect(DB::table('coordinator_account_holders')->where('coordinator_user_id', $koor->id)->whereNull('ended_at')->value('lecturer_id'))->toBe($this->dosen->id);
+it('tampilan sesuai Figma B02: judul Akun Pengguna, tanpa tab Pemegang akun Koordinator, ubah lewat modal', function () {
+    $this->actingAs($this->baaf);
+    $this->get('/kelola-akun')->assertOk()
+        ->assertSee('Akun Pengguna')->assertSee('Impor akun dari Excel')->assertSee('Akun dinonaktifkan, tidak dihapus.')
+        ->assertDontSee('Pemegang akun Koordinator');
+
+    $mhs = Seed::user(AccountType::Student, $this->if);
+    Livewire::test(Accounts::class)->call('edit', $mhs->id)
+        ->assertSee('Ubah akun '.$mhs->username)
+        ->assertSee('Koordinator TA memakai akun khusus terpisah.');
 });

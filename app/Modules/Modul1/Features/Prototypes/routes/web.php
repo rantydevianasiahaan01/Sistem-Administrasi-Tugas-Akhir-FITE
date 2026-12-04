@@ -44,17 +44,22 @@ app()->booted(function () {
     // (Halaman web M06–M12). Begitu Kelompok 5 mendaftarkan nama yang sama, halaman ini otomatis tidak dipakai.
     // nama route (tanpa m2.) => [URI, view, peran]
     $m2 = [
-        'submissions.queue' => ['pengajuan-sidang', 'm2-pengajuan-sidang', 'dosen|koordinator|baaf'],
+        // Figma revisi HTML v6: BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai.
+        'submissions.queue' => ['pengajuan-sidang', 'm2-pengajuan-sidang', 'dosen|koordinator'],
         'examiners.index' => ['penetapan-penguji', 'koordinator-penguji', 'koordinator'],
         'schedules.index' => ['jadwal-sidang', 'm2-jadwal-sidang', $semua],
         'sessions.scores' => ['jadwal-sidang/{assessmentSchedule}/nilai', 'm2-lembar-nilai', 'dosen|koordinator'],
         'revisions.overdue' => ['pemantauan/revisi', 'm2-revisi', 'koordinator'],
-        'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator|baaf'],
+        'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator'],
         'final-grades.mine' => ['nilai-saya', 'm2-nilai-saya', 'mahasiswa'],
         'graduation.index' => ['kelulusan', 'm2-kelulusan', 'koordinator|baaf'],
         'repository' => ['repositori', 'm2-repositori', $semua],
         'reports' => ['laporan', 'm2-laporan', 'koordinator|baaf'],
-        'exports.index' => ['ekspor', 'm2-ekspor', 'baaf'], // belum ada di rancangan route; usulan untuk Kelompok 5
+        // Halaman BAAF dari Figma "PERUBAHAN · HTML v6"; nama route usulan (belum ada di rancangan route Kelompok 5).
+        'overview' => ['ringkasan-asesmen', 'm2-baaf-ringkasan', 'baaf'],
+        'graduation.letters' => ['kelulusan/surat', 'm2-baaf-surat', 'baaf'],
+        'graduation.archive' => ['kelulusan/arsip', 'm2-baaf-arsip', 'baaf'],
+        'exports.index' => ['ekspor', 'm2-ekspor', 'baaf'],
     ];
 
     // Nama route yang ditambahkan lewat ->name() baru terbaca Route::has() setelah lookup disegarkan.

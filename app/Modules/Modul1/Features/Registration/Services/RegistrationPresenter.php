@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\Gate;
 /** Bentuk JSON pendaftaran (Route API v3 §6), dipakai API dan halaman Livewire. */
 final class RegistrationPresenter
 {
+    // Kapitalisasi mengikuti Figma "PERUBAHAN · HTML v6" B03 ('Perlu Perbaikan', 'Menunggu Verifikasi').
     public const STATUS_LABELS = [
-        'draft' => 'Draf', 'pending' => 'Menunggu verifikasi', 'eligible' => 'Layak',
-        'needs_fix' => 'Perlu perbaikan', 'ineligible' => 'Tidak layak',
+        'draft' => 'Draf', 'pending' => 'Menunggu Verifikasi', 'eligible' => 'Layak',
+        'needs_fix' => 'Perlu Perbaikan', 'ineligible' => 'Tidak Layak',
     ];
 
     public function __construct(

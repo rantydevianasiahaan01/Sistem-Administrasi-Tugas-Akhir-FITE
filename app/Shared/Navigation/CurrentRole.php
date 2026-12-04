@@ -64,6 +64,11 @@ final class CurrentRole
             return 'NIM '.$user->username;
         }
 
+        // Figma B01–B21: akun BAAF bersubjudul nama unit.
+        if ($role === 'baaf') {
+            return 'Biro Administrasi Akademik FITE';
+        }
+
         return (string) config("modul1.roles.$role", '');
     }
 }
