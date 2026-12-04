@@ -5,7 +5,7 @@
 | Versi | 0.4 (5 Desember 2026) |
 | Status | **Draft**, perlu ditinjau PM dan Backend Kelompok 4 |
 | Untuk | Kelompok 4 (pemilik Modul 1). Bagian integrasi juga relevan untuk Kelompok 5 |
-| Dasar | Kondisi repo `main` pada commit `e3ac913` (PR #51) ditambah branch kerja `feat/m1-documents` (di-commit `4ccff03` dan di-push, PR belum tercatat) dan `feat/m1-grading` (cabang dari `feat/m1-documents`, belum di-commit/PR), `Panduan_Inisialisasi_Repo_v4_30Nov.md` (v4.1), `Rancangan_Route_API_Modul1_Modul2_v3.md`, `architect.md`, `ERD.md` (v1.8; migrasi memakai v1.8.1 + migrasi 09), `project-overview.md`, `build-tracker.md` |
+| Dasar | Kondisi repo `main` pada commit `e3ac913` (PR #51) ditambah branch kerja `feat/m1-documents` (di-commit `4ccff03` dan di-push, PR belum tercatat) `feat/m1-grading` (cabang dari `feat/m1-documents`, di-commit `f90cd3e` dan di-push, PR belum tercatat), dan `feat/m1-grade-scale` (cabang dari `feat/m1-grading`, belum di-commit/PR), `Panduan_Inisialisasi_Repo_v4_30Nov.md` (v4.1), `Rancangan_Route_API_Modul1_Modul2_v3.md`, `architect.md`, `ERD.md` (v1.8; migrasi memakai v1.8.1 + migrasi 09), `project-overview.md`, `build-tracker.md` |
 | Tujuan | (1) Mencatat apa yang **sudah** dikerjakan, (2) menyusun langkah **setup yang tersisa**, (3) menyusun urutan pembangunan **57 FR Modul 1** per sprint |
 
 Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum · ⚠ masalah yang perlu diperbaiki.
@@ -14,15 +14,15 @@ Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum
 
 ## 1. Ringkasan
 
-Dianalisis ulang pada 5 Desember 2026 terhadap `origin/main` (`e3ac913`) dan branch kerja `feat/m1-documents` + `feat/m1-grading`.
+Dianalisis ulang pada 5 Desember 2026 terhadap `origin/main` (`e3ac913`) dan branch kerja `feat/m1-documents` + `feat/m1-grading` + `feat/m1-grade-scale`.
 
 - **Setup (Tahap A):** Fase 1–7, 9, dan 10 **selesai di `main`** (PR #18, #20, #22, #27–#30). Yang belum: Fase 8 (`tests/Pest.php`, isi `tests/Arch` dan `tests/Contracts` masih kosong, kunci permukaan kontrak), Fase 11 (README masih bawaan Laravel, `SCHEMA.md`, ADR, CI kosong), Fase 12 (default branch masih `chore/setup-modular-monolith`, label, tag `contracts-v1.0.0`).
 - **Database:** 9 migrasi di `schema/` (8 awal + `20261204000009-m00-pengumuman-draf`, PR #46), 54 tabel, terverifikasi di PostgreSQL 17. Semua tabel Modul 1 sudah ada; tidak ada fitur yang terblokir skema.
-- **Fitur:** **33 dari 47 FR Must** punya kode dan tes (S4: 16/16, S5: 14/19, S6: 3/12), ditambah 1 Should (M03-13). Sprint 4 lengkap (sisa uji CSRF manual M00-12). Sprint 5 tinggal **Guidance M04-01…03, WeeklyReports M04-12…13, Workspace tahap c**; Grading M01-06 selesai di `feat/m1-grading` (belum di-commit/PR). Sprint 6 baru Documents M05-01, -03, -04 (`feat/m1-documents`, di-push, PR belum tercatat).
-- **Kontrak publik:** dari 14 kontrak yang punya Fake, **11 sudah asli penuh** (termasuk `DocumentReader` di branch kerja), `ConfigurationReader` asli sebagian (komponen, bobot, porsi penilai, rubrik kini asli lewat `GradingConfigReader` di `feat/m1-grading`; skala nilai dan klasifikasi hasil menunggu Grading M01-07), dan 2 masih Fake: `ReadinessService`, `ProgressReader` (S6). Dari Kelompok 5, `AssessmentStatusProvider` asli belum ada (Modul 1 memakai `NullAssessmentStatusProvider`).
-- **Tes:** 448 tes non-`slow` lolos di PostgreSQL 17 (termasuk 13 tes Documents dan 11 tes Grading di branch kerja); tes Arch/Contracts belum ada.
+- **Fitur:** **34 dari 47 FR Must** punya kode dan tes (S4: 16/16, S5: 14/19, S6: 4/12), ditambah 1 Should (M03-13). Sprint 4 lengkap (sisa uji CSRF manual M00-12). Sprint 5 tinggal **Guidance M04-01…03, WeeklyReports M04-12…13, Workspace tahap c**; Grading M01-06 selesai di `feat/m1-grading` (di-push, PR belum tercatat). Sprint 6 baru Documents M05-01, -03, -04 (`feat/m1-documents`, di-push, PR belum tercatat) dan Grading M01-07 (`feat/m1-grade-scale`, belum di-commit/PR).
+- **Kontrak publik:** dari 14 kontrak yang punya Fake, **11 sudah asli penuh** (termasuk `DocumentReader` di branch kerja), `ConfigurationReader` kini asli penuh di branch kerja (dokumen wajib PR #47; komponen, bobot, porsi penilai, rubrik lewat `GradingConfigReader` di `feat/m1-grading`; skala nilai dan klasifikasi hasil dikelola M01-07 di `feat/m1-grade-scale`), dan 2 masih Fake: `ReadinessService`, `ProgressReader` (S6). Dari Kelompok 5, `AssessmentStatusProvider` asli belum ada (Modul 1 memakai `NullAssessmentStatusProvider`).
+- **Tes:** 457 tes non-`slow` lolos di PostgreSQL 17 (termasuk 13 tes Documents dan 20 tes Grading di branch kerja); tes Arch/Contracts belum ada.
 - **Masalah terbuka utama:** `pint --test` gagal di 27 berkas lama (M13), `ERD.md` dan Route API belum mengikuti implementasi (M16, M17, M24), dua branch UI Kifran belum di-PR dan bertabrakan dengan halaman yang dibuat di S5 (M25), Docker harus dinyalakan sebelum tes (M22).
-- **Jalur kritis berikutnya:** PR `feat/m1-documents` → commit + PR `feat/m1-grading` (bobot/rubrik, dibutuhkan Modul 2 untuk penilaian; label `ack:k5`) → Guidance M04-01…03 (butuh keputusan Q-19) → WeeklyReports M04-12…13 (Q-20) → Workspace tahap c → Sprint 6: Guidance/WeeklyReports lanjutan, Readiness M05-08, Monitoring M04-08, Grouping M03-07, Grading M01-07, Shared M00-11.
+- **Jalur kritis berikutnya:** PR `feat/m1-documents` → PR `feat/m1-grading` (bobot/rubrik, dibutuhkan Modul 2 untuk penilaian; label `ack:k5`) → commit + PR `feat/m1-grade-scale` (skala nilai + klasifikasi, dibaca Modul 2 untuk F08.6/F10.3; `ack:k5`) → Guidance M04-01…03 (butuh keputusan Q-19) → WeeklyReports M04-12…13 (Q-20) → Workspace tahap c → Sprint 6: Guidance/WeeklyReports lanjutan, Readiness M05-08, Monitoring M04-08, Grouping M03-07, Shared M00-11.
 
 ---
 
@@ -70,7 +70,8 @@ Dicek ulang pada 5 Desember 2026 terhadap `main` (`e3ac913`).
 | Branch | Isi | Status / tindakan |
 |---|---|---|
 | `feat/m1-documents` | Documents M05-01, -03, -04 + `DocumentReader` asli | 13 tes lolos; di-commit `4ccff03` dan di-push ke `origin`, PR belum tercatat |
-| `feat/m1-grading` (lokal, cabang dari `feat/m1-documents`) | Grading M01-06 + `GradingConfigReader` asli | 11 tes lolos; belum di-commit/PR. PR setelah `feat/m1-documents` digabung (atau rebase ke `main`) |
+| `feat/m1-grading` (cabang dari `feat/m1-documents`) | Grading M01-06 + `GradingConfigReader` asli | 11 tes lolos; di-commit `f90cd3e` dan di-push, PR belum tercatat. PR setelah `feat/m1-documents` digabung (atau rebase ke `main`) |
+| `feat/m1-grade-scale` (lokal, cabang dari `feat/m1-grading`) | Grading M01-07 (skala nilai + klasifikasi hasil) | 9 tes lolos; belum di-commit/PR. PR setelah `feat/m1-grading` digabung |
 | `origin/feat/m1-kelola-akun-ui` (Kifran, 4 Des) | Halaman Livewire kelola akun, impor, pemegang akun Koordinator + 1 berkas tes | Bercabang dari PR #45; perlu rebase ke `main` lalu PR (M25) |
 | `origin/feat/m1-ui-figma` (Kifran, 4 Des) | Penyesuaian 48 berkas UI ke Figma | Bercabang dari PR #45; tumpang tindih dengan halaman S5 yang dibuat setelahnya, perlu rebase hati-hati (M25) |
 | `origin/feat/profil-modul1`, `origin/feat/layout-modul1` | Layout/profil lama | Sudah diporting (S-9.2, Auth); aman ditutup |
@@ -342,7 +343,7 @@ Kontrak publik yang sudah berganti ke implementasi asli di S4: `PeriodReader`, `
 | 9 | Guidance M04-01, -02, -03 | ⬜ belum | Fitur `Guidance` kosong; tabel `guidance_schedules`, `minutes_of_meetings`, `mom_attendances` siap; template MoM (M04-10) sudah ada. Terblokir keputusan Q-19 |
 | 10 | WeeklyReports M04-12, -13 | ⬜ belum | Fitur `WeeklyReports` kosong; tabel `weekly_activity_reports`, `la_feedbacks` siap; template LA sudah ada. Menunggu Guidance dan Q-20 |
 
-**Kontrak publik yang harus asli di S5:** `FileStorageService` ✅, `FileAccessService` ✅ (PR #44), `NotificationService` ✅ (PR #45), `AnnouncementService` ✅ (PR #46), `ConfigurationReader` (dokumen wajib ✅ PR #47; komponen, bobot, porsi, rubrik ✅ di `feat/m1-grading`; skala nilai lewat M01-07 di S6), `ExaminerCandidateProvider` ✅, `ExaminerAssignmentService` ✅ (PR #51).
+**Kontrak publik yang harus asli di S5:** `FileStorageService` ✅, `FileAccessService` ✅ (PR #44), `NotificationService` ✅ (PR #45), `AnnouncementService` ✅ (PR #46), `ConfigurationReader` (dokumen wajib ✅ PR #47; komponen, bobot, porsi, rubrik ✅ di `feat/m1-grading`; skala nilai + klasifikasi lewat M01-07 ✅ di `feat/m1-grade-scale`), `ExaminerCandidateProvider` ✅, `ExaminerAssignmentService` ✅ (PR #51).
 
 ### 4.4 Sprint 6 — Dokumen, kesiapan, pemantauan, keamanan (12 FR)
 
@@ -357,12 +358,13 @@ Kontrak publik yang sudah berganti ke implementasi asli di S4: `PeriodReader`, `
 | 7 | Grouping | M03-07 | Ekspor data SK Pembimbing (.xlsx) + terbit lewat pengumuman berlampiran | Announcements |
 | 8 | Shared | M00-11 | HTTPS + HSTS aktif, encrypted cast untuk data sensitif (daftar final Q-14) | — |
 
-**Realisasi Sprint 6 per 5 Desember 2026** (3 dari 12 FR Must):
+**Realisasi Sprint 6 per 5 Desember 2026** (4 dari 12 FR Must):
 
 | Urutan | Fitur | Status | Yang sudah ada / yang kurang |
 |---|---|---|---|
 | 4 | Documents M05-01, -03, -04 | ✅ kode + tes, belum di-commit/PR | `feat/m1-documents` (dari `main` `e3ac913`). `DocumentSubmissionService` (checklist per kelompok/per mahasiswa, unggah/unggah ulang oleh anggota dengan validasi dari dokumen wajib, jendela timeline tahap R7, 409 sebelum publikasi pembimbing dan setelah disetujui, review pembimbing dengan komentar wajib untuk revisi), `SimilarityService` (persentase + bukti, `exceeds_limit` + notifikasi pembimbing, satu hasil per dokumen kecuali ditolak, validasi Koordinator prodi dengan catatan wajib saat tolak), `DatabaseDocumentReader` (kontrak publik), resolver `DocumentFileAccess`. 8 endpoint `/groups/{group}/stages/{stage}/documents`, `/document-submissions/*`, `/groups/{group}/similarity-checks`, `/similarity-checks/{id}/validate`; halaman `/kelompok/{group}/dokumen`, `/dokumen/{id}`, `/similarity` (membuka fitur Dokumen dan Similarity di ruang kelompok). 13 tes lolos |
-| 1, 2, 3, 5, 6, 7, 8 | Grading M01-07, Guidance M04-05/-07, WeeklyReports M04-06/-14, Readiness M05-08, Monitoring M04-08, Grouping M03-07, Shared M00-11 | ⬜ belum | Lihat §11.2 untuk syarat mulai masing-masing |
+| 1 | Grading M01-07 | ✅ kode + tes, belum di-commit/PR | `feat/m1-grade-scale` (cabang dari `feat/m1-grading`). `GradeScaleService`: rentang huruf (unik, maks. 2 karakter, bobot 0–4, 0–100 inklusif 2 desimal) harus menutup 0–100 tanpa celah/tumpang tindih (rentang berikutnya mulai tepat +0,01) → 422 + `issues` (`start`/`end`/`gap`/`overlap`), bobot huruf tidak boleh turun, tepat satu minimum lulus, paling banyak satu huruf maks. jendela Tambahan; klasifikasi hasil (nama unik, urutan = urutan daftar, per `id` diperbarui, hapus 409 bila periode punya kelompok/keputusan sidang); disimpan sekaligus, versi naik lewat `GradingConfigChanged`. `GET/PUT CP/grade-scale` (KOOR ubah, BAAF lihat). Halaman `/konfigurasi/{prodi}/{periode}/skala-nilai` (tombol "Pakai skala S1IF") + pintu `/konfigurasi/skala-nilai`. Snapshot kelompok kini memuat skala + klasifikasi (`gradeFor` asli). 9 tes lolos |
+| 2, 3, 5, 6, 7, 8 | Guidance M04-05/-07, WeeklyReports M04-06/-14, Readiness M05-08, Monitoring M04-08, Grouping M03-07, Shared M00-11 | ⬜ belum | Lihat §11.2 untuk syarat mulai masing-masing |
 
 **Kontrak publik yang harus asli di S6:** `DocumentReader` ✅ (`feat/m1-documents`), `ReadinessService`, `ProgressReader`. Modul 1 mulai membaca `AssessmentStatusProvider` asli dari Kelompok 5 bila sudah tersedia.
 
@@ -425,7 +427,7 @@ Sebuah FR dianggap selesai bila:
 | Awal S4 | Tag `contracts-v1.0.0` + Fake + `SampleData`; skema bersama | 🟡 Kontrak, Fake, skema di `main`; tag belum (S-12.3, menunggu S-8.4) | Konfirmasi K5 tidak memakai spatie *teams* |
 | S4 | Auth, ability `modul2:*`, Configuration (tahap/timeline), Grouping + pembimbing | ✅ | — |
 | S5 | Files, Notifications, Announcements, dokumen wajib, `ExaminerCandidateProvider`, `ExaminerAssignmentService` | ✅ (PR #44–#47, #51) | — |
-| S5 | Bobot/rubrik (`ConfigurationReader` lewat Grading M01-06), seed skala nilai | 🟡 Bobot/porsi/rubrik ✅ di `feat/m1-grading` (belum PR); skala nilai dikelola M01-07 (S6), snapshot sudah membaca tabelnya | — |
+| S5 | Bobot/rubrik (`ConfigurationReader` lewat Grading M01-06), seed skala nilai | ✅ Bobot/porsi/rubrik di `feat/m1-grading` (di-push, PR belum tercatat); skala nilai + klasifikasi hasil di `feat/m1-grade-scale` (belum PR), dengan templat S1IF di halaman. Data contoh `ContractSampleSeeder` tetap memakai skala lamanya | — |
 | S6 | `DocumentReader` | ✅ di `feat/m1-documents` (di-push, PR belum tercatat) | — |
 | S6 | `ReadinessService`, `ProgressReader` (bimbingan valid) | ⬜ Belum (butuh Guidance, WeeklyReports) | `AssessmentStatusProvider` asli (belum ada, M26) |
 
@@ -451,6 +453,7 @@ Perilaku asli yang berbeda dari Fake dan perlu dikabarkan ke Kelompok 5: penetap
 | Q-24 | Jendela pendaftaran TA: konvensi kegiatan timeline bernama "Pendaftaran…" (PR #50) atau penanda khusus; ajukan ulang dibatasi jendela atau tidak | Registration, Timeline | Koordinator + Thimoty |
 | Q-25 | Skala nilai huruf syarat kelayakan `A, AB, B, BC, C, D, E` berlaku untuk semua prodi? | Registration | Rachel / klien |
 | Q-26 | Hasil similarity yang ditolak Koordinator boleh dikirim ulang (implementasi `feat/m1-documents`)? Dokumen yang sudah disetujui boleh dibuka ulang pembimbing? | Documents | Klien |
+| Q-28 | Skala S1IF: huruf minimum lulus dan huruf maks. jendela Tambahan = C (mengikuti data contoh seeder), padahal AC-F08.6-02 menyarankan Tidak Lulus di bawah 57 (BC)? Konvensi batas +0,01 cukup, mengingat `gradeFor` memakai nilai tanpa pembulatan (nilai 79,495 tidak punya huruf)? | Grading, Modul 2 (F10.3) | Rachel + Kelompok 5 |
 | Q-27 | Komponen penilaian diikat per fase (skema tanpa `stage_id`), jadi Seminar Proposal dan Sidang TA-I berbagi pohon; cukup, atau perlu `stage_id`? Jumlah `max_score` rubrik harus 100? Perlu kolom urutan komponen (kini urut id)? | Grading, Modul 2 (F08) | Rachel + Kelompok 5 |
 
 ---
@@ -458,7 +461,7 @@ Perilaku asli yang berbeda dari Fake dan perlu dikabarkan ke Kelompok 5: penetap
 ## 9. Langkah berikutnya (minggu ini)
 
 1. **PR `feat/m1-documents`** (sudah di-push; M05-01, -03, -04; label `ack:k5` karena `DocumentReader` dipakai Modul 2).
-2. **Commit + PR `feat/m1-grading`** (M01-06; label `ack:k5` karena bobot/rubrik dibaca Modul 2 lewat `ConfigurationReader`); kabarkan Q-27 ke Kelompok 5. Lalu Grading M01-07 (skala nilai) bisa dimulai.
+2. **PR `feat/m1-grading`** (M01-06, sudah di-push; label `ack:k5` karena bobot/rubrik dibaca Modul 2 lewat `ConfigurationReader`), lalu **commit + PR `feat/m1-grade-scale`** (M01-07, `ack:k5`); kabarkan Q-27 dan Q-28 ke Kelompok 5.
 3. **Putuskan Q-19 dan Q-20** (Rachel + klien), lalu **Guidance M04-01…03** dan **WeeklyReports M04-12…13** (Thimoty). Keduanya membuka Workspace tahap c, Readiness, dan Monitoring.
 4. **Kifran: rebase dan PR** `feat/m1-kelola-akun-ui` dan `feat/m1-ui-figma` ke `main` (M25); lanjutkan halaman yang belum ada: profil/tahapan konfigurasi, timeline.
 5. **Rapikan Pint (M13)** dalam satu PR `chore/pint` supaya CI bisa dipasang.
@@ -529,7 +532,7 @@ Kolom UI berlaku untuk view Livewire; Kifran membangun, Amos mendesain. QA (Mift
 | S5 | Workspace M03-11 (c) | Bona | Kifran | |
 | S5 | Guidance M04-01, -02, -03 | Thimoty | Kifran | Rachel: Q-19 |
 | S5 | WeeklyReports M04-12, -13 | Thimoty | Kifran | Rachel: Q-20 |
-| S6 | Grading M01-07 | Thimoty | Kifran | |
+| S6 | Grading M01-07 | Thimoty | Kifran | Dikerjakan di `feat/m1-grade-scale` (5 Des); halaman Livewire dasar sudah ada, Kifran/Amos menyesuaikan ke Figma |
 | S6 | Guidance M04-05, -07 | Thimoty | Kifran | |
 | S6 | WeeklyReports M04-06, -14 | Thimoty | Kifran | |
 | S6 | Documents M05-01, -03, -04 | Thimoty | Kifran | Dikerjakan Bona di `feat/m1-documents` (5 Des); review Thimoty |
@@ -549,11 +552,11 @@ Backlog Should (§4.5) diambil oleh PJ fitur yang sama setelah Must di sprint it
 
 ## 11. Status kesiapan tugas
 
-Dicek terhadap repo pada 5 Desember 2026 (`main` `e3ac913` + branch kerja `feat/m1-documents` dan `feat/m1-grading`).
+Dicek terhadap repo pada 5 Desember 2026 (`main` `e3ac913` + branch kerja `feat/m1-documents`, `feat/m1-grading`, dan `feat/m1-grade-scale`).
 
 Legenda: 🟢 **Siap dikerjakan** (semua dependensi terpenuhi) · 🟡 **Siap sebagian** (bisa mulai, tapi ada bagian yang menunggu) · 🔴 **Terblokir** (menunggu tugas/keputusan lain) · ✅ **Selesai**.
 
-Catatan verifikasi: status ✅ hanya dipakai bila buktinya ada di repo dan tesnya lolos. Seluruh suite pada 5 Des 2026: 448 tes non-`slow` lolos di PostgreSQL 17.
+Catatan verifikasi: status ✅ hanya dipakai bila buktinya ada di repo dan tesnya lolos. Seluruh suite pada 5 Des 2026: 457 tes non-`slow` lolos di PostgreSQL 17.
 
 Perubahan sejak versi 0.3: PR #27–#51 digabung (Tahap A kecuali Fase 8/11/12, seluruh Sprint 4, 13 FR Sprint 5); M4 dan M18 selesai; ditemukan M22–M26 dan Q-16, Q-24–Q-26.
 
@@ -608,13 +611,13 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak men
 | S5 | Notifications M00-07 | ✅ | Di `main` (PR #45), 16 tes lolos; `NotificationService` asli. Lihat `build-tracker.md` |
 | S5 | Announcements M00-08, -13 | ✅ | Di `main` (PR #46), 20 tes lolos; `AnnouncementService` asli + migrasi `09`. Lihat `build-tracker.md` |
 | S5 | Configuration M01-04, M04-10 | ✅ | Di `main` (PR #47), 14 tes lolos; resolver `FormTemplateFileAccess`. Lihat `build-tracker.md` |
-| S5 | Grading M01-06 | ✅ | Selesai di `feat/m1-grading` (belum di-commit/PR), 11 tes lolos; `GradingConfigReader` asli, snapshot kelompok memuat komponen/porsi/rubrik. Lihat `build-tracker.md` |
+| S5 | Grading M01-06 | ✅ | Selesai di `feat/m1-grading` (di-commit `f90cd3e` dan di-push, PR belum tercatat), 11 tes lolos; `GradingConfigReader` asli, snapshot kelompok memuat komponen/porsi/rubrik. Lihat `build-tracker.md` |
 | S5 | Registration M01-05, M02-01…04 | ✅ | Di `main` (PR #50), 16 tes baru + 7 tes verifikasi lama lolos. `EligibilityStatusReader` sudah asli sejak S4. Lihat `build-tracker.md` |
 | S5 | Grouping M03-12 + kontrak penguji | ✅ | Di `main` (PR #51), 13 tes lolos; `ExaminerCandidateProvider` dan `ExaminerAssignmentService` asli + M03-13 (Should). Lihat `build-tracker.md` |
 | S5 | Workspace M03-11 (c) | 🟡 | Template form, Dokumen, Similarity sudah terbuka di tahap c; menunggu Guidance, WeeklyReports, Readiness dan ringkasan isinya (`GuidanceProgressReader`, `WeeklyReportReader`) |
 | S5 | Guidance M04-01, -02, -03 | 🟡 | Semua dependensi teknis di `main` (Grouping, Files, Notifications, template MoM); menunggu keputusan Q-19 (bimbingan valid, batas mundur MoM) |
 | S5 | WeeklyReports M04-12, -13 | 🔴 | Guidance, Q-20 |
-| S6 | Grading M01-07 | 🟢 | Grading S5 ✅ (`feat/m1-grading`); tabel `grade_scales`, `result_classifications` siap dan sudah dibaca `GradingConfigReader` |
+| S6 | Grading M01-07 | ✅ | Selesai di `feat/m1-grade-scale` (belum di-commit/PR), 9 tes lolos; snapshot kelompok memuat skala + klasifikasi, `gradeFor` asli. Lihat `build-tracker.md` |
 | S6 | Guidance M04-05, -07 | 🔴 | Guidance S5 |
 | S6 | WeeklyReports M04-06, -14 | 🔴 | WeeklyReports S5 |
 | S6 | Documents M05-01, -03, -04 | ✅ | Selesai di `feat/m1-documents` (di-commit `4ccff03` dan di-push, PR belum tercatat), 13 tes lolos; `DocumentReader` asli. Lihat `build-tracker.md` |
@@ -631,7 +634,7 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak men
 | Rachel | Q-19, Q-20 (memblokir Guidance/WeeklyReports), Q-24, Q-25; `ERD.md` v1.8.2 (M16); Route API v3.1 (M17, M24); ADR + `SCHEMA.md` (S-11.3) |
 | Amos | Desain layar Guidance (jadwal, MoM), WeeklyReports (LA), Grading (komponen/rubrik); konfirmasi Q-16 (aturan pengumuman) |
 | Bona | PR `feat/m1-documents`; uji CSRF manual (M00-12); `dev.ps1` + README (S-11.1, S-11.2, M22); Grouping M03-07 (ekspor SK); Shared M00-11 setelah Q-14; Readiness M05-08 setelah Guidance/WeeklyReports |
-| Thimoty | Review + PR `feat/m1-grading` (M01-06), lalu Grading M01-07 (skala nilai); Guidance M04-01…03 setelah Q-19; WeeklyReports M04-12…13 setelah Q-20; review PR Documents; rapikan Pint (M13); worker antrean impor (M19) |
+| Thimoty | Review + PR `feat/m1-grading` (M01-06) dan `feat/m1-grade-scale` (M01-07); Guidance M04-01…03 setelah Q-19; WeeklyReports M04-12…13 setelah Q-20; review PR Documents; rapikan Pint (M13); worker antrean impor (M19) |
 | Kifran | Rebase + PR `feat/m1-kelola-akun-ui` dan `feat/m1-ui-figma` (M25); halaman Configuration profil/tahapan dan Timeline yang belum ada |
 | Miftahul | Fase 8: `tests/Pest.php` (putuskan M12), tes Arch (S-8.2, S-8.3), kunci permukaan (S-8.4), tes kontrak asli vs Fake (S-8.7, M23); template PR + CODEOWNERS + CI (S-11.4) |
 

@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->controller(GradingPageController::class)->prefix('konfigurasi')->name('config.')->group(function () {
     Route::get('penilaian', 'assessmentHome')->name('assessment.home');
+    Route::get('skala-nilai', 'gradeScaleHome')->name('grade-scale.home');
     Route::get('{studyProgram}/{period}/penilaian', 'assessment')
         ->whereNumber(['studyProgram', 'period'])->name('assessment');
+    Route::get('{studyProgram}/{period}/skala-nilai', 'gradeScale')
+        ->whereNumber(['studyProgram', 'period'])->name('grade-scale');
 });

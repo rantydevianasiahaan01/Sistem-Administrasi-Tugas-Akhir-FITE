@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *   (induk selalu sebelum anaknya).
  * - grade_scales: {letter, grade_point, min_score, max_score, is_min_pass, is_max_extra_window}, urut skor turun.
  * - result_classifications: {id, name, description, order}, urut `order`.
- * Skala nilai dan klasifikasi dibaca apa adanya dari tabel; pengelolaannya FR-M01-07 (Sprint 6).
+ * Skala nilai dan klasifikasi dikelola GradeScaleService (FR-M01-07).
  */
 final class DatabaseGradingConfigReader implements GradingConfigReader
 {
