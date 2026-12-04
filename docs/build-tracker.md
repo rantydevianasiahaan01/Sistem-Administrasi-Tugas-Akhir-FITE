@@ -1,6 +1,6 @@
 # Build Tracker — Modul 1
 
-Acuan: [build-plan.md](build-plan.md). Diperbarui: 3 Desember 2026.
+Acuan: [build-plan.md](build-plan.md). Diperbarui: 4 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -9,8 +9,8 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 | Bagian | Status | Catatan |
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
-| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (belum di-commit); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | ⬜ | — |
+| 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (`feat/m1-files`, belum di-commit/PR): `FileStorageService` dan `FileAccessService` asli. Fitur S5 lain belum |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -344,7 +344,7 @@ Branch `feat/m1-workspace`, digabung ke `main` lewat PR #39. Acuan: Route API v3
 
 ## 4.2 Sprint 4 — Dashboard M00-14 ✅
 
-Branch `feat/m1-dashboard` dari `main` `da4033e` (belum di-commit/PR). Acuan: Route API v3 §4.5 (`GET /dashboard`), §4.6 (`/` dan `/beranda` → `dashboard`), A9 (Beranda milik Modul 1, kartu Modul 2), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi). Isi per peran mengikuti contoh Figma "Beranda · <Peran>" (S-9.2) yang diganti data asli. Q-16 (konten Beranda) belum diputuskan; isi di bawah adalah usulan.
+Branch `feat/m1-dashboard` dari `main` `da4033e`, digabung ke `main` (PR #42). Acuan: Route API v3 §4.5 (`GET /dashboard`), §4.6 (`/` dan `/beranda` → `dashboard`), A9 (Beranda milik Modul 1, kartu Modul 2), Spesifikasi Kontrak §3.13 (`AssessmentStatusProvider`); `architect.md` (L5 komposisi). Isi per peran mengikuti contoh Figma "Beranda · <Peran>" (S-9.2) yang diganti data asli. Q-16 (konten Beranda) belum diputuskan; isi di bawah adalah usulan.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -400,6 +400,45 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 - ⚠ **`database/factories/UserFactory.php` berisi penanda konflik merge** (`<<<<<<< HEAD`, sejak commit `3387c6a`). Semua pemakaian `User::factory()` error (ParseError). Perlu diperbaiki tim dengan memilih versi yang benar (terkait `account_type`, Q-B1). Tes middleware sengaja tidak memakai factory.
 - `.env` lokal dan `.env.example` mendapat `MODUL1_FORCE_HTTPS`, `MODUL1_HSTS_*`, `CORS_ALLOWED_ORIGINS`.
 
+## 4.3 Sprint 5 — Files M00-05, M05-05 ✅
+
+Branch `feat/m1-files` dari `main` `3905495` (belum di-commit/PR). Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/files/{file}` | `api.v1.m1.files.show` | Pemilik hak (resolver) | Metadata: nama asli + nama internal, MIME, ukuran, `checksum_sha256`, versi, `active_version_id`, `versions[]`, pengunggah, tahap, waktu, `can_download`. Path disk tidak pernah dikirim |
+| `POST /api/v1/files/{file}/download-url` | `api.v1.m1.files.download-url` | Pemilik hak | `url` signed + `expires_at` (5 menit, AC3) |
+| `POST /api/v1/files/{file}/preview-url` | `api.v1.m1.files.preview-url` | Pemilik hak | Sama, untuk pratinjau (M05-06) |
+| `GET /file/{file}/unduh` | `m1.files.download` | Pemilik hak, `auth` + `signed` | Unduh `attachment` dengan nama `NIM_Tahap_Jenis_vN.ext` (AC4). Signature salah/kedaluwarsa = 403 |
+| `GET /file/{file}/pratinjau` | `m1.files.preview` | Pemilik hak, `auth` + `signed` | PDF `inline`, format lain `attachment` |
+
+Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoint-nya lalu memanggil `FileStorageService`.
+
+**Perilaku:**
+
+| Aturan | Implementasi |
+|---|---|
+| Disk privat | `config('modul1.files')`: disk `local` (`storage/app/private`), folder `modul1/files/<YYYY>/<MM>/<uuid>.<ext>` |
+| Validasi (M05-05) | Rule bersama `App\Shared\Validation\ValidUploadedFile`: ekstensi dari `FileRule`, MIME **asli** (fileinfo, bukan dari klien) harus cocok dengan ekstensi, ukuran ≤ `maxSizeMb` (default 10 MB). Galat di kolom `file` (422) |
+| Nama internal | `FileNaming`: `NIM_Tahap_Jenis_vN.ext`. NIM = username pemilik (`ownerUserId`, bila kosong pengunggah); Tahap = nama tahap StudlyCase lewat `StageDirectory` (Configuration), `Umum` bila tanpa tahap; Jenis = label huruf kecil + `_` |
+| Versi | Rangkaian = nama tanpa `_vN.ext` + kelompok + tahap. Unggahan baru di rangkaian yang sama → vN+1. `replace()` menonaktifkan versi lama dan menyimpan vN+1 (format sama dengan versi lama); versi nonaktif tidak bisa diganti (409). Nomor versi dikunci `pg_advisory_xact_lock` per rangkaian |
+| Hak mengganti | Pengunggah, atau anggota aktif kelompok file (`GroupAccessGate::isMember`); lainnya `NotAuthorizedException` |
+| Checksum | SHA-256 saat simpan; dihitung ulang saat unduh/pratinjau. Tidak cocok = 409 + log `modul1.files` (AS-05) |
+| Hak akses | `DatabaseFileAccessService` menanyai resolver bertag `modul1.file_access` sampai satu menjawab bukan `null`. Tidak dikenali/tidak ada = 404; ditolak atau akun nonaktif = 403. Hak diperiksa ulang saat URL dibuka, jadi URL yang bocor tidak bisa dipakai akun lain (403) |
+| Berkas yatim | Bila transaksi pemanggil batal setelah berkas tertulis: `php artisan files:prune-orphans [--dry-run]` menghapus berkas di disk tanpa baris `files` yang lebih tua dari 24 jam; dijadwalkan harian 02.00 (`routes/console.php`) |
+
+**Berkas utama:** `Features/Files/` — `Models/StoredFile`, `Services/{DatabaseFileStorageService, DatabaseFileAccessService, FileNaming, FileDisk}`, `Http/Controllers/{FileController, FileDownloadController}`, `Http/Resources/FileResource`, `Livewire/FileLink` + `Views/livewire/file-link.blade.php` (tombol unduh/pratinjau untuk view fitur lain: `<livewire:modul1-files::file-link :file-id="$id" />`), `Console/PruneOrphanFiles`, `routes/{api,web}.php`, `bindings.php` (mengikat kedua kontrak publik). `App\Shared\Validation\ValidUploadedFile` (baru), `config/modul1.php` (blok `files`). `Modul1ServiceProvider` mendapat kunci baru `commands` di `bindings.php`.
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Files/FilesTest.php` 24 tes lolos (106 assertion), memakai resolver asli `ProofFileAccess` (Registration): nama + checksum + isi disk, nama `Umum`/pemilik, v2 pada rangkaian sama, `replace` (versi lama nonaktif, 409 untuk versi lama, 403 bukan pengunggah, anggota kelompok boleh, 404, format beda 422), validasi ekstensi/MIME palsu/ukuran/`fromAllowedFormats`, rule di validator fitur, metadata per peran (MHS pemilik, KOOR prodi, BAAF 200; MHS lain, KOOR prodi lain 403), riwayat versi, 404 (tidak ada/tidak dikenali), 401, urutan resolver + akun nonaktif, signed URL 5 menit + isi unduhan, kedaluwarsa/diubah/akun lain 403, tamu → `/login`, checksum rusak 409, pratinjau inline, `files:prune-orphans`, komponen `file-link`. Seluruh suite 334 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Fake tetap dipakai bila `MODUL1_CONTRACTS=fake`. Implementasi asli belum dibandingkan dengan Fake lewat tes kontrak bersama (S-8.7): Fake mengenali file contoh `SampleData` tanpa baris `files`, jadi perlu data `files` di `ContractSampleSeeder` lebih dulu.
+- Resolver yang sudah terdaftar baru `ProofFileAccess` (Registration). Fitur yang menyimpan `file_id` (Announcements, Configuration template, Guidance, WeeklyReports, Documents, Titles proposal singkat, Modul 2) wajib mendaftarkan resolvernya; tanpa itu file mereka 404.
+- Route API §4.4 menulis unduhan di `/files/{file}/download` (stack web), sedangkan §4.6 menulis `/file/{file}/unduh`. Dipakai §4.6 (URL bahasa Indonesia, DoD 8); klien tidak terdampak karena URL selalu diambil dari `download-url`. Perlu dicatat di Route API v3.1 (M17).
+- Unduhan butuh sesi web (`auth`). Klien yang hanya memakai token Bearer perlu membuka URL di sesi yang sudah login; bila Modul 2 butuh unduhan berbasis token, ganti ke `auth:sanctum`.
+- Kredensial impor pengguna (`user_imports.credentials_file_id`) masih memakai `Storage::disk('local')` langsung di UserManagement; bisa dipindah ke `FileStorageService` + resolver nanti.
+- Checksum ulang membaca seluruh berkas tiap unduh; cukup untuk berkas ≤ 10 MB.
+
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
@@ -407,7 +446,7 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
 | M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
-| M05-06 | Files — pratinjau PDF | ⛔ | Files S5 |
+| M05-06 | Files — pratinjau PDF | 🟡 backend ada | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
 | M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
 | M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
@@ -448,3 +487,5 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 | 3 Des 2026 | Workspace M03-11 tahap a–b selesai di `feat/m1-workspace` (belum di-commit/PR): `GET /groups/{group}/workspace`, `GET /me/group`, halaman `/kelompok/{group}` dan `/kelompok-saya`, tahap ruang a–b–c, fitur terbuka/terkunci + alasan (terbuka otomatis saat route fitur S5–S6 terdaftar), penguji terbatas (AC5), kemajuan penilaian via `AssessmentStatusProvider`, kontrak internal `TitleProposalReader`. 11 tes lolos; seluruh suite 229 lolos |
 | 3 Des 2026 | Workspace digabung ke `main` (PR #39) |
 | 3 Des 2026 | Dashboard M00-14 selesai di `feat/m1-dashboard` (belum di-commit/PR): `GET /api/v1/dashboard` + halaman `/dashboard` (`/`, `/beranda` → `/dashboard`) dengan data asli per peran (MHS kelompok + progres Modul 2, DSN bimbingan/uji, KOOR antrean, BAAF lintas prodi), timeline periode aktif, pengumuman menyusul S5; `BerandaDemo` dihapus; kontrak internal `RegistrationQueueReader` + `TitleProposalReader::countByStatus`. 11 tes lolos; seluruh suite 276 lolos. Semua FR Must Sprint 4 kini punya kode |
+| 4 Des 2026 | Dashboard digabung ke `main` (PR #42) |
+| 4 Des 2026 | Files M00-05, M05-05 selesai di `feat/m1-files` (belum di-commit/PR): `DatabaseFileStorageService` (disk privat, `ValidUploadedFile` MIME asli, SHA-256, `NIM_Tahap_Jenis_vN`, versi + `replace`), `DatabaseFileAccessService` (resolver bertag, signed URL 5 menit, cek ulang hak + checksum saat unduh), `GET /files/{file}`, `download-url`, `preview-url`, `/file/{file}/unduh`, `/file/{file}/pratinjau`, komponen `file-link`, `files:prune-orphans`. 24 tes lolos; seluruh suite 334 lolos |

@@ -16,6 +16,16 @@ return [
         'hsts_include_subdomains' => (bool) env('MODUL1_HSTS_INCLUDE_SUBDOMAINS', false),
     ],
 
+    // Penyimpanan file (FR-M00-05, FR-M05-05; architect.md "File"). Disk privat: berkas tidak
+    // pernah dilayani langsung, hanya lewat signed URL /files/{file}/download (BR-42).
+    'files' => [
+        'disk' => env('MODUL1_FILES_DISK', 'local'),       // root storage/app/private
+        'directory' => 'modul1/files',
+        'default_max_mb' => (int) env('MODUL1_FILES_MAX_MB', 10),
+        'signed_url_minutes' => 5,                          // BR-42
+        'orphan_grace_hours' => 24,                         // berkas tanpa baris `files` dihapus setelah ini
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Tampilan: peran dan menu sidebar per jenis akun (S-9.2, porting T4-25)

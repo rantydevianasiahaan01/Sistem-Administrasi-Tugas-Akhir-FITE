@@ -2,7 +2,7 @@
 
 | Kolom | Isi |
 |---|---|
-| Versi | 0.3 (3 Desember 2026) |
+| Versi | 0.3.1 (4 Desember 2026) |
 | Status | **Draft**, perlu ditinjau PM dan Backend Kelompok 4 |
 | Untuk | Kelompok 4 (pemilik Modul 1). Bagian integrasi juga relevan untuk Kelompok 5 |
 | Dasar | Kondisi repo `main` pada commit `e4edab0` (PR #18 Fase 6, #21 Shared M00-12, #22 paket backend Sprint 4 Thimoty sudah digabung), `Panduan_Inisialisasi_Repo_v4_30Nov.md` (v4.1), `Rancangan_Route_API_Modul1_Modul2_v3.md`, `architect.md`, `ERD.md` (v1.8; migrasi sudah memakai v1.8.1), `project-overview.md`, `build-tracker.md`, `README_Thimoty_Sprint4.md` |
@@ -16,9 +16,9 @@ Status setiap butir: ✅ selesai dan terverifikasi · 🟡 sebagian · ⬜ belum
 
 - **Setup:** Fase 1–7 dan 9 (S-9.2) **selesai di `main`** (Fase 7 lewat PR #28 dan #29). Fase 10 **selesai** di branch `feat/m1-fase10-database-seeder` (belum PR): skema terverifikasi di PostgreSQL 17, driver `database`, seeder baru. Belum ada: `tests/Pest.php` dan tes Arch/Contracts (Fase 8), CI, README, ADR.
 - **Database:** skema `schema/` **terverifikasi di PostgreSQL 17** (Docker `ta-paperless-pg`, 3 Des 2026): 8 migrasi naik/turun/naik bersih, 54 tabel di `ta_paperless` dan `ta_paperless_test`, 24/24 uji constraint lolos. Driver session/cache/queue di `.env.example` kini `database` (S-10.5). Seeder baru (S-10.6) di branch `feat/m1-fase10-database-seeder` (belum PR).
-- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) di `main` (PR #31). MasterData (M00-04) di `main` (PR #33). Grouping M03-02, -10 (pembentukan kelompok, penamaan, `GroupAccessGate` asli, binding `{group}`) di `main` (PR #34). Titles M03-03, -04 (usulan judul, klaim/tolak dosen, validasi Koordinator, penetapan dan publikasi pembimbing) di `main` (PR #36). Workspace M03-11 tahap a–b (ruang kelompok bertahap, fitur terbuka/terkunci, `GET /me/group`) di `main` (PR #39). Dashboard M00-14 (Beranda per peran dengan data asli, `GET /dashboard`) selesai di branch `feat/m1-dashboard` (belum di-commit/PR). **Semua FR Must Sprint 4 kini punya kode** (sisa: uji CSRF manual M00-12).
+- **Fitur:** kode tiga fitur Sprint 4 + satu bagian Registration sudah di `main`: UserManagement (M00-03), Configuration (M01-01, -02), Timeline (M01-03), dan verifikasi kelayakan Koordinator (T4-37, bagian dari M02). Tes fitur Modul 1 kini **terverifikasi** di PostgreSQL 17 (M14, 3 Des 2026: 41 tes lolos). Shared M00-12 sebagian sudah di-merge (PR #21). Auth (M00-01, -02, -10, -15) di `main` (PR #31). MasterData (M00-04) di `main` (PR #33). Grouping M03-02, -10 (pembentukan kelompok, penamaan, `GroupAccessGate` asli, binding `{group}`) di `main` (PR #34). Titles M03-03, -04 (usulan judul, klaim/tolak dosen, validasi Koordinator, penetapan dan publikasi pembimbing) di `main` (PR #36). Workspace M03-11 tahap a–b (ruang kelompok bertahap, fitur terbuka/terkunci, `GET /me/group`) di `main` (PR #39). Dashboard M00-14 (Beranda per peran dengan data asli, `GET /dashboard`) di `main` (PR #42). **Semua FR Must Sprint 4 kini punya kode** (sisa: uji CSRF manual M00-12). Sprint 5 dimulai: Files M00-05, M05-05 (`FileStorageService`/`FileAccessService` asli, signed URL, checksum, validasi MIME asli, nama `NIM_Tahap_Jenis_vN`) selesai di `feat/m1-files` (belum di-commit/PR).
 - **Masalah yang memblokir kini:** gaya kode (`pint --test` gagal di 29 berkas, hampir semuanya dari PR #22), `docs/ref/` belum ada, dan keputusan Q-B1/Q-B2 yang kini terjawab lewat migrasi tetapi belum tercatat di `ERD.md`. M10 (konflik `UserFactory.php`) sudah beres.
-- **Jalur kritis:** Auth (PR #31), MasterData (PR #33), Grouping M03-02/-10 (PR #34), Titles M03-03/-04 (PR #36), Workspace M03-11 a–b (PR #39), dan Dashboard M00-14 (`feat/m1-dashboard`, belum PR) selesai → rapikan Pint (M13) → Sprint 5: Files, Notifications, Announcements (mengisi pengumuman Beranda), Guidance (Workspace tahap c), Grouping M03-12 + kontrak penguji. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
+- **Jalur kritis:** Auth (PR #31), MasterData (PR #33), Grouping M03-02/-10 (PR #34), Titles M03-03/-04 (PR #36), Workspace M03-11 a–b (PR #39), Dashboard M00-14 (PR #42), dan Files M00-05/M05-05 (`feat/m1-files`, belum PR) selesai → rapikan Pint (M13) → Sprint 5: Notifications, Announcements (mengisi pengumuman Beranda), Guidance (Workspace tahap c), Grouping M03-12 + kontrak penguji. Kontrak v1.0.0 (62 berkas) dan Fake sudah di `main`; sisa kunci permukaan (S-8.4) dan tag.
 
 ---
 
@@ -292,7 +292,7 @@ Total: 47 Must (S4 = 16, S5 = 19, S6 = 12) dan 10 Should.
 | 7 | Grouping M03-02, -10 | ✅ PR #34 | `feat/m1-grouping`: `GET /groups` (+ filter `period_id`, `supervisor_id`), `GET /groups/next-name`, `GET /groups/available-students`, `POST /groups`, `GET`/`PUT`/`DELETE /groups/{group}`; nama `TA<kode>-<n>` + kode resmi dari `group_code_format`; anggota dari `EligibilityStatusReader` asli (bukan seeder); `config_snapshot` dari `ConfigurationSnapshotBuilder`; `DatabaseGroupAccessGate` (kontrak publik, asli = Fake pada data contoh); binding `{group}` §2.5; halaman Livewire `/kelompok` dan `/kelompok/buat`. 22 tes lolos. Belum: filter `stage_id`, ubah kelompok lewat UI |
 | 8 | Titles M03-03, -04 | ✅ PR #36 | `feat/m1-titles`. Titles: `GET`/`POST /groups/{group}/title-proposals` (satu usulan aktif, 409), `GET /title-proposals` (dosen, tanpa identitas kelompok, AC5), `GET /title-proposals/{id}`, `claim` (`FOR UPDATE`, 409), `decline` (alasan wajib), `GET /supervisor-validations`, `approve-supervisor` (pengambil → Pembimbing 1 + Pembimbing 2 opsional + judul kelompok dalam satu transaksi), `reject-supervisor` (catatan wajib, kembali `pending_lecturer`). Grouping: `PUT /groups/{group}/supervisors`, `POST /groups/{group}/supervisors/publish` (tahap c + notifikasi), `GET /supervisor-mappings`, `POST /supervisor-mappings/publish`; kontrak internal `SupervisorAssignmentService`, `GroupTitleWriter`, `GroupReader`. Halaman `/kelompok/{group}/judul`, `/usulan-judul`, `/penetapan-pembimbing`, tombol publikasi di `/kelompok`. 16 tes lolos. Belum: berkas proposal singkat (Files S5), kuota dosen (M03-06) |
 | 9 | Workspace M03-11 (a–b) | ✅ PR #39 | `feat/m1-workspace`: `GET /groups/{group}/workspace` (tahap ruang a–b–c dari `room_stage`, anggota, pembimbing/penguji, usulan judul aktif, kemajuan penilaian dari `AssessmentStatusProvider`, `features[]` terbuka/terkunci + alasan), `GET /me/group`, halaman `/kelompok/{group}` dan `/kelompok-saya` (menu Mahasiswa "Kelompok Saya"). Penguji hanya melihat judul, dokumen, jadwal sidang (AC5). Fitur S5–S6 otomatis terbuka begitu route-nya terdaftar. Kontrak internal baru `TitleProposalReader` (Titles). 11 tes lolos |
-| 10 | Dashboard M00-14 | ✅ kode + tes, belum di-commit/PR | `feat/m1-dashboard`: `GET /api/v1/dashboard` + halaman `/dashboard` (`/` dan `/beranda` diarahkan ke sini). MHS: kartu kelompok (tahap ruang, anggota, pembimbing) + kemajuan penilaian Modul 2 (`AssessmentStatusProvider`); DSN: jumlah kelompok bimbingan/uji, daftar kelompok + tautan ruang, usulan judul menunggu dosen; KOOR: antrean (pendaftaran menunggu verifikasi, mahasiswa Layak belum berkelompok, usulan menunggu validasi, kelompok siap dipublikasikan); BAAF: ringkasan lintas prodi, akun nonaktif, ruangan aktif. Semua: periode aktif, timeline prodi (berlangsung + akan datang, maks. 4), pengingat kata sandi. Data contoh `BerandaDemo` dihapus. Kontrak internal baru `RegistrationQueueReader` (Registration) + `TitleProposalReader::countByStatus`. 11 tes lolos. Pengumuman menunggu Announcements (S5) |
+| 10 | Dashboard M00-14 | ✅ PR #42 | `feat/m1-dashboard`: `GET /api/v1/dashboard` + halaman `/dashboard` (`/` dan `/beranda` diarahkan ke sini). MHS: kartu kelompok (tahap ruang, anggota, pembimbing) + kemajuan penilaian Modul 2 (`AssessmentStatusProvider`); DSN: jumlah kelompok bimbingan/uji, daftar kelompok + tautan ruang, usulan judul menunggu dosen; KOOR: antrean (pendaftaran menunggu verifikasi, mahasiswa Layak belum berkelompok, usulan menunggu validasi, kelompok siap dipublikasikan); BAAF: ringkasan lintas prodi, akun nonaktif, ruangan aktif. Semua: periode aktif, timeline prodi (berlangsung + akan datang, maks. 4), pengingat kata sandi. Data contoh `BerandaDemo` dihapus. Kontrak internal baru `RegistrationQueueReader` (Registration) + `TitleProposalReader::countByStatus`. 11 tes lolos. Pengumuman menunggu Announcements (S5) |
 | (S5, lebih awal) | Registration verifikasi Koordinator (T4-37, bagian M02) | 🟡 kode ada, tes lolos | `GET registrations`, `GET registrations/{id}`, `POST registrations/{id}/verify`, `RegistrationPolicy`, `ProofFileAccess`, `EligibilityStatusService`. Kurang (S5): syarat kelayakan M01-05, draf, ajukan, unggah bukti, ajukan ulang, riwayat. Notifikasi dilewati sampai `NotificationService` punya implementasi |
 
 Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader`, `RoomReader` (PR #33), `ConfigurationReader` (bagian stages/snapshot), `TimelineWindowService`, `GroupAccessGate` (PR #34). Semua kontrak S4 kini punya implementasi asli. Kontrak internal baru: `SupervisorAssignmentService`, `GroupTitleWriter`, `GroupReader` (disediakan Grouping, dipakai Titles; PR #36) `TitleProposalReader` (disediakan Titles, dipakai Workspace dan Dashboard; PR #39, + `countByStatus` di `feat/m1-dashboard`), dan `RegistrationQueueReader` (disediakan Registration, dipakai Dashboard; `feat/m1-dashboard`).
@@ -312,7 +312,13 @@ Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader`, `RoomRe
 | 9 | Guidance | M04-01, -02, -03 | Jadwal bimbingan (usul/konfirmasi/tolak/reschedule), MoM (unggah form + data, maks. mundur 7 hari), approve/return oleh Pembimbing Utama, batal oleh Koordinator; `MeetingMinuteReader` | Grouping, Files, Notifications |
 | 10 | WeeklyReports | M04-12, -13 | LA per minggu (`is_late`), konteks minggu, feedback Koordinator terenkripsi AES-256 | Guidance, Files |
 
-**Kontrak publik yang harus asli di S5:** `FileStorageService`, `FileAccessService`, `NotificationService`, `AnnouncementService`, `ConfigurationReader` (lengkap: dokumen wajib, bobot, rubrik), `ExaminerCandidateProvider`, `ExaminerAssignmentService`.
+**Realisasi Sprint 5 per 4 Desember 2026:**
+
+| Urutan | Fitur | Status | Yang sudah ada / yang kurang |
+|---|---|---|---|
+| 1 | Files M00-05, M05-05 | ✅ kode + tes, belum di-commit/PR | `feat/m1-files`: `DatabaseFileStorageService` (disk privat `modul1/files`, rule `ValidUploadedFile` = ekstensi + MIME asli + ukuran, SHA-256, nama `NIM_Tahap_Jenis_vN`, versi + `replace` dengan kunci advisory), `DatabaseFileAccessService` (resolver bertag `modul1.file_access`, 404 bila tidak dikenali, 403 bila ditolak/akun nonaktif, signed URL 5 menit), `GET /files/{file}`, `POST /files/{file}/download-url`, `POST /files/{file}/preview-url`, `/file/{file}/unduh` dan `/file/{file}/pratinjau` (`signed` + `auth`, hak dan checksum dicek ulang), komponen `<livewire:modul1-files::file-link>`, `files:prune-orphans` (harian). 24 tes lolos. Sisa: resolver di fitur pemilik file lain, tes kontrak asli vs Fake (S-8.7) |
+
+**Kontrak publik yang harus asli di S5:** `FileStorageService` ✅, `FileAccessService` ✅ (`feat/m1-files`), `NotificationService`, `AnnouncementService`, `ConfigurationReader` (lengkap: dokumen wajib, bobot, rubrik), `ExaminerCandidateProvider`, `ExaminerAssignmentService`.
 
 ### 4.4 Sprint 6 — Dokumen, kesiapan, pemantauan, keamanan (12 FR)
 
@@ -336,7 +342,7 @@ Kontrak publik yang sudah berganti ke implementasi asli: `PeriodReader`, `RoomRe
 | M03-13 | Grouping | Menu Anak penguji (baca saja); kontraknya tetap wajib S5 | S5 akhir |
 | M03-06 | Grouping | Beban bimbingan dosen + peringatan kuota | S5 |
 | M04-15 | WeeklyReports, Monitoring | Pengaturan tenggat LA, pengingat terjadwal `la:send-reminders`, LA belum masuk | S6 |
-| M05-06 | Files | Pratinjau PDF inline | S6 |
+| M05-06 | Files | Pratinjau PDF inline. Backend (`preview-url`, `/file/{file}/pratinjau` inline, `file-link :preview`) sudah ada di `feat/m1-files`; sisa penampil di halaman fitur | S6 |
 | M04-04 | Guidance | Action item (maks. 3 per MoM) | S6 |
 | M03-08 | Titles | Pengajuan ganti judul | S6 |
 | M03-09 | Grouping | Pengajuan ganti pembimbing/anggota | S6 |
@@ -555,21 +561,21 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 | S4 | Grouping M03-02, -10 | ✅ | Di `main` (PR #34), 22 tes lolos; `GroupAccessGate` asli = Fake pada data contoh. Lihat `build-tracker.md` |
 | S4 | Titles M03-03, -04 | ✅ | Di `main` (PR #36), 16 tes lolos. Lihat `build-tracker.md` |
 | S4 | Workspace M03-11 (a–b) | ✅ | Di `main` (PR #39), 11 tes lolos. Lihat `build-tracker.md` |
-| S4 | Dashboard M00-14 | ✅ | Selesai di `feat/m1-dashboard` (belum di-commit/PR), 11 tes lolos. Pengumuman menyusul Announcements S5. Lihat `build-tracker.md` |
-| S5 | Files M00-05, M05-05 | 🟢 | Tabel `files` ada; butuh Auth. Kontrak `Files` baru 2/8 |
+| S4 | Dashboard M00-14 | ✅ | Di `main` (PR #42), 11 tes lolos. Pengumuman menyusul Announcements S5. Lihat `build-tracker.md` |
+| S5 | Files M00-05, M05-05 | ✅ | Selesai di `feat/m1-files` (belum di-commit/PR), 24 tes lolos; kedua kontrak publik asli. Lihat `build-tracker.md` |
 | S5 | Notifications M00-07 | 🟢 | Tabel `notifications` ada; butuh Auth. `NotificationService` belum punya implementasi/Fake |
-| S5 | Announcements M00-08, -13 | 🔴 | Files, Notifications; kontrak `Announcements` belum ada |
-| S5 | Configuration M01-04, M04-10 | 🔴 | Files |
+| S5 | Announcements M00-08, -13 | 🔴 | Notifications (Files sudah ada di `feat/m1-files`); kontrak `Announcements` belum ada. Lampiran wajib mendaftarkan `FileAccessResolver` |
+| S5 | Configuration M01-04, M04-10 | 🟢 | Files ada (`feat/m1-files`, menunggu PR). Template form (`form_templates.file_id`) perlu `FileAccessResolver` sendiri |
 | S5 | Grading M01-06 | 🔴 | Configuration terverifikasi. `GradingConfigReader` (kontrak internal) sudah ada |
-| S5 | Registration M01-05, M02-01…04 | 🟡 | Verifikasi Koordinator (T4-37) kode ada; sisa menunggu Files |
+| S5 | Registration M01-05, M02-01…04 | 🟢 | Verifikasi Koordinator (T4-37) kode ada; Files ada (`feat/m1-files`) dan `ProofFileAccess` sudah terbukti dengan `FileAccessService` asli. Sisa: unggah bukti, draf, ajukan, ajukan ulang, riwayat |
 | S5 | Grouping M03-12 + kontrak penguji | 🟢 | Titles + publikasi pembimbing sudah ada (PR #36). Kontrak `Examiners` ada (S-7.2), implementasi asli belum |
 | S5 | Workspace M03-11 (c) | 🔴 | Guidance, WeeklyReports, Documents. Kerangka tahap c sudah ada (`feat/m1-workspace`): fitur terbuka otomatis saat route `m1.groups.sessions`, `.moms`, `.weekly-reports`, `.documents`, dst. didaftarkan; tinggal ringkasan isi (`GuidanceProgressReader`, `WeeklyReportReader`, `DocumentStatusReader`) |
-| S5 | Guidance M04-01, -02, -03 | 🔴 | Grouping, Files, Notifications, Q-19 |
+| S5 | Guidance M04-01, -02, -03 | 🔴 | Notifications, Q-19 (Grouping dan Files sudah ada) |
 | S5 | WeeklyReports M04-12, -13 | 🔴 | Guidance, Q-20 |
 | S6 | Grading M01-07 | 🔴 | Grading S5 |
 | S6 | Guidance M04-05, -07 | 🔴 | Guidance S5 |
 | S6 | WeeklyReports M04-06, -14 | 🔴 | WeeklyReports S5 |
-| S6 | Documents M05-01, -03, -04 | 🔴 | Configuration S5, Files; kontrak `Documents` belum ada |
+| S6 | Documents M05-01, -03, -04 | 🔴 | Configuration S5 (Files sudah ada); kontrak `Documents` belum ada |
 | S6 | Readiness M05-08 | 🔴 | Guidance, WeeklyReports, Documents |
 | S6 | Monitoring M04-08 | 🔴 | Guidance, WeeklyReports |
 | S6 | Grouping M03-07 | 🔴 | Announcements |
@@ -582,7 +588,7 @@ Semua tabel Modul 1 sudah ada di skema dan terverifikasi, jadi migrasi tidak lag
 | Eliza | Putuskan Q-05 dan Q-13, buat label S-12.1, ubah default branch ke `develop` (M8), setujui M20 (bcrypt impor 10 putaran) |
 | Rachel | Sisa S-0.2 (Keputusan Struktur Repo, SRS dalam Markdown), perbarui `ERD.md` v1.8.1 (M16) dan Route API v3.1 (M17), konfirmasi Q-B2, ADR dan `SCHEMA.md` (S-11.3), review migrasi (S-10.4) |
 | Amos | Desain layar Auth, MasterData, Dashboard; tinjau tampilan login/Beranda di `feat/profil-modul1` |
-| Bona | Uji CSRF manual (M00-12), commit + PR `feat/m1-dashboard` (M00-14; reviewer Kifran), Grouping M03-12 + `ExaminerCandidateProvider`/`ExaminerAssignmentService` asli, S-11.1, S-11.2 |
+| Bona | Uji CSRF manual (M00-12), commit + PR `feat/m1-files` (M00-05, M05-05; reviewer Kifran, label `ack:k5` karena kontrak dipakai Modul 2), Notifications M00-07, Grouping M03-12 + `ExaminerCandidateProvider`/`ExaminerAssignmentService` asli, S-11.1, S-11.2 |
 | Thimoty | Review `RegistrationQueueReader` dan `TitleProposalReader::countByStatus` di `feat/m1-dashboard`, rapikan Pint (M13), worker antrean untuk impor (M19) |
 | Kifran | PR untuk `chore/fase9-ui-dasar` (S-9.1, S-9.3), porting layout dan login S-9.2 |
 | Miftahul | S-8.1 (putuskan M12), S-8.2, S-8.5, S-8.3/S-8.4 untuk 62 kontrak, S-8.7 (perluas `ContractSampleSeederTest` ke 14 kontrak), template PR dan CODEOWNERS |
