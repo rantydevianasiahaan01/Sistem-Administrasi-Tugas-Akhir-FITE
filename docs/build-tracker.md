@@ -10,7 +10,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (`feat/m1-files`, belum di-commit/PR): `FileStorageService` dan `FileAccessService` asli. Fitur S5 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (`feat/m1-files`, di-commit, menunggu PR): `FileStorageService` dan `FileAccessService` asli. Notifications M00-07 ✅ (`feat/m1-notifications`, belum di-commit/PR): `NotificationService` asli, lonceng, `/notifikasi`. Fitur S5 lain belum |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -402,7 +402,7 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 
 ## 4.3 Sprint 5 — Files M00-05, M05-05 ✅
 
-Branch `feat/m1-files` dari `main` `3905495` (belum di-commit/PR). Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
+Branch `feat/m1-files` dari `main` `3905495`; di-commit dan di-push (`feat(files): ...`), PR belum dibuka. Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -438,6 +438,41 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 - Unduhan butuh sesi web (`auth`). Klien yang hanya memakai token Bearer perlu membuka URL di sesi yang sudah login; bila Modul 2 butuh unduhan berbasis token, ganti ke `auth:sanctum`.
 - Kredensial impor pengguna (`user_imports.credentials_file_id`) masih memakai `Storage::disk('local')` langsung di UserManagement; bisa dipindah ke `FileStorageService` + resolver nanti.
 - Checksum ulang membaca seluruh berkas tiap unduh; cukup untuk berkas ≤ 10 MB.
+
+## 4.3 Sprint 5 — Notifications M00-07 ✅
+
+Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum digabung; setelah PR Files masuk, PR ini hanya berisi Notifications). Belum di-commit/PR. Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/notifications` | `api.v1.m1.notifications.index` | Semua, milik sendiri | 20 per halaman, terbaru di atas; `unread=1`; tiap item `id` (uuid), `type`, `title`, `body`, `target_url`, `group_id`, `context`, `is_read`, `read_at`, `created_at`; `meta.unread_count` |
+| `GET /api/v1/notifications/unread-count` | `api.v1.m1.notifications.unread-count` | Semua | Angka lonceng (AC1) |
+| `POST /api/v1/notifications/{notification}/read` | `api.v1.m1.notifications.read` | Pemilik | Tandai dibaca (AC2), idempoten; milik orang lain 403 (AC3); bukan uuid/tidak ada 404 |
+| `POST /api/v1/notifications/read-all` | `api.v1.m1.notifications.read-all` | Semua | Tandai semua milik sendiri dibaca (AC2) |
+| `/notifikasi` | `m1.notifications.index` | Semua akun login | Halaman Livewire: daftar, filter "Hanya yang belum dibaca" (`?belum-dibaca=1`), klik = tandai dibaca + ke `target_url`, tombol tandai semua dibaca |
+| Header global | `<livewire:modul1-notifications::bell />` | Semua akun login | Lonceng: angka belum dibaca (9+), 5 terbaru, tandai semua dibaca, tautan ke `/notifikasi`; `wire:poll.30s.visible` (polling 30 dtk, berhenti saat tab tersembunyi) |
+
+**Perilaku `NotificationService` (`DatabaseNotificationService`):**
+
+| Aturan | Implementasi |
+|---|---|
+| Setelah commit (R6, K3) | Penerima dihitung saat dipanggil; baris ditulis lewat `DB::afterCommit`. Transaksi pemanggil batal = tidak ada notifikasi; tanpa transaksi = langsung |
+| Penerima | Hanya akun yang ada dan aktif; id ganda digabung |
+| Dedupe | `dedupeKey` sama untuk penerima yang sama tidak dicatat dua kali (`data->dedupe_key`, kunci `pg_advisory_xact_lock` per penerima + kunci) |
+| `notifyGroup` | Calon = anggota + dosen dari `GroupAccessGate::summary`, + Koordinator aktif prodi kelompok bila diminta, + BAAF aktif bila diminta; disaring `rolesIn` (pembimbing/penguji baru berperan setelah publikasi). Kelompok tidak ada = tidak mengirim + log peringatan |
+| Tujuan | Disimpan `route_name` + `route_params`; `target_url` dihitung saat dibaca, `null` bila rute belum terdaftar atau parameter kurang, jadi pengiriman tidak pernah gagal karena rute |
+| Penyimpanan | Tabel `notifications` bawaan Laravel: `notifiable_type` = `App\Models\User`, `type` = jenis dari pengirim, `data` jsonb (`type`, `title`, `body`, `route_name`, `route_params`, `group_id`, `dedupe_key`, `context`) |
+
+**Berkas utama:** `Features/Notifications/` — `Models/Notification` (uuid, scope `ownedBy`/`unread`), `Services/{DatabaseNotificationService, NotificationInbox}`, `Policies/NotificationPolicy`, `Http/Controllers/NotificationController`, `Livewire/{Bell, Index, Concerns/OpensNotifications}`, `Views/{livewire/bell, livewire/index, pages/index}.blade.php`, `routes/{api,web}.php`, `bindings.php` (kontrak + policy). `resources/views/components/modul1/app-header.blade.php`: placeholder lonceng diganti komponen asli (placeholder tetap bila rute Notifications tidak ada).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Notifications/NotificationsTest.php` 16 tes lolos (86 assertion): implementasi asli terikat, isi baris + uuid, afterCommit (tidak ada sebelum commit, tidak ada bila rollback), dedupe, akun nonaktif/tidak ada dilewati, `notifyGroup` per peran (pembimbing sebelum/sesudah publikasi, Koordinator prodi lain tidak, BAAF, kelompok tidak ada), API 401, daftar milik sendiri + urutan + `target_url` (ada/`null`), unread-count, tandai dibaca idempoten, `unread=1`, read-all hanya milik sendiri, 403 milik orang lain, 404 uuid tidak ada/bukan uuid, halaman `/notifikasi` + tamu → `/login`, angka lonceng di header `/dashboard`, buka notifikasi (dibaca + redirect, 403 milik orang lain), filter belum dibaca, alur nyata publikasi pembimbing (Grouping) → notifikasi anggota dan Pembimbing 1. Seluruh suite 349 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- K7 mewajibkan awalan `type` `m1.`/`m2.`; pengirim yang sudah ada memakai `title_selected`, `supervisors_published`, `registration.decided` tanpa awalan. Service menyimpan apa adanya (K6 opaque); sebaiknya pengirim diseragamkan saat disentuh lagi.
+- `routeName` beberapa pengirim belum ada (mis. Registration `registration.form`, `registration.history`; tanpa awalan `m1.`), jadi `target_url` = `null` sampai rute itu dibuat dengan nama yang sama.
+- `RegistrationVerificationService` masih memeriksa `app()->bound(NotificationService::class)`; kini selalu terikat, pemeriksaan itu bisa dihapus.
+- Tidak ada pembersihan notifikasi lama; bila tabel membesar, tambahkan perintah terjadwal (mis. hapus yang sudah dibaca > 180 hari).
+- Klien API memakai polling `unread-count` 30 dtk; tidak ada broadcast/WebSocket (sesuai Route API).
 
 ## 4.5 Backlog Should
 
@@ -489,3 +524,5 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 | 3 Des 2026 | Dashboard M00-14 selesai di `feat/m1-dashboard` (belum di-commit/PR): `GET /api/v1/dashboard` + halaman `/dashboard` (`/`, `/beranda` → `/dashboard`) dengan data asli per peran (MHS kelompok + progres Modul 2, DSN bimbingan/uji, KOOR antrean, BAAF lintas prodi), timeline periode aktif, pengumuman menyusul S5; `BerandaDemo` dihapus; kontrak internal `RegistrationQueueReader` + `TitleProposalReader::countByStatus`. 11 tes lolos; seluruh suite 276 lolos. Semua FR Must Sprint 4 kini punya kode |
 | 4 Des 2026 | Dashboard digabung ke `main` (PR #42) |
 | 4 Des 2026 | Files M00-05, M05-05 selesai di `feat/m1-files` (belum di-commit/PR): `DatabaseFileStorageService` (disk privat, `ValidUploadedFile` MIME asli, SHA-256, `NIM_Tahap_Jenis_vN`, versi + `replace`), `DatabaseFileAccessService` (resolver bertag, signed URL 5 menit, cek ulang hak + checksum saat unduh), `GET /files/{file}`, `download-url`, `preview-url`, `/file/{file}/unduh`, `/file/{file}/pratinjau`, komponen `file-link`, `files:prune-orphans`. 24 tes lolos; seluruh suite 334 lolos |
+| 4 Des 2026 | Files di-commit dan di-push ke `origin/feat/m1-files` (PR dibuka manual karena `gh` belum terpasang) |
+| 4 Des 2026 | Notifications M00-07 selesai di `feat/m1-notifications` (cabang dari `feat/m1-files`, belum di-commit/PR): `DatabaseNotificationService` (afterCommit, dedupe, akun aktif, `notifyGroup` per peran), `/notifications`, `unread-count`, `read`, `read-all`, halaman `/notifikasi`, lonceng header polling 30 dtk. Pengirim Titles/Grouping/Registration kini menulis notifikasi asli. 16 tes lolos; seluruh suite 349 lolos |
