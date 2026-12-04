@@ -14,7 +14,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 3 / 11 selesai (K5-A2, K5-A3, K5-A4 ✅; K5-A9 🟡 ERD v2.0 siap diserahkan ke K4) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + 53 tes; `F08.6` & `F08.9` perlu penyesuaian v2.0) |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.9` sudah diselaraskan v2.0, `F08.6` masih perlu penyesuaian) |
 | M09 `Revisions` | 🟡 | 0 / 5 selesai; `F09.3` 🟡 (logika + 12 tes) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
@@ -34,7 +34,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 |---|---|---|---|
 | `F06.5` *(dulu F06.6)* | `Submissions/Services/SubmissionWorkflow.php`, `ApprovalStep.php` | Langkah verifikasi BAAF dihapus; alur M06 tetap `Pembimbing → Koordinator` | Hapus kasus `Baaf` dari `ApprovalStep` & `defaultChain()` |
 | `F08.6` | `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Data/*` | Disederhanakan menjadi 3 kategori (`passed_without_revision`, `passed_with_revision`, `failed_retake`) oleh Ketua Sidang saja (tanpa saran otomatis & tanpa konfirmasi 4 dosen) | Sederhanakan service, DTO, dan tes ke 3 kategori & persetujuan tunggal Ketua Sidang |
-| `F08.9` *(dulu F08.8)* | `Assessment/Services/ScoreLockService.php`, `ScoreLockStatus.php` | Hash SHA-256 dihapus; ERD v2.0 memakai status `locked` + tabel `score_unlocks` | Hapus komputasi/verifikasi hash bila tidak dipakai, selaraskan status ke `locked` |
+| `F08.9` *(dulu F08.8)* | `Assessment/Services/ScoreLockService.php`, `ScoreLockStatus.php` | Hash SHA-256 dihapus; ERD v2.0 memakai status `locked` + tabel `score_unlocks` | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-kunci-nilai`) |
 | `F09.3` | `Revisions/Data/RevisionStatus.php` | Logika inti tetap sesuai; ERD v2.0 memakai enum `in_progress`, `returned`, `completed` | Penyesuaian minor nama enum saat menyambung Model |
 | `F08.5`, `F10.2`, `F10.3` | `ScoreCalculatorService`, `FinalGradeCalculator`, `GradeConverterService` | Selaras penuh dengan v2.0 (`F10.2` sudah fleksibel untuk komponen baru `examination` F08.8) | Tidak perlu ubah logika inti |
 | Folder `Signatures` | `app/Modules/Modul2/Features/Signatures`, `tests/Features/Modul2/Signatures` | F00.9 dihapus dari cakupan | Hapus folder kerangka kosong |
@@ -129,8 +129,9 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| DTO & `ScoreLockService`, `UnlockScoreRequest`, 19 tes Pest | `Assessment/Data/ScoreLock*.php`, `Assessment/Services/ScoreLockService.php`, `Assessment/Http/Requests/UnlockScoreRequest.php`, `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
-| Penyesuaian v2.0: hapus hash SHA-256 & selaraskan status ke `locked` + tabel `score_unlocks` | `ScoreLockService.php`, `ScoreLockStatus.php` | ⬜ |
+| DTO & `ScoreLockService`, `UnlockScoreRequest`, 14 tes Pest (AC-F08.9-01 s.d. -04) | `Assessment/Data/ScoreLock*.php`, `Assessment/Data/ScoreUnlockRecord.php`, `Assessment/Services/ScoreLockService.php`, `Assessment/Http/Requests/UnlockScoreRequest.php`, `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
+| Penyesuaian v2.0 (4 Des 2026): hash SHA-256 & `Integrity*` dihapus, status `submitted` → `locked`, parameter payload/`acting_as`/`grant_id` dihapus, entri riwayat `{at, by, action, note, from, to}` sesuai ERD | `ScoreLockService.php`, `ScoreLockStatus.php`, `ScoreLockRecord.php`, `ScoreUnlockRecord.php` | ✅ |
+| Policy "hanya Koordinator TA" (AC-F08.9-05) | — | ⛔ menunggu migrasi `schema/` K4 |
 | Model `score_sheets`/`score_unlocks`, route, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
 
 ### M09 — `Revisions` (4 Must, 1 Should, 19 SP)
@@ -203,3 +204,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 1 Des 2026 | Tracker dibuat; K5-A2 selesai; F06.6 (lama) 🟡 (17 tes lolos) |
 | 3 Des 2026 | Kontrak Modul 1 + 14 Fake + `SampleData` + Fase 10 + Auth masuk `main`; K5-A3 & K5-A4 ✅ (`Modul2ServiceProvider`); F08.8 (lama), F10.3, F10.2, F08.5, F08.6, F09.3 🟡 (total 118 tes, 393 assertion lolos) |
 | 4 Des 2026 | Tracker diselaraskan ke spesifikasi Modul 2 v2.0 / SRS v3.0: **42 fitur** (35 Must, 7 Should; 147 SP), 10 fitur dihapus termasuk `F00.9 Signatures`, 2 fitur baru (`F07.1`, `F08.8`), ID lama dipetakan ulang (`F06.6→F06.5`, `F08.8→F08.9`), dan dampak terhadap kode yang sudah ada dicatat |
+| 4 Des 2026 | `F08.9` diselaraskan ke v2.0: tanpa hash, status `locked`, 14 tes lolos (branch `fix/m2-assessment-kunci-nilai`) |
