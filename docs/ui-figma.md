@@ -123,6 +123,29 @@ nama route yang sama, prototipe otomatis tidak dipakai.
 
 Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran tidak punya menu terkunci.
 
+## Tahap 8: identitas visual, mode gelap, halaman error
+
+- **Logo IT Del** `public/images/logo-del.png` (512 px, 36 KB), dibuat dari logo resmi beresolusi
+  lebih tinggi; menggantikan `logo-del.svg` lama (hasil trace Figma yang pecah). Komponen
+  `<x-modul1.logo class="h-11" />` cukup diberi tinggi; lebar mengikuti rasio.
+- **Favicon & ikon aplikasi**: `favicon.ico` (16/32/48), `favicon-32.png`, `apple-touch-icon.png`,
+  `images/icon-192.png`, `images/icon-512.png`, `site.webmanifest`, `theme-color` #0066CC.
+- **Mode gelap**: tombol bulan/matahari di header dan pilihan Tampilan (Terang/Gelap/Sistem) di
+  menu akun. Pilihan disimpan di localStorage `fite.tema`; bawaan terang. Skrip di
+  `resources/views/partials/tema.blade.php` (dijalankan di `<head>` agar tidak berkedip; tetap
+  berlaku saat `wire:navigate`). Palet gelap menimpa token `fite-*` di `resources/css/app.css`,
+  sehingga halaman tim yang memakai token ikut gelap; warna hex yang ditulis langsung di view
+  (status kuning/merah/hijau/biru, `bg-white`) disesuaikan di blok yang sama.
+- **Ikon menu** lebih sesuai isi: Pendaftaran (clipboard-document-check), Kelompok (user-group),
+  Seminar & Sidang (presentation-chart-bar), Bimbingan (chat-bubble-left-right), Repositori
+  (building-library), Usulan Judul (pencil-square), Laporan (document-chart-bar), Pengaturan
+  (cog-6-tooth), Kelola Akun (identification), Master Data (circle-stack), SK (document-check).
+- **Halaman error bermerek** `resources/views/errors/` (403, 404, 419, 429, 500, 503) dengan logo,
+  pesan berbahasa Indonesia, tombol "Kembali ke Beranda".
+- Penanda prototipe kini "Prototipe tampilan · data contoh, belum tersimpan ke database" (ikon mata).
+- Login: kartu "Akun uji (khusus demo)" dihapus.
+- Tes: `tests/Features/Modul1/Tampilan/TampilanTest.php`.
+
 ## Belum dikerjakan
 
 - Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.
@@ -134,4 +157,4 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 
 ## Uji
 
-`php vendor/bin/pest` → 463 tes lolos.
+`php vendor/bin/pest` → 473 tes lolos.

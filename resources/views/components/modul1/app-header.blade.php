@@ -15,12 +15,12 @@
     $initials = \App\Shared\Navigation\Menu::initials($user->name);
 @endphp
 
-<header {{ $attributes->class('sticky top-0 z-40 bg-fite-primary text-white') }}>
+<header {{ $attributes->class('sticky top-0 z-40 bg-[#0066CC] text-white dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
     {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
          tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
     <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-4 lg:ps-5 lg:pe-5">
         <a href="{{ route('m1.dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3 lg:w-[227px] lg:shrink-0">
-            <x-modul1.logo class="h-9 w-8 lg:h-11 lg:w-10" />
+            <x-modul1.logo class="h-9 lg:h-11" />
             <span class="truncate text-sm font-semibold leading-tight lg:whitespace-normal lg:text-[17px] lg:leading-[21px]">
                 Sistem Administrasi<br class="hidden lg:block"> TA FITE
             </span>
@@ -38,6 +38,21 @@
         </button>
 
         <div class="flex-1"></div>
+
+        {{-- Mode terang/gelap (partials/tema) --}}
+        <button
+            type="button"
+            x-data="{ gelap: window.FiteTema?.isDark() ?? false }"
+            x-on:fite-tema.window="gelap = window.FiteTema.isDark()"
+            x-on:click="window.FiteTema.toggle()"
+            class="me-1 flex size-9 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:me-3"
+            :aria-label="gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+            :title="gelap ? 'Mode terang' : 'Mode gelap'"
+            aria-label="Ganti mode tampilan"
+        >
+            <flux:icon.moon variant="outline" class="size-[22px]" x-show="! gelap" />
+            <flux:icon.sun variant="outline" class="size-[22px]" x-show="gelap" x-cloak />
+        </button>
 
         {{-- Notifikasi: lonceng asli dari fitur Notifications (FR-M00-07); placeholder bila fitur tidak terpasang --}}
         @if (\Illuminate\Support\Facades\Route::has('m1.notifications.index'))
@@ -72,6 +87,21 @@
             <flux:menu class="w-60">
                 <div class="px-3 py-1 text-xs text-fite-text-secondary">Akun pengguna</div>
                 <flux:menu.item icon="user" :href="$profilUrl" wire:navigate>Profil Saya</flux:menu.item>
+                <flux:menu.separator />
+                <div class="px-3 pt-1 pb-2" x-data="{ t: window.FiteTema?.get() ?? 'light' }" x-on:fite-tema.window="t = $event.detail">
+                    <p class="mb-2 text-xs text-fite-text-secondary">Tampilan</p>
+                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
+                        @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap'], 'system' => ['computer-desktop', 'Sistem']] as $nilai => [$ikon, $label])
+                            <button type="button" role="radio" x-on:click="window.FiteTema.set('{{ $nilai }}')"
+                                :aria-checked="t === '{{ $nilai }}'"
+                                :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"
+                                class="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium">
+                                <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+                <flux:menu.separator />
                 @if ($logoutUrl)
                     <form method="POST" action="{{ $logoutUrl }}" class="w-full">
                         @csrf
