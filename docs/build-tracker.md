@@ -10,8 +10,8 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (PR #46; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (PR #47). Registration M01-05, M02-01…04 ✅ (`feat/m1-registration`, menunggu PR). Grouping M03-12 + kontrak penguji ✅ (`feat/m1-grouping-examiners`, belum di-commit/PR). Sisa S5: Grading M01-06, Guidance, WeeklyReports, Workspace tahap c |
-| 4.4 Sprint 6 | ⬜ | — |
+| 4.3 Sprint 5 | 🟡 | Files ✅ (PR #44), Notifications ✅ (PR #45), Announcements ✅ (PR #46; migrasi `09`), Configuration M01-04/M04-10 ✅ (PR #47), Registration ✅ (PR #50), Grouping M03-12 + kontrak penguji ✅ (PR #51). Sisa S5: Grading M01-06, Guidance, WeeklyReports, Workspace tahap c |
+| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅ (`feat/m1-documents`, belum di-commit/PR): `DocumentReader` asli. Fitur S6 lain belum |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
 
@@ -568,7 +568,7 @@ Berkas template disimpan lewat `FileStorageService` (nama `<username>_Umum_templ
 
 ## 4.3 Sprint 5 — Registration M01-05, M02-01…04 ✅
 
-Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Di-commit dan di-push, PR belum dibuka. Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
+Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Digabung ke `main` (PR #50). Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
 
 **Syarat kelayakan (FR-M01-05):**
 
@@ -623,7 +623,7 @@ Jendela pendaftaran (`RegistrationWindow`, R7): kegiatan timeline periode yang n
 
 ## 4.3 Sprint 5 — Grouping M03-12 + kontrak penguji (+ M03-13 Should) ✅
 
-Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (Registration belum digabung; dokumen bersambung). Belum di-commit/PR. Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
+Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (dokumen bersambung). Digabung ke `main` (PR #51). Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
 
 **Kontrak publik untuk Modul 2 (wajib S5):**
 
@@ -655,6 +655,43 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 - Penetapan penguji ditolak sebelum pembimbing dipublikasikan (409). Fake tidak memeriksa ini; perlu disampaikan ke K5.
 - `activeExaminingCount` menghitung semua periode; bila K5 ingin per periode, tambah parameter di versi kontrak berikutnya.
 - Menu Dosen "Topik Saya" (M03-01) masih redup.
+
+## 4.4 Sprint 6 — Documents M05-01, -03, -04 ✅
+
+Branch `feat/m1-documents` dari `main` `e3ac913` (semua PR S5 sebelumnya sudah digabung, terakhir PR #51). Belum di-commit/PR. Acuan: Route API v3 §9 (endpoint + halaman web M05), R7 (jendela timeline), Spesifikasi Kontrak §3.10 (`DocumentReader`), ERD v1.8.1 `document_submissions` (UNIQUE NULLS NOT DISTINCT), `document_reviews` (komentar wajib untuk revisi), `similarity_checks` (satu hasil per dokumen, FK komposit validator Koordinator). Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/groups/{group}/stages/{stage}/documents` | `api.v1.m1.groups.documents.index` | Semua peran kelompok (anggota, PBB, penguji, KOOR, BAAF) | Checklist tahap: satu item `per_group` + satu per anggota untuk `per_student`, status, berkas, review terakhir, batas Turnitin/GenAI, similarity; `window` (jendela timeline tahap atau `null`); `can_upload`. Lainnya 403; tahap bukan milik periode kelompok 404 (AC1–AC2) |
+| `POST /api/v1/groups/{group}/stages/{stage}/documents` | `.groups.documents.store` | Anggota, `throttle:uploads` | Multipart `required_document_id`, `file`. Format/ukuran/MIME asli dari dokumen wajib (`FileRule::fromAllowedFormats`) → 422; dokumen bukan tahap itu 422; jendela tutup 409 (R7; tahap tanpa kegiatan timeline = terbuka); pembimbing belum dipublikasikan 409 `room_locked`; sudah disetujui 409 `document_approved`. Unggah ulang menggantikan berkas (versi baru di Files) dan status → `pending_review`; Pembimbing 1/2 diberi notifikasi |
+| `GET /api/v1/document-submissions/{documentSubmission}` | `.document-submissions.show` | Semua peran kelompok | Metadata + `file_id` + riwayat review + similarity |
+| `GET /api/v1/document-submissions/{documentSubmission}/reviews` | `.reviews.index` | Anggota, PBB, KOOR | Riwayat komentar dan keputusan (penguji/BAAF 403) |
+| `POST /api/v1/document-submissions/{documentSubmission}/reviews` | `.reviews.store` | Pembimbing 1/2 kelompok | `decision` (`approved`/`revision_needed`), `comment` wajib untuk revisi (422); hanya saat `pending_review` (409). Status ikut berubah; anggota diberi notifikasi (M05-03 AC1–AC4) |
+| `GET /api/v1/groups/{group}/similarity-checks` | `.groups.similarity-checks.index` | Anggota, PBB (lihat), KOOR | Hasil per dokumen: persentase, batas, `turnitin_passed`/`genai_passed`, `exceeds_limit`, bukti, status validasi, catatan, riwayat |
+| `POST /api/v1/groups/{group}/similarity-checks` | `.groups.similarity-checks.store` | Anggota, `throttle:uploads` | Multipart `document_submission_id`, `turnitin_percent`, `turnitin_proof`, `genai_percent`, `genai_proof` (0–100; bukti PDF/PNG/JPG ≤ 5 MB). Dokumen tanpa batas 422; belum diunggah 409; sudah ada hasil 409 `similarity_exists` (kecuali hasil sebelumnya ditolak → kirim ulang). Di atas batas tetap tersimpan + `exceeds_limit` (AC3), pembimbing diberi notifikasi (`supervisor_notified_at`); Koordinator selalu diberi notifikasi |
+| `POST /api/v1/similarity-checks/{similarityCheck}/validate` | `.similarity-checks.validate` | Koordinator TA prodi kelompok | `result` (`pass`/`fail`), `note` wajib untuk `fail` (422); hanya saat `pending` (409); PBB/BAAF/prodi lain 403 (juga FK komposit `validator_account_type`). Anggota diberi notifikasi (AC1, AC4) |
+| `/kelompok/{group}/dokumen` | `m1.groups.documents` | Semua peran kelompok | Livewire: pilih tahap, jendela, checklist + status + catatan pembimbing, unggah/unggah ulang (anggota; item `per_student` hanya milik sendiri), pratinjau |
+| `/kelompok/{group}/dokumen/{documentSubmission}` | `m1.groups.documents.show` | Semua peran kelompok | Livewire: berkas (pratinjau/unduh), formulir review (pembimbing, saat menunggu review), riwayat review (anggota/PBB/KOOR) |
+| `/kelompok/{group}/similarity` | `m1.groups.similarity` | Anggota, PBB, KOOR | Livewire: kirim hasil + bukti (anggota), daftar hasil dengan peringatan, Terima/Tolak + catatan (KOOR) |
+
+Fitur "Dokumen" dan "Similarity (Turnitin & GenAI)" di ruang kelompok (Workspace tahap c) kini terbuka otomatis karena rutenya terdaftar.
+
+**Kontrak publik `DocumentReader` (asli):** `DatabaseDocumentReader::forStage` mengembalikan seluruh item checklist tahap (termasuk yang belum diunggah; satu per anggota untuk `per_student`) dengan status dan `SimilarityResult` (`validation` = `pending`/`pass`/`fail`). Kelompok/tahap tidak dikenal → `[]`. Siap dipakai Readiness (M05-08) dan Modul 2.
+
+**Berkas dan hak unduh:** dokumen disimpan lewat `FileStorageService` (nama `NIM_Tahap_<nama dokumen>_vN`, `ta_group_id` + `stage_id` terisi); bukti similarity sebagai `bukti_turnitin`/`bukti_genai`. Resolver `DocumentFileAccess`: berkas dokumen aktif untuk semua peran kelompok (termasuk penguji, AC5 Workspace, dan BAAF); bukti similarity untuk anggota, pembimbing, Koordinator.
+
+**Data dokumen wajib** dibaca hanya lewat `ConfigurationReader` (R2): `requiredDocumentsForStage` (konfigurasi berjalan, hanya yang aktif) dan tahap dari `snapshotForGroup` (`RequiredDocumentLookup`).
+
+**Berkas utama:** `Features/Documents/` — `Models/{DocumentSubmission, DocumentReview, SimilarityCheck}`, `Services/{DocumentSubmissionService, SimilarityService, DocumentsGate, RequiredDocumentLookup, DocumentPresenter, DatabaseDocumentReader, DocumentFileAccess}`, `Http/Controllers/{DocumentController, DocumentPageController}`, `Livewire/{GroupDocuments, SubmissionShow, SimilarityChecks}` + views, `routes/{api,web}.php`, `bindings.php` (kontrak + resolver).
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Documents/DocumentsTest.php` 13 tes lolos (179 assertion): checklist per kelompok/per mahasiswa + akses per peran (orang luar, KOOR prodi lain, dosen lain 403); unggah per_group oleh anggota mana pun + unggah ulang mengganti berkas + per_student milik pengunggah + notifikasi pembimbing; MIME palsu/ukuran/dokumen bukan tahap 422, non-anggota 403; jendela tutup 409, belum dipublikasikan 409; tahap lain 404, detail per peran, hak unduh berkas (penguji boleh, orang luar tidak); review (komentar wajib 422, revisi → notifikasi, 409 saat tidak menunggu, unggah ulang → setujui, riwayat 2 entri, dokumen disetujui terkunci 409); hanya pembimbing mereview (KOOR/penguji/dosen lain/MHS 403) + riwayat untuk anggota/PBB/KOOR saja; similarity (pending + notifikasi Koordinator, 409 ganda, dokumen tanpa batas 422, persentase di luar 0–100 422; di atas batas + notifikasi pembimbing; validasi: PBB/KOOR lain/MHS/BAAF 403, catatan wajib, ditolak → kirim ulang memakai baris yang sama → diterima, riwayat 4 entri, penguji 403); `DocumentReader` asli; halaman per peran + tautan fitur di ruang kelompok; alur Livewire lengkap (unggah → revisi → unggah ulang → setujui → similarity di atas batas → ditolak Koordinator). Seluruh suite 437 tes lolos (non-`slow`); Pint lolos untuk berkas baru.
+
+**Catatan / sisa:**
+- Kontrak internal `DocumentStatusReader` dan `SimilarityResultReader` (Route API §17.2, untuk Readiness/Workspace) belum dibuat; `DocumentReader` publik sudah cukup untuk Readiness. Tambahkan saat Readiness (M05-08) bila perlu ringkasan lintas tahap.
+- Dokumen yang sudah disetujui terkunci; bila pembimbing perlu membuka ulang, perlu aksi "batalkan persetujuan" (belum ada di Route API).
+- Hasil similarity yang ditolak Koordinator boleh dikirim ulang (baris yang sama diperbarui, riwayat di `validation_history`); Route API hanya menyebut "satu hasil per dokumen → 409". Perlu dikonfirmasi.
+- Dokumen wajib yang dinonaktifkan setelah ada pengumpulan tidak muncul lagi di checklist; barisnya tetap ada.
+- Checklist membuat baris `not_uploaded` saat pertama dibaca (agar id stabil untuk kontrak dan tautan).
 
 ## 4.5 Backlog Should
 
@@ -716,3 +753,5 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 | 4 Des 2026 | Registration M01-05, M02-01…04 selesai di `feat/m1-registration` (cabang dari `feat/m1-configuration-docs-templates`, belum di-commit/PR): syarat kelayakan beralternatif (`CP/eligibility-requirements`), pendaftaran mahasiswa (draf, isian, bukti, ajukan, ajukan ulang dengan cek item bertanda, riwayat), jendela pendaftaran dari timeline (R7), notifikasi Koordinator, halaman `/pendaftaran`, `/pendaftaran/riwayat`, `/verifikasi-kelayakan`, `/verifikasi-kelayakan/{registration}`, `/konfigurasi/{prodi}/{periode}/syarat-kelayakan`. 16 tes baru lolos; seluruh suite 399 lolos |
 | 4 Des 2026 | Announcements (PR #46) dan Configuration S5 (PR #47) digabung ke `main`. Registration di-commit dan di-push ke `origin/feat/m1-registration` (PR belum dibuka) |
 | 4 Des 2026 | Grouping M03-12 + kontrak penguji selesai di `feat/m1-grouping-examiners` (cabang dari `feat/m1-registration`, belum di-commit/PR): `DatabaseExaminerCandidateProvider`, `DatabaseExaminerAssignmentService` (BR-33, aktor Koordinator, penugasan lama dinonaktifkan, notifikasi), `GET /lecturer/supervised-groups` + `/anak-bimbingan`, M03-13 `GET /lecturer/examined-groups` + `/anak-penguji` (baca saja), menu Anak penguji bersyarat (`Menu` kunci `can`). 13 tes lolos; seluruh suite 412 lolos |
+| 5 Des 2026 | Registration (PR #50) dan Grouping M03-12 + kontrak penguji (PR #51) digabung ke `main` |
+| 5 Des 2026 | Documents M05-01, -03, -04 selesai di `feat/m1-documents` (dari `main`, belum di-commit/PR): checklist per tahap (per kelompok/per mahasiswa), unggah/unggah ulang dengan validasi dokumen wajib + jendela timeline, review pembimbing + riwayat, Turnitin/GenAI + bukti + peringatan di atas batas + validasi Koordinator, `DocumentReader` asli, resolver berkas, halaman `/kelompok/{group}/dokumen`, `/dokumen/{id}`, `/similarity`. 13 tes lolos; seluruh suite 437 lolos |
