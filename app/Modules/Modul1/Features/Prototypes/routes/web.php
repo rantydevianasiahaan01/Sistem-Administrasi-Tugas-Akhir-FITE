@@ -48,10 +48,16 @@ app()->booted(function () {
     $m2 = [
         // Koordinator (Figma K11–K17, K26–K42) · BAAF (Figma "PERUBAHAN · HTML v6" B04–B21).
         // BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai.
-        'overview' => ['ringkasan-asesmen', ['koordinator' => 'm2-koor-ringkasan', 'baaf' => 'm2-baaf-ringkasan'], 'koordinator|baaf'],
-        'submissions.queue' => ['pengajuan-sidang', ['koordinator' => 'm2-koor-approval', '*' => 'm2-pengajuan-sidang'], 'dosen|koordinator'],
+        // Mahasiswa & Dosen: HTML v6 (#/m2/mhs-*, #/m2/dsn-*).
+        'overview' => ['ringkasan-asesmen', ['mahasiswa' => 'm2-mhs-dash', 'dosen' => 'm2-dsn-dash', 'koordinator' => 'm2-koor-ringkasan', 'baaf' => 'm2-baaf-ringkasan'], $semua],
+        'submissions.queue' => ['pengajuan-sidang', ['koordinator' => 'm2-koor-approval', 'dosen' => 'm2-dsn-persetujuan'], 'dosen|koordinator'],
+        'submissions.mine' => ['pengajuan-seminar', 'm2-mhs-ajuan', 'mahasiswa'], // usulan
+        'supervision.index' => ['asesmen/anak-bimbingan', 'm2-dsn-bimbingan', 'dosen'], // usulan
+        'revisions.mine' => ['revisi-saya', 'm2-mhs-revisi', 'mahasiswa'], // usulan
+        'artifacts.mine' => ['artefak-akhir', 'm2-mhs-artefak', 'mahasiswa'], // usulan
+        'graduation.mine' => ['kelulusan-saya', 'm2-mhs-lulus', 'mahasiswa'], // usulan
         'examiners.index' => ['penetapan-penguji', 'koordinator-penguji', 'koordinator'],
-        'schedules.index' => ['jadwal-sidang', ['koordinator' => 'm2-koor-penjadwalan', 'baaf' => 'm2-baaf-ruang-zoom', '*' => 'm2-jadwal-sidang'], $semua],
+        'schedules.index' => ['jadwal-sidang', ['mahasiswa' => 'm2-mhs-jadwal', 'dosen' => 'm2-dsn-jadwal', 'koordinator' => 'm2-koor-penjadwalan', 'baaf' => 'm2-baaf-ruang-zoom'], $semua],
         'sessions.scores' => ['jadwal-sidang/{assessmentSchedule}/nilai', 'm2-lembar-nilai', 'dosen|koordinator'],
         'revisions.overdue' => ['pemantauan/revisi', 'm2-revisi', 'koordinator'],
         'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator'],

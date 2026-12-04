@@ -82,26 +82,39 @@ return [
     |   berikutnya) dan otomatis aktif begitu route-nya didaftarkan.
     */
     'menu' => [
+        // HTML v6 (#/mhs/*, #/m2/mhs-*): Seminar & Sidang dan Nilai & Kelulusan terbuka setelah masuk kelompok.
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form'],
             ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'requires' => 'kelompok'],
-            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.schedules.index', 'requires' => 'kelompok'],
-            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.final-grades.mine', 'requires' => 'kelompok'],
+            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
+                ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview', 'requires' => 'kelompok'],
+                ['label' => 'Pengajuan Seminar/Sidang', 'route' => 'm2.submissions.mine', 'requires' => 'kelompok'],
+                ['label' => 'Jadwal', 'route' => 'm2.schedules.index', 'requires' => 'kelompok'],
+                ['label' => 'Revisi', 'route' => 'm2.revisions.mine', 'requires' => 'kelompok'],
+            ]],
+            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'children' => [
+                ['label' => 'Nilai', 'route' => 'm2.final-grades.mine', 'requires' => 'kelompok'],
+                ['label' => 'Artefak Akhir', 'route' => 'm2.artifacts.mine', 'requires' => 'kelompok'],
+                ['label' => 'Kelulusan & Surat', 'route' => 'm2.graduation.mine', 'requires' => 'kelompok'],
+            ]],
             ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
+        // HTML v6 (#/dosen/*, #/m2/dsn-*).
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index'],
             ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
+                ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
+                ['label' => 'Persetujuan', 'route' => 'm2.submissions.queue'],
                 // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
                 ['label' => 'Anak Penguji', 'route' => 'm1.lecturer.examined',
                     'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],
-                ['label' => 'Pengajuan Sidang', 'route' => 'm2.submissions.queue'],
-                ['label' => 'Jadwal & Penilaian', 'route' => 'm2.schedules.index'],
+                ['label' => 'Anak Bimbingan', 'route' => 'm2.supervision.index'],
+                ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
             ]],
             ['label' => 'Topik TA', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
             ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],

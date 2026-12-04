@@ -217,3 +217,22 @@ belum diikuti sebelumnya:
 ## Uji
 
 `php vendor/bin/pest` → 481 tes lolos (setelah merge main #54).
+
+## Tahap 12 · Penyelarasan dengan Prototipe HTML v6 (Mahasiswa & Dosen)
+
+Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FITE_v6.html`.
+
+- **Menu Mahasiswa**: *Seminar & Sidang* (Ringkasan Asesmen, Pengajuan Seminar/Sidang, Jadwal, Revisi) dan
+  *Nilai & Kelulusan* (Nilai, Artefak Akhir, Kelulusan & Surat) kini berupa grup. Sebelum mahasiswa masuk kelompok,
+  grup tampil sebagai satu baris terkunci (`Menu` memberi `locked_reason=kelompok` bila semua submenu terkunci).
+- **Menu Dosen**: *Seminar & Sidang* berisi Ringkasan Asesmen, Persetujuan, Anak Penguji (hanya bila ada penugasan),
+  Anak Bimbingan, Jadwal.
+- **Halaman prototipe Modul 2 baru** (`Features/Prototypes/Views/pages`):
+  `m2-mhs-dash`, `m2-mhs-ajuan`, `m2-mhs-jadwal`, `m2-mhs-revisi`, `m2-mhs-artefak`, `m2-mhs-lulus`, `m2-nilai-saya` (diperbarui),
+  `m2-dsn-dash`, `m2-dsn-persetujuan` (tab tahap + sub-tab Layak/Siap Maju · Revisi · Artefak Akhir), `m2-dsn-bimbingan`, `m2-dsn-jadwal`.
+- **Rute usulan** (didaftarkan hanya bila Kelompok 5 belum membuatnya): `m2.submissions.mine` `/pengajuan-seminar`,
+  `m2.revisions.mine` `/revisi-saya`, `m2.artifacts.mine` `/artefak-akhir`, `m2.graduation.mine` `/kelulusan-saya`,
+  `m2.supervision.index` `/asesmen/anak-bimbingan`. `m2.overview` dan `m2.schedules.index` kini punya tampilan per peran untuk
+  Mahasiswa dan Dosen.
+- Belum diubah: submenu *Kelompok TA* mahasiswa (Usulan Judul, Bimbingan & MoM, Dokumen, Pengajuan Perubahan, Topik Dosen) karena
+  rute aslinya belum dibuka untuk mahasiswa; isinya tetap di ruang kelompok (`/kelompok-saya`).

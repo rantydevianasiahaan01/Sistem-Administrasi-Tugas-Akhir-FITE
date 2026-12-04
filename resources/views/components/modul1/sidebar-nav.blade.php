@@ -24,8 +24,8 @@
     <p x-show="!ciut" class="mb-2 truncate px-2 text-sm font-semibold leading-[17px] text-fite-text">{{ $roleLabel }}</p>
 
     @foreach ($items as $item)
-        @if ($item['children'])
-            {{-- Item grup --}}
+        @if ($item['children'] && ($item['locked_reason'] ?? null) !== 'kelompok')
+            {{-- Item grup (grup yang seluruh submenunya terkunci tampil sebagai satu baris terkunci) --}}
             <div x-data="{ buka: @js($item['current']) }">
                 <button
                     type="button"

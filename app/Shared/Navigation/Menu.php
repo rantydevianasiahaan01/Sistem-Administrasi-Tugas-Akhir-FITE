@@ -37,6 +37,7 @@ final class Menu
                         return null; // semua anak disembunyikan Gate
                     }
                     $first = collect($children)->firstWhere('ready', true);
+                    $kunci = collect($children)->every(fn ($c) => ($c['locked_reason'] ?? null) === 'kelompok');
 
                     return [
                         'label' => $item['label'],
@@ -46,7 +47,7 @@ final class Menu
                         'ready' => $first !== null,
                         'current' => collect($children)->contains('current', true),
                         'children' => $children,
-                    ];
+                    ] + ($kunci ? ['locked_reason' => 'kelompok'] : []);
                 }
 
                 return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => []];
