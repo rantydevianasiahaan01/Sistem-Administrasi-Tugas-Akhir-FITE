@@ -200,4 +200,4 @@ belum diikuti sebelumnya:
 
 ## Uji
 
-`php vendor/bin/pest` → 483 tes lolos.
+`php vendor/bin/pest` → 481 tes lolos (setelah merge main #54).
