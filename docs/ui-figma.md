@@ -39,7 +39,7 @@ berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Pr
 |---|---|---|
 | Semua | Timeline Periode (M15/D16/K24/B15) | `/timeline` |
 | Dosen | Kelompok Bimbingan (D03), Anak Penguji (D08), Topik TA (D11) | `/kelompok-bimbingan`, `/anak-penguji`, `/topik-saya` |
-| Koordinator TA | Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
+| Koordinator TA | Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Template Form (K21) | `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/template-form` |
 | BAAF | SK Pembimbing (B10) | `/sk-pembimbing` |
 
 ## Fitur asli: Pengumuman (tahap 3)
@@ -79,6 +79,14 @@ kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPage
   TOEFL ITP 475 / IELTS 5.5) untuk periode aktif yang belum punya syarat. Jalankan `php artisan db:seed --class=EligibilityRequirementSeeder`.
 - Tes: `tests/Features/Modul1/Registration/RegistrationPagesTest.php`.
 
+## Fitur asli: Konfigurasi Prodi (tahap 6)
+
+`/konfigurasi` (Figma K19, Koordinator TA): tab **Profil prodi** (ProfileService, berversi),
+**Tahapan TA** (StageService: tambah, urutkan, aktif/nonaktif, hapus, rantai approval),
+**Syarat kelayakan** (komponen `modul1-registration::requirements`: tambah, ubah, aktif/nonaktif,
+alternatif, wajib bukti). Tab timeline/dokumen wajib/bobot/skala menyusul bersama fiturnya.
+Tes: `tests/Features/Modul1/Configuration/SettingsPageTest.php`.
+
 ## Belum dikerjakan
 
 - Menu Modul 2 (Seminar & Sidang, Nilai, Kelulusan, Repositori TA, Laporan, Ekspor, Jadwal) tetap terkunci; milik Kelompok 5.
@@ -90,4 +98,4 @@ kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPage
 
 ## Uji
 
-`php vendor/bin/pest` → 396 tes lolos.
+`php vendor/bin/pest` → 399 tes lolos.

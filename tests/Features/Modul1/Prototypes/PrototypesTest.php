@@ -37,7 +37,6 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/pemantauan-bimbingan', 'Pemantauan Kelompok'],
     ['koordinator', '/validasi-mom', 'Bimbingan'],
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
-    ['koordinator', '/konfigurasi', 'Konfigurasi Prodi'],
     ['koordinator', '/template-form', 'Template Form Resmi'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
 ]);

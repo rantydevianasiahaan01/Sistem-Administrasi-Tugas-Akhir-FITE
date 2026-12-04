@@ -38,7 +38,6 @@ app()->booted(function () {
         'monitoring.index' => ['pemantauan-bimbingan', 'koordinator-pemantauan', 'koordinator'],
         'validasi-mom.index' => ['validasi-mom', 'koordinator-validasi-mom', 'koordinator'],
         'validasi-dokumen.index' => ['validasi-dokumen', 'koordinator-validasi-dokumen', 'koordinator'],
-        'konfigurasi.index' => ['konfigurasi', 'koordinator-konfigurasi', 'koordinator'],
         'template-form.index' => ['template-form', 'koordinator-template-form', 'koordinator'],
         // BAAF
         'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
