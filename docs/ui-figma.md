@@ -134,4 +134,4 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 
 ## Uji
 
-`php vendor/bin/pest` → 461 tes lolos.
+`php vendor/bin/pest` → 463 tes lolos.
