@@ -20,7 +20,7 @@
         <x-ui.alert variant="warning">{{ $periodProblem }}</x-ui.alert>
     @else
         <form wire:submit="save" class="space-y-6">
-            <section class="rounded-xl border border-fite-border bg-white p-6">
+            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
                 <div class="grid gap-4 sm:grid-cols-3">
                     <flux:input wire:model="name" label="Nama kelompok" description="Usulan nama berikutnya sudah terisi." />
                     <div class="sm:col-span-2 text-sm text-fite-text-secondary sm:pt-7">
@@ -29,9 +29,9 @@
                 </div>
             </section>
 
-            <section class="space-y-4 rounded-xl border border-fite-border bg-white p-6">
+            <section class="space-y-4 rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-fite-text">Anggota ({{ count($memberIds) }} dipilih)</h2>
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Anggota ({{ count($memberIds) }} dipilih)</h2>
                     <div class="w-64">
                         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama atau NIM" aria-label="Cari mahasiswa" />
                     </div>

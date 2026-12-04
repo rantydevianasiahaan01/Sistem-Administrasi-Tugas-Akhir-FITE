@@ -5,10 +5,16 @@
     </head>
     {{--
         Layout aplikasi Modul 1 (T4-25).
-        Figma "KELOMPOK 4": header biru global di atas, sidebar putih 260 px
-        di kiri (desktop), bottom navigation di mobile.
+        Figma "figma-proyek": header biru 72 px di atas, sidebar putih 260 px di kiri
+        (desktop), area isi lebar maks. 1056 px dengan jarak 62 px dari sidebar,
+        footer "Sistem Administrasi TA FITE", bottom navigation di mobile.
+        `ciut` = sidebar diciutkan (tombol menu di header), diingat di localStorage.
     --}}
-    <body class="min-h-screen bg-fite-bg font-sans text-fite-text antialiased">
+    <body
+        class="min-h-screen bg-fite-bg font-sans text-fite-text antialiased"
+        x-data="{ ciut: (() => { try { return localStorage.getItem('fite-sidebar-ciut') === '1' } catch (e) { return false } })() }"
+        x-init="$watch('ciut', v => { try { localStorage.setItem('fite-sidebar-ciut', v ? '1' : '0') } catch (e) {} })"
+    >
         <x-modul1.app-header />
 
         <div class="flex">
@@ -16,8 +22,15 @@
                 <x-modul1.sidebar-nav class="min-h-full" />
             </aside>
 
-            <div class="min-w-0 flex-1 pb-24 lg:pb-0">
-                {{ $slot }}
+            <div class="flex min-h-[calc(100dvh-72px)] min-w-0 flex-1 flex-col pb-24 lg:pb-0">
+                <div class="flex-1">
+                    {{ $slot }}
+                </div>
+
+                <footer class="mx-auto w-full max-w-[1180px] px-4 pt-6 pb-8 text-[12.5px] leading-[18px] sm:px-6 lg:px-[62px]">
+                    <p class="text-fite-text">Sistem Administrasi TA FITE</p>
+                    <p class="text-fite-text-secondary">Institut Teknologi Del · Tahun Akademik {{ \App\Shared\Support\TahunAkademik::label() }}</p>
+                </footer>
             </div>
         </div>
 

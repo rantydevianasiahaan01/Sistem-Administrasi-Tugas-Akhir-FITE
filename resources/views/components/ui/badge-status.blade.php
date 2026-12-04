@@ -1,20 +1,22 @@
 {{--
-    Badge status baku. Figma: FITE M1 / 02 · Core components > 02 / Status badges.
-    12 px / 500, rounded-full, padding 4 x 10 px, teks status selalu ditulis (tidak hanya warna).
+    Badge status baku. Figma "figma-proyek" > Badge: tinggi 22 px, 12/600, rounded-full,
+    padding 3 × 10 px, bayangan tipis; teks status selalu ditulis (tidak hanya warna).
 
     <x-ui.badge-status status="menunggu" />
     <x-ui.badge-status status="layak">Layak</x-ui.badge-status>
 --}}
-@props(['status' => 'draf'])
+@props(['status' => 'draf', 'tone' => null])
 
 @php
     // Tone: tint latar + teks gelap agar tetap terbaca.
     $tones = [
-        'success' => 'bg-[#E6F4EA] text-[#1E7B34]',
-        'warning' => 'bg-[#FFF6D6] text-[#8A6100]',
-        'danger' => 'bg-[#FDECEE] text-[#B02A37]',
-        'neutral' => 'bg-[#EEF0F3] text-[#4B5563]',
-        'info' => 'bg-[#E3F5F8] text-[#0F6674]',
+        'success' => 'bg-[#F0FDF4] text-[#016630]',
+        'warning' => 'bg-[#FFFBEB] text-[#973C00]',
+        'danger' => 'bg-[#FEF2F2] text-[#9F0712]',
+        'neutral' => 'bg-[#E5E7EB] text-[#1E2939]',
+        'muted' => 'bg-[#F1F5F9] text-[#314158]',
+        'info' => 'bg-[#EFF6FF] text-[#1C398E]',
+        'cyan' => 'bg-[#ECFEFF] text-[#005F78]',
     ];
 
     $map = [
@@ -31,11 +33,16 @@
         'nonaktif' => ['neutral', 'Nonaktif'],
         'menunggu_validasi' => ['info', 'Menunggu Validasi Koordinator'],
         'diproses' => ['info', 'Diproses'],
+        'berkelompok' => ['info', 'Berkelompok'],
+        'selesai' => ['success', 'Selesai'],
+        'berjalan' => ['info', 'Sedang berjalan'],
+        'disematkan' => ['muted', 'Disematkan'],
     ];
 
-    [$tone, $label] = $map[$status] ?? ['neutral', str($status)->replace('_', ' ')->ucfirst()];
+    [$mappedTone, $label] = $map[$status] ?? ['neutral', str($status)->replace('_', ' ')->ucfirst()];
+    $tone ??= $mappedTone; // prop `tone` menimpa warna bawaan status
 @endphp
 
-<span {{ $attributes->class('inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium leading-4 '.$tones[$tone]) }}>
+<span {{ $attributes->class('inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-4 shadow-fite-card '.($tones[$tone] ?? $tones['neutral'])) }}>
     {{ $slot->isEmpty() ? $label : $slot }}
 </span>

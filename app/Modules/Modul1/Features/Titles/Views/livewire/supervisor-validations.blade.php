@@ -21,11 +21,11 @@
     @else
         <div class="space-y-4">
             @foreach ($queue as $p)
-                <section wire:key="queue-{{ $p->id }}" class="rounded-xl border border-fite-border bg-white p-6">
+                <section wire:key="queue-{{ $p->id }}" class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
                             <p class="text-sm text-fite-text-secondary">{{ $groupNames[$p->id] ?? '' }} · {{ $p->field }}</p>
-                            <h2 class="text-base font-semibold text-fite-text">{{ $p->title }}</h2>
+                            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $p->title }}</h2>
                             <p class="text-sm">Dosen pengambil (calon Pembimbing 1): <span class="font-medium">{{ $p->selector?->name }}</span></p>
                         </div>
                     </div>

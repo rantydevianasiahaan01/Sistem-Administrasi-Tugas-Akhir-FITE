@@ -1,48 +1,91 @@
 {{--
     Sidebar desktop per jenis akun.
-    Figma: FITE M1 / 03 · Navigation & actors > 02 / Sidebars by actor (260 px).
+    Figma "figma-proyek" > Sidebar (M01 Mahasiswa, D01 Dosen, K01 Koordinator TA, B01 BAAF):
+    lebar 260 px, label peran 14/600 di atas, item 40 px radius 8 px, ikon 20 px,
+    aktif = latar #EEF5FD + teks #004C99 600, biasa = #374151, belum tersedia = #9CA3AF + gembok.
+    Item grup membuka sub-menu (chevron 16 px). State ciut (`ciut`) dipegang x-data di <body>.
 --}}
 @php
     $role = \App\Shared\Navigation\CurrentRole::for(auth()->user());
     $roleLabel = config("modul1.roles.$role", ucfirst($role));
     $items = \App\Shared\Navigation\Menu::for($role);
+
+    $rowBase = 'flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary';
+    $rowActive = 'bg-fite-nav-active font-semibold text-fite-primary-dark';
+    $rowIdle = 'text-fite-nav hover:bg-fite-bg';
+    $rowLocked = 'cursor-not-allowed text-fite-muted';
 @endphp
 
 <nav
-    x-data="{ ciut: localStorage.getItem('fite-sidebar-ciut') === '1' }"
-    x-init="$watch('ciut', v => localStorage.setItem('fite-sidebar-ciut', v ? '1' : '0'))"
-    :class="ciut ? 'w-[72px]' : 'w-[260px]'"
+    :class="ciut && 'w-[72px]!'"
     aria-label="Menu {{ $roleLabel }}"
-    {{ $attributes->class('flex flex-col gap-2 bg-white px-3 py-5 transition-[width] duration-200') }}
+    {{ $attributes->class('flex w-[260px] flex-col gap-1 bg-white px-3 pt-[18px] pb-6 transition-[width] duration-200') }}
 >
-    <div class="flex items-center gap-2 px-2" :class="ciut && 'justify-center'">
-        <p x-show="!ciut" class="flex-1 truncate text-sm font-semibold text-fite-text">{{ $roleLabel }}</p>
-        <button
-            type="button"
-            x-on:click="ciut = !ciut"
-            class="rounded-md p-0.5 text-fite-text-secondary hover:bg-fite-bg focus-visible:outline-2 focus-visible:outline-fite-primary"
-            :aria-label="ciut ? 'Lebarkan menu' : 'Ciutkan menu'"
-        >
-            <flux:icon.bars-3 variant="outline" class="size-5" />
-        </button>
-    </div>
+    <p x-show="!ciut" class="mb-2 truncate px-2 text-sm font-semibold leading-[17px] text-fite-text">{{ $roleLabel }}</p>
 
     @foreach ($items as $item)
-        <a
-            href="{{ $item['href'] }}"
-            @if ($item['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
-            @if ($item['current']) aria-current="page" @endif
-            title="{{ $item['label'] }}"
-            @class([
-                'flex h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
-                'bg-fite-tint font-medium text-fite-primary' => $item['current'],
-                'text-fite-text hover:bg-fite-bg' => ! $item['current'] && $item['ready'],
-                'pointer-events-none text-fite-text opacity-50' => ! $item['ready'],
-            ])
-            :class="ciut && 'justify-center px-0'"
-        >
-            <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
-            <span x-show="!ciut" class="truncate">{{ $item['label'] }}</span>
-        </a>
+        @if ($item['children'])
+            {{-- Item grup --}}
+            <div x-data="{ buka: @js($item['current']) }">
+                <button
+                    type="button"
+                    x-on:click="ciut ? (ciut = false, buka = true) : (buka = !buka)"
+                    :aria-expanded="buka.toString()"
+                    title="{{ $item['label'] }}"
+                    @class([
+                        $rowBase,
+                        'font-semibold text-fite-primary-dark hover:bg-fite-bg' => $item['current'],
+                        $rowIdle => ! $item['current'] && $item['ready'],
+                        $rowLocked => ! $item['ready'],
+                    ])
+                    :class="ciut && 'justify-center px-0'"
+                >
+                    <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
+                    <span x-show="!ciut" class="min-w-0 flex-1 truncate text-start">{{ $item['label'] }}</span>
+                    <flux:icon.chevron-down x-show="!ciut" variant="micro" class="size-4 shrink-0 transition-transform" ::class="buka && 'rotate-180'" />
+                </button>
+
+                <div x-show="buka && !ciut" x-collapse class="mt-1 flex flex-col gap-1 ps-8">
+                    @foreach ($item['children'] as $child)
+                        <a
+                            href="{{ $child['href'] }}"
+                            @if ($child['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
+                            @if ($child['current']) aria-current="page" @endif
+                            @class([
+                                'flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                                $rowActive => $child['current'],
+                                $rowIdle => ! $child['current'] && $child['ready'],
+                                'pointer-events-none '.$rowLocked => ! $child['ready'],
+                            ])
+                        >
+                            <span class="min-w-0 flex-1 truncate">{{ $child['label'] }}</span>
+                            @unless ($child['ready'])
+                                <flux:icon.lock-closed variant="micro" class="size-4 shrink-0" />
+                            @endunless
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @else
+            <a
+                href="{{ $item['href'] }}"
+                @if ($item['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
+                @if ($item['current']) aria-current="page" @endif
+                title="{{ $item['label'] }}{{ $item['ready'] ? '' : ' (belum tersedia)' }}"
+                @class([
+                    $rowBase,
+                    $rowActive => $item['current'],
+                    $rowIdle => ! $item['current'] && $item['ready'],
+                    'pointer-events-none '.$rowLocked => ! $item['ready'],
+                ])
+                :class="ciut && 'justify-center px-0'"
+            >
+                <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
+                <span x-show="!ciut" class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                @unless ($item['ready'])
+                    <flux:icon.lock-closed x-show="!ciut" variant="micro" class="size-4 shrink-0" />
+                @endunless
+            </a>
+        @endif
     @endforeach
 </nav>

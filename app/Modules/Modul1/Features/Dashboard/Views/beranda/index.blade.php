@@ -1,27 +1,31 @@
 {{--
     Beranda per jenis akun (FR-M00-14). Data dari DashboardBuilder (sama dengan GET /api/v1/dashboard).
-    Figma "KELOMPOK 4": Beranda · Mahasiswa / Dosen / Koordinator TA / BAAF · 1440.
+    Figma "figma-proyek": M01 Mahasiswa · Beranda, D01 Dosen, K01 Koordinator TA, B01 BAAF.
+    Urutan: pengingat kata sandi → judul halaman → bagian khusus peran → pengumuman → timeline.
 --}}
-<div class="mx-auto w-full max-w-[1120px] space-y-6">
+@php
+    $periode = $data['period'] && $data['period']['name']
+        ? 'TA '.$data['period']['name'].' '.$data['period']['semester_label']
+        : ($data['period']['status_label'] ?? 'Belum ada periode aktif');
+    $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profile.show') ? route('m1.profile.show') : '#';
+@endphp
 
-    {{-- Judul halaman --}}
-    <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <div class="space-y-2">
-            <p class="text-xs font-semibold uppercase tracking-wide text-fite-primary">Beranda</p>
-            <h1 class="text-2xl font-semibold leading-8 text-fite-text">Selamat datang, {{ $data['name'] }}.</h1>
-            <p class="text-sm text-fite-text-secondary">
-                Peran: {{ $data['role_label'] }}
-                @if ($data['period'])
-                    · {{ $data['period']['name'] ? 'TA '.$data['period']['name'].' '.$data['period']['semester_label'] : $data['period']['status_label'] }}
-                @endif
-            </p>
-        </div>
-        <p class="text-xs text-fite-text-secondary">{{ now()->locale('id')->translatedFormat('l, j F Y') }}</p>
-    </div>
-
+<div class="space-y-6">
     @if ($data['password_reminder'])
-        <x-ui.alert variant="warning">Anda masih memakai kata sandi sementara. Ganti kata sandi di halaman Profil.</x-ui.alert>
+        <div x-data="{ tampil: true }" x-show="tampil">
+            <x-ui.alert variant="warning">
+                Anda masih memakai kata sandi awal dari BAAF. Ganti melalui <a href="{{ $profilUrl }}" wire:navigate>Profil Saya</a>.
+                <x-slot:action>
+                    <button type="button" x-on:click="tampil = false">Ingatkan nanti</button>
+                </x-slot:action>
+            </x-ui.alert>
+        </div>
     @endif
+
+    <x-ui.page-header
+        title="Beranda"
+        :description="($data['role'] === 'mahasiswa' ? 'Peserta '.$periode : $data['role_label'].' · '.$periode).' · Selamat datang, '.$data['name'].'.'"
+    />
 
     {{-- Bagian khusus peran --}}
     @if ($data['role'] === 'mahasiswa')
@@ -41,9 +45,4 @@
     @if ($data['period'])
         @include('modul1-dashboard::beranda.partials.timeline', ['data' => $data])
     @endif
-
-    <footer class="pt-2 text-xs leading-4 text-fite-text-secondary">
-        <p>Sistem Administrasi TA FITE</p>
-        <p>Institut Teknologi Del{{ $data['period'] && $data['period']['name'] ? ' · Tahun Akademik '.$data['period']['name'] : '' }}</p>
-    </footer>
 </div>

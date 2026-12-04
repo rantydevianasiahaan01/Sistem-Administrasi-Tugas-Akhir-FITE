@@ -1,6 +1,6 @@
 {{-- Ringkasan lintas prodi (BAAF). --}}
 <section class="space-y-3">
-    <h2 class="text-lg font-semibold text-fite-text">Ringkasan prodi</h2>
+    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Ringkasan prodi</h2>
     <x-ui.table :headers="['Prodi', 'Periode aktif', 'Kelompok TA']">
         @foreach ($programs as $p)
             <tr>

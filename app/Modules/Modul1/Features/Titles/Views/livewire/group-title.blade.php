@@ -15,8 +15,8 @@
     @endif
 
     @if ($canSubmit && ! $hasActive)
-        <section class="rounded-xl border border-fite-border bg-white p-6">
-            <h2 class="text-lg font-semibold text-fite-text">Ajukan usulan judul</h2>
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Ajukan usulan judul</h2>
             <p class="mt-1 text-sm text-fite-text-secondary">Satu kelompok hanya boleh punya satu usulan aktif. Dosen prodi akan melihat judul, deskripsi, dan bidang tanpa nama anggota.</p>
 
             <form wire:submit="submit" class="mt-4 grid gap-4">

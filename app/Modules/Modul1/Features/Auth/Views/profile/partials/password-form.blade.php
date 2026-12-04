@@ -1,29 +1,29 @@
 {{-- Form ganti kata sandi bersama (Profil Saya dan halaman wajib ganti). Error di bag "password". --}}
 @php($bag = $errors->getBag('password'))
 <form
-    method="POST" action="{{ route('m1.profile.password.update') }}" class="mt-5 grid max-w-xl gap-4"
+    method="POST" action="{{ route('m1.profile.password.update') }}" class="mt-5 grid max-w-[636px] gap-4"
     x-data="{ baru: '', ulang: '' }"
 >
     @csrf
     @method('PUT')
 
     @foreach ([
-        'current_password' => ['Kata sandi saat ini', 'current-password', null],
+        'current_password' => ['Kata sandi lama', 'current-password', null],
         'password' => ['Kata sandi baru', 'new-password', 'baru'],
         'password_confirmation' => ['Ulangi kata sandi baru', 'new-password', 'ulang'],
     ] as $name => [$label, $auto, $model])
         <div x-data="{ lihat: false }">
-            <label for="{{ $name }}" class="text-sm font-medium text-fite-text">{{ $label }}</label>
-            <div class="relative mt-1">
+            <label for="{{ $name }}" class="text-[13px] font-medium text-fite-text">{{ $label }} <span class="text-fite-danger" aria-hidden="true">*</span></label>
+            <div class="relative mt-2">
                 <input
                     id="{{ $name }}" name="{{ $name }}" :type="lihat ? 'text' : 'password'" type="password"
                     autocomplete="{{ $auto }}" required
                     @if ($model) x-model="{{ $model }}" @endif
                     @if ($bag->has($name)) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif
                     @class([
-                        'h-11 w-full rounded-lg border bg-white px-3 pe-11 text-sm text-fite-text focus:outline-none focus:ring-2 focus:ring-fite-primary/30',
+                        'h-10 w-full rounded-lg border bg-white px-3 pe-11 text-sm text-fite-text placeholder:text-fite-placeholder focus:outline-none focus:ring-2 focus:ring-fite-primary/20',
                         'border-fite-danger' => $bag->has($name),
-                        'border-fite-border focus:border-fite-primary' => ! $bag->has($name),
+                        'border-fite-input focus:border-fite-primary' => ! $bag->has($name),
                     ])
                 />
                 <button type="button" x-on:click="lihat = !lihat" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-fite-text-secondary" :aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
