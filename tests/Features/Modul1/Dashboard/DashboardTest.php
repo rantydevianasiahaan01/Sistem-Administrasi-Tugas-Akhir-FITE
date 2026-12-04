@@ -180,10 +180,10 @@ describe('bagian bersama', function () {
             ->and(array_column($timeline, 'status'))->toBe(['ongoing', 'upcoming', 'upcoming', 'upcoming']);
     });
 
-    it('pengumuman menyusul (Announcements S5); pengingat kata sandi', function () {
+    it('pengumuman dari fitur Announcements (kosong bila belum ada); pengingat kata sandi', function () {
         dashboardAs($this, $this->d1)
             ->assertJsonPath('data.announcements', [])
-            ->assertJsonPath('data.announcements_available', false)
+            ->assertJsonPath('data.announcements_available', true)
             ->assertJsonPath('data.password_reminder', false);
     });
 });
@@ -194,7 +194,7 @@ describe('halaman web', function () {
 
         $this->actingAs($this->mhs[0])->get('/dashboard')->assertOk()
             ->assertSee('Kelompok TA Saya · TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
-            ->assertSee('Ruang c · Pembimbing aktif')->assertSee('Fitur pengumuman sedang dikembangkan.');
+            ->assertSee('Ruang c · Pembimbing aktif')->assertSee('Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.');
         $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Anda belum punya kelompok');
         $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('1 kelompok bimbingan')->assertSee('Buka ruang');
         $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('1 pendaftaran menunggu verifikasi');

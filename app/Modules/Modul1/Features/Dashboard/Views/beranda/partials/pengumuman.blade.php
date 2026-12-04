@@ -36,13 +36,16 @@
         <x-ui.card class="p-5">
             <div class="flex items-start gap-2">
                 <span class="inline-flex h-[22px] items-center rounded-md px-2.5 text-xs font-semibold shadow-fite-card {{ $tone[$p['kategori']] ?? $tone['Info'] }}">[{{ $p['kategori'] }}]</span>
+                @if ($p['disematkan'] ?? false)
+                    <x-ui.badge-status status="disematkan" />
+                @endif
                 @if ($p['lampiran'])
                     <x-ui.badge-status status="lampiran" tone="muted">Lampiran PDF</x-ui.badge-status>
                 @endif
                 <span class="ms-auto pt-0.5 text-[12.5px] leading-4 text-fite-text-secondary">{{ $p['tanggal'] }}</span>
             </div>
             <h3 class="mt-3.5 text-sm font-medium leading-[17px] text-fite-text">{{ $p['judul'] }}</h3>
-            <p class="mt-2 text-sm leading-5 text-fite-text-secondary">{{ $p['isi'] }}</p>
+            <p class="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-5 text-fite-text-secondary">{{ $p['isi'] }}</p>
 
             @if ($p['lampiran'])
                 <p class="mt-3 flex items-center gap-2 text-[12.5px] text-fite-primary">

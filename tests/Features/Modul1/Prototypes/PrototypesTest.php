@@ -27,29 +27,22 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     $this->actingAs($this->users[$role])->get($uri)
         ->assertOk()->assertSee($judul)->assertSee('Prototipe');
 })->with([
-    ['mahasiswa', '/pendaftaran', 'Status & Riwayat Kelayakan'],
-    ['mahasiswa', '/pengumuman', 'Pengumuman'],
     ['mahasiswa', '/timeline', 'Timeline Periode'],
     ['dosen', '/kelompok-bimbingan', 'Kelompok Bimbingan'],
     ['dosen', '/anak-penguji', 'Anak Penguji'],
     ['dosen', '/topik-saya', 'Topik TA Saya'],
-    ['koordinator', '/verifikasi-pendaftaran', 'Antrean Verifikasi Pendaftaran'],
     ['koordinator', '/topik-dosen', 'Verifikasi Topik Dosen'],
     ['koordinator', '/penguji', 'Penetapan Penguji'],
     ['koordinator', '/pengajuan-perubahan', 'Pengajuan Perubahan'],
     ['koordinator', '/pemantauan-bimbingan', 'Pemantauan Kelompok'],
     ['koordinator', '/validasi-mom', 'Bimbingan'],
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
-    ['koordinator', '/konfigurasi', 'Konfigurasi Prodi'],
     ['koordinator', '/template-form', 'Template Form Resmi'],
-    ['koordinator', '/pengumuman', 'Kelola Pengumuman'],
-    ['baaf', '/kelola-akun', 'Kelola Akun'],
-    ['baaf', '/pendaftaran-ta', 'Pendaftaran & Bukti Syarat'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
 ]);
 
 it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
-    $this->actingAs($this->users['mahasiswa'])->get('/kelola-akun')->assertForbidden();
+    $this->actingAs($this->users['mahasiswa'])->get('/sk-pembimbing')->assertForbidden();
     $this->actingAs($this->users['baaf'])->get('/pendaftaran')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/konfigurasi')->assertForbidden();
     auth()->logout();

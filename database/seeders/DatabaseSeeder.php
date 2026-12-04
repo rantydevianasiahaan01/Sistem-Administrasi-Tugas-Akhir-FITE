@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             StudyProgramSeeder::class,
             ContractSampleSeeder::class,
             DemoUserSeeder::class,
+            EligibilityRequirementSeeder::class,
         ]);
     }
 }

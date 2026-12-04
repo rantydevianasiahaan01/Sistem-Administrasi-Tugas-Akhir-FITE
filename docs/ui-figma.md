@@ -37,12 +37,55 @@ berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Pr
 
 | Peran | Halaman (Figma) | URL |
 |---|---|---|
-| Semua | Pengumuman (M12/D13) · Kelola Pengumuman (K18/B12) | `/pengumuman` |
 | Semua | Timeline Periode (M15/D16/K24/B15) | `/timeline` |
-| Mahasiswa | Pendaftaran TA (M02) | `/pendaftaran` |
 | Dosen | Kelompok Bimbingan (D03), Anak Penguji (D08), Topik TA (D11) | `/kelompok-bimbingan`, `/anak-penguji`, `/topik-saya` |
-| Koordinator TA | Pendaftaran (K02), Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/verifikasi-pendaftaran`, `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
-| BAAF | Kelola Akun (B02), Pendaftaran (B03), SK Pembimbing (B10) | `/kelola-akun`, `/pendaftaran-ta`, `/sk-pembimbing` |
+| Koordinator TA | Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Template Form (K21) | `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/template-form` |
+| BAAF | SK Pembimbing (B10) | `/sk-pembimbing` |
+
+## Fitur asli: Pengumuman (tahap 3)
+
+`/pengumuman` kini fitur sungguhan (`Features/Announcements`, FR-M00-08, FR-M00-13), tersimpan di
+tabel `announcements`, `announcement_study_program`, `announcement_attachments`.
+
+- Koordinator TA & BAAF: **Kelola Pengumuman** (Figma K18/B12): buat, ubah, sematkan, hapus; kategori
+  per peran (BAAF: [FITE]/[BAAF]/[Info]; Koordinator: [Koordinator TA]/[Info]); target semua prodi atau
+  prodi tertentu (Koordinator hanya prodinya); Exp. Date; lampiran PDF ≤ 10 MB (lewat fitur Files,
+  lampiran baru menggantikan yang lama). Hanya pembuat yang boleh mengubah.
+- Mahasiswa & Dosen: daftar pengumuman (M12/D13) sesuai prodi, disematkan di atas, cari + filter kategori,
+  unduh lampiran (signed URL, hak dicek `AnnouncementFileAccess`).
+- Beranda menampilkan 5 pengumuman terbaru lewat kontrak internal `AnnouncementFeed`.
+- Kontrak publik `AnnouncementService` (untuk Modul 2) kini memakai implementasi asli `DatabaseAnnouncementService`.
+- Kolom `published_place` diisi label pembuat ("BAAF FITE", "Koordinator TA S1IF"); perlu dikonfirmasi tim bila maksudnya lain.
+- Belum: notifikasi otomatis ke pembaca saat pengumuman terbit.
+- Tes: `tests/Features/Modul1/Announcements/AnnouncementsTest.php`.
+
+## Fitur asli: Kelola Akun (tahap 4)
+
+`/kelola-akun` kini memakai backend UserManagement yang sudah ada (`Livewire\Accounts`, BAAF saja):
+buat akun (kata sandi awal acak, tampil sekali, wajib ganti saat login pertama, peran spatie otomatis),
+ubah nama/prodi/kelas, nonaktifkan/aktifkan (sesi diakhiri), reset kata sandi dengan verifikasi
+identitas (KTM/KTP/kartu pegawai), pemegang akun Koordinator, impor Excel (template, status, unduh
+kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPageTest.php`.
+
+## Fitur asli: Pendaftaran TA (tahap 5)
+
+- Mahasiswa `/pendaftaran` (Figma M02): draf → isi syarat (nilai, jenis alternatif, bukti PDF/JPG/PNG
+  ≤ 5 MB lewat Files) → ajukan; status, hasil cek per syarat, riwayat keputusan; ajukan ulang setelah
+  "Perlu perbaikan". Layanan baru `RegistrationSubmissionService`; Koordinator prodi dapat notifikasi.
+- Koordinator `/verifikasi-pendaftaran` (K02): antrean per status, cek per syarat (saran otomatis dari
+  nilai minimum), keputusan Layak / Perlu perbaikan / Tidak layak lewat `RegistrationVerificationService`.
+- BAAF `/pendaftaran-ta` (B03): lintas prodi, hanya melihat.
+- Seeder `EligibilityRequirementSeeder`: syarat bawaan (sks ≥ 110, IPK ≥ 2.00, Nilai Perilaku ≥ B,
+  TOEFL ITP 475 / IELTS 5.5) untuk periode aktif yang belum punya syarat. Jalankan `php artisan db:seed --class=EligibilityRequirementSeeder`.
+- Tes: `tests/Features/Modul1/Registration/RegistrationPagesTest.php`.
+
+## Fitur asli: Konfigurasi Prodi (tahap 6)
+
+`/konfigurasi` (Figma K19, Koordinator TA): tab **Profil prodi** (ProfileService, berversi),
+**Tahapan TA** (StageService: tambah, urutkan, aktif/nonaktif, hapus, rantai approval),
+**Syarat kelayakan** (komponen `modul1-registration::requirements`: tambah, ubah, aktif/nonaktif,
+alternatif, wajib bukti). Tab timeline/dokumen wajib/bobot/skala menyusul bersama fiturnya.
+Tes: `tests/Features/Modul1/Configuration/SettingsPageTest.php`.
 
 ## Belum dikerjakan
 
@@ -55,4 +98,4 @@ berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Pr
 
 ## Uji
 
-`php vendor/bin/pest` → 383 tes lolos.
+`php vendor/bin/pest` → 399 tes lolos.
