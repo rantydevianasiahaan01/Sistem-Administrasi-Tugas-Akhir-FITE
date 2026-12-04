@@ -10,7 +10,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (`feat/m1-announcements`, menunggu PR; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (`feat/m1-configuration-docs-templates`, menunggu PR). Registration M01-05, M02-01…04 ✅ (`feat/m1-registration`, belum di-commit/PR). Fitur S5 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (PR #46; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (PR #47). Registration M01-05, M02-01…04 ✅ (`feat/m1-registration`, menunggu PR). Grouping M03-12 + kontrak penguji ✅ (`feat/m1-grouping-examiners`, belum di-commit/PR). Sisa S5: Grading M01-06, Guidance, WeeklyReports, Workspace tahap c |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -476,7 +476,7 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `m
 
 ## 4.3 Sprint 5 — Announcements M00-08, -13 ✅
 
-Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications kini di `main`, PR #45). Di-commit dan di-push, PR belum dibuka. Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
+Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications kini di `main`, PR #45). Digabung ke `main` (PR #46). Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
 
 **Perubahan skema (migrasi baru, bukan mengubah yang lama):** `schema/migrations/20261204000009-m00-pengumuman-draf.js`. Route API memisahkan `POST /announcements` (draf) dan `POST .../publish`, tetapi migrasi 05 mewajibkan `published_at`. Migrasi 09 membuat `published_at` boleh NULL (NULL = draf, terisi = terbit) dan menambah indeks parsial `announcements_published_listing_index (is_pinned DESC, published_at DESC) WHERE published_at IS NOT NULL`. `down` menghapus draf lalu mengembalikan NOT NULL. Sudah dijalankan ke `ta_paperless` dan `ta_paperless_test` (naik → turun → naik bersih). Perlu dicatat di `ERD.md` (M16) dan dikabarkan ke tim (`cd schema && npm run db:migrate && npm run db:migrate:test`).
 
@@ -525,7 +525,7 @@ Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `N
 
 ## 4.3 Sprint 5 — Configuration M01-04, M04-10 ✅
 
-Branch `feat/m1-configuration-docs-templates`, bercabang dari `feat/m1-announcements` (Announcements belum digabung; dokumen tracker/plan bersambung). Di-commit dan di-push, PR belum dibuka. Acuan: Route API v3 §5 (`CP/stages/{stage}/required-documents`, `CP/required-documents/{requiredDocument}`, `CP/form-templates`, halaman web M01), §8.3 (`/form-templates`, `download-url`), halaman web M04 (`/kelompok/{group}/template`); ERD v1.8.1 `required_documents`, `form_templates`; BR-36 (snapshot); Q-15 (pengelola template hanya Koordinator). Tidak ada perubahan skema.
+Branch `feat/m1-configuration-docs-templates`, bercabang dari `feat/m1-announcements` (dokumen tracker/plan bersambung). Digabung ke `main` (PR #47). Acuan: Route API v3 §5 (`CP/stages/{stage}/required-documents`, `CP/required-documents/{requiredDocument}`, `CP/form-templates`, halaman web M01), §8.3 (`/form-templates`, `download-url`), halaman web M04 (`/kelompok/{group}/template`); ERD v1.8.1 `required_documents`, `form_templates`; BR-36 (snapshot); Q-15 (pengelola template hanya Koordinator). Tidak ada perubahan skema.
 
 **Dokumen wajib per tahap (FR-M01-04):**
 
@@ -568,7 +568,7 @@ Berkas template disimpan lewat `FileStorageService` (nama `<username>_Umum_templ
 
 ## 4.3 Sprint 5 — Registration M01-05, M02-01…04 ✅
 
-Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 belum digabung; dokumen bersambung). Belum di-commit/PR. Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
+Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Di-commit dan di-push, PR belum dibuka. Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
 
 **Syarat kelayakan (FR-M01-05):**
 
@@ -621,11 +621,46 @@ Jendela pendaftaran (`RegistrationWindow`, R7): kegiatan timeline periode yang n
 - Mahasiswa yang punya pendaftaran `ineligible` tidak bisa mendaftar lagi di periode yang sama (UNIQUE `student_id, academic_period_id`); pendaftaran ulang hanya di periode berikutnya.
 - `ContractSampleSeeder` belum mengisi syarat beralternatif dan bukti berkas.
 
+## 4.3 Sprint 5 — Grouping M03-12 + kontrak penguji (+ M03-13 Should) ✅
+
+Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (Registration belum digabung; dokumen bersambung). Belum di-commit/PR. Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
+
+**Kontrak publik untuk Modul 2 (wajib S5):**
+
+| Kontrak | Implementasi | Perilaku |
+|---|---|---|
+| `ExaminerCandidateProvider::candidatesFor` | `DatabaseExaminerCandidateProvider` | Akun Dosen aktif prodi kelompok, tanpa Pembimbing 1/2 aktif kelompok itu, urut nama; `activeExaminingCount` = penugasan penguji aktif di semua kelompok. Kelompok tidak ada → `ResourceNotFoundException` |
+| `ExaminerAssignmentService::assign` | `DatabaseExaminerAssignmentService` | Aktor harus Koordinator aktif prodi kelompok (403); Penguji 1 ≠ 2 dan keduanya Dosen aktif prodi itu (422 `examiner_1_id`/`examiner_2_id`); pembimbing belum dipublikasikan → 409 `supervisors_not_published`; pembimbing kelompok sebagai penguji → `ExaminerConflictException` 409 `examiner_is_supervisor` (BR-33; juga indeks unik `(ta_group_id, lecturer_id) WHERE is_active` → 409 `lecturer_already_assigned`). Penugasan lama `is_active=false` + `revoked_at` (tidak dihapus); pasangan sama tidak menambah baris. Notifikasi `m1.examiner_assigned` ke kedua penguji setelah commit (tujuan `/anak-penguji`) |
+| `ExaminerAssignmentService::current` | sama | Penugasan aktif (Penguji 1 + 2, `assignedBy`, `assignedAt`) atau `null` |
+
+Kedua kontrak kini terikat di `Grouping/bindings.php` (Fake hanya dipakai bila `MODUL1_CONTRACTS=fake`). `GroupAccessGate` asli sudah membaca peran penguji (`rolesIn`, `isExaminer`) sejak S4, sehingga Workspace (akses penguji terbatas, AC5) dan Beranda Dosen langsung memakai data ini.
+
+**Anak bimbingan (FR-M03-12) dan Anak penguji (FR-M03-13, Should, baca saja):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/lecturer/supervised-groups` | `api.v1.m1.lecturer.supervised-groups` | DSN (milik sendiri) | Kelompok yang sudah dipublikasikan tempat dosen Pembimbing 1/2 aktif: nama, kode resmi, judul, periode, `my_roles`/`my_role_labels`, anggota, semua dosen (pembimbing + penguji), status tahap ruang, `workspace_url`. Filter `period_id`. Selain Dosen 403; tamu 401 |
+| `GET /api/v1/lecturer/examined-groups` | `api.v1.m1.lecturer.examined-groups` | DSN | Sama untuk peran Penguji 1/2 aktif. Tanpa penugasan: `data: []` + `message` "Belum ada kelompok yang diuji." (AC5). Metode tulis = 405 (AC6, R13) |
+| `/anak-bimbingan` | `m1.lecturer.supervised` | DSN | Kartu per kelompok + tombol "Buka ruang kelompok" |
+| `/anak-penguji` | `m1.lecturer.examined` | DSN | Sama, baca saja |
+
+Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-penguji.index` ke nama Route API (`m1.lecturer.supervised`/`m1.lecturer.examined`); `ProfileBuilder` (`GET /me` `menus[]`) dan kartu Beranda Dosen ikut. Menu "Anak Penguji" di sidebar/bottom nav kini hanya tampil bila ada penugasan aktif: `App\Shared\Navigation\Menu` mendukung kunci baru `can` (`[ability, argumen]`, dicek lewat `Gate`, Shared tetap tidak mengimpor Modules), dipakai dengan `GroupPolicy::viewExaminedGroups`.
+
+**Berkas utama:** `Features/Grouping/` — `Services/{DatabaseExaminerCandidateProvider, DatabaseExaminerAssignmentService, LecturerGroupsService}`, `Http/Controllers/LecturerGroupsController`, `Views/pages/lecturer-groups.blade.php`, `Policies/GroupPolicy::viewExaminedGroups`, `routes/{api,web}.php`, `bindings.php`. Lain-lain: `App\Shared\Navigation\Menu` (`can`), `config/modul1.php` (menu Dosen), `Auth/Services/ProfileBuilder`, `Dashboard/Services/DashboardBuilder` (rute kartu), `tests/Features/Modul1/Auth/AuthTest.php` dan `tests/Smoke/Contracts/FakeSampleScenarioTest.php` (nama rute menu; kontrak penguji kini asli di mode `auto`).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Grouping/PengujiAnakBimbinganTest.php` 13 tes lolos (74 assertion): implementasi asli terikat; calon penguji (tanpa pembimbing, urut nama, beban uji bertambah setelah penugasan, 404); penetapan (tersimpan, terbaca `GroupAccessGate` sebagai `Examiner1`/`isExaminer`, notifikasi); ganti penguji (lama nonaktif + `revoked_at`, pasangan sama tidak menambah baris, tukar peran); BR-33 409; validasi 422 (sama, prodi lain, nonaktif, mahasiswa), aktor KOOR prodi lain/BAAF/Dosen 403, kelompok tidak ada 404, belum dipublikasikan 409; Anak bimbingan (hanya terpublikasi, peran P1/P2, anggota, status, tautan ruang; selain Dosen 403, tamu 401; halaman); Anak penguji (kosong + pesan, muncul setelah penugasan, POST/DELETE 405, menu sidebar dan `GET /me` hanya bila ada penugasan, halaman); kartu Beranda Dosen "kelompok uji" bertautan ke `/anak-penguji`. Seluruh suite 412 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Route Modul 2 (`GET /groups/{group}/examiner-candidates`, `PUT /groups/{group}/examiners`, `GET /groups/{group}/examiners`) milik Kelompok 5; Modul 1 hanya menyediakan kontrak. Riwayat penetapan untuk `GET /groups/{group}/examiners` tersedia dari baris `group_lecturers` yang `is_active=false`; kontrak v1.0 hanya punya `current()`, jadi bila K5 butuh riwayat perlu metode tambahan (label `contract:additive`).
+- Penetapan penguji ditolak sebelum pembimbing dipublikasikan (409). Fake tidak memeriksa ini; perlu disampaikan ke K5.
+- `activeExaminingCount` menghitung semua periode; bila K5 ingin per periode, tambah parameter di versi kontrak berikutnya.
+- Menu Dosen "Topik Saya" (M03-01) masih redup.
+
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
-| M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
+| M03-13 | Grouping — Anak penguji | ✅ | Dikerjakan bersama M03-12 di `feat/m1-grouping-examiners` (`GET /lecturer/examined-groups`, `/anak-penguji`, menu bersyarat) |
 | M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
 | M05-06 | Files — pratinjau PDF | 🟡 backend ada; dipakai halaman pengumuman | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
@@ -679,3 +714,5 @@ Jendela pendaftaran (`RegistrationWindow`, R7): kegiatan timeline periode yang n
 | 4 Des 2026 | Configuration M01-04, M04-10 selesai di `feat/m1-configuration-docs-templates` (cabang dari `feat/m1-announcements`, belum di-commit/PR): dokumen wajib per tahap (CRUD + nonaktifkan, batas Turnitin/GenAI, versi konfigurasi, 409 bila dipakai), template form MoM/LA/SPM Sempro (DOC/DOCX ≤ 5 MB, versi menggantikan yang aktif, `GET /form-templates`, `download-url`, resolver file), halaman `/konfigurasi/{prodi}/{periode}/dokumen-wajib`, `/template-form`, `/kelompok/{group}/template`. 14 tes lolos; seluruh suite 383 lolos |
 | 4 Des 2026 | Configuration M01-04, M04-10 di-commit dan di-push ke `origin/feat/m1-configuration-docs-templates` (PR belum dibuka) |
 | 4 Des 2026 | Registration M01-05, M02-01…04 selesai di `feat/m1-registration` (cabang dari `feat/m1-configuration-docs-templates`, belum di-commit/PR): syarat kelayakan beralternatif (`CP/eligibility-requirements`), pendaftaran mahasiswa (draf, isian, bukti, ajukan, ajukan ulang dengan cek item bertanda, riwayat), jendela pendaftaran dari timeline (R7), notifikasi Koordinator, halaman `/pendaftaran`, `/pendaftaran/riwayat`, `/verifikasi-kelayakan`, `/verifikasi-kelayakan/{registration}`, `/konfigurasi/{prodi}/{periode}/syarat-kelayakan`. 16 tes baru lolos; seluruh suite 399 lolos |
+| 4 Des 2026 | Announcements (PR #46) dan Configuration S5 (PR #47) digabung ke `main`. Registration di-commit dan di-push ke `origin/feat/m1-registration` (PR belum dibuka) |
+| 4 Des 2026 | Grouping M03-12 + kontrak penguji selesai di `feat/m1-grouping-examiners` (cabang dari `feat/m1-registration`, belum di-commit/PR): `DatabaseExaminerCandidateProvider`, `DatabaseExaminerAssignmentService` (BR-33, aktor Koordinator, penugasan lama dinonaktifkan, notifikasi), `GET /lecturer/supervised-groups` + `/anak-bimbingan`, M03-13 `GET /lecturer/examined-groups` + `/anak-penguji` (baca saja), menu Anak penguji bersyarat (`Menu` kunci `can`). 13 tes lolos; seluruh suite 412 lolos |

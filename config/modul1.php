@@ -80,9 +80,11 @@ return [
 
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Anak Bimbingan', 'icon' => 'users', 'route' => 'm1.anak-bimbingan.index'],
+            ['label' => 'Anak Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index'],
-            ['label' => 'Anak Penguji', 'icon' => 'book-open', 'route' => 'm1.anak-penguji.index'],
+            // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
+            ['label' => 'Anak Penguji', 'icon' => 'book-open', 'route' => 'm1.lecturer.examined',
+                'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],
             ['label' => 'Topik Saya', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
         ],
 

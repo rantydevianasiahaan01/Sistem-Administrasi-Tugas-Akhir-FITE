@@ -149,8 +149,8 @@ final class DashboardBuilder
             : $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer');
 
         $data['cards'] = [
-            $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.anak-bimbingan.index'),
-            $this->card('examined_groups', $examined, "$examined kelompok uji", 'Kelompok yang Anda uji pada seminar dan sidang.', 'm1.anak-penguji.index'),
+            $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.lecturer.supervised'),
+            $this->card('examined_groups', $examined, "$examined kelompok uji", 'Kelompok yang Anda uji pada seminar dan sidang.', 'm1.lecturer.examined'),
             $this->card('pending_title_proposals', $pendingTitles, "$pendingTitles usulan judul menunggu dosen", 'Ambil usulan judul di prodi Anda untuk menjadi calon Pembimbing 1.', 'm1.title-proposals.index'),
         ];
 
