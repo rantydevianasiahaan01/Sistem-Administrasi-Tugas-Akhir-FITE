@@ -285,12 +285,12 @@ describe('GET /me dan PUT /me/password', function () {
         $dosenToken = tokenFor($this->dosen);
         resetAuth();
         $routes = collect($this->withToken($dosenToken)->getJson('/api/v1/me')->json('data.menus'))->pluck('route');
-        expect($routes)->not->toContain('m1.anak-penguji.index')->and($routes)->toContain('m1.anak-bimbingan.index');
+        expect($routes)->not->toContain('m1.lecturer.examined')->and($routes)->toContain('m1.lecturer.supervised');
 
         $examiner = true;
         resetAuth();
         $routes = collect($this->withToken($dosenToken)->getJson('/api/v1/me')->json('data.menus'))->pluck('route');
-        expect($routes)->toContain('m1.anak-penguji.index');
+        expect($routes)->toContain('m1.lecturer.examined');
     });
 
     it('PUT /me/password: berhasil, token lain dicabut, token yang dipakai tetap', function () {

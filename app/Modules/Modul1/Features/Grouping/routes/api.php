@@ -7,6 +7,7 @@ declare(strict_types=1);
 // Binding {group} dipasang lewat 'route_bindings' di bindings.php (Spesifikasi Kontrak §2.5).
 
 use App\Modules\Modul1\Features\Grouping\Http\Controllers\GroupController;
+use App\Modules\Modul1\Features\Grouping\Http\Controllers\LecturerGroupsController;
 use App\Modules\Modul1\Features\Grouping\Http\Controllers\SupervisorController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,10 @@ Route::controller(SupervisorController::class)->group(function () {
     Route::get('supervisor-mappings', 'mappings')->name('supervisor-mappings.index');
     Route::post('supervisor-mappings/publish', 'publishMany')->name('supervisor-mappings.publish');
 });
+
+// Anak bimbingan (FR-M03-12) dan Anak penguji (FR-M03-13, baca saja; Route API §7.3).
+Route::get('lecturer/supervised-groups', [LecturerGroupsController::class, 'supervised'])->name('lecturer.supervised-groups');
+Route::get('lecturer/examined-groups', [LecturerGroupsController::class, 'examined'])->name('lecturer.examined-groups');
 
 Route::controller(GroupController::class)->prefix('groups')->name('groups.')->group(function () {
     Route::get('/', 'index')->name('index');
