@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Registration\Http\Controllers;
 
 use App\Modules\Modul1\Features\Registration\Http\Requests\VerifyRegistrationRequest;
-use App\Modules\Modul1\Features\Registration\Models\RegistrationRequirementItem;
 use App\Modules\Modul1\Features\Registration\Models\TaRegistration;
+use App\Modules\Modul1\Features\Registration\Services\RegistrationPresenter;
 use App\Modules\Modul1\Features\Registration\Services\RegistrationScope;
 use App\Modules\Modul1\Features\Registration\Services\RegistrationVerificationService;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +20,7 @@ final class RegistrationVerificationController extends Controller
     public function __construct(
         private readonly RegistrationVerificationService $service,
         private readonly RegistrationScope $scope,
+        private readonly RegistrationPresenter $presenter,
     ) {}
 
     /** GET /registrations — KOOR (prodinya), BAAF (semua). Filter status (bawaan pending), period_id, study_program_id, search. */
@@ -73,34 +74,17 @@ final class RegistrationVerificationController extends Controller
         return response()->json(['data' => $this->present($r, $request)]);
     }
 
+    /** GET /registrations/{registration}/history (FR-M02-04 AC2): pengajuan dan keputusan beserta alasan. */
+    public function history(Request $request, TaRegistration $registration): JsonResponse
+    {
+        Gate::authorize('view', $registration);
+
+        return response()->json(['data' => $registration->decision_history ?? []]);
+    }
+
     /** @return array<string, mixed> */
     private function present(TaRegistration $r, Request $request): array
     {
-        return [
-            'id' => $r->id,
-            'status' => $r->status,
-            'academic_period_id' => $r->academic_period_id,
-            'study_program_id' => $this->scope->programOf($r),
-            'submitted_at' => $r->submitted_at?->toIso8601String(),
-            'decided_at' => $r->decided_at?->toIso8601String(),
-            'decided_by' => $r->decider?->only(['id', 'name']),
-            'decision_reason' => $r->decision_reason,
-            'student' => $r->student?->only(['id', 'username', 'name', 'class']),
-            'items' => $r->items->sortBy('eligibility_requirement_id')->map(fn (RegistrationRequirementItem $i) => [
-                'eligibility_requirement_id' => $i->eligibility_requirement_id,
-                'name' => $i->requirement?->name,
-                'value_type' => $i->requirement?->value_type,
-                'min_value' => $i->requirement?->min_value,
-                'alternatives' => $i->requirement?->alternatives,
-                'requires_proof' => $i->requirement?->requires_proof,
-                'value' => $i->value,
-                'selected_alternative' => $i->selected_alternative,
-                'proof_file_id' => $i->proof_file_id,
-                'check_result' => $i->check_result,
-                'needs_fix' => $i->needs_fix,
-            ])->values(),
-            'history' => $r->decision_history ?? [],
-            'can_verify' => $r->status === 'pending' && Gate::forUser($request->user())->allows('verify', $r),
-        ];
+        return $this->presenter->present($r, $request->user());
     }
 }

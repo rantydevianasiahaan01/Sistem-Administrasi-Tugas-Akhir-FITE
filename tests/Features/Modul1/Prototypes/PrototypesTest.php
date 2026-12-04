@@ -28,29 +28,39 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
         ->assertOk()->assertSee($judul)->assertSee('Prototipe');
 })->with([
     ['mahasiswa', '/timeline', 'Timeline Periode'],
-    ['dosen', '/kelompok-bimbingan', 'Kelompok Bimbingan'],
-    ['dosen', '/anak-penguji', 'Anak Penguji'],
     ['dosen', '/topik-saya', 'Topik TA Saya'],
     ['koordinator', '/topik-dosen', 'Verifikasi Topik Dosen'],
-    ['koordinator', '/penguji', 'Penetapan Penguji'],
     ['koordinator', '/pengajuan-perubahan', 'Pengajuan Perubahan'],
     ['koordinator', '/pemantauan-bimbingan', 'Pemantauan Kelompok'],
     ['koordinator', '/validasi-mom', 'Bimbingan'],
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
-    ['koordinator', '/template-form', 'Template Form Resmi'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
+    // Modul 2 (nama route m2.*, sesuai rancangan route)
+    ['mahasiswa', '/jadwal-sidang', 'Seminar & Sidang'],
+    ['dosen', '/jadwal-sidang', 'Jadwal Seminar & Sidang'],
+    ['dosen', '/pengajuan-sidang', 'Surat Siap Maju'],
+    ['dosen', '/jadwal-sidang/1/nilai', 'Lembar Nilai'],
+    ['koordinator', '/penetapan-penguji', 'Penetapan Penguji'],
+    ['koordinator', '/pemantauan/revisi', 'Pemantauan Revisi'],
+    ['koordinator', '/nilai-akhir', 'Nilai Akhir TA'],
+    ['koordinator', '/laporan', 'Laporan Tugas Akhir'],
+    ['mahasiswa', '/nilai-saya', 'Nilai & Kelulusan'],
+    ['mahasiswa', '/repositori', 'Repositori TA'],
+    ['baaf', '/pengajuan-sidang', 'Periksa berkas'],
+    ['baaf', '/kelulusan', 'Kelulusan TA'],
+    ['baaf', '/ekspor', 'Ekspor Data'],
 ]);
 
 it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
     $this->actingAs($this->users['mahasiswa'])->get('/sk-pembimbing')->assertForbidden();
-    $this->actingAs($this->users['baaf'])->get('/pendaftaran')->assertForbidden();
+    $this->actingAs($this->users['mahasiswa'])->get('/nilai-akhir')->assertForbidden();
+    $this->actingAs($this->users['dosen'])->get('/ekspor')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/konfigurasi')->assertForbidden();
     auth()->logout();
     $this->get('/pengumuman')->assertRedirect('/login');
 });
 
-it('menu Modul 1 di sidebar tidak terkunci lagi; menu Modul 2 tetap terkunci', function () {
-    $this->actingAs($this->users['koordinator'])->get('/dashboard')->assertOk()
-        ->assertSee('href="'.route('m1.konfigurasi.index').'"', false)
-        ->assertSee('Laporan (belum tersedia)', false);
-});
+it('tidak ada lagi menu terkunci di sidebar keempat peran', function (string $role) {
+    $html = $this->actingAs($this->users[$role])->get('/dashboard')->assertOk()->getContent();
+    expect($html)->not->toContain('(belum tersedia)')->not->toContain('aria-disabled="true" tabindex="-1"');
+})->with(['mahasiswa', 'dosen', 'koordinator', 'baaf']);

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Shared\Navigation;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
 /**
  * Menyiapkan item menu (sidebar dan bottom navigation) untuk satu jenis akun.
  * Item yang route-nya belum ada tetap tampil, tetapi redup dan tidak bisa diklik.
+ * Item dengan kunci `can` ([ability, argumen]) hanya tampil bila Gate mengizinkan.
  *
  * Dipindahkan dari App\Modul1\Support\Menu (branch feat/layout-modul1, S-9.2).
  */
@@ -24,24 +26,39 @@ final class Menu
      */
     public static function for(string $role): Collection
     {
-        return collect(config("modul1.menu.$role", []))->map(function (array $item) {
-            if (! empty($item['children'])) {
-                $children = array_map(self::resolve(...), $item['children']);
-                $first = collect($children)->firstWhere('ready', true);
+        return collect(config("modul1.menu.$role", []))
+            // 'can' => [ability, argumen]: item disembunyikan bila Gate menolak (mis. Anak penguji, FR-M03-13).
+            ->filter(self::allowed(...))
+            ->values()
+            ->map(function (array $item) {
+                if (! empty($item['children'])) {
+                    $children = array_map(self::resolve(...), array_values(array_filter($item['children'], self::allowed(...))));
+                    if ($children === []) {
+                        return null; // semua anak disembunyikan Gate
+                    }
+                    $first = collect($children)->firstWhere('ready', true);
 
-                return [
-                    'label' => $item['label'],
-                    'icon' => $item['icon'] ?? 'folder',
-                    'route' => $first['route'] ?? null,
-                    'href' => $first['href'] ?? '#',
-                    'ready' => $first !== null,
-                    'current' => collect($children)->contains('current', true),
-                    'children' => $children,
-                ];
-            }
+                    return [
+                        'label' => $item['label'],
+                        'icon' => $item['icon'] ?? 'folder',
+                        'route' => $first['route'] ?? null,
+                        'href' => $first['href'] ?? '#',
+                        'ready' => $first !== null,
+                        'current' => collect($children)->contains('current', true),
+                        'children' => $children,
+                    ];
+                }
 
-            return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => []];
-        });
+                return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => []];
+            })
+            ->filter()
+            ->values();
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function allowed(array $item): bool
+    {
+        return ! isset($item['can']) || Gate::allows(...(array) $item['can']);
     }
 
     /**

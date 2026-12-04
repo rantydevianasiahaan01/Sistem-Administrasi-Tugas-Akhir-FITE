@@ -6,12 +6,17 @@ namespace App\Modules\Modul1\Features\Announcements\Services;
 
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
-use App\Shared\Support\TanggalWib;
+use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
+use App\Modules\Modul1\Features\Announcements\Models\Announcement;
+use Illuminate\Support\Str;
 
-/** Pengumuman untuk Beranda (kontrak internal → Dashboard). */
+/** Kontrak internal AnnouncementFeed untuk Beranda (Dashboard). */
 final class DatabaseAnnouncementFeed implements AnnouncementFeed
 {
-    public function __construct(private readonly AnnouncementManager $manager) {}
+    public function __construct(
+        private readonly AnnouncementAudience $audience,
+        private readonly AnnouncementPresenter $presenter,
+    ) {}
 
     public function latestFor(int $userId, int $limit = 5): array
     {
@@ -19,17 +24,25 @@ final class DatabaseAnnouncementFeed implements AnnouncementFeed
         if ($user === null) {
             return [];
         }
-        $items = $this->manager->visibleTo($user)->limit($limit)->get();
-        $attachments = $this->manager->activeAttachments($items->pluck('id')->all());
 
-        return $items->map(fn ($a) => [
-            'id' => $a->id,
-            'kategori' => $a->category->label(),
-            'disematkan' => $a->is_pinned,
-            'tanggal' => TanggalWib::tanggal($a->published_at),
-            'judul' => $a->title,
-            'isi' => $a->content,
-            'lampiran' => isset($attachments[$a->id]) ? ['nama' => $attachments[$a->id]['nama'], 'ukuran' => $attachments[$a->id]['ukuran']] : null,
-        ])->values()->all();
+        return $this->audience->visibleTo($user)->with('activeAttachment')->limit($limit)->get()
+            ->map(function (Announcement $a) use ($user) {
+                $attachment = $this->presenter->attachment($a, $user);
+
+                return new AnnouncementSummary(
+                    id: $a->id,
+                    category: $a->category,
+                    categoryLabel: $a->categoryLabel(),
+                    title: $a->title,
+                    excerpt: Str::limit($a->content, 240),
+                    pinned: $a->is_pinned,
+                    publishedAt: $a->published_at->toDateTimeImmutable(),
+                    expiresAt: $a->expires_at->toDateTimeImmutable(),
+                    attachmentFileId: $attachment['file_id'] ?? null,
+                    attachmentName: $attachment['original_name'] ?? null,
+                    attachmentSize: $attachment['size'] ?? null,
+                    url: route('m1.announcements.show', $a->id),
+                );
+            })->values()->all();
     }
 }

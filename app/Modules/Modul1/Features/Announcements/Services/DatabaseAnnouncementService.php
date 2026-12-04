@@ -9,31 +9,51 @@ use App\Contracts\Modul1\Announcements\AnnouncementRef;
 use App\Contracts\Modul1\Announcements\AnnouncementService;
 use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Models\User;
-use DateTimeImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
-/** Kontrak publik AnnouncementService (dipakai Modul 2, mis. SK Penguji berlampiran PDF). */
+/**
+ * Implementasi asli kontrak publik AnnouncementService (Spesifikasi Kontrak §3.8): buat, lampirkan,
+ * dan terbitkan sekaligus. Dipakai untuk SK Pembimbing (Grouping M03-07) dan SK Penguji / berita
+ * acara Modul 2 (F07.5).
+ *
+ * - Pelaku: Koordinator atau BAAF aktif, selain itu NotAuthorizedException.
+ * - `studyProgramIds` kosong = semua prodi; untuk Koordinator otomatis = prodinya sendiri.
+ * - Lampiran PDF ≤ 10 MB; galat validasi di kolom `attachment`. Kolom lain memakai nama
+ *   kolom API (`category`, `title`, `body`, `expires_at`, `target_type`).
+ * - Satu transaksi: bila lampiran gagal, pengumuman tidak tersimpan. Notifikasi setelah commit.
+ */
 final class DatabaseAnnouncementService implements AnnouncementService
 {
     public function __construct(private readonly AnnouncementManager $manager) {}
 
     public function publish(AnnouncementDraft $draft, ?UploadedFile $attachment, int $actorId): AnnouncementRef
     {
-        $actor = User::query()->find($actorId);
-        if ($actor === null || ! $actor->is_active || $this->manager->categoriesFor($actor) === []) {
-            throw NotAuthorizedException::for('menerbitkan pengumuman');
+        $actor = User::query()->find($actorId) ?? throw NotAuthorizedException::for('menerbitkan pengumuman');
+        $this->manager->ensureAuthor($actor);
+
+        $programIds = $draft->studyProgramIds;
+        if ($programIds === [] && $actor->isCoordinator()) {
+            $programIds = [(int) $actor->study_program_id];
         }
 
-        $announcement = $this->manager->create($actor, [
-            'category' => $draft->category,
-            'title' => $draft->title,
-            'content' => $draft->body,
-            'target_type' => $draft->studyProgramIds === [] ? 'all' : 'program',
-            'program_ids' => $draft->studyProgramIds,
-            'expires_at' => $draft->expiresAt->format('Y-m-d'),
-            'is_pinned' => $draft->pinned,
-        ], $attachment);
+        $announcement = DB::transaction(function () use ($draft, $attachment, $actor, $programIds) {
+            $a = $this->manager->create($actor, [
+                'category' => $draft->category,
+                'title' => $draft->title,
+                'body' => $draft->body,
+                'target_type' => $programIds === [] ? 'all' : 'program',
+                'study_program_ids' => $programIds,
+                'expires_at' => $draft->expiresAt->format('Y-m-d'),
+                'is_pinned' => $draft->pinned,
+            ]);
+            if ($attachment !== null) {
+                $this->manager->attach($a, $actor, $attachment, 'attachment');
+            }
 
-        return new AnnouncementRef($announcement->id, $announcement->title, new DateTimeImmutable($announcement->published_at->toIso8601String()));
+            return $this->manager->publish($a, $actor);
+        });
+
+        return new AnnouncementRef($announcement->id, $announcement->title, $announcement->published_at->toDateTimeImmutable());
     }
 }

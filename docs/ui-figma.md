@@ -87,9 +87,45 @@ kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPage
 alternatif, wajib bukti). Tab timeline/dokumen wajib/bobot/skala menyusul bersama fiturnya.
 Tes: `tests/Features/Modul1/Configuration/SettingsPageTest.php`.
 
+## Tahap 7: gabung dengan main (PR #46–#51) dan semua menu terbuka
+
+**Gabung main.** Tim Modul 1 menggabungkan Pengumuman (#46), Dokumen wajib + Template form (#47),
+Pendaftaran TA (#50), serta Anak bimbingan/penguji (#51). Untuk fitur yang tumpang tindih, versi
+`main` yang dipakai; versi tahap 3 dan 5 di branch ini dihapus:
+- Pengumuman: `m1.announcements.index` (/pengumuman), `m1.announcements.manage` (/kelola/pengumuman).
+- Pendaftaran: `m1.registration.form` (/pendaftaran), `m1.registrations.queue` (/verifikasi-kelayakan,
+  Koordinator memutuskan, BAAF melihat), syarat kelayakan `m1.config.eligibility.home`.
+- Dosen: `m1.lecturer.supervised` (/anak-bimbingan), `m1.lecturer.examined` (/anak-penguji; menu hanya
+  tampil bila ada penugasan penguji).
+- Konfigurasi: `/konfigurasi` (tahap 6) tetap; tab "Syarat · Dokumen · Template" menautkan ke halaman
+  syarat kelayakan, dokumen wajib, dan template form dari main.
+- `Menu::for()` menggabungkan grup/anak (tahap 1) dengan kunci `can` dari main (berlaku juga untuk anak).
+- Skema: main menambah migrasi `20261204000009-m00-pengumuman-draf` (published_at boleh NULL).
+
+**Menu Modul 2 terbuka.** Halaman prototipe (data contoh) untuk semua menu Modul 2, didaftarkan oleh
+`Features/Prototypes` dengan nama dan URL dari `docs/Rancangan_Route_API_Modul1_Modul2_v3.md`
+(Halaman web M06–M12). File Modul 2 milik Kelompok 5 tidak disentuh; begitu Kelompok 5 mendaftarkan
+nama route yang sama, prototipe otomatis tidak dipakai.
+
+| Nama route | URL | Peran |
+|---|---|---|
+| `m2.submissions.queue` | /pengajuan-sidang | Dosen, Koordinator, BAAF |
+| `m2.examiners.index` | /penetapan-penguji | Koordinator |
+| `m2.schedules.index` | /jadwal-sidang | Semua (mahasiswa: alur Seminar & Sidang kelompoknya) |
+| `m2.sessions.scores` | /jadwal-sidang/{id}/nilai | Dosen, Koordinator |
+| `m2.revisions.overdue` | /pemantauan/revisi | Koordinator |
+| `m2.final-grades.index` | /nilai-akhir | Koordinator, BAAF |
+| `m2.final-grades.mine` | /nilai-saya | Mahasiswa |
+| `m2.graduation.index` | /kelulusan | Koordinator, BAAF |
+| `m2.repository` | /repositori | Semua |
+| `m2.reports` | /laporan | Koordinator, BAAF |
+| `m2.exports.index` | /ekspor | BAAF (usulan; belum ada di rancangan route) |
+
+Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran tidak punya menu terkunci.
+
 ## Belum dikerjakan
 
-- Menu Modul 2 (Seminar & Sidang, Nilai, Kelulusan, Repositori TA, Laporan, Ekspor, Jadwal) tetap terkunci; milik Kelompok 5.
+- Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.
 - Tombol di halaman prototipe belum melakukan apa pun; modal (Buat akun, Tolak, dll.) belum dibuat.
 - Konfigurasi Prodi: baru tab "Profil prodi"; tab lain menampilkan keadaan kosong.
 - Ikon: memakai Heroicons (Flux), bukan set ikon `⚙ Icons` dari Figma (warna ikon Figma tertanam per keadaan).
@@ -98,4 +134,4 @@ Tes: `tests/Features/Modul1/Configuration/SettingsPageTest.php`.
 
 ## Uji
 
-`php vendor/bin/pest` → 399 tes lolos.
+`php vendor/bin/pest` → 461 tes lolos.

@@ -26,6 +26,19 @@ return [
         'orphan_grace_hours' => 24,                         // berkas tanpa baris `files` dihapus setelah ini
     ],
 
+    // Pendaftaran TA (FR-M02-01…04). Jendela = kegiatan timeline periode yang namanya diawali kata ini (R7);
+    // bila tidak ada kegiatan seperti itu, pendaftaran dianggap terbuka. Bukti: PDF/JPG/PNG.
+    'registration' => [
+        'window_activity' => env('MODUL1_REGISTRATION_ACTIVITY', 'Pendaftaran'),
+        'evidence_max_mb' => (int) env('MODUL1_REGISTRATION_EVIDENCE_MB', 5),
+    ],
+
+    // Pengumuman (FR-M00-08, FR-M00-13). Tempat terbit bawaan untuk kolom announcements.published_place
+    // bila pembuat tidak mengisinya (perlu dikonfirmasi, Q-16).
+    'announcements' => [
+        'default_place' => env('MODUL1_ANNOUNCEMENT_PLACE', 'Sitoluama'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Tampilan: peran dan menu sidebar per jenis akun (S-9.2, porting T4-25)
@@ -71,35 +84,38 @@ return [
     'menu' => [
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.pendaftaran.index'],
+            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form'],
             ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index'],
-            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.seminar.index'],
-            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.nilai.index'],
-            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repositori.index'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.schedules.index'],
+            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.final-grades.mine'],
+            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index'],
-            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.anak-bimbingan.index'],
+            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
-                ['label' => 'Anak Penguji', 'route' => 'm1.anak-penguji.index'],
-                ['label' => 'Jadwal', 'route' => 'm2.jadwal.index'],
+                // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
+                ['label' => 'Anak Penguji', 'route' => 'm1.lecturer.examined',
+                    'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],
+                ['label' => 'Pengajuan Sidang', 'route' => 'm2.submissions.queue'],
+                ['label' => 'Jadwal & Penilaian', 'route' => 'm2.schedules.index'],
             ]],
             ['label' => 'Topik TA', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
-            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repositori.index'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
         'koordinator' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.verifikasi.index'],
+            ['label' => 'Pendaftaran', 'icon' => 'document-text', 'route' => 'm1.registrations.queue'],
             ['label' => 'Kelompok', 'icon' => 'users', 'children' => [
                 ['label' => 'Pemetaan Kelompok', 'route' => 'm1.groups.index'],
                 ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index'],
                 ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation'],
-                ['label' => 'Penguji', 'route' => 'm1.penguji.index'],
+                ['label' => 'Penguji', 'route' => 'm2.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
@@ -107,28 +123,43 @@ return [
                 ['label' => 'Validasi MoM & LA MoM', 'route' => 'm1.validasi-mom.index'],
                 ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index'],
             ]],
-            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.seminar.index'],
-            ['label' => 'Nilai', 'icon' => 'academic-cap', 'route' => 'm2.nilai.index'],
-            ['label' => 'Laporan', 'icon' => 'chart-bar', 'route' => 'm2.laporan.index'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
+                ['label' => 'Pengajuan Sidang', 'route' => 'm2.submissions.queue'],
+                ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
+                ['label' => 'Pemantauan Revisi', 'route' => 'm2.revisions.overdue'],
+            ]],
+            ['label' => 'Nilai', 'icon' => 'academic-cap', 'children' => [
+                ['label' => 'Nilai Akhir', 'route' => 'm2.final-grades.index'],
+                ['label' => 'Kelulusan', 'route' => 'm2.graduation.index'],
+            ]],
+            ['label' => 'Laporan', 'icon' => 'chart-bar', 'route' => 'm2.reports'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
+                ['label' => 'Syarat Kelayakan', 'route' => 'm1.config.eligibility.home'],
+                ['label' => 'Dokumen Wajib', 'route' => 'm1.config.required-documents.home'],
+                ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
-                ['label' => 'Template Form', 'route' => 'm1.template-form.index'],
             ]],
         ],
 
         'baaf' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Kelola Akun', 'icon' => 'users', 'route' => 'm1.akun.index'],
-            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.baaf-verifikasi.index'],
-            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.seminar.index'],
-            ['label' => 'Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.kelulusan.index'],
+            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue'],
+            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
+                ['label' => 'Pengajuan Sidang', 'route' => 'm2.submissions.queue'],
+                ['label' => 'Jadwal Sidang', 'route' => 'm2.schedules.index'],
+            ]],
+            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'children' => [
+                ['label' => 'Nilai Akhir', 'route' => 'm2.final-grades.index'],
+                ['label' => 'Kelulusan', 'route' => 'm2.graduation.index'],
+            ]],
             ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master.periods'],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],
             ['label' => 'SK Pembimbing', 'icon' => 'document-text', 'route' => 'm1.dokumen-resmi.index'],
-            ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'route' => 'm2.ekspor.index'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'route' => 'm2.exports.index'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
         ],
     ],
 ];

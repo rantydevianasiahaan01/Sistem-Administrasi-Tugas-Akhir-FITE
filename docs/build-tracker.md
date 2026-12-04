@@ -10,7 +10,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (`feat/m1-files`, di-commit, menunggu PR): `FileStorageService` dan `FileAccessService` asli. Notifications M00-07 ✅ (`feat/m1-notifications`, belum di-commit/PR): `NotificationService` asli, lonceng, `/notifikasi`. Fitur S5 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (PR #46; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (PR #47). Registration M01-05, M02-01…04 ✅ (`feat/m1-registration`, menunggu PR). Grouping M03-12 + kontrak penguji ✅ (`feat/m1-grouping-examiners`, belum di-commit/PR). Sisa S5: Grading M01-06, Guidance, WeeklyReports, Workspace tahap c |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -402,7 +402,7 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 
 ## 4.3 Sprint 5 — Files M00-05, M05-05 ✅
 
-Branch `feat/m1-files` dari `main` `3905495`; di-commit dan di-push (`feat(files): ...`), PR belum dibuka. Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
+Branch `feat/m1-files` dari `main` `3905495`; digabung ke `main` (PR #44). Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -441,7 +441,7 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 
 ## 4.3 Sprint 5 — Notifications M00-07 ✅
 
-Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum digabung; setelah PR Files masuk, PR ini hanya berisi Notifications). Belum di-commit/PR. Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
+Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `main`, PR #44). Digabung ke `main` (PR #45). Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -469,19 +469,201 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum diga
 
 **Catatan / sisa:**
 - K7 mewajibkan awalan `type` `m1.`/`m2.`; pengirim yang sudah ada memakai `title_selected`, `supervisors_published`, `registration.decided` tanpa awalan. Service menyimpan apa adanya (K6 opaque); sebaiknya pengirim diseragamkan saat disentuh lagi.
-- `routeName` beberapa pengirim belum ada (mis. Registration `registration.form`, `registration.history`; tanpa awalan `m1.`), jadi `target_url` = `null` sampai rute itu dibuat dengan nama yang sama.
-- `RegistrationVerificationService` masih memeriksa `app()->bound(NotificationService::class)`; kini selalu terikat, pemeriksaan itu bisa dihapus.
+- ~~`routeName` Registration tanpa awalan `m1.`~~ ✅ diperbaiki di `feat/m1-registration` (`m1.registration.form`, `m1.registration.history`, halaman kini ada).
+- ~~`RegistrationVerificationService` memeriksa `app()->bound(NotificationService::class)`~~ ✅ dihapus di `feat/m1-registration`.
 - Tidak ada pembersihan notifikasi lama; bila tabel membesar, tambahkan perintah terjadwal (mis. hapus yang sudah dibaca > 180 hari).
 - Klien API memakai polling `unread-count` 30 dtk; tidak ada broadcast/WebSocket (sesuai Route API).
+
+## 4.3 Sprint 5 — Announcements M00-08, -13 ✅
+
+Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications kini di `main`, PR #45). Digabung ke `main` (PR #46). Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
+
+**Perubahan skema (migrasi baru, bukan mengubah yang lama):** `schema/migrations/20261204000009-m00-pengumuman-draf.js`. Route API memisahkan `POST /announcements` (draf) dan `POST .../publish`, tetapi migrasi 05 mewajibkan `published_at`. Migrasi 09 membuat `published_at` boleh NULL (NULL = draf, terisi = terbit) dan menambah indeks parsial `announcements_published_listing_index (is_pinned DESC, published_at DESC) WHERE published_at IS NOT NULL`. `down` menghapus draf lalu mengembalikan NOT NULL. Sudah dijalankan ke `ta_paperless` dan `ta_paperless_test` (naik → turun → naik bersih). Perlu dicatat di `ERD.md` (M16) dan dikabarkan ke tim (`cd schema && npm run db:migrate && npm run db:migrate:test`).
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/announcements` | `api.v1.m1.announcements.index` | Semua | Terbit, belum lewat Exp. Date, sesuai target prodi; disematkan di atas lalu terbaru; filter `category`. `scope=mine` (KOOR/BAAF): semua milik sendiri termasuk draf/kedaluwarsa (lainnya 403) |
+| `GET /api/v1/announcements/{announcement}` | `.show` | Sesuai target | Di luar target 403 (AC4); draf/kedaluwarsa milik akun lain 404; pembuat selalu boleh |
+| `POST /api/v1/announcements` | `.store` | KOOR, BAAF | Membuat **draf** (201). Kolom: `category`, `title`, `body`, `target_type` (`all`/`program`), `study_program_ids[]`, `expires_at` (Y-m-d, ≥ hari ini WIB), `published_place` (opsional), `is_pinned` |
+| `PUT /api/v1/announcements/{announcement}` | `.update` | Pembuat | Ubah; bila sudah terbit, judul/isi tetap wajib |
+| `DELETE /api/v1/announcements/{announcement}` | `.destroy` | Pembuat | 204; target dan baris lampiran ikut terhapus (CASCADE) |
+| `POST /api/v1/announcements/{announcement}/publish` | `.publish` | Pembuat | 422 bila judul/isi kosong (AC1) atau Exp. Date lewat (AC2); mengisi `published_at`; notifikasi ke akun aktif di target (bukan pembuat) |
+| `POST /api/v1/announcements/{announcement}/pin` | `.pin` | Pembuat | Body `pinned` (AC3) |
+| `POST /api/v1/announcements/{announcement}/attachments` | `.attachments.store` | Pembuat, `throttle:uploads` | Multipart `file`, PDF asli ≤ 10 MB (422 bila tidak); menggantikan lampiran aktif (`is_active=false`, `replaced_at`) (M00-08) |
+| `DELETE /api/v1/announcements/{announcement}/attachments/{file}` | `.attachments.destroy` | Pembuat | 204; bukan lampiran aktif = 404 |
+| `/pengumuman` | `m1.announcements.index` | Semua akun login | Daftar pengumuman yang berlaku + filter kategori |
+| `/pengumuman/{announcement}` | `m1.announcements.show` | Sesuai target | Detail: kategori, sematan, "Diterbitkan di <tempat>, <tanggal WIB>", berlaku sampai, isi, lampiran (tombol Lihat/Unduh dari Files). 403/404 seperti API |
+| `/kelola/pengumuman` | `m1.announcements.manage` | KOOR, BAAF | Livewire: daftar milik sendiri (status Draf/Terbit/Kedaluwarsa), form buat/ubah + unggah PDF, Simpan draf / Simpan & terbitkan (satu transaksi), Terbitkan, Sematkan/Lepas, hapus lampiran, Hapus. MHS/DSN 403 |
+
+**Aturan (`AnnouncementManager`, dipakai API, Livewire, dan `AnnouncementService`):**
+
+| Aturan | Implementasi |
+|---|---|
+| Pembuat | Akun Koordinator atau BAAF yang aktif; selain itu `NotAuthorizedException` (403) |
+| Kategori (AS-06) | Koordinator: `coordinator`, `info`. BAAF: `fite`, `baaf`, `info`. Lainnya 422 |
+| Target | BAAF: `all` atau prodi mana pun. Koordinator: hanya prodinya sendiri (`target_type=program`, R3); lainnya 422 |
+| Isi | Teks polos: tag HTML dibuang, baris baru dipertahankan; ditampilkan ter-escape (`whitespace-pre-line`) |
+| Tempat terbit | `published_place` NOT NULL di ERD; diisi pembuat atau bawaan `config('modul1.announcements.default_place')` = `Sitoluama` (`MODUL1_ANNOUNCEMENT_PLACE`) |
+| Tampil | Terbit dan `expires_at` ≥ hari ini (WIB); `all` untuk semua, `program` untuk akun prodi itu; BAAF melihat semua; urut sematan lalu `published_at` terbaru |
+| Lampiran | `FileStorageService` (PDF ≤ 10 MB, nama `<username>_Umum_lampiran_pengumuman_vN.pdf`); resolver `AttachmentFileAccess`: lampiran aktif mengikuti hak lihat pengumuman, lampiran lama hanya pembuat |
+| Notifikasi | Saat terbit: `m1.announcement_published` ke akun aktif di target (tanpa akun `service` dan pembuat), per 500 penerima, `dedupeKey` per pengumuman, tujuan `/pengumuman/{id}` |
+| Kontrak `AnnouncementService::publish` | Buat + lampirkan + terbitkan dalam satu transaksi. `studyProgramIds` kosong: BAAF = semua prodi, Koordinator = prodinya. Galat lampiran di kolom `attachment` (sama dengan Fake) |
+
+**Beranda (Dashboard M00-14):** kontrak internal baru `App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed` (+ `AnnouncementSummary`), implementasi `DatabaseAnnouncementFeed`. `DashboardBuilder` kini mengisi `announcements[]` (maks. 5: `id`, `category`, `category_label`, `title`, `excerpt`, `pinned`, `published_at`, `expires_at`, `attachment`, `url`) dan `announcements_available: true`. Partial `beranda/partials/pengumuman` memakai data asli (filter kategori, tautan "Lihat semua", tombol unduh lampiran). Menu sidebar KOOR/BAAF "Pengumuman" kini ke `m1.announcements.manage`.
+
+**Berkas utama:** `Features/Announcements/` — `Models/{Announcement, AnnouncementTarget, AnnouncementAttachment}`, `Services/{AnnouncementManager, AnnouncementAudience, AnnouncementPresenter, AttachmentFileAccess, DatabaseAnnouncementService, DatabaseAnnouncementFeed}`, `Policies/AnnouncementPolicy`, `Http/Controllers/AnnouncementController`, `Livewire/{Index, Show, Manage}` + views, `routes/{api,web}.php`, `bindings.php` (kontrak publik + internal, policy, resolver file). Lain-lain: `schema/migrations/20261204000009-m00-pengumuman-draf.js`, `config/modul1.php` (blok `announcements`, rute menu), `App\Shared\Support\UkuranBerkas` (ukuran berkas "1,2 MB" tanpa ekstensi intl), `DatabaseNotificationService` (insert per 500 baris), Dashboard (builder, partial, tes).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Announcements/AnnouncementsTest.php` 20 tes lolos (166 assertion): draf tidak terlihat orang lain (404), hanya KOOR/BAAF membuat (MHS/DSN 403, tamu 401), kategori per pembuat, Koordinator hanya prodinya, Exp. Date lampau 422, sanitasi HTML, terbit AC1/AC2 (422) lalu sukses, hanya pembuat mengubah/menerbitkan/menyematkan/menghapus, `scope=mine`, daftar per target + urutan + sematan (AC3), BAAF lintas prodi, di luar target 403 (AC4), kedaluwarsa hanya pembuat, notifikasi ke target saja, `AnnouncementFeed` + `GET /dashboard` + halaman Beranda, lampiran (ganti lampiran lama, bukan PDF 422, hak unduh ikut target, lampiran lama hanya pembuat, hapus 204/404), `AnnouncementService` asli (lampiran + sematan + prodi otomatis Koordinator, BAAF semua prodi, pelaku MHS ditolak, lampiran PNG = galat `attachment` tanpa data tersimpan), halaman `/kelola/pengumuman` (403 untuk MHS), alur Livewire buat + lampiran + terbitkan → mahasiswa membaca di `/pengumuman/{id}` (prodi lain 403), galat validasi tanpa simpan setengah jadi, detail draf orang lain 404. `DashboardTest` disesuaikan (11 lolos). Seluruh suite 369 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Migrasi 09 mengubah tabel bersama; PR perlu label `ack:k5` dan anggota tim menjalankan migrasi. `ERD.md` belum mencatat `published_at` nullable (M16).
+- Pembatasan kategori per pembuat dan "Koordinator hanya prodinya" adalah tafsiran AS-06/R3; perlu dikonfirmasi bersama Q-16. Nilai bawaan tempat terbit `Sitoluama` juga perlu dikonfirmasi.
+- Isi hanya teks polos (tanpa format tebal/tautan). Bila perlu format, tambahkan Markdown (league/commonmark sudah ada di vendor) dengan sanitasi.
+- Pengumuman ke `all` mengirim notifikasi ke seluruh akun aktif (per 500 baris, setelah commit, sinkron). Bila jumlah akun besar, pertimbangkan antrean.
+- Draf tanpa judul tampil "(tanpa judul)" di halaman kelola.
+- Grouping M03-07 (SK Pembimbing) kini bisa memakai `AnnouncementService` asli.
+
+## 4.3 Sprint 5 — Configuration M01-04, M04-10 ✅
+
+Branch `feat/m1-configuration-docs-templates`, bercabang dari `feat/m1-announcements` (dokumen tracker/plan bersambung). Digabung ke `main` (PR #47). Acuan: Route API v3 §5 (`CP/stages/{stage}/required-documents`, `CP/required-documents/{requiredDocument}`, `CP/form-templates`, halaman web M01), §8.3 (`/form-templates`, `download-url`), halaman web M04 (`/kelompok/{group}/template`); ERD v1.8.1 `required_documents`, `form_templates`; BR-36 (snapshot); Q-15 (pengelola template hanya Koordinator). Tidak ada perubahan skema.
+
+**Dokumen wajib per tahap (FR-M01-04):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET CP/stages/{stage}/required-documents` | `api.v1.m1.config.required-documents.index` | KOOR prodi, BAAF, MHS/DSN prodinya | Checklist dokumen tahap (aktif dan nonaktif, dengan `is_active`); prodi lain 403 |
+| `GET CP/required-documents` | `...required-documents.period` | Sama | Tambahan: semua dokumen wajib periode, urut tahap (untuk halaman) |
+| `POST CP/stages/{stage}/required-documents` | `...required-documents.store` | KOOR prodi | `name`, `allowed_formats` (string "pdf, docx" atau array), `max_size_mb` (1–100), `scope` (`per_group`/`per_student`), `is_required`, `turnitin_limit`, `genai_limit` (0–100, opsional) → 201 (AC1–AC3) |
+| `PUT CP/required-documents/{requiredDocument}` | `...required-documents.update` | KOOR prodi | Ubah sebagian kolom, termasuk `is_active` (nonaktifkan) |
+| `DELETE CP/required-documents/{requiredDocument}` | `...required-documents.destroy` | KOOR prodi | 204; 409 `required_document_in_use` bila periode sudah punya kelompok atau sudah ada unggahan |
+| `/konfigurasi/{studyProgram}/{period}/dokumen-wajib` | `m1.config.required-documents` | KOOR (BAAF lihat) | Livewire: pilih tahap, tabel dokumen, form tambah/ubah (centang format), aktif/nonaktif, hapus |
+| `/konfigurasi/dokumen-wajib` | `m1.config.required-documents.home` | KOOR | Mengarahkan ke prodi + periode aktif Koordinator |
+
+Aturan (`RequiredDocumentService`): nama unik per tahap tanpa beda huruf besar/kecil (422); format harus dikenal `ValidUploadedFile::MIME_MAP` (pdf, doc, docx, xls, xlsx, ppt, pptx, png, jpg, jpeg, zip, csv, txt), disimpan huruf kecil "pdf,docx"; Koordinator prodi lain/BAAF/MHS 403 (sebelum validasi); tahap prodi-periode lain 404; setiap perubahan menaikkan versi konfigurasi (R-16/BR-36) dan butuh profil prodi (409 `config_profile_missing` bila belum ada). `SnapshotBuilder` dan `SnapshotConfigurationReader::requiredDocumentsForStage` (sudah ada sejak S4) kini punya data asli; reader hanya mengembalikan yang aktif.
+
+**Template form resmi (FR-M04-10):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET CP/form-templates` | `api.v1.m1.config.form-templates.index` | KOOR prodi, BAAF | `data[]` per jenis (`mom`, `la`, `spm_sempro`: `available`, `template`) + `history[]` semua versi |
+| `POST CP/form-templates` | `api.v1.m1.config.form-templates.store` | KOOR prodi, `throttle:uploads` | Multipart `type` + `file`: DOC/DOCX asli ≤ 5 MB (AC2; PDF/berkas palsu 422). Versi baru aktif, versi lama `is_active=false` dalam satu transaksi (AC3; partial unique index) |
+| `GET /form-templates` | `api.v1.m1.form-templates.index` | MHS, DSN, KOOR (prodinya); BAAF dengan `study_program_id` | Template aktif per jenis untuk periode aktif prodi (atau `period_id`); `available: false` bila belum ada (AC4). BAAF tanpa prodi 422 |
+| `POST /form-templates/{formTemplate}/download-url` | `api.v1.m1.form-templates.download-url` | Akun aktif prodi template; BAAF | Signed URL berkas DOC/DOCX asli (5 menit, AC1). Prodi lain 403; versi lama hanya Koordinator prodi dan BAAF |
+| `/konfigurasi/{studyProgram}/{period}/template-form` | `m1.config.form-templates` | KOOR (BAAF lihat) | Livewire: tiga kartu jenis (berkas aktif + unduh, unggah versi baru, riwayat versi) |
+| `/konfigurasi/template-form` | `m1.config.form-templates.home` | KOOR | Mengarahkan ke prodi + periode aktif; menu sidebar "Template Form" Koordinator kini ke sini |
+| `/kelompok/{group}/template` | `m1.groups.templates` | Anggota, Pembimbing 1/2, Koordinator prodi | Daftar template aktif prodi-periode kelompok + tombol unduh (komponen `file-link` Files). Lainnya 403. Fitur "Template form" di ruang kelompok (Workspace tahap c) otomatis terbuka karena route ini kini terdaftar |
+
+Berkas template disimpan lewat `FileStorageService` (nama `<username>_Umum_template_<jenis>_vN.docx`) dan hak unduhnya lewat resolver baru `FormTemplateFileAccess` (tag `modul1.file_access`). Template tidak masuk snapshot, jadi tidak menaikkan versi konfigurasi.
+
+**Berkas utama:** `Features/Configuration/` — `Models/FormTemplate`, `Services/{RequiredDocumentService, FormTemplateService, FormTemplateFileAccess}`, `ConfigurationScope::canRead/authorizeRead` (baru: akun aktif prodi itu boleh membaca), `Http/Controllers/{RequiredDocumentController, FormTemplateController, ConfigurationPageController}`, `Livewire/{RequiredDocuments, FormTemplates, GroupTemplates}` + views (halaman web pertama fitur Configuration), `routes/api.php` (7 route baru), `routes/web.php` (baru), `bindings.php` (resolver file). `config/modul1.php`: menu Koordinator "Template Form" → `m1.config.form-templates.home`.
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Configuration/DokumenWajibTemplateTest.php` 14 tes lolos (135 assertion): tambah dokumen + normalisasi format + versi naik, validasi (ukuran 0, batas di luar 0–100, format tak dikenal, cakupan, nama ganda 422), KOOR prodi lain/BAAF 403 + tahap prodi lain 404, checklist untuk KOOR/BAAF/MHS/DSN (prodi lain 403), ubah + nonaktifkan + `ConfigurationReader` hanya yang aktif, snapshot memuat dokumen (BR-36), hapus 204 lalu 409 setelah ada kelompok, halaman Livewire dokumen wajib (tambah, galat validasi, MHS 403, pengalihan menu); unggah DOCX asli + versi menggantikan (AC2–AC3) + riwayat, tolak PDF/DOCX palsu/jenis tak dikenal 422 + selain KOOR prodi 403, `GET /form-templates` per prodi/periode aktif + `available:false` + BAAF butuh prodi, `download-url` + unduh berkas lewat signed URL (MHS, DSN), versi lama 403 untuk MHS, prodi lain 403, halaman Livewire template (unggah, pengalihan menu, MHS 403), halaman `/kelompok/{group}/template` (anggota 200, mahasiswa lain 403). Seluruh suite 383 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah (berkas lama Configuration yang gagal Pint tetap bagian M13, tidak diubah).
+
+**Catatan / sisa:**
+- Halaman tahapan (`config.stages`) dan profil (`config.profile`) belum punya UI; menu "Konfigurasi" Koordinator (`m1.konfigurasi.index`) masih redup. Halaman dokumen wajib menganggap tahap sudah dibuat lewat API.
+- Q-15: pengelola template hanya Koordinator (BAAF hanya melihat dan mengunduh). Bila BAAF juga mengelola, ubah `ConfigurationScope::authorizeEdit` di `FormTemplateController::store`.
+- `GET /form-templates` memakai periode aktif prodi; kelompok periode lama memakai halaman `/kelompok/{group}/template` (periode kelompok) atau `period_id`.
+- Batas ukuran template 5 MB tetap (Route API); batas dokumen wajib 1–100 MB.
+- Documents (M05-01) nanti memakai `ConfigurationReader::requiredDocumentsForStage` + `FileRule::fromAllowedFormats($allowedFormats, $maxSizeMb)` untuk memvalidasi unggahan.
+
+## 4.3 Sprint 5 — Registration M01-05, M02-01…04 ✅
+
+Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Di-commit dan di-push, PR belum dibuka. Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
+
+**Syarat kelayakan (FR-M01-05):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET CP/eligibility-requirements` | `api.v1.m1.config.eligibility-requirements.index` | KOOR prodi, BAAF (semua), MHS/DSN prodinya (hanya yang aktif) | Checklist syarat; prodi lain 403; periode bukan milik prodi 404 |
+| `POST CP/eligibility-requirements` | `.store` | KOOR prodi | `name`, `value_type` (`number`/`letter`/`file_only`), `min_value`, `alternatives?` (`[{name, min_value}]`), `requires_proof` → 201 (AC1, AC3) |
+| `PUT`, `DELETE CP/eligibility-requirements/{eligibilityRequirement}` | `.update`, `.destroy` | KOOR prodi | Ubah sebagian; hapus 409 `requirement_in_use` bila sudah dipakai pendaftaran |
+| `PATCH CP/eligibility-requirements/{eligibilityRequirement}/status` | `.status` | KOOR prodi | `is_active` (AC2: nonaktifkan untuk periode itu) |
+| `/konfigurasi/{studyProgram}/{period}/syarat-kelayakan` | `m1.config.eligibility` | KOOR prodi | Livewire: tabel syarat, form (tipe, minimum, alternatif + minimum masing-masing, wajib bukti), aktif/nonaktif, hapus |
+| `/konfigurasi/syarat-kelayakan` | `m1.config.eligibility.home` | KOOR | Mengarahkan ke prodi + periode aktif |
+
+Aturan (`EligibilityRequirementService`): nama unik per prodi-periode tanpa beda huruf besar/kecil (422); `number` → minimum angka, `letter` → minimum salah satu `A, AB, B, BC, C, D, E` (tidak peka huruf besar/kecil), `file_only` → tanpa minimum/alternatif dan selalu wajib bukti; minimum umum boleh kosong bila setiap alternatif punya minimum. Saran hasil cek otomatis (`suggested_result`: angka ≥ minimum, huruf ≥ minimum, bukti ada) ditampilkan ke Koordinator sebagai bantuan; keputusan tetap manual.
+
+**Pendaftaran mahasiswa (FR-M02-01, -02, -04):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /me/registration` | `api.v1.m1.me.registration` | MHS | `data` = pendaftaran periode aktif (item + bukti + `suggested_result` + `can_edit/can_submit/can_resubmit`) atau `null`; `meta` = periode, syarat aktif, jendela pendaftaran (`configured`, `open`, `phase`, tanggal) |
+| `POST /registrations` | `api.v1.m1.registrations.store` | MHS aktif berprodi | Draf + satu item per syarat aktif (201). 409 `window_closed` (R7, beserta tanggal jendela) atau `registration_exists` (R10); KOOR/DSN/BAAF 403 |
+| `PUT /registrations/{registration}` | `.update` | Pemilik | `items[]` {`eligibility_requirement_id`, `value`, `selected_alternative`}: angka harus numerik, huruf harus dikenal, alternatif harus terdaftar (422). Hanya `draft`/`needs_fix` (lainnya 409 `registration_locked`); saat `needs_fix` hanya item bertanda (lainnya 422) |
+| `POST /registrations/{registration}/evidences` | `.evidences.store` | Pemilik, `throttle:uploads` | Multipart `eligibility_requirement_id`, `value?`, `selected_alternative?`, `file` (PDF/JPG/PNG asli ≤ 5 MB) lewat `FileStorageService`; bukti baru menggantikan yang lama (FR-M02-02) |
+| `DELETE /registrations/{registration}/evidences/{evidence}` | `.evidences.destroy` | Pemilik | `{evidence}` = id item; mengosongkan bukti (204), hanya saat draf/perlu perbaikan |
+| `POST /registrations/{registration}/submit` | `.submit` | Pemilik | `draft` → `pending` (AC1): 422 per item bila nilai/alternatif/bukti wajib kosong; jendela R7 dicek; riwayat `submitted`; notifikasi `m1.registration_submitted` ke Koordinator prodi |
+| `POST /registrations/{registration}/resubmit` | `.resubmit` | Pemilik | `needs_fix` → `pending` (FR-M02-04 AC1, AC3): 422 bila item bertanda belum diganti (dibandingkan dengan isian saat keputusan); riwayat `resubmitted`; notifikasi Koordinator |
+| `GET /registrations/{registration}/history` | `.history` | Pemilik, KOOR prodi, BAAF | `decision_history`: `created`, `submitted`, `decided` (keputusan + alasan + pemutus), `resubmitted` (AC2); lainnya 403 |
+| `/pendaftaran` | `m1.registration.form` | MHS | Livewire: info periode + jendela, mulai pendaftaran, isian per syarat (alternatif, nilai, unggah/lihat/hapus bukti), item bertanda merah saat perlu perbaikan, Simpan draf, Ajukan/Ajukan ulang (isian disimpan dulu sehingga tidak hilang bila pengajuan ditolak) |
+| `/pendaftaran/riwayat` | `m1.registration.history` | MHS | Riwayat pengajuan dan keputusan |
+| `/verifikasi-kelayakan` | `m1.registrations.queue` | KOOR (prodinya), BAAF (lihat) | Livewire: antrean per status + cari nama/NIM |
+| `/verifikasi-kelayakan/{registration}` | `m1.registrations.show` | KOOR prodi, BAAF (lihat) | Livewire: checklist + bukti (pratinjau) + saran cek, hasil cek dan tanda "perlu diganti" per item, keputusan + alasan, riwayat. BAAF tidak bisa memutuskan (403) |
+
+Jendela pendaftaran (`RegistrationWindow`, R7): kegiatan timeline periode yang namanya diawali `config('modul1.registration.window_activity')` (bawaan "Pendaftaran", env `MODUL1_REGISTRATION_ACTIVITY`) dibaca lewat `TimelineWindowService::between`; terbuka bila salah satunya di jendela Normal atau Tambahan. Bila tidak ada kegiatan pendaftaran di timeline, pendaftaran dianggap terbuka. Dicek saat membuat draf dan mengajukan; tidak dicek saat ajukan ulang (perbaikan atas permintaan Koordinator).
+
+**Perubahan pada kode yang sudah ada:**
+- `RegistrationVerificationService`: riwayat keputusan kini menyimpan isian item saat diputuskan (`value`, `selected_alternative`, `proof_file_id`) untuk cek "sudah diganti"; notifikasi keputusan memakai rute `m1.registration.form` / `m1.registration.history` (dulu tanpa awalan, sehingga `target_url` kosong) dan pemeriksaan `app()->bound(NotificationService)` dihapus.
+- `RegistrationVerificationController::present` dipindah ke `RegistrationPresenter` (+ `proof` berkas, `suggested_result`, `status_label`, `can_edit/submit/resubmit`); endpoint baru `history`.
+- `RegistrationPolicy`: `create`, `update`, `submit`. `RegistrationScope`: periode aktif mahasiswa, batas prodi-periode `CP`.
+- Menu: Mahasiswa "Pendaftaran TA" → `m1.registration.form`; Koordinator "Pendaftaran" → `m1.registrations.queue`; kartu Beranda Koordinator "pendaftaran menunggu verifikasi" kini bertautan ke antrean.
+- `config/modul1.php`: blok `registration` (`window_activity`, `evidence_max_mb`).
+
+**Berkas utama:** `Features/Registration/` — `Services/{EligibilityRequirementService, StudentRegistrationService, RegistrationWindow, RegistrationPresenter}`, `Http/Controllers/{EligibilityRequirementController, StudentRegistrationController, RegistrationPageController}`, `Livewire/{RegistrationForm, VerificationQueue, VerificationShow, EligibilityRequirements}` + views + `Views/partials/history`, `routes/web.php` (baru), `routes/api.php` (11 route baru).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Registration/PendaftaranTest.php` 16 tes lolos: syarat (tipe/minimum/alternatif, huruf dinormalkan, berkas saja wajib bukti; validasi nama ganda, minimum, huruf tak dikenal, alternatif tanpa minimum; hanya KOOR prodi mengubah, MHS/DSN melihat yang aktif, prodi lain 403, periode lain 404; ubah, hapus 409 bila dipakai); pendaftaran (`/me/registration` null + syarat + jendela, draf + 409 ganda, hanya MHS/401, jendela tutup 409 + jendela Tambahan terbuka, validasi isian + bukan pemilik 403, bukti PDF + pengganti + MIME palsu 422 + hak unduh pemilik/KOOR/BAAF saja + hapus bukti, ajukan 422 per item lalu pending + riwayat + notifikasi Koordinator prodi saja + terkunci 409, perlu perbaikan → item tak bertanda 422 → ajukan ulang 422 → ganti bukti → pending + riwayat lengkap, riwayat hanya pemilik/KOOR/BAAF, sinkron item saat syarat ditambah/dinonaktifkan); halaman (akses per peran, alur Livewire mahasiswa draf → isi → unggah → ajukan (gagal lalu berhasil, isian tetap tersimpan) → Koordinator memutuskan Layak, BAAF 403; halaman syarat Livewire). `VerifikasiKelayakanTest` lama (7) tetap lolos. Seluruh suite 399 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Jendela pendaftaran memakai konvensi nama kegiatan timeline ("Pendaftaran…"); perlu disepakati dengan Koordinator/Thimoty atau diganti kolom khusus bila timeline nanti punya penanda jenis kegiatan.
+- Skala nilai huruf `A, AB, B, BC, C, D, E` diasumsikan (skala IT Del); bila berbeda per prodi, pindahkan ke profil konfigurasi.
+- Ajukan ulang tidak dibatasi jendela; perlu konfirmasi bila prodi ingin membatasinya.
+- `selected_alternative` dan `value` dibatasi 50 karakter (ERD).
+- Mahasiswa yang punya pendaftaran `ineligible` tidak bisa mendaftar lagi di periode yang sama (UNIQUE `student_id, academic_period_id`); pendaftaran ulang hanya di periode berikutnya.
+- `ContractSampleSeeder` belum mengisi syarat beralternatif dan bukti berkas.
+
+## 4.3 Sprint 5 — Grouping M03-12 + kontrak penguji (+ M03-13 Should) ✅
+
+Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (Registration belum digabung; dokumen bersambung). Belum di-commit/PR. Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
+
+**Kontrak publik untuk Modul 2 (wajib S5):**
+
+| Kontrak | Implementasi | Perilaku |
+|---|---|---|
+| `ExaminerCandidateProvider::candidatesFor` | `DatabaseExaminerCandidateProvider` | Akun Dosen aktif prodi kelompok, tanpa Pembimbing 1/2 aktif kelompok itu, urut nama; `activeExaminingCount` = penugasan penguji aktif di semua kelompok. Kelompok tidak ada → `ResourceNotFoundException` |
+| `ExaminerAssignmentService::assign` | `DatabaseExaminerAssignmentService` | Aktor harus Koordinator aktif prodi kelompok (403); Penguji 1 ≠ 2 dan keduanya Dosen aktif prodi itu (422 `examiner_1_id`/`examiner_2_id`); pembimbing belum dipublikasikan → 409 `supervisors_not_published`; pembimbing kelompok sebagai penguji → `ExaminerConflictException` 409 `examiner_is_supervisor` (BR-33; juga indeks unik `(ta_group_id, lecturer_id) WHERE is_active` → 409 `lecturer_already_assigned`). Penugasan lama `is_active=false` + `revoked_at` (tidak dihapus); pasangan sama tidak menambah baris. Notifikasi `m1.examiner_assigned` ke kedua penguji setelah commit (tujuan `/anak-penguji`) |
+| `ExaminerAssignmentService::current` | sama | Penugasan aktif (Penguji 1 + 2, `assignedBy`, `assignedAt`) atau `null` |
+
+Kedua kontrak kini terikat di `Grouping/bindings.php` (Fake hanya dipakai bila `MODUL1_CONTRACTS=fake`). `GroupAccessGate` asli sudah membaca peran penguji (`rolesIn`, `isExaminer`) sejak S4, sehingga Workspace (akses penguji terbatas, AC5) dan Beranda Dosen langsung memakai data ini.
+
+**Anak bimbingan (FR-M03-12) dan Anak penguji (FR-M03-13, Should, baca saja):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/lecturer/supervised-groups` | `api.v1.m1.lecturer.supervised-groups` | DSN (milik sendiri) | Kelompok yang sudah dipublikasikan tempat dosen Pembimbing 1/2 aktif: nama, kode resmi, judul, periode, `my_roles`/`my_role_labels`, anggota, semua dosen (pembimbing + penguji), status tahap ruang, `workspace_url`. Filter `period_id`. Selain Dosen 403; tamu 401 |
+| `GET /api/v1/lecturer/examined-groups` | `api.v1.m1.lecturer.examined-groups` | DSN | Sama untuk peran Penguji 1/2 aktif. Tanpa penugasan: `data: []` + `message` "Belum ada kelompok yang diuji." (AC5). Metode tulis = 405 (AC6, R13) |
+| `/anak-bimbingan` | `m1.lecturer.supervised` | DSN | Kartu per kelompok + tombol "Buka ruang kelompok" |
+| `/anak-penguji` | `m1.lecturer.examined` | DSN | Sama, baca saja |
+
+Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-penguji.index` ke nama Route API (`m1.lecturer.supervised`/`m1.lecturer.examined`); `ProfileBuilder` (`GET /me` `menus[]`) dan kartu Beranda Dosen ikut. Menu "Anak Penguji" di sidebar/bottom nav kini hanya tampil bila ada penugasan aktif: `App\Shared\Navigation\Menu` mendukung kunci baru `can` (`[ability, argumen]`, dicek lewat `Gate`, Shared tetap tidak mengimpor Modules), dipakai dengan `GroupPolicy::viewExaminedGroups`.
+
+**Berkas utama:** `Features/Grouping/` — `Services/{DatabaseExaminerCandidateProvider, DatabaseExaminerAssignmentService, LecturerGroupsService}`, `Http/Controllers/LecturerGroupsController`, `Views/pages/lecturer-groups.blade.php`, `Policies/GroupPolicy::viewExaminedGroups`, `routes/{api,web}.php`, `bindings.php`. Lain-lain: `App\Shared\Navigation\Menu` (`can`), `config/modul1.php` (menu Dosen), `Auth/Services/ProfileBuilder`, `Dashboard/Services/DashboardBuilder` (rute kartu), `tests/Features/Modul1/Auth/AuthTest.php` dan `tests/Smoke/Contracts/FakeSampleScenarioTest.php` (nama rute menu; kontrak penguji kini asli di mode `auto`).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Grouping/PengujiAnakBimbinganTest.php` 13 tes lolos (74 assertion): implementasi asli terikat; calon penguji (tanpa pembimbing, urut nama, beban uji bertambah setelah penugasan, 404); penetapan (tersimpan, terbaca `GroupAccessGate` sebagai `Examiner1`/`isExaminer`, notifikasi); ganti penguji (lama nonaktif + `revoked_at`, pasangan sama tidak menambah baris, tukar peran); BR-33 409; validasi 422 (sama, prodi lain, nonaktif, mahasiswa), aktor KOOR prodi lain/BAAF/Dosen 403, kelompok tidak ada 404, belum dipublikasikan 409; Anak bimbingan (hanya terpublikasi, peran P1/P2, anggota, status, tautan ruang; selain Dosen 403, tamu 401; halaman); Anak penguji (kosong + pesan, muncul setelah penugasan, POST/DELETE 405, menu sidebar dan `GET /me` hanya bila ada penugasan, halaman); kartu Beranda Dosen "kelompok uji" bertautan ke `/anak-penguji`. Seluruh suite 412 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Route Modul 2 (`GET /groups/{group}/examiner-candidates`, `PUT /groups/{group}/examiners`, `GET /groups/{group}/examiners`) milik Kelompok 5; Modul 1 hanya menyediakan kontrak. Riwayat penetapan untuk `GET /groups/{group}/examiners` tersedia dari baris `group_lecturers` yang `is_active=false`; kontrak v1.0 hanya punya `current()`, jadi bila K5 butuh riwayat perlu metode tambahan (label `contract:additive`).
+- Penetapan penguji ditolak sebelum pembimbing dipublikasikan (409). Fake tidak memeriksa ini; perlu disampaikan ke K5.
+- `activeExaminingCount` menghitung semua periode; bila K5 ingin per periode, tambah parameter di versi kontrak berikutnya.
+- Menu Dosen "Topik Saya" (M03-01) masih redup.
 
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
-| M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
+| M03-13 | Grouping — Anak penguji | ✅ | Dikerjakan bersama M03-12 di `feat/m1-grouping-examiners` (`GET /lecturer/examined-groups`, `/anak-penguji`, menu bersyarat) |
 | M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
-| M05-06 | Files — pratinjau PDF | 🟡 backend ada | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
+| M05-06 | Files — pratinjau PDF | 🟡 backend ada; dipakai halaman pengumuman | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
 | M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
 | M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
@@ -526,3 +708,11 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum diga
 | 4 Des 2026 | Files M00-05, M05-05 selesai di `feat/m1-files` (belum di-commit/PR): `DatabaseFileStorageService` (disk privat, `ValidUploadedFile` MIME asli, SHA-256, `NIM_Tahap_Jenis_vN`, versi + `replace`), `DatabaseFileAccessService` (resolver bertag, signed URL 5 menit, cek ulang hak + checksum saat unduh), `GET /files/{file}`, `download-url`, `preview-url`, `/file/{file}/unduh`, `/file/{file}/pratinjau`, komponen `file-link`, `files:prune-orphans`. 24 tes lolos; seluruh suite 334 lolos |
 | 4 Des 2026 | Files di-commit dan di-push ke `origin/feat/m1-files` (PR dibuka manual karena `gh` belum terpasang) |
 | 4 Des 2026 | Notifications M00-07 selesai di `feat/m1-notifications` (cabang dari `feat/m1-files`, belum di-commit/PR): `DatabaseNotificationService` (afterCommit, dedupe, akun aktif, `notifyGroup` per peran), `/notifications`, `unread-count`, `read`, `read-all`, halaman `/notifikasi`, lonceng header polling 30 dtk. Pengirim Titles/Grouping/Registration kini menulis notifikasi asli. 16 tes lolos; seluruh suite 349 lolos |
+| 4 Des 2026 | Files digabung ke `main` (PR #44). Notifications di-commit dan di-push ke `origin/feat/m1-notifications` (PR belum dibuka) |
+| 4 Des 2026 | Announcements M00-08, -13 selesai di `feat/m1-announcements` (cabang dari `feat/m1-notifications`, belum di-commit/PR): migrasi baru `09-m00-pengumuman-draf` (`published_at` nullable = draf), API `/announcements*`, halaman `/pengumuman`, `/pengumuman/{announcement}`, `/kelola/pengumuman`, lampiran PDF + resolver file, `AnnouncementService` asli, kontrak internal `AnnouncementFeed` → pengumuman Beranda. 20 tes lolos; seluruh suite 369 lolos |
+| 4 Des 2026 | Notifications digabung ke `main` (PR #45). Announcements di-commit dan di-push ke `origin/feat/m1-announcements` (PR belum dibuka) |
+| 4 Des 2026 | Configuration M01-04, M04-10 selesai di `feat/m1-configuration-docs-templates` (cabang dari `feat/m1-announcements`, belum di-commit/PR): dokumen wajib per tahap (CRUD + nonaktifkan, batas Turnitin/GenAI, versi konfigurasi, 409 bila dipakai), template form MoM/LA/SPM Sempro (DOC/DOCX ≤ 5 MB, versi menggantikan yang aktif, `GET /form-templates`, `download-url`, resolver file), halaman `/konfigurasi/{prodi}/{periode}/dokumen-wajib`, `/template-form`, `/kelompok/{group}/template`. 14 tes lolos; seluruh suite 383 lolos |
+| 4 Des 2026 | Configuration M01-04, M04-10 di-commit dan di-push ke `origin/feat/m1-configuration-docs-templates` (PR belum dibuka) |
+| 4 Des 2026 | Registration M01-05, M02-01…04 selesai di `feat/m1-registration` (cabang dari `feat/m1-configuration-docs-templates`, belum di-commit/PR): syarat kelayakan beralternatif (`CP/eligibility-requirements`), pendaftaran mahasiswa (draf, isian, bukti, ajukan, ajukan ulang dengan cek item bertanda, riwayat), jendela pendaftaran dari timeline (R7), notifikasi Koordinator, halaman `/pendaftaran`, `/pendaftaran/riwayat`, `/verifikasi-kelayakan`, `/verifikasi-kelayakan/{registration}`, `/konfigurasi/{prodi}/{periode}/syarat-kelayakan`. 16 tes baru lolos; seluruh suite 399 lolos |
+| 4 Des 2026 | Announcements (PR #46) dan Configuration S5 (PR #47) digabung ke `main`. Registration di-commit dan di-push ke `origin/feat/m1-registration` (PR belum dibuka) |
+| 4 Des 2026 | Grouping M03-12 + kontrak penguji selesai di `feat/m1-grouping-examiners` (cabang dari `feat/m1-registration`, belum di-commit/PR): `DatabaseExaminerCandidateProvider`, `DatabaseExaminerAssignmentService` (BR-33, aktor Koordinator, penugasan lama dinonaktifkan, notifikasi), `GET /lecturer/supervised-groups` + `/anak-bimbingan`, M03-13 `GET /lecturer/examined-groups` + `/anak-penguji` (baca saja), menu Anak penguji bersyarat (`Menu` kunci `can`). 13 tes lolos; seluruh suite 412 lolos |
