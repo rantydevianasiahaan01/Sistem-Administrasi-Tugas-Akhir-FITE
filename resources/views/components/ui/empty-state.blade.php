@@ -11,13 +11,13 @@
     'description' => null,
 ])
 
-<div {{ $attributes->class('flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-fite-border px-6 py-12 text-center') }}>
+<div {{ $attributes->class('flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-fite-input bg-white px-6 py-12 text-center') }}>
     <flux:icon :name="$icon" class="size-10 text-fite-text-secondary" />
 
     <div class="space-y-1">
-        <flux:heading size="lg">{{ $title }}</flux:heading>
+        <p class="text-[15px] font-semibold text-fite-text">{{ $title }}</p>
         @if ($description)
-            <flux:text>{{ $description }}</flux:text>
+            <p class="text-[13px] leading-5 text-fite-text-secondary">{{ $description }}</p>
         @endif
     </div>
 

@@ -13,8 +13,8 @@
     @endif
 
     @if ($showForm)
-        <section class="rounded-xl border border-fite-border bg-white p-6">
-            <h2 class="text-lg font-semibold text-fite-text">{{ $editingId ? 'Ubah ruangan' : 'Ruangan baru' }}</h2>
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $editingId ? 'Ubah ruangan' : 'Ruangan baru' }}</h2>
 
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="name" label="Nama ruangan" placeholder="GD 511" />
@@ -48,10 +48,10 @@
                 <td class="text-end">
                     <div class="flex flex-wrap justify-end gap-1">
                         <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $room->id }})">Ubah</x-ui.button>
-                        <x-ui.button size="sm" variant="secondary" wire:click="toggle({{ $room->id }})">
+                        <x-ui.button size="sm" variant="ghost" wire:click="toggle({{ $room->id }})">
                             {{ $room->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                         </x-ui.button>
-                        <x-ui.button size="sm" variant="danger" wire:click="delete({{ $room->id }})"
+                        <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $room->id }})"
                             wire:confirm="Hapus ruangan {{ $room->name }}?">Hapus</x-ui.button>
                     </div>
                 </td>

@@ -1,35 +1,60 @@
-{{-- Timeline periode aktif: kegiatan berlangsung dan akan datang (maks. 4). --}}
-<section class="space-y-3">
-    <div class="flex items-start justify-between gap-4">
-        <div>
-            <h2 class="text-lg font-semibold text-fite-text">Timeline Periode Aktif</h2>
+{{--
+    Timeline periode aktif: kegiatan berlangsung dan akan datang (maks. 4).
+    Figma M01 > "Timeline Periode Aktif": langkah berbentuk lingkaran 28 px
+    (hijau ✓ = selesai, biru angka = sedang berjalan, abu = akan datang) dengan garis penghubung.
+--}}
+@php
+    $aktif = collect($data['timeline'])->firstWhere('status', 'ongoing');
+    $statusLabel = ['done' => 'Selesai', 'ongoing' => 'Sedang berjalan', 'upcoming' => 'Akan datang'];
+@endphp
+
+<section class="space-y-3 pt-4">
+    <div>
+        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Timeline Periode Aktif</h2>
+        <p class="mt-2 text-[12.5px] leading-[18px] text-fite-text">
             @if ($data['period']['name'])
-                <p class="mt-1 text-xs text-fite-text-secondary">TA {{ $data['period']['name'] }} · Semester {{ $data['period']['semester_label'] }}</p>
+                TA {{ $data['period']['name'] }} · Semester {{ $data['period']['semester_label'] }}<br>
+            @else
+                {{ $data['period']['status_label'] }}<br>
             @endif
-        </div>
-        <span class="rounded-full bg-fite-tint px-2.5 py-1 text-xs font-medium text-fite-primary">{{ $data['period']['status_label'] }}</span>
+            Tahap aktif: {{ $aktif['name'] ?? '—' }}
+        </p>
     </div>
 
     @if ($data['timeline'] === [])
-        <x-ui.empty-state title="Belum ada kegiatan" description="Timeline prodi diisi Koordinator TA." />
+        <x-ui.empty-state icon="calendar" title="Belum ada kegiatan" description="Timeline prodi diisi Koordinator TA." />
     @else
-        <ol class="grid gap-5 rounded-xl border border-fite-border bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($data['timeline'] as $i => $t)
-                <li class="space-y-2">
-                    <div class="flex items-center gap-2">
-                        <span @class([
-                            'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium',
-                            'bg-fite-primary text-white' => $t['status'] === 'ongoing',
-                            'bg-[#EEF0F3] text-fite-text-secondary' => $t['status'] !== 'ongoing',
-                        ])>{{ $i + 1 }}</span>
-                        @unless ($loop->last)
-                            <span class="hidden h-px flex-1 bg-fite-border lg:block"></span>
-                        @endunless
-                    </div>
-                    <p class="text-sm font-medium text-fite-text">{{ $t['name'] }}</p>
-                    <p class="text-xs text-fite-text-secondary">{{ $t['date_label'] }}@if ($t['status'] === 'ongoing') · berlangsung @endif</p>
-                </li>
-            @endforeach
-        </ol>
+        <x-ui.card class="p-6">
+            <ol class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ($data['timeline'] as $i => $t)
+                    <li>
+                        <div class="flex items-center gap-3">
+                            <span @class([
+                                'flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                                'bg-fite-success text-white' => $t['status'] === 'done',
+                                'bg-fite-primary text-white' => $t['status'] === 'ongoing',
+                                'bg-fite-disabled text-fite-text-secondary' => $t['status'] === 'upcoming',
+                            ])>
+                                @if ($t['status'] === 'done') ✓ @else {{ $i + 1 }} @endif
+                            </span>
+                            @unless ($loop->last)
+                                <span @class([
+                                    'hidden h-px flex-1 lg:block',
+                                    'bg-fite-success' => $t['status'] === 'done',
+                                    'bg-fite-border' => $t['status'] !== 'done',
+                                ])></span>
+                            @endunless
+                        </div>
+                        <p class="mt-3.5 text-sm font-medium leading-[17px] text-fite-text">{{ $t['name'] }}</p>
+                        <p class="mt-2 text-[12.5px] leading-4 text-fite-text-secondary">{{ $t['date_label'] }}</p>
+                        <p @class([
+                            'mt-1.5 text-[12.5px] leading-4',
+                            'text-fite-primary' => $t['status'] === 'ongoing',
+                            'text-fite-text-secondary' => $t['status'] !== 'ongoing',
+                        ])>{{ $statusLabel[$t['status']] ?? '' }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        </x-ui.card>
     @endif
 </section>

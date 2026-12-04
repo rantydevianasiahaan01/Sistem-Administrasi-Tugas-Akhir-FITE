@@ -71,7 +71,7 @@
                                 <x-ui.button size="sm" wire:click="publish({{ $g->id }})"
                                     wire:confirm="Publikasikan pembimbing kelompok {{ $g->name }}?">Publikasikan pembimbing</x-ui.button>
                             @endif
-                            <x-ui.button size="sm" variant="danger" wire:click="delete({{ $g->id }})"
+                            <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $g->id }})"
                                 wire:confirm="Hapus kelompok {{ $g->name }}?">Hapus</x-ui.button>
                         @endif
                     </div>

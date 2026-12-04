@@ -1,11 +1,12 @@
 {{-- Lonceng notifikasi (FR-M00-07 AC1). Polling 30 detik; berhenti saat tab tidak terlihat. --}}
 <div wire:poll.30s.visible>
     <flux:dropdown position="bottom" align="end">
-        <button type="button" class="flex items-center gap-1 rounded-md p-1 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+        {{-- Figma: tombol 32 px, ikon lonceng 24 px, badge merah 18 px di pojok kanan atas --}}
+        <button type="button" class="relative flex size-8 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
             aria-label="Notifikasi{{ $unread ? ", $unread belum dibaca" : '' }}">
-            <flux:icon.bell variant="outline" class="size-5" />
+            <flux:icon.bell variant="outline" class="size-6" />
             @if ($unread > 0)
-                <span class="rounded-full bg-fite-danger px-1.5 py-0.5 text-xs font-medium leading-4" data-testid="bell-count">{{ $unread > 9 ? '9+' : $unread }}</span>
+                <span class="absolute -top-1 left-5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-fite-danger px-1 text-[10px] font-bold leading-none text-white" data-testid="bell-count">{{ $unread > 9 ? '9+' : $unread }}</span>
             @endif
         </button>
         <flux:menu class="w-80">

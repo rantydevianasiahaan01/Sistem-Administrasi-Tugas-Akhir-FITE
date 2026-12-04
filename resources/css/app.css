@@ -12,8 +12,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   FITE M1 design tokens (T4-25, porting S-9.2)
-   Sumber: Figma "KELOMPOK 4" > FITE M1 / 01 · Foundations
+   FITE M1 design tokens
+   Sumber: Figma "figma-proyek" > PROTIPE DAN DESAIN (header, sidebar, kartu,
+   badge, tabel, form). Nama token lama dipertahankan agar view lain tidak rusak.
    ========================================================================== */
 @theme {
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
@@ -21,7 +22,8 @@
     /* Brand & semantic colors */
     --color-fite-primary: #0066CC;
     --color-fite-primary-dark: #004C99;
-    --color-fite-tint: #E8F2FF;
+    --color-fite-tint: #EFF6FF;
+    --color-fite-nav-active: #EEF5FD;
     --color-fite-success: #28A745;
     --color-fite-warning: #FFC107;
     --color-fite-danger: #DC3545;
@@ -30,12 +32,23 @@
     --color-fite-neutral: #6B7280;
 
     /* Surfaces & text */
-    --color-fite-bg: #F5F7FA;
+    --color-fite-bg: #F6F7F9;
     --color-fite-card: #FFFFFF;
-    --color-fite-border: #E0E6ED;
-    --color-fite-text: #1A1A2E;
-    --color-fite-text-secondary: #6B7280;
+    --color-fite-subtle: #F8FAFC;
+    --color-fite-border: #E5E7EB;
+    --color-fite-divider: #E0E6ED;
+    --color-fite-input: #D1D5DB;
+    --color-fite-text: #111827;
+    --color-fite-heading: #1E2A44;
+    --color-fite-nav: #374151;
+    --color-fite-text-secondary: #4B5563;
+    --color-fite-placeholder: #9AA3AF;
+    --color-fite-muted: #9CA3AF;
     --color-fite-disabled: #EEF0F3;
+    --color-fite-header-sub: #DBEAFE;
+
+    /* Bayangan kartu Figma: 0 2 4 rgba(15,23,41,.08) */
+    --shadow-fite-card: 0 2px 4px rgba(15, 23, 41, 0.08);
 
     /* Flux memakai warna accent untuk tombol primary, fokus, link */
     --color-accent: #0066CC;

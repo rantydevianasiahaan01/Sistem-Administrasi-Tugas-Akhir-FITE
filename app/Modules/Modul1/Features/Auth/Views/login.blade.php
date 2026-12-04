@@ -1,6 +1,7 @@
 {{--
     Halaman login FITE (FR-M00-01). Porting dari feat/profil-modul1 (T4-28).
-    Figma "KELOMPOK 4": Login desktop/mobile · Default, Error, Loading, Akun nonaktif, Rate limit.
+    Figma "figma-proyek" > 00 · Login (desktop) dan 📱 00 · Login. State Error, Loading,
+    Akun nonaktif, dan Rate limit tetap dari desain sebelumnya (T4-28).
     Form dikirim ke Fortify (POST route('login.store')); autentikasi oleh AccountAuthenticator,
     batas percobaan oleh limiter `login` (5/menit). Pesan error sudah berbahasa Indonesia.
 --}}
@@ -8,95 +9,106 @@
     $pesan = $errors->first('username') ?: $errors->first('password');
     $terkunci = str_starts_with($pesan, 'Terlalu banyak percobaan');
     $salahKredensial = $pesan === \App\Modules\Modul1\Features\Auth\Services\AccountAuthenticator::FAILED;
+    // Kartu "Akun uji (khusus demo)" hanya di APP_ENV=local (akun dari DemoUserSeeder).
+    $akunDemo = app()->environment('local') ? config('modul1.demo_accounts', []) : [];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
     <head>
         @include('partials.head', ['title' => 'Masuk'])
     </head>
-    <body class="min-h-screen bg-gradient-to-b from-[#E7F1FE] via-[#F6FAFF] via-65% to-white font-sans antialiased">
-        <main class="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center gap-7 px-4 py-10">
+    <body class="min-h-screen bg-gradient-to-b from-[#E6F0FB] to-white font-sans antialiased">
+        <main class="mx-auto flex min-h-screen w-full max-w-[452px] flex-col justify-center px-4 py-10">
 
             {{-- Identitas Institut Teknologi Del --}}
-            <div class="flex flex-col items-center gap-3 text-center">
-                <x-modul1.logo class="h-[65px] w-[60px] object-contain" />
-                <p class="text-sm font-semibold leading-5 text-[#34516F]">Institut Teknologi Del</p>
-                <h1 class="text-[22px] font-semibold leading-[30px] text-[#172B4D]">Sistem Administrasi TA FITE</h1>
+            <div class="mb-5 flex flex-col items-center text-center">
+                <x-modul1.logo class="h-16 w-14 object-contain" />
+                <p class="mt-4 text-[13px] font-semibold leading-4 text-[#45556C]">Institut Teknologi Del</p>
+                <h1 class="mt-3 text-[22px] font-semibold leading-[27px] text-fite-heading">Sistem Administrasi TA FITE</h1>
             </div>
 
-            {{-- Card login --}}
-            <div class="flex flex-col gap-6 rounded-2xl border border-[#E1E9F3] bg-white p-6 shadow-[0_12px_18px_rgba(34,76,128,0.08)] sm:p-8">
-                <div class="space-y-2">
-                    <h2 class="text-2xl font-semibold leading-8 text-[#172B4D]">Masuk ke Sistem</h2>
-                    <p class="text-sm leading-5 text-[#52647B]">Gunakan akun institusi Anda.</p>
-                </div>
+            {{-- Card login (420 px, padding 32, radius 12) --}}
+            <div class="rounded-xl border border-fite-border bg-white shadow-fite-card px-6 pt-8 pb-7 shadow-fite-card sm:px-8">
+                <h2 class="text-2xl font-semibold leading-[29px] tracking-[-0.24px] text-fite-heading">Masuk ke Sistem</h2>
+                <p class="mt-2 text-sm leading-[17px] text-fite-text-secondary">Gunakan akun institusi Anda.</p>
 
                 @if (session('status'))
-                    <p class="rounded-lg bg-[#E6F4EA] px-3 py-2 text-sm text-[#1E7B34]">{{ session('status') }}</p>
+                    <p class="mt-4 rounded-lg bg-[#F0FDF4] px-3 py-2 text-sm text-[#016630]">{{ session('status') }}</p>
                 @endif
 
                 <form
-                    method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6"
+                    method="POST" action="{{ route('login.store') }}" class="mt-6 flex flex-col"
                     x-data="{ lihat: false, proses: false }" x-on:submit="proses = true"
                 >
                     @csrf
 
-                    <div class="flex flex-col gap-5">
-                        {{-- Username --}}
-                        <div class="flex flex-col gap-2">
-                            <label for="username" class="text-sm font-medium leading-5 text-[#172B4D]">Username</label>
-                            <input
-                                id="username" name="username" value="{{ old('username') }}" type="text"
-                                placeholder="NIM / NIP" autocomplete="username" required autofocus
-                                @if ($pesan) aria-invalid="true" aria-describedby="pesan-login" @endif
-                                @class([
-                                    'h-12 w-full rounded-lg border bg-white px-3.5 text-[15px] leading-[22px] text-[#172B4D] placeholder:text-[#52647B] focus:border-2 focus:border-[#1458B8] focus:px-[13px] focus:outline-none',
-                                    'border-[#B42318]' => $salahKredensial,
-                                    'border-[#7B8FA9]' => ! $salahKredensial,
-                                ])
-                            />
-                        </div>
+                    {{-- Nama pengguna --}}
+                    <label for="username" class="text-[13px] font-medium leading-4 text-fite-text">Nama pengguna</label>
+                    <input
+                        id="username" name="username" value="{{ old('username') }}" type="text"
+                        placeholder="NIM / NIP" autocomplete="username" required autofocus
+                        @if ($pesan) aria-invalid="true" aria-describedby="pesan-login" @endif
+                        @class([
+                            'mt-2 h-10 w-full rounded-lg border bg-white px-3 text-sm text-fite-text placeholder:text-fite-placeholder focus:border-fite-primary focus:ring-2 focus:ring-fite-primary/20 focus:outline-none',
+                            'border-fite-danger' => $salahKredensial,
+                            'border-fite-input' => ! $salahKredensial,
+                        ])
+                    />
 
-                        {{-- Kata sandi --}}
-                        <div class="flex flex-col gap-2">
-                            <label for="password" class="text-sm font-medium leading-5 text-[#172B4D]">Kata sandi</label>
-                            <div @class([
-                                'flex h-12 items-center gap-2 rounded-lg border bg-white ps-3.5 pe-0.5 focus-within:border-2 focus-within:border-[#1458B8] focus-within:ps-[13px]',
-                                'border-[#B42318]' => $salahKredensial,
-                                'border-[#7B8FA9]' => ! $salahKredensial,
-                            ])>
-                                <input
-                                    id="password" name="password" :type="lihat ? 'text' : 'password'" type="password"
-                                    placeholder="Masukkan kata sandi" autocomplete="current-password" required
-                                    class="h-full min-w-0 flex-1 bg-transparent text-[15px] leading-[22px] text-[#172B4D] placeholder:text-[#52647B] focus:outline-none"
-                                />
-                                <button type="button" x-on:click="lihat = !lihat"
-                                    class="h-11 w-[88px] shrink-0 rounded-md text-xs font-semibold leading-[18px] text-[#1458B8] hover:bg-[#E8F2FF]"
-                                    :aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                                    x-text="lihat ? 'Sembunyikan' : 'Tampilkan'">Tampilkan</button>
-                            </div>
-                            @if ($pesan)
-                                <p id="pesan-login" class="text-sm leading-5 text-[#B42318]" role="alert">{{ $pesan }}</p>
-                            @endif
-                        </div>
+                    {{-- Kata sandi --}}
+                    <label for="password" class="mt-[19px] text-[13px] font-medium leading-4 text-fite-text">Kata sandi</label>
+                    <div @class([
+                        'mt-2 flex h-10 items-center gap-2 rounded-lg border bg-white ps-3 pe-1 focus-within:border-fite-primary focus-within:ring-2 focus-within:ring-fite-primary/20',
+                        'border-fite-danger' => $salahKredensial,
+                        'border-fite-input' => ! $salahKredensial,
+                    ])>
+                        <input
+                            id="password" name="password" :type="lihat ? 'text' : 'password'" type="password"
+                            placeholder="Masukkan kata sandi" autocomplete="current-password" required
+                            class="h-full min-w-0 flex-1 bg-transparent text-sm text-fite-text placeholder:text-fite-placeholder focus:outline-none"
+                        />
+                        <button type="button" x-on:click="lihat = !lihat"
+                            class="h-8 shrink-0 rounded-md px-2 text-xs font-semibold text-fite-primary hover:bg-fite-tint"
+                            :aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                            x-text="lihat ? 'Sembunyikan' : 'Tampilkan'">Tampilkan</button>
                     </div>
+                    @if ($pesan)
+                        <p id="pesan-login" class="mt-2 text-[13px] leading-5 text-fite-danger" role="alert">{{ $pesan }}</p>
+                    @endif
 
                     <button
                         type="submit" :disabled="proses || {{ $terkunci ? 'true' : 'false' }}"
-                        class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#1458B8] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#0F4A9C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1458B8] disabled:cursor-not-allowed disabled:bg-[#E1E7EF] disabled:text-[#52647B]"
+                        class="mt-6 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-fite-primary text-sm font-semibold text-white hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary disabled:cursor-not-allowed disabled:bg-fite-disabled disabled:text-fite-text-secondary"
                     >
-                        <svg x-show="proses" x-cloak class="size-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <svg x-show="proses" x-cloak class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25" />
                             <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
                         </svg>
                         <span x-text="proses ? 'Memproses…' : 'Masuk'">Masuk</span>
                     </button>
 
-                    <p class="text-center text-[13px] leading-5 text-[#52647B]">Lupa kata sandi? Hubungi BAAF.</p>
+                    <p class="mt-5 text-center text-[12.5px] leading-4 text-fite-text-secondary">Lupa kata sandi? Hubungi BAAF.</p>
                 </form>
             </div>
 
-            <p class="text-center text-xs leading-[18px] text-[#52647B]">Fakultas Informatika &amp; Teknik Elektro</p>
+            <p class="mt-6 text-center text-[12.5px] leading-4 text-fite-text-secondary">Fakultas Informatika &amp; Teknik Elektro</p>
+
+            @if ($akunDemo)
+                {{-- Figma: kartu "Akun uji (khusus demo) · indeks" (56 px), hanya untuk demo lokal --}}
+                <details class="group mt-4 rounded-xl border border-fite-border bg-white shadow-fite-card">
+                    <summary class="flex h-14 cursor-pointer list-none items-center px-[30px] text-[13px] font-medium text-fite-text">
+                        Akun uji (khusus demo)&nbsp;·&nbsp;<span class="text-fite-primary">indeks</span>
+                    </summary>
+                    <ul class="border-t border-fite-divider px-[30px] py-3 text-[13px] text-fite-text-secondary">
+                        @foreach ($akunDemo as $username => $akun)
+                            <li class="flex justify-between gap-3 py-1">
+                                <span class="font-medium text-fite-text">{{ $username }}</span>
+                                <span>{{ config('modul1.roles.'.$akun['role'], $akun['role']) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
         </main>
 
         @fluxScripts

@@ -13,7 +13,7 @@
         <x-ui.empty-state icon="bell" title="{{ $unreadOnly ? 'Semua notifikasi sudah dibaca' : 'Belum ada notifikasi' }}"
             description="Notifikasi muncul saat ada keputusan, undangan, atau perubahan yang menyangkut Anda." />
     @else
-        <ul class="divide-y divide-fite-border overflow-hidden rounded-xl border border-fite-border bg-white">
+        <ul class="divide-y divide-fite-border overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card">
             @foreach ($items as $n)
                 <li wire:key="notif-{{ $n->id }}">
                     <button type="button" wire:click="open('{{ $n->id }}')"
