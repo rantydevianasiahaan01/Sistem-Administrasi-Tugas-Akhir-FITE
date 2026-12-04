@@ -7,7 +7,8 @@ namespace App\Modules\Modul2\Features\Assessment\Data;
 use DateTimeImmutable;
 
 /**
- * Hasil pembukaan kunci nilai oleh Koordinator beserta alasan dan entri audit (F08.8).
+ * Hasil pembukaan kunci nilai oleh Koordinator TA beserta alasan (tabel score_unlocks)
+ * dan entri decision_history (F08.9).
  */
 final readonly class ScoreUnlockRecord
 {
@@ -20,8 +21,6 @@ final readonly class ScoreUnlockRecord
         public string $reason,
         public DateTimeImmutable $unlockedAt,
         public int $actorId,
-        public ?string $actingAs,
-        public ?int $grantId,
         public array $historyEntry,
     ) {}
 }
