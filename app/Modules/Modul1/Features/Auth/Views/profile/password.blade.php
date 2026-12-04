@@ -10,7 +10,7 @@
     <body class="flex min-h-screen items-center justify-center bg-fite-bg p-4 font-sans text-fite-text antialiased">
         <main class="w-full max-w-[420px] rounded-xl border border-fite-border bg-white shadow-fite-card p-6 shadow-fite-card">
             <div class="flex items-center gap-3">
-                <x-modul1.logo class="size-9" />
+                <x-modul1.logo class="h-10" />
                 <span class="text-sm font-semibold">Sistem Administrasi TA FITE</span>
             </div>
 

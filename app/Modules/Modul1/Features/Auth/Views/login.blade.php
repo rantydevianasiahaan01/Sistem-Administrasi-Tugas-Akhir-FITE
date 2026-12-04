@@ -9,8 +9,6 @@
     $pesan = $errors->first('username') ?: $errors->first('password');
     $terkunci = str_starts_with($pesan, 'Terlalu banyak percobaan');
     $salahKredensial = $pesan === \App\Modules\Modul1\Features\Auth\Services\AccountAuthenticator::FAILED;
-    // Kartu "Akun uji (khusus demo)" hanya di APP_ENV=local (akun dari DemoUserSeeder).
-    $akunDemo = app()->environment('local') ? config('modul1.demo_accounts', []) : [];
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -22,7 +20,7 @@
 
             {{-- Identitas Institut Teknologi Del --}}
             <div class="mb-5 flex flex-col items-center text-center">
-                <x-modul1.logo class="h-16 w-14 object-contain" />
+                <x-modul1.logo class="h-20 drop-shadow-sm" />
                 <p class="mt-4 text-[13px] font-semibold leading-4 text-[#45556C]">Institut Teknologi Del</p>
                 <h1 class="mt-3 text-[22px] font-semibold leading-[27px] text-fite-heading">Sistem Administrasi TA FITE</h1>
             </div>
@@ -93,22 +91,6 @@
 
             <p class="mt-6 text-center text-[12.5px] leading-4 text-fite-text-secondary">Fakultas Informatika &amp; Teknik Elektro</p>
 
-            @if ($akunDemo)
-                {{-- Figma: kartu "Akun uji (khusus demo) · indeks" (56 px), hanya untuk demo lokal --}}
-                <details class="group mt-4 rounded-xl border border-fite-border bg-white shadow-fite-card">
-                    <summary class="flex h-14 cursor-pointer list-none items-center px-[30px] text-[13px] font-medium text-fite-text">
-                        Akun uji (khusus demo)&nbsp;·&nbsp;<span class="text-fite-primary">indeks</span>
-                    </summary>
-                    <ul class="border-t border-fite-divider px-[30px] py-3 text-[13px] text-fite-text-secondary">
-                        @foreach ($akunDemo as $username => $akun)
-                            <li class="flex justify-between gap-3 py-1">
-                                <span class="font-medium text-fite-text">{{ $username }}</span>
-                                <span>{{ config('modul1.roles.'.$akun['role'], $akun['role']) }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </details>
-            @endif
         </main>
 
         @fluxScripts
