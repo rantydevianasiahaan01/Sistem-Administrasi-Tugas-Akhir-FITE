@@ -41,6 +41,15 @@ SELECT t('M06 gate passed tidak konsisten', $q$INSERT INTO submission_gate_check
 SELECT t('M06 langkah approval BAAF ditolak', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,decided_by,decided_at) VALUES (100,1,'baaf',3,'approved',1,now())$q$, '23514');
 SELECT t('M06 tolak tanpa catatan (BR-05)', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,note,decided_by,decided_at) VALUES (100,1,'supervisor',1,'rejected','  ',4,now())$q$, '23514');
 SELECT t('M06 urutan langkah salah', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,decided_by,decided_at) VALUES (100,1,'coordinator',1,'approved',2,now())$q$, '23514');
+-- Modul 2 · M07
+SELECT t('M07 jam selesai sebelum jam mulai', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-10','10:00','09:00',2,now())$q$, '23514');
+SELECT t('M07 jadwal draf tanpa ruangan boleh', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-10','10:00','12:00',2,now())$q$, 'ok');
+SELECT t('M07 dua jadwal satu pengajuan (BR-06)', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-11','10:00',NULL,2,now())$q$, '23505');
+SELECT t('M07 venue_set tanpa ruangan dan tautan (BR-07)', $q$UPDATE assessment_schedules SET status='venue_set', venue_set_by=1 WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 venue_set tanpa penetap', $q$UPDATE assessment_schedules SET status='venue_set', meeting_url='https://x' WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 publish tanpa penerbit', $q$UPDATE assessment_schedules SET status='published', meeting_url='https://x', venue_set_by=1 WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 publish lengkap dengan tautan', $q$UPDATE assessment_schedules SET status='published', meeting_url='https://x', venue_set_by=1, published_by=1, published_at=now() WHERE assessment_submission_id=100$q$, 'ok');
+SELECT t('M07 penjadwalan ulang tanpa alasan', $q$INSERT INTO schedule_changes (assessment_schedule_id,previous_value,new_value,reason,changed_by,changed_at) SELECT id,'{}','{}','  ',1,now() FROM assessment_schedules$q$, '23514');
 
 SELECT t('account_type tidak dikenal', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x1','X','admin','x')$q$, '23514');
 SELECT t('akun koordinator tanpa prodi', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x2','X','coordinator','x')$q$, '23514');
