@@ -179,4 +179,4 @@ Halaman Figma baru `PERUBAHAN · HTML v6` hanya mengubah layar BAAF (Mahasiswa, 
 
 ## Uji
 
-`php vendor/bin/pest` → 481 tes lolos.
+`php vendor/bin/pest` → 474 tes lolos (setelah merge main #52–#53).
