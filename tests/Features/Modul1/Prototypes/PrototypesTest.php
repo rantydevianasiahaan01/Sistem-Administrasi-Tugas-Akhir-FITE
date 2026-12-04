@@ -27,12 +27,10 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     $this->actingAs($this->users[$role])->get($uri)
         ->assertOk()->assertSee($judul)->assertSee('Prototipe');
 })->with([
-    ['mahasiswa', '/pendaftaran', 'Status & Riwayat Kelayakan'],
     ['mahasiswa', '/timeline', 'Timeline Periode'],
     ['dosen', '/kelompok-bimbingan', 'Kelompok Bimbingan'],
     ['dosen', '/anak-penguji', 'Anak Penguji'],
     ['dosen', '/topik-saya', 'Topik TA Saya'],
-    ['koordinator', '/verifikasi-pendaftaran', 'Antrean Verifikasi Pendaftaran'],
     ['koordinator', '/topik-dosen', 'Verifikasi Topik Dosen'],
     ['koordinator', '/penguji', 'Penetapan Penguji'],
     ['koordinator', '/pengajuan-perubahan', 'Pengajuan Perubahan'],
@@ -41,7 +39,6 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
     ['koordinator', '/konfigurasi', 'Konfigurasi Prodi'],
     ['koordinator', '/template-form', 'Template Form Resmi'],
-    ['baaf', '/pendaftaran-ta', 'Pendaftaran & Bukti Syarat'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
 ]);
 

@@ -38,10 +38,9 @@ berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Pr
 | Peran | Halaman (Figma) | URL |
 |---|---|---|
 | Semua | Timeline Periode (M15/D16/K24/B15) | `/timeline` |
-| Mahasiswa | Pendaftaran TA (M02) | `/pendaftaran` |
 | Dosen | Kelompok Bimbingan (D03), Anak Penguji (D08), Topik TA (D11) | `/kelompok-bimbingan`, `/anak-penguji`, `/topik-saya` |
-| Koordinator TA | Pendaftaran (K02), Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/verifikasi-pendaftaran`, `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
-| BAAF | Pendaftaran (B03), SK Pembimbing (B10) | `/pendaftaran-ta`, `/sk-pembimbing` |
+| Koordinator TA | Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
+| BAAF | SK Pembimbing (B10) | `/sk-pembimbing` |
 
 ## Fitur asli: Pengumuman (tahap 3)
 
@@ -68,6 +67,18 @@ ubah nama/prodi/kelas, nonaktifkan/aktifkan (sesi diakhiri), reset kata sandi de
 identitas (KTM/KTP/kartu pegawai), pemegang akun Koordinator, impor Excel (template, status, unduh
 kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPageTest.php`.
 
+## Fitur asli: Pendaftaran TA (tahap 5)
+
+- Mahasiswa `/pendaftaran` (Figma M02): draf → isi syarat (nilai, jenis alternatif, bukti PDF/JPG/PNG
+  ≤ 5 MB lewat Files) → ajukan; status, hasil cek per syarat, riwayat keputusan; ajukan ulang setelah
+  "Perlu perbaikan". Layanan baru `RegistrationSubmissionService`; Koordinator prodi dapat notifikasi.
+- Koordinator `/verifikasi-pendaftaran` (K02): antrean per status, cek per syarat (saran otomatis dari
+  nilai minimum), keputusan Layak / Perlu perbaikan / Tidak layak lewat `RegistrationVerificationService`.
+- BAAF `/pendaftaran-ta` (B03): lintas prodi, hanya melihat.
+- Seeder `EligibilityRequirementSeeder`: syarat bawaan (sks ≥ 110, IPK ≥ 2.00, Nilai Perilaku ≥ B,
+  TOEFL ITP 475 / IELTS 5.5) untuk periode aktif yang belum punya syarat. Jalankan `php artisan db:seed --class=EligibilityRequirementSeeder`.
+- Tes: `tests/Features/Modul1/Registration/RegistrationPagesTest.php`.
+
 ## Belum dikerjakan
 
 - Menu Modul 2 (Seminar & Sidang, Nilai, Kelulusan, Repositori TA, Laporan, Ekspor, Jadwal) tetap terkunci; milik Kelompok 5.
@@ -79,4 +90,4 @@ kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPage
 
 ## Uji
 
-`php vendor/bin/pest` → 394 tes lolos.
+`php vendor/bin/pest` → 396 tes lolos.

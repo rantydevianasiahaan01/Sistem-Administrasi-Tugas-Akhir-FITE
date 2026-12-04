@@ -58,8 +58,9 @@ final class RegistrationVerificationService
     }
 
     /**
-     * @param 'eligible'|'needs_fix'|'ineligible' $decision
-     * @param list<array{eligibility_requirement_id:int, check_result:string, needs_fix?:bool}> $items
+     * @param  'eligible'|'needs_fix'|'ineligible'  $decision
+     * @param  list<array{eligibility_requirement_id:int, check_result:string, needs_fix?:bool}>  $items
+     *
      * @throws RuleViolationException 409 bila status bukan pending (sudah diputuskan / masih draf)
      * @throws ValidationException 422 bila checklist tidak lengkap atau tidak konsisten dengan keputusan
      */
@@ -163,7 +164,7 @@ final class RegistrationVerificationService
             type: 'registration.decided',
             title: 'Hasil verifikasi kelayakan: '.$label,
             body: $body,
-            routeName: $r->status === 'needs_fix' ? 'registration.form' : 'registration.history',
+            routeName: 'm1.pendaftaran.index',
             dedupeKey: 'registration.decided.'.$r->id.'.'.count($r->decision_history ?? []),
             context: ['registration_id' => $r->id, 'status' => $r->status],
         ));

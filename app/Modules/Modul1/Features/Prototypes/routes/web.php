@@ -27,13 +27,11 @@ app()->booted(function () {
         // Bersama
         'timeline.index' => ['timeline', 'timeline', $semua],
         // Mahasiswa
-        'pendaftaran.index' => ['pendaftaran', 'mahasiswa-pendaftaran', 'mahasiswa'],
         // Dosen
         'anak-bimbingan.index' => ['kelompok-bimbingan', 'dosen-kelompok-bimbingan', 'dosen'],
         'anak-penguji.index' => ['anak-penguji', 'dosen-anak-penguji', 'dosen'],
         'topik.index' => ['topik-saya', 'dosen-topik', 'dosen'],
         // Koordinator TA
-        'verifikasi.index' => ['verifikasi-pendaftaran', 'koordinator-pendaftaran', 'koordinator'],
         'topik-dosen.index' => ['topik-dosen', 'koordinator-topik-dosen', 'koordinator'],
         'penguji.index' => ['penguji', 'koordinator-penguji', 'koordinator'],
         'perubahan.index' => ['pengajuan-perubahan', 'koordinator-perubahan', 'koordinator'],
@@ -43,7 +41,6 @@ app()->booted(function () {
         'konfigurasi.index' => ['konfigurasi', 'koordinator-konfigurasi', 'koordinator'],
         'template-form.index' => ['template-form', 'koordinator-template-form', 'koordinator'],
         // BAAF
-        'baaf-verifikasi.index' => ['pendaftaran-ta', 'baaf-pendaftaran', 'baaf'],
         'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
     ];
 
