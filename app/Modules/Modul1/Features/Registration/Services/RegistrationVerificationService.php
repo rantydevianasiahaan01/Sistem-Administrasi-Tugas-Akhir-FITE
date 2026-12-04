@@ -58,8 +58,9 @@ final class RegistrationVerificationService
     }
 
     /**
-     * @param 'eligible'|'needs_fix'|'ineligible' $decision
-     * @param list<array{eligibility_requirement_id:int, check_result:string, needs_fix?:bool}> $items
+     * @param  'eligible'|'needs_fix'|'ineligible'  $decision
+     * @param  list<array{eligibility_requirement_id:int, check_result:string, needs_fix?:bool}>  $items
+     *
      * @throws RuleViolationException 409 bila status bukan pending (sudah diputuskan / masih draf)
      * @throws ValidationException 422 bila checklist tidak lengkap atau tidak konsisten dengan keputusan
      */
@@ -124,10 +125,14 @@ final class RegistrationVerificationService
                 'decided_by' => $actor->id,
                 'decided_by_name' => $actor->name,
                 'at' => $now->toIso8601String(),
+                // Isian saat diputuskan disimpan agar ajukan ulang bisa memeriksa item bertanda sudah diganti (FR-M02-04 AC1).
                 'items' => $given->map(fn ($i, $id) => [
                     'eligibility_requirement_id' => $id,
                     'check_result' => $i['check_result'],
                     'needs_fix' => (bool) ($i['needs_fix'] ?? false),
+                    'value' => $existing[$id]->value,
+                    'selected_alternative' => $existing[$id]->selected_alternative,
+                    'proof_file_id' => $existing[$id]->proof_file_id,
                 ])->values()->all(),
             ];
 
@@ -154,16 +159,11 @@ final class RegistrationVerificationService
             ? 'Pendaftaran TA Anda dinyatakan Layak. Anda dapat dibentuk ke dalam kelompok oleh Koordinator.'
             : 'Pendaftaran TA Anda dinyatakan '.$label.'. Alasan: '.$r->decision_reason;
 
-        // NotificationService (fitur Notifications) belum tentu terikat; tanpa itu keputusan tetap sah.
-        if (! $this->app->bound(NotificationService::class)) {
-            return;
-        }
-
         $this->app->make(NotificationService::class)->notify($r->student_id, new NotificationData(
             type: 'registration.decided',
             title: 'Hasil verifikasi kelayakan: '.$label,
             body: $body,
-            routeName: $r->status === 'needs_fix' ? 'registration.form' : 'registration.history',
+            routeName: $r->status === 'needs_fix' ? 'm1.registration.form' : 'm1.registration.history',
             dedupeKey: 'registration.decided.'.$r->id.'.'.count($r->decision_history ?? []),
             context: ['registration_id' => $r->id, 'status' => $r->status],
         ));
