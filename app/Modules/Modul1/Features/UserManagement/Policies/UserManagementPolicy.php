@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Policies;
 
+use App\Models\AccountType;
 use App\Models\User;
 
 /**
@@ -54,6 +55,6 @@ final class UserManagementPolicy
 
     private function isServiceAccount(User $target): bool
     {
-        return $target->account_type === \App\Models\AccountType::Service;
+        return $target->account_type === AccountType::Service;
     }
 }

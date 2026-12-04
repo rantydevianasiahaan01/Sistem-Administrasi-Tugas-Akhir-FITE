@@ -8,9 +8,9 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Shared\Spreadsheet\SpreadsheetReader;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Features\Modul1\Support\Seed;
 use Tests\TestCase;
 
@@ -27,7 +27,7 @@ beforeEach(function () {
 
 function xlsxUpload(array $rows): UploadedFile
 {
-    $path = (new SpreadsheetWriter())->write(['Username', 'Nama', 'Peran', 'Kode Prodi', 'Kelas'], $rows);
+    $path = (new SpreadsheetWriter)->write(['Username', 'Nama', 'Peran', 'Kode Prodi', 'Kelas'], $rows);
 
     return new UploadedFile($path, 'peserta.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
 }
@@ -36,7 +36,7 @@ it('template impor dapat diunduh dan memuat kolom yang benar', function () {
     Sanctum::actingAs($this->baaf, ['modul1:*']);
     $res = $this->get('/api/v1/admin/user-imports/template')->assertOk();
 
-    $rows = (new SpreadsheetReader())->read($res->baseResponse->getFile()->getPathname(), 'xlsx');
+    $rows = (new SpreadsheetReader)->read($res->baseResponse->getFile()->getPathname(), 'xlsx');
     expect(array_keys($rows[0]['values']))->toBe(['username', 'nama', 'peran', 'kode_prodi', 'kelas']);
 });
 
@@ -71,7 +71,7 @@ it('daftar kata sandi awal hanya dapat diunduh satu kali, berikutnya 410 (AC5)',
         ->assertStatus(202)->json('data.id');
 
     $first = $this->get("/api/v1/admin/user-imports/$id/credentials")->assertOk();
-    $rows = (new SpreadsheetReader())->read($first->baseResponse->getFile()->getPathname(), 'xlsx');
+    $rows = (new SpreadsheetReader)->read($first->baseResponse->getFile()->getPathname(), 'xlsx');
     expect($rows[0]['values']['username'])->toBe('11s20002');
 
     $this->getJson("/api/v1/admin/user-imports/$id/credentials")->assertStatus(410);
