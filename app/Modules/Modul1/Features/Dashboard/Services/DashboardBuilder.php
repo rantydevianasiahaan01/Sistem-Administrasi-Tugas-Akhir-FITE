@@ -19,6 +19,8 @@ use App\Contracts\Modul1\Timeline\TimelineWindowService;
 use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
+use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
@@ -31,7 +33,7 @@ use Illuminate\Support\Carbon;
  * hanya membaca kontrak, tidak punya tabel, tidak dipakai fitur lain.
  *
  * - Semua: periode aktif prodi, timeline prodi (TimelineWindowService::between),
- *   pengumuman (menyusul fitur Announcements S5), pengingat ganti kata sandi.
+ *   pengumuman (AnnouncementFeed, maks. 5, disematkan di atas), pengingat ganti kata sandi.
  * - MHS: kartu kelompok (GroupAccessGate) + kemajuan penilaian Modul 2 (AssessmentStatusProvider).
  * - DSN: jumlah kelompok bimbingan / uji + daftar kelompok, usulan judul menunggu dosen.
  * - KOOR: antrean (pendaftaran menunggu verifikasi, usulan menunggu validasi, kelompok siap
@@ -53,6 +55,7 @@ final class DashboardBuilder
         private readonly ConfigurationReader $configuration,
         private readonly AssessmentStatusProvider $assessments,
         private readonly Router $router,
+        private readonly AnnouncementFeed $announcements,
     ) {}
 
     /** @return array<string, mixed> */
@@ -73,8 +76,8 @@ final class DashboardBuilder
             'groups' => [],
             'programs' => [],
             'assessments' => [],
-            'announcements' => [],
-            'announcements_available' => false, // fitur Announcements (M00-08, -13) menyusul S5
+            'announcements' => $this->announcements($user),
+            'announcements_available' => true,
             'timeline' => $period !== null ? $this->timeline($period, $now) : [],
         ];
 
@@ -85,6 +88,25 @@ final class DashboardBuilder
             AccountType::Baaf => $this->forBaaf($data),
             default => $data,
         };
+    }
+
+    /** @return list<array<string, mixed>> pengumuman Beranda (FR-M00-13, lewat kontrak internal AnnouncementFeed) */
+    private function announcements(User $user): array
+    {
+        return array_map(static fn (AnnouncementSummary $a) => [
+            'id' => $a->id,
+            'category' => $a->category,
+            'category_label' => $a->categoryLabel,
+            'title' => $a->title,
+            'excerpt' => $a->excerpt,
+            'pinned' => $a->pinned,
+            'published_at' => $a->publishedAt->format(DATE_ATOM),
+            'expires_at' => $a->expiresAt->format('Y-m-d'),
+            'attachment' => $a->attachmentFileId !== null
+                ? ['file_id' => $a->attachmentFileId, 'name' => $a->attachmentName, 'size' => $a->attachmentSize]
+                : null,
+            'url' => $a->url,
+        ], $this->announcements->latestFor($user->id));
     }
 
     /** @param array<string, mixed> $data */

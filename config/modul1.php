@@ -26,6 +26,12 @@ return [
         'orphan_grace_hours' => 24,                         // berkas tanpa baris `files` dihapus setelah ini
     ],
 
+    // Pengumuman (FR-M00-08, FR-M00-13). Tempat terbit bawaan untuk kolom announcements.published_place
+    // bila pembuat tidak mengisinya (perlu dikonfirmasi, Q-16).
+    'announcements' => [
+        'default_place' => env('MODUL1_ANNOUNCEMENT_PLACE', 'Sitoluama'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Tampilan: peran dan menu sidebar per jenis akun (S-9.2, porting T4-25)
@@ -83,7 +89,7 @@ return [
             ['label' => 'Penetapan Pembimbing', 'icon' => 'check', 'route' => 'm1.supervisors.validation'],
             ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
             ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.template-form.index'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
         ],
 
         'baaf' => [
@@ -93,7 +99,7 @@ return [
             ['label' => 'Kelola Akun', 'icon' => 'users', 'route' => 'm1.akun.index'],
             ['label' => 'Master Data', 'icon' => 'folder', 'route' => 'm1.master.periods'],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],
-            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.pengumuman.index'],
+            ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
         ],
     ],
 ];

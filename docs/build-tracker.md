@@ -10,7 +10,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (`feat/m1-files`, di-commit, menunggu PR): `FileStorageService` dan `FileAccessService` asli. Notifications M00-07 ✅ (`feat/m1-notifications`, belum di-commit/PR): `NotificationService` asli, lonceng, `/notifikasi`. Fitur S5 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (`feat/m1-notifications`, di-commit, menunggu PR). Announcements M00-08, -13 ✅ (`feat/m1-announcements`, belum di-commit/PR; migrasi baru `09`). Fitur S5 lain belum |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -402,7 +402,7 @@ Branch `feat/m1-shared-middleware` (belum di-commit/PR). Acuan: Route API v3 §3
 
 ## 4.3 Sprint 5 — Files M00-05, M05-05 ✅
 
-Branch `feat/m1-files` dari `main` `3905495`; di-commit dan di-push (`feat(files): ...`), PR belum dibuka. Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
+Branch `feat/m1-files` dari `main` `3905495`; digabung ke `main` (PR #44). Acuan: Route API v3 §4.4 (`/files/{file}`), §4.6 (`/file/{file}/unduh`), §8 "Validasi file"; `architect.md` "File" (disk privat, signed URL 5 menit, SHA-256, MIME asli, `NIM_Tahap_Jenis_vN`); BR-42; AS-05; Spesifikasi Kontrak §3.6.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -441,7 +441,7 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 
 ## 4.3 Sprint 5 — Notifications M00-07 ✅
 
-Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum digabung; setelah PR Files masuk, PR ini hanya berisi Notifications). Belum di-commit/PR. Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
+Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `main`, PR #44). Di-commit dan di-push, PR belum dibuka. Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -474,6 +474,55 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum diga
 - Tidak ada pembersihan notifikasi lama; bila tabel membesar, tambahkan perintah terjadwal (mis. hapus yang sudah dibaca > 180 hari).
 - Klien API memakai polling `unread-count` 30 dtk; tidak ada broadcast/WebSocket (sesuai Route API).
 
+## 4.3 Sprint 5 — Announcements M00-08, -13 ✅
+
+Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications belum digabung). Belum di-commit/PR. Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
+
+**Perubahan skema (migrasi baru, bukan mengubah yang lama):** `schema/migrations/20261204000009-m00-pengumuman-draf.js`. Route API memisahkan `POST /announcements` (draf) dan `POST .../publish`, tetapi migrasi 05 mewajibkan `published_at`. Migrasi 09 membuat `published_at` boleh NULL (NULL = draf, terisi = terbit) dan menambah indeks parsial `announcements_published_listing_index (is_pinned DESC, published_at DESC) WHERE published_at IS NOT NULL`. `down` menghapus draf lalu mengembalikan NOT NULL. Sudah dijalankan ke `ta_paperless` dan `ta_paperless_test` (naik → turun → naik bersih). Perlu dicatat di `ERD.md` (M16) dan dikabarkan ke tim (`cd schema && npm run db:migrate && npm run db:migrate:test`).
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/announcements` | `api.v1.m1.announcements.index` | Semua | Terbit, belum lewat Exp. Date, sesuai target prodi; disematkan di atas lalu terbaru; filter `category`. `scope=mine` (KOOR/BAAF): semua milik sendiri termasuk draf/kedaluwarsa (lainnya 403) |
+| `GET /api/v1/announcements/{announcement}` | `.show` | Sesuai target | Di luar target 403 (AC4); draf/kedaluwarsa milik akun lain 404; pembuat selalu boleh |
+| `POST /api/v1/announcements` | `.store` | KOOR, BAAF | Membuat **draf** (201). Kolom: `category`, `title`, `body`, `target_type` (`all`/`program`), `study_program_ids[]`, `expires_at` (Y-m-d, ≥ hari ini WIB), `published_place` (opsional), `is_pinned` |
+| `PUT /api/v1/announcements/{announcement}` | `.update` | Pembuat | Ubah; bila sudah terbit, judul/isi tetap wajib |
+| `DELETE /api/v1/announcements/{announcement}` | `.destroy` | Pembuat | 204; target dan baris lampiran ikut terhapus (CASCADE) |
+| `POST /api/v1/announcements/{announcement}/publish` | `.publish` | Pembuat | 422 bila judul/isi kosong (AC1) atau Exp. Date lewat (AC2); mengisi `published_at`; notifikasi ke akun aktif di target (bukan pembuat) |
+| `POST /api/v1/announcements/{announcement}/pin` | `.pin` | Pembuat | Body `pinned` (AC3) |
+| `POST /api/v1/announcements/{announcement}/attachments` | `.attachments.store` | Pembuat, `throttle:uploads` | Multipart `file`, PDF asli ≤ 10 MB (422 bila tidak); menggantikan lampiran aktif (`is_active=false`, `replaced_at`) (M00-08) |
+| `DELETE /api/v1/announcements/{announcement}/attachments/{file}` | `.attachments.destroy` | Pembuat | 204; bukan lampiran aktif = 404 |
+| `/pengumuman` | `m1.announcements.index` | Semua akun login | Daftar pengumuman yang berlaku + filter kategori |
+| `/pengumuman/{announcement}` | `m1.announcements.show` | Sesuai target | Detail: kategori, sematan, "Diterbitkan di <tempat>, <tanggal WIB>", berlaku sampai, isi, lampiran (tombol Lihat/Unduh dari Files). 403/404 seperti API |
+| `/kelola/pengumuman` | `m1.announcements.manage` | KOOR, BAAF | Livewire: daftar milik sendiri (status Draf/Terbit/Kedaluwarsa), form buat/ubah + unggah PDF, Simpan draf / Simpan & terbitkan (satu transaksi), Terbitkan, Sematkan/Lepas, hapus lampiran, Hapus. MHS/DSN 403 |
+
+**Aturan (`AnnouncementManager`, dipakai API, Livewire, dan `AnnouncementService`):**
+
+| Aturan | Implementasi |
+|---|---|
+| Pembuat | Akun Koordinator atau BAAF yang aktif; selain itu `NotAuthorizedException` (403) |
+| Kategori (AS-06) | Koordinator: `coordinator`, `info`. BAAF: `fite`, `baaf`, `info`. Lainnya 422 |
+| Target | BAAF: `all` atau prodi mana pun. Koordinator: hanya prodinya sendiri (`target_type=program`, R3); lainnya 422 |
+| Isi | Teks polos: tag HTML dibuang, baris baru dipertahankan; ditampilkan ter-escape (`whitespace-pre-line`) |
+| Tempat terbit | `published_place` NOT NULL di ERD; diisi pembuat atau bawaan `config('modul1.announcements.default_place')` = `Sitoluama` (`MODUL1_ANNOUNCEMENT_PLACE`) |
+| Tampil | Terbit dan `expires_at` ≥ hari ini (WIB); `all` untuk semua, `program` untuk akun prodi itu; BAAF melihat semua; urut sematan lalu `published_at` terbaru |
+| Lampiran | `FileStorageService` (PDF ≤ 10 MB, nama `<username>_Umum_lampiran_pengumuman_vN.pdf`); resolver `AttachmentFileAccess`: lampiran aktif mengikuti hak lihat pengumuman, lampiran lama hanya pembuat |
+| Notifikasi | Saat terbit: `m1.announcement_published` ke akun aktif di target (tanpa akun `service` dan pembuat), per 500 penerima, `dedupeKey` per pengumuman, tujuan `/pengumuman/{id}` |
+| Kontrak `AnnouncementService::publish` | Buat + lampirkan + terbitkan dalam satu transaksi. `studyProgramIds` kosong: BAAF = semua prodi, Koordinator = prodinya. Galat lampiran di kolom `attachment` (sama dengan Fake) |
+
+**Beranda (Dashboard M00-14):** kontrak internal baru `App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed` (+ `AnnouncementSummary`), implementasi `DatabaseAnnouncementFeed`. `DashboardBuilder` kini mengisi `announcements[]` (maks. 5: `id`, `category`, `category_label`, `title`, `excerpt`, `pinned`, `published_at`, `expires_at`, `attachment`, `url`) dan `announcements_available: true`. Partial `beranda/partials/pengumuman` memakai data asli (filter kategori, tautan "Lihat semua", tombol unduh lampiran). Menu sidebar KOOR/BAAF "Pengumuman" kini ke `m1.announcements.manage`.
+
+**Berkas utama:** `Features/Announcements/` — `Models/{Announcement, AnnouncementTarget, AnnouncementAttachment}`, `Services/{AnnouncementManager, AnnouncementAudience, AnnouncementPresenter, AttachmentFileAccess, DatabaseAnnouncementService, DatabaseAnnouncementFeed}`, `Policies/AnnouncementPolicy`, `Http/Controllers/AnnouncementController`, `Livewire/{Index, Show, Manage}` + views, `routes/{api,web}.php`, `bindings.php` (kontrak publik + internal, policy, resolver file). Lain-lain: `schema/migrations/20261204000009-m00-pengumuman-draf.js`, `config/modul1.php` (blok `announcements`, rute menu), `App\Shared\Support\UkuranBerkas` (ukuran berkas "1,2 MB" tanpa ekstensi intl), `DatabaseNotificationService` (insert per 500 baris), Dashboard (builder, partial, tes).
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Announcements/AnnouncementsTest.php` 20 tes lolos (166 assertion): draf tidak terlihat orang lain (404), hanya KOOR/BAAF membuat (MHS/DSN 403, tamu 401), kategori per pembuat, Koordinator hanya prodinya, Exp. Date lampau 422, sanitasi HTML, terbit AC1/AC2 (422) lalu sukses, hanya pembuat mengubah/menerbitkan/menyematkan/menghapus, `scope=mine`, daftar per target + urutan + sematan (AC3), BAAF lintas prodi, di luar target 403 (AC4), kedaluwarsa hanya pembuat, notifikasi ke target saja, `AnnouncementFeed` + `GET /dashboard` + halaman Beranda, lampiran (ganti lampiran lama, bukan PDF 422, hak unduh ikut target, lampiran lama hanya pembuat, hapus 204/404), `AnnouncementService` asli (lampiran + sematan + prodi otomatis Koordinator, BAAF semua prodi, pelaku MHS ditolak, lampiran PNG = galat `attachment` tanpa data tersimpan), halaman `/kelola/pengumuman` (403 untuk MHS), alur Livewire buat + lampiran + terbitkan → mahasiswa membaca di `/pengumuman/{id}` (prodi lain 403), galat validasi tanpa simpan setengah jadi, detail draf orang lain 404. `DashboardTest` disesuaikan (11 lolos). Seluruh suite 369 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Migrasi 09 mengubah tabel bersama; PR perlu label `ack:k5` dan anggota tim menjalankan migrasi. `ERD.md` belum mencatat `published_at` nullable (M16).
+- Pembatasan kategori per pembuat dan "Koordinator hanya prodinya" adalah tafsiran AS-06/R3; perlu dikonfirmasi bersama Q-16. Nilai bawaan tempat terbit `Sitoluama` juga perlu dikonfirmasi.
+- Isi hanya teks polos (tanpa format tebal/tautan). Bila perlu format, tambahkan Markdown (league/commonmark sudah ada di vendor) dengan sanitasi.
+- Pengumuman ke `all` mengirim notifikasi ke seluruh akun aktif (per 500 baris, setelah commit, sinkron). Bila jumlah akun besar, pertimbangkan antrean.
+- Draf tanpa judul tampil "(tanpa judul)" di halaman kelola.
+- Grouping M03-07 (SK Pembimbing) kini bisa memakai `AnnouncementService` asli.
+
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
@@ -481,7 +530,7 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum diga
 | M03-13 | Grouping — Anak penguji | ⛔ | Grouping S4, `ExaminerAssignmentService` S5, tabel `group_lecturers` |
 | M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
 | M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
-| M05-06 | Files — pratinjau PDF | 🟡 backend ada | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
+| M05-06 | Files — pratinjau PDF | 🟡 backend ada; dipakai halaman pengumuman | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
 | M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
 | M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
@@ -526,3 +575,5 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files belum diga
 | 4 Des 2026 | Files M00-05, M05-05 selesai di `feat/m1-files` (belum di-commit/PR): `DatabaseFileStorageService` (disk privat, `ValidUploadedFile` MIME asli, SHA-256, `NIM_Tahap_Jenis_vN`, versi + `replace`), `DatabaseFileAccessService` (resolver bertag, signed URL 5 menit, cek ulang hak + checksum saat unduh), `GET /files/{file}`, `download-url`, `preview-url`, `/file/{file}/unduh`, `/file/{file}/pratinjau`, komponen `file-link`, `files:prune-orphans`. 24 tes lolos; seluruh suite 334 lolos |
 | 4 Des 2026 | Files di-commit dan di-push ke `origin/feat/m1-files` (PR dibuka manual karena `gh` belum terpasang) |
 | 4 Des 2026 | Notifications M00-07 selesai di `feat/m1-notifications` (cabang dari `feat/m1-files`, belum di-commit/PR): `DatabaseNotificationService` (afterCommit, dedupe, akun aktif, `notifyGroup` per peran), `/notifications`, `unread-count`, `read`, `read-all`, halaman `/notifikasi`, lonceng header polling 30 dtk. Pengirim Titles/Grouping/Registration kini menulis notifikasi asli. 16 tes lolos; seluruh suite 349 lolos |
+| 4 Des 2026 | Files digabung ke `main` (PR #44). Notifications di-commit dan di-push ke `origin/feat/m1-notifications` (PR belum dibuka) |
+| 4 Des 2026 | Announcements M00-08, -13 selesai di `feat/m1-announcements` (cabang dari `feat/m1-notifications`, belum di-commit/PR): migrasi baru `09-m00-pengumuman-draf` (`published_at` nullable = draf), API `/announcements*`, halaman `/pengumuman`, `/pengumuman/{announcement}`, `/kelola/pengumuman`, lampiran PDF + resolver file, `AnnouncementService` asli, kontrak internal `AnnouncementFeed` → pengumuman Beranda. 20 tes lolos; seluruh suite 369 lolos |
