@@ -41,13 +41,12 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
     ['koordinator', '/konfigurasi', 'Konfigurasi Prodi'],
     ['koordinator', '/template-form', 'Template Form Resmi'],
-    ['baaf', '/kelola-akun', 'Kelola Akun'],
     ['baaf', '/pendaftaran-ta', 'Pendaftaran & Bukti Syarat'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
 ]);
 
 it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
-    $this->actingAs($this->users['mahasiswa'])->get('/kelola-akun')->assertForbidden();
+    $this->actingAs($this->users['mahasiswa'])->get('/sk-pembimbing')->assertForbidden();
     $this->actingAs($this->users['baaf'])->get('/pendaftaran')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/konfigurasi')->assertForbidden();
     auth()->logout();

@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+// Halaman Kelola Akun BAAF (/kelola-akun, Figma B02): buat akun + kata sandi awal tampil sekali,
+// ubah, nonaktifkan/aktifkan, reset kata sandi dengan verifikasi identitas, pemegang Koordinator.
+
+use App\Models\AccountType;
+use App\Models\User;
+use App\Modules\Modul1\Features\UserManagement\Livewire\Accounts;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
+use Tests\Features\Modul1\Support\Seed;
+use Tests\TestCase;
+
+uses(TestCase::class, DatabaseTransactions::class);
+
+beforeEach(function () {
+    Seed::bindRealReaders();
+    $this->if = Seed::program('IF');
+    $this->baaf = Seed::user(AccountType::Baaf);
+    $this->mhs = Seed::user(AccountType::Student, $this->if);
+    $this->dosen = Seed::user(AccountType::Lecturer, $this->if);
+});
+
+it('hanya BAAF yang bisa membuka /kelola-akun', function () {
+    $this->actingAs($this->baaf)->get('/kelola-akun')->assertOk()->assertSeeLivewire(Accounts::class)->assertDontSee('Prototipe');
+    $this->actingAs($this->mhs)->get('/kelola-akun')->assertForbidden();
+});
+
+it('BAAF membuat akun mahasiswa; kata sandi awal tampil sekali, peran spatie terpasang, wajib ganti sandi', function () {
+    $this->actingAs($this->baaf);
+    $page = Livewire::test(Accounts::class)
+        ->call('create')
+        ->set('name', 'Gideon Jomok')->set('username', 'IFS24036')->set('formRole', 'mahasiswa')
+        ->set('formProgram', (string) $this->if)->set('formClass', 'IF-24')
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertSee('Akun Gideon Jomok dibuat');
+
+    $user = User::query()->where('username', 'ifs24036')->firstOrFail();
+    $plain = $page->get('credential')['password'];
+    expect($user->hasRole('mahasiswa'))->toBeTrue()
+        ->and($user->must_change_password)->toBeTrue()
+        ->and($user->class)->toBe('IF-24')
+        ->and(Hash::check($plain, $user->password))->toBeTrue();
+});
+
+it('validasi: username unik dan format, prodi wajib selain BAAF', function () {
+    $this->actingAs($this->baaf);
+    Livewire::test(Accounts::class)->call('create')
+        ->set('name', 'Duplikat')->set('username', $this->mhs->username)->set('formRole', 'dosen')->set('formProgram', '')
+        ->call('save')
+        ->assertHasErrors(['username', 'formProgram']);
+    Livewire::test(Accounts::class)->call('create')
+        ->set('name', 'Salah')->set('username', 'ab')->set('formRole', 'baaf')
+        ->call('save')->assertHasErrors(['username']);
+});
+
+it('ubah nama, nonaktifkan lalu aktifkan; tidak bisa menonaktifkan diri sendiri', function () {
+    $this->actingAs($this->baaf);
+    Livewire::test(Accounts::class)->call('edit', $this->mhs->id)->set('name', 'Nama Baru')->call('save')->assertSee('diperbarui');
+    expect($this->mhs->refresh()->name)->toBe('Nama Baru');
+
+    Livewire::test(Accounts::class)->call('toggleActive', $this->mhs->id)->assertSee('dinonaktifkan');
+    expect($this->mhs->refresh()->is_active)->toBeFalse();
+    Livewire::test(Accounts::class)->call('toggleActive', $this->mhs->id)->assertSee('diaktifkan');
+    expect($this->mhs->refresh()->is_active)->toBeTrue();
+
+    Livewire::test(Accounts::class)->call('toggleActive', $this->baaf->id)->assertSee('tidak dapat menonaktifkan akun Anda sendiri');
+});
+
+it('reset kata sandi wajib verifikasi identitas', function () {
+    $this->actingAs($this->baaf);
+    Livewire::test(Accounts::class)->call('startReset', $this->dosen->id)->call('confirmReset')->assertHasErrors(['identityVerified']);
+
+    $page = Livewire::test(Accounts::class)->call('startReset', $this->dosen->id)
+        ->set('identityType', 'KTP')->set('identityVerified', true)->call('confirmReset')->assertHasNoErrors();
+    $dosen = $this->dosen->refresh();
+    expect($dosen->must_change_password)->toBeTrue()
+        ->and($dosen->password_reset_identity)->toBe('KTP')
+        ->and(Hash::check($page->get('credential')['password'], $dosen->password))->toBeTrue();
+});
+
+it('satu akun Koordinator aktif per prodi; pemegang akun bisa diganti', function () {
+    $koor = Seed::user(AccountType::Coordinator, $this->if);
+    $this->actingAs($this->baaf);
+    Livewire::test(Accounts::class)->call('create')
+        ->set('name', 'Koor kedua')->set('username', 'koor.kedua')->set('formRole', 'koordinator')->set('formProgram', (string) $this->if)
+        ->call('save')->assertSet('problem', fn ($p) => is_string($p) && $p !== '');
+    expect(User::query()->where('username', 'koor.kedua')->exists())->toBeFalse();
+
+    Livewire::test(Accounts::class)->set('tab', 'koordinator')->call('startHolder', $koor->id)
+        ->set('holderLecturerId', (string) $this->dosen->id)->call('saveHolder')->assertHasNoErrors()->assertSee('Pemegang akun');
+    expect(DB::table('coordinator_account_holders')->where('coordinator_user_id', $koor->id)->whereNull('ended_at')->value('lecturer_id'))->toBe($this->dosen->id);
+});

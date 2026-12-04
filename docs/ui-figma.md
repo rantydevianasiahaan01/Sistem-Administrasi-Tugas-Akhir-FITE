@@ -41,7 +41,7 @@ berisi **data contoh**, belum tersimpan ke database, dan diberi label kuning "Pr
 | Mahasiswa | Pendaftaran TA (M02) | `/pendaftaran` |
 | Dosen | Kelompok Bimbingan (D03), Anak Penguji (D08), Topik TA (D11) | `/kelompok-bimbingan`, `/anak-penguji`, `/topik-saya` |
 | Koordinator TA | Pendaftaran (K02), Topik Dosen (K04), Penguji (K06), Pengajuan Perubahan (K07), Pemantauan (K08), Validasi MoM & LA (K09), Validasi Dokumen (K10), Konfigurasi Prodi (K19, tab Profil prodi), Template Form (K21) | `/verifikasi-pendaftaran`, `/topik-dosen`, `/penguji`, `/pengajuan-perubahan`, `/pemantauan-bimbingan`, `/validasi-mom`, `/validasi-dokumen`, `/konfigurasi`, `/template-form` |
-| BAAF | Kelola Akun (B02), Pendaftaran (B03), SK Pembimbing (B10) | `/kelola-akun`, `/pendaftaran-ta`, `/sk-pembimbing` |
+| BAAF | Pendaftaran (B03), SK Pembimbing (B10) | `/pendaftaran-ta`, `/sk-pembimbing` |
 
 ## Fitur asli: Pengumuman (tahap 3)
 
@@ -60,6 +60,14 @@ tabel `announcements`, `announcement_study_program`, `announcement_attachments`.
 - Belum: notifikasi otomatis ke pembaca saat pengumuman terbit.
 - Tes: `tests/Features/Modul1/Announcements/AnnouncementsTest.php`.
 
+## Fitur asli: Kelola Akun (tahap 4)
+
+`/kelola-akun` kini memakai backend UserManagement yang sudah ada (`Livewire\Accounts`, BAAF saja):
+buat akun (kata sandi awal acak, tampil sekali, wajib ganti saat login pertama, peran spatie otomatis),
+ubah nama/prodi/kelas, nonaktifkan/aktifkan (sesi diakhiri), reset kata sandi dengan verifikasi
+identitas (KTM/KTP/kartu pegawai), pemegang akun Koordinator, impor Excel (template, status, unduh
+kata sandi awal sekali). Tes: `tests/Features/Modul1/UserManagement/AccountsPageTest.php`.
+
 ## Belum dikerjakan
 
 - Menu Modul 2 (Seminar & Sidang, Nilai, Kelulusan, Repositori TA, Laporan, Ekspor, Jadwal) tetap terkunci; milik Kelompok 5.
@@ -71,4 +79,4 @@ tabel `announcements`, `announcement_study_program`, `announcement_attachments`.
 
 ## Uji
 
-`php vendor/bin/pest` → 389 tes lolos.
+`php vendor/bin/pest` → 394 tes lolos.

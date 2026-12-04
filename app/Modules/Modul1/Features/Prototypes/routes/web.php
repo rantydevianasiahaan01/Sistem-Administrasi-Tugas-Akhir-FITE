@@ -43,7 +43,6 @@ app()->booted(function () {
         'konfigurasi.index' => ['konfigurasi', 'koordinator-konfigurasi', 'koordinator'],
         'template-form.index' => ['template-form', 'koordinator-template-form', 'koordinator'],
         // BAAF
-        'akun.index' => ['kelola-akun', 'baaf-kelola-akun', 'baaf'],
         'baaf-verifikasi.index' => ['pendaftaran-ta', 'baaf-pendaftaran', 'baaf'],
         'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
     ];
