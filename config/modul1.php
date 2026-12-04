@@ -88,7 +88,7 @@ return [
             ['label' => 'Kelompok & Pembimbing', 'icon' => 'user-group', 'route' => 'm1.groups.index'],
             ['label' => 'Penetapan Pembimbing', 'icon' => 'check', 'route' => 'm1.supervisors.validation'],
             ['label' => 'Monitoring', 'icon' => 'chart-bar', 'route' => 'm1.monitoring.index'],
-            ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.template-form.index'],
+            ['label' => 'Template Form', 'icon' => 'folder', 'route' => 'm1.config.form-templates.home'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.manage'],
         ],
 

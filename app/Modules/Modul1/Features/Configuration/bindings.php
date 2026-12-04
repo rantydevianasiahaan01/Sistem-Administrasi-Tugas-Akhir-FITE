@@ -7,6 +7,7 @@ use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\Configuration\GradingConfigChanged;
 use App\Modules\Modul1\Contracts\Configuration\StageDirectory;
 use App\Modules\Modul1\Features\Configuration\Listeners\BumpVersionOnGradingChange;
+use App\Modules\Modul1\Features\Configuration\Services\FormTemplateFileAccess;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotBuilder;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotConfigurationReader;
 use App\Modules\Modul1\Features\Configuration\Services\StageDirectoryService;
@@ -19,7 +20,9 @@ return [
         ConfigurationSnapshotBuilder::class => SnapshotBuilder::class,           // internal → Grouping
         StageDirectory::class => StageDirectoryService::class,                   // internal → Timeline
     ],
-    'file_access' => [],
+    'file_access' => [
+        FormTemplateFileAccess::class, // berkas template form (FR-M04-10)
+    ],
     'listeners' => [
         GradingConfigChanged::class => [BumpVersionOnGradingChange::class],
     ],

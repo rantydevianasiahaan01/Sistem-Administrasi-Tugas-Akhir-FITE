@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul1\Features\Configuration\Services;
+
+use App\Contracts\Modul1\Common\Reason;
+use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
+use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
+use App\Modules\Modul1\Features\Configuration\Models\Stage;
+use App\Shared\Validation\ValidUploadedFile;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Dokumen wajib per tahap (FR-M01-04; Route API v3 §5 `CP/stages/{stage}/required-documents`).
+ *
+ * - Nama unik per tahap (tanpa beda huruf besar/kecil) → 422.
+ * - `allowed_formats`: daftar ekstensi yang dikenal rule ValidUploadedFile, disimpan "pdf,docx".
+ * - `max_size_mb` > 0 (maks. 100), `scope` per_group/per_student, batas Turnitin/GenAI 0–100 (opsional).
+ * - Setiap perubahan menaikkan versi konfigurasi prodi-periode (R-16/BR-36); kelompok yang sudah
+ *   dibentuk tetap memakai snapshot-nya.
+ * - Hapus ditolak (409) bila periode sudah punya kelompok (snapshot merujuk id dokumen) atau sudah
+ *   ada unggahan; gantinya nonaktifkan (`is_active = false`).
+ */
+final class RequiredDocumentService
+{
+    public const MAX_SIZE_MB = 100;
+
+    public function __construct(
+        private readonly ConfigurationVersion $version,
+        private readonly GroupConfigSource $groups,
+    ) {}
+
+    /** @return Collection<int, RequiredDocument> */
+    public function forStage(Stage $stage): Collection
+    {
+        return RequiredDocument::query()->where('stage_id', $stage->id)->orderBy('id')->get();
+    }
+
+    /** @return Collection<int, RequiredDocument> semua dokumen wajib periode, urut tahap */
+    public function forPeriod(int $studyProgramId, int $periodId): Collection
+    {
+        return RequiredDocument::query()
+            ->join('stages', 'stages.id', '=', 'required_documents.stage_id')
+            ->where('stages.study_program_id', $studyProgramId)
+            ->where('stages.academic_period_id', $periodId)
+            ->orderBy('stages.order')->orderBy('required_documents.id')
+            ->select('required_documents.*')
+            ->get();
+    }
+
+    /** @param array<string, mixed> $input */
+    public function create(Stage $stage, array $input): RequiredDocument
+    {
+        $data = $this->validated($input, false);
+
+        return DB::transaction(function () use ($stage, $data) {
+            $this->assertNameFree($stage->id, $data['name']);
+            $doc = RequiredDocument::query()->create([...$data, 'stage_id' => $stage->id, 'is_active' => $data['is_active'] ?? true]);
+            $this->version->bump($stage->study_program_id, $stage->academic_period_id);
+
+            return $doc->refresh();
+        });
+    }
+
+    /** @param array<string, mixed> $input */
+    public function update(RequiredDocument $doc, Stage $stage, array $input): RequiredDocument
+    {
+        $data = $this->validated($input, true);
+
+        return DB::transaction(function () use ($doc, $stage, $data) {
+            if (isset($data['name'])) {
+                $this->assertNameFree($stage->id, $data['name'], $doc->id);
+            }
+            $doc->fill($data);
+            if ($doc->isDirty()) {
+                $doc->save();
+                $this->version->bump($stage->study_program_id, $stage->academic_period_id);
+            }
+
+            return $doc->refresh();
+        });
+    }
+
+    public function delete(RequiredDocument $doc, Stage $stage): void
+    {
+        if ($this->groups->periodHasGroups($stage->academic_period_id)) {
+            throw $this->inUse();
+        }
+
+        try {
+            DB::transaction(function () use ($doc, $stage) {
+                $doc->delete();
+                $this->version->bump($stage->study_program_id, $stage->academic_period_id);
+            });
+        } catch (QueryException $e) {
+            if (($e->errorInfo[0] ?? null) === '23503') { // sudah ada document_submissions
+                throw $this->inUse();
+            }
+            throw $e;
+        }
+    }
+
+    /** @return list<string> ekstensi yang boleh dipilih */
+    public static function knownFormats(): array
+    {
+        return array_keys(ValidUploadedFile::MIME_MAP);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function validated(array $input, bool $partial): array
+    {
+        if (isset($input['allowed_formats'])) {
+            $input['allowed_formats'] = self::normalizeFormats($input['allowed_formats']);
+        }
+        $req = $partial ? 'sometimes' : 'required';
+
+        $data = Validator::make($input, [
+            'name' => [$req, 'string', 'max:150'],
+            'allowed_formats' => [$req, 'array', 'min:1'],
+            'allowed_formats.*' => [Rule::in(self::knownFormats())],
+            'max_size_mb' => [$req, 'integer', 'min:1', 'max:'.self::MAX_SIZE_MB],
+            'scope' => [$req, Rule::in(['per_group', 'per_student'])],
+            'is_required' => ['sometimes', 'boolean'],
+            'turnitin_limit' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
+            'genai_limit' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
+            'is_active' => ['sometimes', 'boolean'],
+        ], [
+            'max_size_mb.min' => 'Ukuran maksimal harus lebih dari 0 MB.',
+            'allowed_formats.*.in' => 'Format :input tidak dikenal. Pilih dari: '.implode(', ', self::knownFormats()).'.',
+            'turnitin_limit.between' => 'Batas Turnitin harus 0–100%.',
+            'genai_limit.between' => 'Batas GenAI harus 0–100%.',
+        ], [
+            'name' => 'nama dokumen', 'allowed_formats' => 'format file', 'max_size_mb' => 'ukuran maksimal',
+            'scope' => 'cakupan', 'turnitin_limit' => 'batas Turnitin', 'genai_limit' => 'batas GenAI',
+        ])->validate();
+
+        if (isset($data['name'])) {
+            $data['name'] = trim((string) $data['name']);
+        }
+        if (isset($data['allowed_formats'])) {
+            $data['allowed_formats'] = implode(',', $data['allowed_formats']);
+        }
+        foreach (['turnitin_limit', 'genai_limit'] as $k) {
+            if (array_key_exists($k, $data) && $data[$k] !== null) {
+                $data[$k] = round((float) $data[$k], 2);
+            }
+        }
+
+        return $data;
+    }
+
+    /** "PDF, .docx" atau ['pdf','DOCX'] → ['pdf','docx'] (unik, huruf kecil). */
+    public static function normalizeFormats(mixed $value): array
+    {
+        $items = is_array($value) ? $value : explode(',', (string) $value);
+
+        return array_values(array_unique(array_filter(array_map(
+            static fn ($f) => strtolower(trim((string) $f, " .\t")),
+            $items,
+        ))));
+    }
+
+    private function assertNameFree(int $stageId, string $name, ?int $exceptId = null): void
+    {
+        $taken = RequiredDocument::query()
+            ->where('stage_id', $stageId)
+            ->whereRaw('lower(name) = ?', [mb_strtolower(trim($name))])
+            ->when($exceptId, fn ($q) => $q->where('id', '<>', $exceptId))
+            ->exists();
+
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => 'Nama dokumen sudah dipakai di tahap ini.']);
+        }
+    }
+
+    private function inUse(): RuleViolationException
+    {
+        return new RuleViolationException(
+            'Dokumen wajib sudah dipakai dan tidak dapat dihapus.',
+            [new Reason('required_document_in_use', 'Periode ini sudah punya kelompok atau unggahan. Nonaktifkan dokumen ini sebagai gantinya.')],
+        );
+    }
+}
