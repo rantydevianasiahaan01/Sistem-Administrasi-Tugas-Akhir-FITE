@@ -30,6 +30,27 @@ INSERT INTO similarity_checks (id, ta_group_id, study_program_id, stage_id, docu
  VALUES (1,1,1,1,1,14,1,6,1);
 
 SELECT setval(pg_get_serial_sequence('users','id'), (SELECT max(id) FROM users));
+-- Modul 2 · M06
+INSERT INTO assessment_submissions (id, ta_group_id, stage_id, submitted_by, submitted_at) VALUES (100,1,1,5,now());
+SELECT t('M06 dua pengajuan hidup per kelompok per kegiatan (BR-02)', $q$INSERT INTO assessment_submissions (ta_group_id,stage_id,attempt_no,submitted_by,submitted_at) VALUES (1,1,2,5,now())$q$, '23505');
+SELECT t('M06 status pengajuan tidak dikenal', $q$UPDATE assessment_submissions SET status='draft' WHERE id=100$q$, '23514');
+SELECT t('M06 completed tanpa completed_at', $q$UPDATE assessment_submissions SET status='completed' WHERE id=100$q$, '23514');
+SELECT t('M06 tandai seminar ulang', $q$UPDATE assessment_submissions SET status='retake_required' WHERE id=100$q$, 'ok');
+SELECT t('M06 pengajuan baru setelah seminar ulang boleh', $q$INSERT INTO assessment_submissions (ta_group_id,stage_id,attempt_no,submitted_by,submitted_at) VALUES (1,1,2,5,now())$q$, 'ok');
+SELECT t('M06 gate passed tidak konsisten', $q$INSERT INTO submission_gate_checks (assessment_submission_id,cycle,documents_complete,similarity_passed,guidance_sufficient,passed,source,checked_at) VALUES (100,1,true,false,true,true,'mock',now())$q$, '23514');
+SELECT t('M06 langkah approval BAAF ditolak', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,decided_by,decided_at) VALUES (100,1,'baaf',3,'approved',1,now())$q$, '23514');
+SELECT t('M06 tolak tanpa catatan (BR-05)', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,note,decided_by,decided_at) VALUES (100,1,'supervisor',1,'rejected','  ',4,now())$q$, '23514');
+SELECT t('M06 urutan langkah salah', $q$INSERT INTO submission_approvals (assessment_submission_id,cycle,step,step_order,decision,decided_by,decided_at) VALUES (100,1,'coordinator',1,'approved',2,now())$q$, '23514');
+-- Modul 2 · M07
+SELECT t('M07 jam selesai sebelum jam mulai', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-10','10:00','09:00',2,now())$q$, '23514');
+SELECT t('M07 jadwal draf tanpa ruangan boleh', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-10','10:00','12:00',2,now())$q$, 'ok');
+SELECT t('M07 dua jadwal satu pengajuan (BR-06)', $q$INSERT INTO assessment_schedules (assessment_submission_id,exam_date,start_time,end_time,time_set_by,time_set_at) VALUES (100,'2026-12-11','10:00',NULL,2,now())$q$, '23505');
+SELECT t('M07 venue_set tanpa ruangan dan tautan (BR-07)', $q$UPDATE assessment_schedules SET status='venue_set', venue_set_by=1 WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 venue_set tanpa penetap', $q$UPDATE assessment_schedules SET status='venue_set', meeting_url='https://x' WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 publish tanpa penerbit', $q$UPDATE assessment_schedules SET status='published', meeting_url='https://x', venue_set_by=1 WHERE assessment_submission_id=100$q$, '23514');
+SELECT t('M07 publish lengkap dengan tautan', $q$UPDATE assessment_schedules SET status='published', meeting_url='https://x', venue_set_by=1, published_by=1, published_at=now() WHERE assessment_submission_id=100$q$, 'ok');
+SELECT t('M07 penjadwalan ulang tanpa alasan', $q$INSERT INTO schedule_changes (assessment_schedule_id,previous_value,new_value,reason,changed_by,changed_at) SELECT id,'{}','{}','  ',1,now() FROM assessment_schedules$q$, '23514');
+
 SELECT t('account_type tidak dikenal', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x1','X','admin','x')$q$, '23514');
 SELECT t('akun koordinator tanpa prodi', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x2','X','coordinator','x')$q$, '23514');
 SELECT t('dua koordinator aktif satu prodi', $q$INSERT INTO users (username,name,account_type,password,study_program_id) VALUES ('koor.if2','X','coordinator','x',1)$q$, '23505');
