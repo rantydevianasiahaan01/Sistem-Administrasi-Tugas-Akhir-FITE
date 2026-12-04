@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Shared\Navigation;
 
+use App\Contracts\Modul1\MasterData\PeriodData;
+use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\AccountType;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Menentukan jenis akun pengguna untuk keperluan tampilan (menu sidebar).
@@ -64,6 +67,42 @@ final class CurrentRole
             return 'NIM '.$user->username;
         }
 
+        // Figma B01–B21: akun BAAF bersubjudul nama unit.
+        if ($role === 'baaf') {
+            return 'Biro Administrasi Akademik FITE';
+        }
+
+        // Figma K01–K42: akun Koordinator TA bersubjudul dosen pemegang akun saat ini.
+        if ($role === 'koordinator' && isset($user->id)) {
+            $holder = DB::table('coordinator_account_holders as h')->join('users as u', 'u.id', '=', 'h.lecturer_id')
+                ->where('h.coordinator_user_id', $user->id)->whereNull('h.ended_at')->orderByDesc('h.started_at')->value('u.name');
+            if ($holder) {
+                return 'Pemegang: '.$holder;
+            }
+        }
+
         return (string) config("modul1.roles.$role", '');
+    }
+
+    /**
+     * Penanda periode di header Koordinator (Figma K01–K42: "S1IF · 2026/2027 Ganjil"), atau null.
+     *
+     * @return array{label: string, periods: list<string>}|null
+     */
+    public static function periodeKoordinator(?Authenticatable $user): ?array
+    {
+        if (self::for($user) !== 'koordinator' || empty($user->study_program_id)) {
+            return null;
+        }
+        $periods = app(PeriodReader::class);
+        $programId = (int) $user->study_program_id;
+        $label = fn (PeriodData $p) => $p->name.' '.($p->semester === 'odd' ? 'Ganjil' : 'Genap');
+        $code = $periods->studyProgram($programId)->code;
+        $active = $periods->activePeriod($programId);
+
+        return [
+            'label' => $code.' · '.($active ? $label($active) : 'Belum ada periode aktif'),
+            'periods' => array_map(fn (PeriodData $p) => $code.' · '.$label($p), $periods->forStudyProgram($programId)),
+        ];
     }
 }

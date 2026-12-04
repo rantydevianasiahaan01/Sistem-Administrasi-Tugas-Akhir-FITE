@@ -146,6 +146,49 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 - Login: kartu "Akun uji (khusus demo)" dihapus.
 - Tes: `tests/Features/Modul1/Tampilan/TampilanTest.php`.
 
+## Tahap 9: revisi Figma "PERUBAHAN · HTML v6" (layar BAAF B01–B21)
+
+Halaman Figma baru `PERUBAHAN · HTML v6` hanya mengubah layar BAAF (Mahasiswa, Dosen, Koordinator, Login tetap).
+- **Menu BAAF**: "Kelola Akun" → "Akun Pengguna"; "Master Data" dihapus (milik Koordinator TA); submenu
+  Seminar & Sidang (Ringkasan Asesmen · Ruang & Tautan Zoom), Kelulusan (Verifikasi Artefak · Penerbitan
+  Surat · Arsip Digital), Ekspor (Ekspor Rekap & Jadwal). Ikon menu semua peran kembali ke ikon Figma.
+  Subjudul akun BAAF di header: "Biro Administrasi Akademik FITE".
+- **B01 Beranda BAAF**: "Beranda · BAAF", kartu Akun mahasiswa · Akun dosen · Akun nonaktif · Pendaftaran
+  masuk (FITE), kartu "Seminar, Sidang & Kelulusan · perlu tindakan". Ringkasan prodi dan "ruangan aktif"
+  tidak lagi tampil (data API `programs`/`cards` tetap ada). Kontrak `RegistrationQueueReader::submittedCount()`.
+- **B02 Akun Pengguna**: tab "Pemegang akun Koordinator" dihapus; filter Cari · Peran · Prodi; ubah/buat
+  akun lewat modal (B02_02) dengan catatan "Peran akun tetap (BR-16). Koordinator TA memakai akun khusus terpisah."
+- **B03 Pendaftaran**: label status "Menunggu Verifikasi", "Perlu Perbaikan", "Tidak Layak".
+- **B09 Ruangan**: deskripsi baru, kolom "Nama", kapasitas angka saja, kotak cari dihapus.
+- **Modul 2 BAAF (prototipe)**: Ringkasan Asesmen (`m2.overview`, /ringkasan-asesmen), Ruang & Tautan Zoom
+  per tahap (`m2.schedules.index` untuk BAAF), Verifikasi Artefak per tahap (`m2.graduation.index` untuk BAAF),
+  Penerbitan Surat (`m2.graduation.letters`, /kelulusan/surat), Arsip Digital (`m2.graduation.archive`,
+  /kelulusan/arsip), Ekspor Rekap & Jadwal (`m2.exports.index`). Nama route baru = usulan untuk Kelompok 5.
+- BAAF tidak memverifikasi berkas pengajuan seminar/sidang dan tidak melihat nilai: `/pengajuan-sidang` dan
+  `/nilai-akhir` hanya untuk Dosen/Koordinator. Alur pengajuan: Pembimbing (Siap Maju) → Koordinator → BAAF (ruang/Zoom).
+- Komponen baru `<x-ui.panel-table>` (kartu berjudul + tabel dengan baris kosong).
+
+## Tahap 10: layar Koordinator TA disamakan dengan Figma K01–K42
+
+Revisi HTML v6 tidak mengubah layar Koordinator, tetapi beberapa layar Koordinator di "PROTIPE DAN DESAIN"
+belum diikuti sebelumnya:
+- **Menu Koordinator** (K01): Kelompok (Pemetaan · Topik Dosen · Pembimbing · Penguji · Pengajuan Perubahan),
+  Bimbingan (Pemantauan · Validasi MoM & LA MoM · Validasi Dokumen), Seminar & Sidang (Ringkasan Asesmen ·
+  Approval Pengajuan · Penjadwalan), Nilai (Nilai Akhir · Kunci Nilai), Laporan (Monitoring & Statistik ·
+  Ekspor Rekap), Pengaturan (Konfigurasi Prodi · Periode · Template Form). Syarat kelayakan & dokumen wajib
+  tetap dibuka dari tab Konfigurasi Prodi.
+- **Header Koordinator**: penanda "S1IF · 2026/2027 Ganjil" (`CurrentRole::periodeKoordinator`) dan subjudul
+  "Pemegang: <dosen>" dari `coordinator_account_holders`.
+- **Prototipe Modul 2 Koordinator**: Dashboard/Ringkasan (K11, `m2.overview`), Approval Pengajuan per tahap
+  (K12, K26–K28, `m2.submissions.queue`), Penjadwalan per tahap (K13, K29–K31, `m2.schedules.index`), Nilai Akhir
+  (K14) + pratinjau kelompok (K32–K42, usulan `m2.final-grades.show` /nilai-akhir/{kelompok}), Kunci Nilai (K15,
+  usulan `m2.score-locks.index`), Monitoring & Statistik (K16, `m2.reports`), Ekspor Rekap & Nilai (K17,
+  `m2.exports.index`). Data contoh di `Features/Prototypes/Data/kelompok-contoh.php`.
+- Route prototipe bisa memetakan peran → view (`pages/m2-per-peran`), karena satu URL punya layar berbeda
+  untuk Koordinator, BAAF, dan peran lain.
+- Catatan: Figma K12 menulis "lolos verifikasi BAAF", sedangkan revisi B04 menyatakan berkas pengajuan tidak
+  diverifikasi BAAF; prototipe mengikuti revisi terbaru.
+
 ## Belum dikerjakan
 
 - Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.
@@ -157,4 +200,4 @@ Tes: `PrototypesTest` memeriksa setiap halaman dan bahwa sidebar keempat peran t
 
 ## Uji
 
-`php vendor/bin/pest` → 473 tes lolos.
+`php vendor/bin/pest` → 481 tes lolos (setelah merge main #54).

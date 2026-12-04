@@ -43,18 +43,27 @@ app()->booted(function () {
     // Modul 2 (milik Kelompok 5): nama route dan URL mengikuti docs/Rancangan_Route_API_Modul1_Modul2_v3.md
     // (Halaman web M06–M12). Begitu Kelompok 5 mendaftarkan nama yang sama, halaman ini otomatis tidak dipakai.
     // nama route (tanpa m2.) => [URI, view, peran]
+    // Nilai view boleh berupa peta peran → view (Figma punya layar berbeda per peran untuk URL yang sama);
+    // dipilih oleh pages/m2-per-peran ('*' = peran lain).
     $m2 = [
-        'submissions.queue' => ['pengajuan-sidang', 'm2-pengajuan-sidang', 'dosen|koordinator|baaf'],
+        // Koordinator (Figma K11–K17, K26–K42) · BAAF (Figma "PERUBAHAN · HTML v6" B04–B21).
+        // BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai.
+        'overview' => ['ringkasan-asesmen', ['koordinator' => 'm2-koor-ringkasan', 'baaf' => 'm2-baaf-ringkasan'], 'koordinator|baaf'],
+        'submissions.queue' => ['pengajuan-sidang', ['koordinator' => 'm2-koor-approval', '*' => 'm2-pengajuan-sidang'], 'dosen|koordinator'],
         'examiners.index' => ['penetapan-penguji', 'koordinator-penguji', 'koordinator'],
-        'schedules.index' => ['jadwal-sidang', 'm2-jadwal-sidang', $semua],
+        'schedules.index' => ['jadwal-sidang', ['koordinator' => 'm2-koor-penjadwalan', 'baaf' => 'm2-baaf-ruang-zoom', '*' => 'm2-jadwal-sidang'], $semua],
         'sessions.scores' => ['jadwal-sidang/{assessmentSchedule}/nilai', 'm2-lembar-nilai', 'dosen|koordinator'],
         'revisions.overdue' => ['pemantauan/revisi', 'm2-revisi', 'koordinator'],
-        'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator|baaf'],
+        'final-grades.index' => ['nilai-akhir', 'm2-nilai-akhir', 'koordinator'],
+        'final-grades.show' => ['nilai-akhir/{kelompok}', 'm2-koor-nilai-pratinjau', 'koordinator'], // usulan
+        'score-locks.index' => ['kunci-nilai', 'm2-koor-kunci-nilai', 'koordinator'], // usulan
         'final-grades.mine' => ['nilai-saya', 'm2-nilai-saya', 'mahasiswa'],
-        'graduation.index' => ['kelulusan', 'm2-kelulusan', 'koordinator|baaf'],
+        'graduation.index' => ['kelulusan', ['baaf' => 'm2-baaf-artefak', '*' => 'm2-kelulusan'], 'koordinator|baaf'],
+        'graduation.letters' => ['kelulusan/surat', 'm2-baaf-surat', 'baaf'], // usulan
+        'graduation.archive' => ['kelulusan/arsip', 'm2-baaf-arsip', 'baaf'], // usulan
         'repository' => ['repositori', 'm2-repositori', $semua],
         'reports' => ['laporan', 'm2-laporan', 'koordinator|baaf'],
-        'exports.index' => ['ekspor', 'm2-ekspor', 'baaf'], // belum ada di rancangan route; usulan untuk Kelompok 5
+        'exports.index' => ['ekspor', ['koordinator' => 'm2-koor-ekspor', 'baaf' => 'm2-ekspor'], 'koordinator|baaf'], // usulan
     ];
 
     // Nama route yang ditambahkan lewat ->name() baru terbaca Route::has() setelah lookup disegarkan.
@@ -74,7 +83,9 @@ app()->booted(function () {
             if (Route::has("m2.$name")) {
                 continue; // fitur asli Kelompok 5 sudah ada
             }
-            Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
+            is_array($view)
+                ? Route::view($uri, 'modul1-prototypes::pages.m2-per-peran', ['peta' => $view])->middleware("role:$roles")->name($name)
+                : Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
         }
     });
 

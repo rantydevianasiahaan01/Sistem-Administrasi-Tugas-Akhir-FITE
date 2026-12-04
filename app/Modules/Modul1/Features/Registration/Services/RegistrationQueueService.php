@@ -19,4 +19,9 @@ final class RegistrationQueueService implements RegistrationQueueReader
     {
         return TaRegistration::query()->where('academic_period_id', $periodId)->where('status', 'eligible')->count();
     }
+
+    public function submittedCount(int $periodId): int
+    {
+        return TaRegistration::query()->where('academic_period_id', $periodId)->where('status', '!=', 'draft')->count();
+    }
 }

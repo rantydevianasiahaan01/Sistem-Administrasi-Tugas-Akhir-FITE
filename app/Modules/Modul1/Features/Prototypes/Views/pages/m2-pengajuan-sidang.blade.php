@@ -1,24 +1,24 @@
 {{--
     PROTOTIPE Modul 2 · M06 Antrean pengajuan seminar/sidang (m2.submissions.queue, /pengajuan-sidang). Data contoh.
-    Rantai: Pembimbing Utama (Surat Siap Maju) → BAAF (kelengkapan berkas) → Koordinator (persetujuan).
+    Rantai: Pembimbing Utama (Surat Siap Maju) → Koordinator (persetujuan & hari/sesi) → BAAF (ruang/Zoom & undangan).
+    Figma revisi HTML v6: berkas pengajuan tidak diverifikasi BAAF.
 --}}
 @php
     $role = auth()->user()?->getRoleNames()->first() ?? 'dosen';
-    $giliran = ['dosen' => 'Pembimbing', 'baaf' => 'BAAF', 'koordinator' => 'Koordinator'][$role] ?? 'Koordinator';
+    $giliran = ['dosen' => 'Pembimbing', 'koordinator' => 'Koordinator'][$role] ?? 'Koordinator';
     $rows = [
         ['TAIF-7', 'Klasifikasi Berita Hoaks Berbahasa Batak Toba', 'Seminar Proposal', '2 Des 2026', 'Pembimbing', 'Dr. Rosni Panjaitan, M.T.'],
-        ['TAIF-8', 'Prediksi Hasil Panen Padi Berbasis Data Cuaca', 'Sidang TA-I', '3 Des 2026', 'BAAF', 'Samuel Pardede, M.Kom.'],
+        ['TAIF-8', 'Prediksi Hasil Panen Padi Berbasis Data Cuaca', 'Sidang TA-I', '3 Des 2026', 'Koordinator', 'Samuel Pardede, M.Kom.'],
         ['TAIF-11', 'Optimasi Rute Angkutan Kota Balige', 'Seminar Proposal', '3 Des 2026', 'Koordinator', 'Dr. Arnaldo Sinaga, M.T.'],
         ['TAIF-4', 'Deteksi Penyakit Daun Kopi dengan CNN', 'Sidang TA-I', '1 Des 2026', 'Koordinator', 'Dr. Tiur Gultom, M.Sc.'],
         ['TAIF-1', 'Sistem Rekomendasi Topik TA Berbasis Kemiripan Semantik', 'Seminar Proposal', '2 Des 2026', 'Selesai', 'Dr. Rosni Panjaitan, M.T.'],
     ];
-    $tone = ['Pembimbing' => 'warning', 'BAAF' => 'info', 'Koordinator' => 'cyan', 'Selesai' => 'success'];
+    $tone = ['Pembimbing' => 'warning', 'Koordinator' => 'cyan', 'Selesai' => 'success'];
 @endphp
 <x-layouts::app title="Pengajuan Seminar & Sidang">
     <x-ui.prototype-note />
     <x-ui.page-header title="Pengajuan Seminar & Sidang" :description="match ($role) {
         'dosen' => 'Isi Surat Siap Maju untuk kelompok bimbingan Anda sebelum pengajuan diteruskan ke BAAF.',
-        'baaf' => 'Periksa kelengkapan berkas pengajuan sebelum diteruskan ke Koordinator TA.',
         default => 'Setujui pengajuan yang sudah dinyatakan siap maju dan berkasnya lengkap.',
     }" />
 
@@ -35,7 +35,7 @@
                     <td><x-ui.badge-status :tone="$tone[$langkah]">{{ $langkah === 'Selesai' ? 'Disetujui' : 'Menunggu '.$langkah }}</x-ui.badge-status></td>
                     <td class="whitespace-nowrap text-right">
                         @if ($langkah === $giliran)
-                            <x-ui.button size="sm">{{ ['dosen' => 'Isi Siap Maju', 'baaf' => 'Periksa berkas'][$role] ?? 'Tinjau' }}</x-ui.button>
+                            <x-ui.button size="sm">{{ $role === 'dosen' ? 'Isi Siap Maju' : 'Tinjau' }}</x-ui.button>
                         @else
                             <x-ui.button size="sm" variant="ghost">Detail</x-ui.button>
                         @endif
@@ -47,7 +47,7 @@
 
     <x-ui.card class="mt-6 p-5">
         <h2 class="text-[17px] font-semibold text-fite-text">
-            {{ ['dosen' => 'Surat Siap Maju · TAIF-7', 'baaf' => 'Kelengkapan berkas · TAIF-8'][$role] ?? 'Persetujuan · TAIF-11' }}
+            {{ $role === 'dosen' ? 'Surat Siap Maju · TAIF-7' : 'Persetujuan · TAIF-11' }}
         </h2>
         @if ($role === 'dosen')
             <div class="mt-4 grid gap-3 sm:grid-cols-3">
@@ -75,7 +75,7 @@
                 <x-ui.button variant="outline">Kembalikan ke kelompok</x-ui.button>
             </div>
         @else
-            <p class="mt-2 text-sm text-fite-text-secondary">Siap maju (Dr. Arnaldo Sinaga, M.T., 4 Des) · berkas lengkap (BAAF, 5 Des).</p>
+            <p class="mt-2 text-sm text-fite-text-secondary">Siap maju (Dr. Arnaldo Sinaga, M.T., 4 Des). Setelah disetujui, tetapkan hari dan sesi; BAAF menetapkan ruang/Zoom dan mempublikasikan undangan.</p>
             <div class="mt-4 flex gap-3">
                 <x-ui.button>Setujui</x-ui.button>
                 <x-ui.button variant="ghost-danger">Tolak dengan catatan</x-ui.button>
