@@ -10,7 +10,7 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (`feat/m1-notifications`, di-commit, menunggu PR). Announcements M00-08, -13 ✅ (`feat/m1-announcements`, belum di-commit/PR; migrasi baru `09`). Fitur S5 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (`feat/m1-announcements`, di-commit, menunggu PR; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (`feat/m1-configuration-docs-templates`, belum di-commit/PR). Fitur S5 lain belum |
 | 4.4 Sprint 6 | ⬜ | — |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
@@ -441,7 +441,7 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 
 ## 4.3 Sprint 5 — Notifications M00-07 ✅
 
-Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `main`, PR #44). Di-commit dan di-push, PR belum dibuka. Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
+Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `main`, PR #44). Digabung ke `main` (PR #45). Acuan: Route API v3 §4.4 (`/notifications*`), §4.6 (`/notifikasi`), V7 (id `uuid`); `architect.md` R6, K3 (notifikasi `afterCommit`), K6 (`type` opaque); Spesifikasi Kontrak §3.7.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -476,7 +476,7 @@ Branch `feat/m1-notifications`, bercabang dari `feat/m1-files` (Files kini di `m
 
 ## 4.3 Sprint 5 — Announcements M00-08, -13 ✅
 
-Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications belum digabung). Belum di-commit/PR. Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
+Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `NotificationService` asli; Notifications kini di `main`, PR #45). Di-commit dan di-push, PR belum dibuka. Acuan: Route API v3 §4.4 (`/announcements*`), §4.6 (`/pengumuman/{announcement}`, `/kelola/pengumuman`); Spesifikasi Kontrak §3.8 (`AnnouncementService`); `project-overview.md` AS-06 (kategori [FITE], [BAAF], [Koordinator TA], [Info]; hanya pembuat yang mengubah); ERD v1.8.1 tabel `announcements`, `announcement_attachments`, `announcement_study_program`.
 
 **Perubahan skema (migrasi baru, bukan mengubah yang lama):** `schema/migrations/20261204000009-m00-pengumuman-draf.js`. Route API memisahkan `POST /announcements` (draf) dan `POST .../publish`, tetapi migrasi 05 mewajibkan `published_at`. Migrasi 09 membuat `published_at` boleh NULL (NULL = draf, terisi = terbit) dan menambah indeks parsial `announcements_published_listing_index (is_pinned DESC, published_at DESC) WHERE published_at IS NOT NULL`. `down` menghapus draf lalu mengembalikan NOT NULL. Sudah dijalankan ke `ta_paperless` dan `ta_paperless_test` (naik → turun → naik bersih). Perlu dicatat di `ERD.md` (M16) dan dikabarkan ke tim (`cd schema && npm run db:migrate && npm run db:migrate:test`).
 
@@ -522,6 +522,49 @@ Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `N
 - Pengumuman ke `all` mengirim notifikasi ke seluruh akun aktif (per 500 baris, setelah commit, sinkron). Bila jumlah akun besar, pertimbangkan antrean.
 - Draf tanpa judul tampil "(tanpa judul)" di halaman kelola.
 - Grouping M03-07 (SK Pembimbing) kini bisa memakai `AnnouncementService` asli.
+
+## 4.3 Sprint 5 — Configuration M01-04, M04-10 ✅
+
+Branch `feat/m1-configuration-docs-templates`, bercabang dari `feat/m1-announcements` (Announcements belum digabung; dokumen tracker/plan bersambung). Belum di-commit/PR. Acuan: Route API v3 §5 (`CP/stages/{stage}/required-documents`, `CP/required-documents/{requiredDocument}`, `CP/form-templates`, halaman web M01), §8.3 (`/form-templates`, `download-url`), halaman web M04 (`/kelompok/{group}/template`); ERD v1.8.1 `required_documents`, `form_templates`; BR-36 (snapshot); Q-15 (pengelola template hanya Koordinator). Tidak ada perubahan skema.
+
+**Dokumen wajib per tahap (FR-M01-04):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET CP/stages/{stage}/required-documents` | `api.v1.m1.config.required-documents.index` | KOOR prodi, BAAF, MHS/DSN prodinya | Checklist dokumen tahap (aktif dan nonaktif, dengan `is_active`); prodi lain 403 |
+| `GET CP/required-documents` | `...required-documents.period` | Sama | Tambahan: semua dokumen wajib periode, urut tahap (untuk halaman) |
+| `POST CP/stages/{stage}/required-documents` | `...required-documents.store` | KOOR prodi | `name`, `allowed_formats` (string "pdf, docx" atau array), `max_size_mb` (1–100), `scope` (`per_group`/`per_student`), `is_required`, `turnitin_limit`, `genai_limit` (0–100, opsional) → 201 (AC1–AC3) |
+| `PUT CP/required-documents/{requiredDocument}` | `...required-documents.update` | KOOR prodi | Ubah sebagian kolom, termasuk `is_active` (nonaktifkan) |
+| `DELETE CP/required-documents/{requiredDocument}` | `...required-documents.destroy` | KOOR prodi | 204; 409 `required_document_in_use` bila periode sudah punya kelompok atau sudah ada unggahan |
+| `/konfigurasi/{studyProgram}/{period}/dokumen-wajib` | `m1.config.required-documents` | KOOR (BAAF lihat) | Livewire: pilih tahap, tabel dokumen, form tambah/ubah (centang format), aktif/nonaktif, hapus |
+| `/konfigurasi/dokumen-wajib` | `m1.config.required-documents.home` | KOOR | Mengarahkan ke prodi + periode aktif Koordinator |
+
+Aturan (`RequiredDocumentService`): nama unik per tahap tanpa beda huruf besar/kecil (422); format harus dikenal `ValidUploadedFile::MIME_MAP` (pdf, doc, docx, xls, xlsx, ppt, pptx, png, jpg, jpeg, zip, csv, txt), disimpan huruf kecil "pdf,docx"; Koordinator prodi lain/BAAF/MHS 403 (sebelum validasi); tahap prodi-periode lain 404; setiap perubahan menaikkan versi konfigurasi (R-16/BR-36) dan butuh profil prodi (409 `config_profile_missing` bila belum ada). `SnapshotBuilder` dan `SnapshotConfigurationReader::requiredDocumentsForStage` (sudah ada sejak S4) kini punya data asli; reader hanya mengembalikan yang aktif.
+
+**Template form resmi (FR-M04-10):**
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET CP/form-templates` | `api.v1.m1.config.form-templates.index` | KOOR prodi, BAAF | `data[]` per jenis (`mom`, `la`, `spm_sempro`: `available`, `template`) + `history[]` semua versi |
+| `POST CP/form-templates` | `api.v1.m1.config.form-templates.store` | KOOR prodi, `throttle:uploads` | Multipart `type` + `file`: DOC/DOCX asli ≤ 5 MB (AC2; PDF/berkas palsu 422). Versi baru aktif, versi lama `is_active=false` dalam satu transaksi (AC3; partial unique index) |
+| `GET /form-templates` | `api.v1.m1.form-templates.index` | MHS, DSN, KOOR (prodinya); BAAF dengan `study_program_id` | Template aktif per jenis untuk periode aktif prodi (atau `period_id`); `available: false` bila belum ada (AC4). BAAF tanpa prodi 422 |
+| `POST /form-templates/{formTemplate}/download-url` | `api.v1.m1.form-templates.download-url` | Akun aktif prodi template; BAAF | Signed URL berkas DOC/DOCX asli (5 menit, AC1). Prodi lain 403; versi lama hanya Koordinator prodi dan BAAF |
+| `/konfigurasi/{studyProgram}/{period}/template-form` | `m1.config.form-templates` | KOOR (BAAF lihat) | Livewire: tiga kartu jenis (berkas aktif + unduh, unggah versi baru, riwayat versi) |
+| `/konfigurasi/template-form` | `m1.config.form-templates.home` | KOOR | Mengarahkan ke prodi + periode aktif; menu sidebar "Template Form" Koordinator kini ke sini |
+| `/kelompok/{group}/template` | `m1.groups.templates` | Anggota, Pembimbing 1/2, Koordinator prodi | Daftar template aktif prodi-periode kelompok + tombol unduh (komponen `file-link` Files). Lainnya 403. Fitur "Template form" di ruang kelompok (Workspace tahap c) otomatis terbuka karena route ini kini terdaftar |
+
+Berkas template disimpan lewat `FileStorageService` (nama `<username>_Umum_template_<jenis>_vN.docx`) dan hak unduhnya lewat resolver baru `FormTemplateFileAccess` (tag `modul1.file_access`). Template tidak masuk snapshot, jadi tidak menaikkan versi konfigurasi.
+
+**Berkas utama:** `Features/Configuration/` — `Models/FormTemplate`, `Services/{RequiredDocumentService, FormTemplateService, FormTemplateFileAccess}`, `ConfigurationScope::canRead/authorizeRead` (baru: akun aktif prodi itu boleh membaca), `Http/Controllers/{RequiredDocumentController, FormTemplateController, ConfigurationPageController}`, `Livewire/{RequiredDocuments, FormTemplates, GroupTemplates}` + views (halaman web pertama fitur Configuration), `routes/api.php` (7 route baru), `routes/web.php` (baru), `bindings.php` (resolver file). `config/modul1.php`: menu Koordinator "Template Form" → `m1.config.form-templates.home`.
+
+**Verifikasi (4 Des 2026):** `tests/Features/Modul1/Configuration/DokumenWajibTemplateTest.php` 14 tes lolos (135 assertion): tambah dokumen + normalisasi format + versi naik, validasi (ukuran 0, batas di luar 0–100, format tak dikenal, cakupan, nama ganda 422), KOOR prodi lain/BAAF 403 + tahap prodi lain 404, checklist untuk KOOR/BAAF/MHS/DSN (prodi lain 403), ubah + nonaktifkan + `ConfigurationReader` hanya yang aktif, snapshot memuat dokumen (BR-36), hapus 204 lalu 409 setelah ada kelompok, halaman Livewire dokumen wajib (tambah, galat validasi, MHS 403, pengalihan menu); unggah DOCX asli + versi menggantikan (AC2–AC3) + riwayat, tolak PDF/DOCX palsu/jenis tak dikenal 422 + selain KOOR prodi 403, `GET /form-templates` per prodi/periode aktif + `available:false` + BAAF butuh prodi, `download-url` + unduh berkas lewat signed URL (MHS, DSN), versi lama 403 untuk MHS, prodi lain 403, halaman Livewire template (unggah, pengalihan menu, MHS 403), halaman `/kelompok/{group}/template` (anggota 200, mahasiswa lain 403). Seluruh suite 383 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah (berkas lama Configuration yang gagal Pint tetap bagian M13, tidak diubah).
+
+**Catatan / sisa:**
+- Halaman tahapan (`config.stages`) dan profil (`config.profile`) belum punya UI; menu "Konfigurasi" Koordinator (`m1.konfigurasi.index`) masih redup. Halaman dokumen wajib menganggap tahap sudah dibuat lewat API.
+- Q-15: pengelola template hanya Koordinator (BAAF hanya melihat dan mengunduh). Bila BAAF juga mengelola, ubah `ConfigurationScope::authorizeEdit` di `FormTemplateController::store`.
+- `GET /form-templates` memakai periode aktif prodi; kelompok periode lama memakai halaman `/kelompok/{group}/template` (periode kelompok) atau `period_id`.
+- Batas ukuran template 5 MB tetap (Route API); batas dokumen wajib 1–100 MB.
+- Documents (M05-01) nanti memakai `ConfigurationReader::requiredDocumentsForStage` + `FileRule::fromAllowedFormats($allowedFormats, $maxSizeMb)` untuk memvalidasi unggahan.
 
 ## 4.5 Backlog Should
 
@@ -577,3 +620,5 @@ Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `N
 | 4 Des 2026 | Notifications M00-07 selesai di `feat/m1-notifications` (cabang dari `feat/m1-files`, belum di-commit/PR): `DatabaseNotificationService` (afterCommit, dedupe, akun aktif, `notifyGroup` per peran), `/notifications`, `unread-count`, `read`, `read-all`, halaman `/notifikasi`, lonceng header polling 30 dtk. Pengirim Titles/Grouping/Registration kini menulis notifikasi asli. 16 tes lolos; seluruh suite 349 lolos |
 | 4 Des 2026 | Files digabung ke `main` (PR #44). Notifications di-commit dan di-push ke `origin/feat/m1-notifications` (PR belum dibuka) |
 | 4 Des 2026 | Announcements M00-08, -13 selesai di `feat/m1-announcements` (cabang dari `feat/m1-notifications`, belum di-commit/PR): migrasi baru `09-m00-pengumuman-draf` (`published_at` nullable = draf), API `/announcements*`, halaman `/pengumuman`, `/pengumuman/{announcement}`, `/kelola/pengumuman`, lampiran PDF + resolver file, `AnnouncementService` asli, kontrak internal `AnnouncementFeed` → pengumuman Beranda. 20 tes lolos; seluruh suite 369 lolos |
+| 4 Des 2026 | Notifications digabung ke `main` (PR #45). Announcements di-commit dan di-push ke `origin/feat/m1-announcements` (PR belum dibuka) |
+| 4 Des 2026 | Configuration M01-04, M04-10 selesai di `feat/m1-configuration-docs-templates` (cabang dari `feat/m1-announcements`, belum di-commit/PR): dokumen wajib per tahap (CRUD + nonaktifkan, batas Turnitin/GenAI, versi konfigurasi, 409 bila dipakai), template form MoM/LA/SPM Sempro (DOC/DOCX ≤ 5 MB, versi menggantikan yang aktif, `GET /form-templates`, `download-url`, resolver file), halaman `/konfigurasi/{prodi}/{periode}/dokumen-wajib`, `/template-form`, `/kelompok/{group}/template`. 14 tes lolos; seluruh suite 383 lolos |

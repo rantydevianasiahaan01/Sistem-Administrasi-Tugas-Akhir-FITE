@@ -49,6 +49,23 @@ final class ConfigurationScope
         return $this->canEdit($user, $studyProgramId) || ($user->isBaaf() && $user->is_active);
     }
 
+    /**
+     * Membaca data yang juga dibutuhkan mahasiswa/dosen (mis. checklist dokumen wajib, FR-M01-04):
+     * Koordinator prodi, BAAF, atau akun aktif prodi itu.
+     */
+    public function canRead(User $user, int $studyProgramId): bool
+    {
+        return $this->canView($user, $studyProgramId)
+            || ($user->is_active && $user->study_program_id === $studyProgramId);
+    }
+
+    public function authorizeRead(User $user, int $studyProgramId): void
+    {
+        if (! $this->canRead($user, $studyProgramId)) {
+            throw new AccessDeniedHttpException('Anda tidak berhak melihat data prodi ini.');
+        }
+    }
+
     public function authorizeEdit(User $user, int $studyProgramId): void
     {
         if (! $this->canEdit($user, $studyProgramId)) {
