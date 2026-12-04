@@ -17,7 +17,7 @@
             @else
                 {{ $data['period']['status_label'] }}<br>
             @endif
-            Tahap aktif: {{ $aktif['name'] ?? '—' }}
+            Tahap aktif: {{ $aktif['name'] ?? '—' }}@if (\Illuminate\Support\Facades\Route::has('m1.timeline.index')) · <a href="{{ route('m1.timeline.index') }}" wire:navigate class="text-fite-primary underline">Lihat timeline lengkap</a>@endif
         </p>
     </div>
 
