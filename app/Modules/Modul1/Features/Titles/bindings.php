@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+// Fitur Titles (L4): title_proposals, title_change_requests, topics.
+use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
+use App\Modules\Modul1\Features\Titles\Policies\TitleProposalPolicy;
+use App\Modules\Modul1\Features\Titles\Services\DatabaseTitleProposalReader;
+
 return [
-    'bind' => [],
+    'bind' => [
+        TitleProposalReader::class => DatabaseTitleProposalReader::class, // internal → Workspace
+    ],
+    'policies' => [
+        TitleProposal::class => TitleProposalPolicy::class,
+    ],
     'file_access' => [],
 ];

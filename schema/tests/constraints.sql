@@ -1,0 +1,56 @@
+\set QUIET on
+SET client_min_messages = warning;
+CREATE OR REPLACE FUNCTION t(name text, stmt text, expect text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN EXECUTE stmt;
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLSTATE = expect THEN RETURN 'PASS  '||name||' ('||SQLSTATE||')'; ELSE RETURN 'FAIL  '||name||' got '||SQLSTATE||' '||SQLERRM; END IF;
+  END;
+  IF expect = 'ok' THEN RETURN 'PASS  '||name||' (diterima)'; END IF;
+  RETURN 'FAIL  '||name||' diterima, seharusnya '||expect;
+END $$;
+INSERT INTO study_programs (id, code, name) VALUES (1,'IF','S1IF'),(2,'SI','S1SI');
+INSERT INTO academic_periods (id, study_program_id, name, semester, start_date, end_date, status) VALUES
+ (1,1,'2026/2027','odd','2026-08-17','2027-01-15','active'),(2,2,'2026/2027','odd','2026-08-17','2027-01-15','active');
+INSERT INTO users (id, username, name, account_type, password, study_program_id) VALUES
+ (1,'baaf','BAAF','baaf','x',NULL),(2,'koor.if','Koordinator TA S1IF','coordinator','x',1),
+ (3,'koor.si','Koordinator TA S1SI','coordinator','x',2),(4,'dosen1','Dosen 1','lecturer','x',1),
+ (5,'11s20001','Mhs 1','student','x',1),(6,'dosen2','Dosen 2','lecturer','x',1);
+INSERT INTO ta_registrations (id, student_id, academic_period_id, status) VALUES (1,5,1,'eligible');
+INSERT INTO stages (id, study_program_id, academic_period_id, name, "order", phase, mode) VALUES (1,1,1,'Seminar Proposal',1,'ta_1','approval_chain');
+INSERT INTO required_documents (id, stage_id, name, allowed_formats, scope) VALUES (1,1,'Proposal TA','pdf','per_group');
+INSERT INTO ta_groups (id, study_program_id, academic_period_id, name, sequence_number, official_code, config_version, config_snapshot, created_by)
+ VALUES (1,1,1,'TAIF-1',1,'TAIF-2026/2027-01',1,'{}',2),(2,1,1,'TAIF-2',2,'TAIF-2026/2027-02',1,'{}',2);
+INSERT INTO group_members (ta_group_id, student_id, ta_registration_id, joined_at) VALUES (1,5,1,now());
+INSERT INTO group_lecturers (ta_group_id, lecturer_id, role, assigned_by, assigned_at) VALUES (1,4,'supervisor_1',2,now());
+INSERT INTO files (id, original_name, stored_name, path, mime_type, size, checksum_sha256, uploaded_by, uploaded_at)
+ VALUES (1,'a.pdf','a','p','application/pdf',1,repeat('a',64),5,now());
+INSERT INTO document_submissions (id, ta_group_id, required_document_id, file_id, status) VALUES (1,1,1,1,'pending_review');
+INSERT INTO similarity_checks (id, ta_group_id, study_program_id, stage_id, document_submission_id, turnitin_percent, turnitin_proof_file_id, genai_percent, genai_proof_file_id)
+ VALUES (1,1,1,1,1,14,1,6,1);
+
+SELECT setval(pg_get_serial_sequence('users','id'), (SELECT max(id) FROM users));
+SELECT t('account_type tidak dikenal', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x1','X','admin','x')$q$, '23514');
+SELECT t('akun koordinator tanpa prodi', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x2','X','coordinator','x')$q$, '23514');
+SELECT t('dua koordinator aktif satu prodi', $q$INSERT INTO users (username,name,account_type,password,study_program_id) VALUES ('koor.if2','X','coordinator','x',1)$q$, '23505');
+SELECT t('koordinator kedua nonaktif boleh', $q$INSERT INTO users (username,name,account_type,password,study_program_id,is_active) VALUES ('koor.if.lama','X','coordinator','x',1,false)$q$, 'ok');
+SELECT t('username huruf besar ditolak', $q$INSERT INTO users (username,name,account_type,password) VALUES ('BAAF','X','baaf','x')$q$, '23514');
+SELECT t('dua periode aktif satu prodi (BR-35)', $q$INSERT INTO academic_periods (study_program_id,name,semester,start_date,end_date,status) VALUES (1,'2027/2028','odd','2027-08-01','2028-01-01','active')$q$, '23505');
+SELECT t('konfigurasi dengan periode prodi lain (FK komposit)', $q$INSERT INTO program_configurations (study_program_id,academic_period_id,parameters) VALUES (1,2,'{}')$q$, '23503');
+SELECT t('mahasiswa di dua kelompok aktif (BR-17)', $q$INSERT INTO group_members (ta_group_id,student_id,ta_registration_id,joined_at) VALUES (2,5,1,now())$q$, '23505');
+SELECT t('pembimbing jadi penguji kelompok sama (BR-33)', $q$INSERT INTO group_lecturers (ta_group_id,lecturer_id,role,assigned_by,assigned_at) VALUES (1,4,'examiner_1',2,now())$q$, '23505');
+SELECT t('dua Pembimbing 1 aktif', $q$INSERT INTO group_lecturers (ta_group_id,lecturer_id,role,assigned_by,assigned_at) VALUES (1,6,'supervisor_1',2,now())$q$, '23505');
+SELECT t('dua usulan judul aktif (BR-29)', $q$INSERT INTO title_proposals (ta_group_id,title,description,field,submitted_by,submitted_at) VALUES (1,'A','d','f',5,now()),(1,'B','d','f',5,now())$q$, '23505');
+SELECT t('dokumen per_group ganda (NULLS NOT DISTINCT)', $q$INSERT INTO document_submissions (ta_group_id,required_document_id) VALUES (1,1)$q$, '23505');
+SELECT t('similarity divalidasi akun Dosen', $q$UPDATE similarity_checks SET validated_by=4, status='passed' WHERE id=1$q$, '23503');
+SELECT t('similarity divalidasi Koordinator prodi lain', $q$UPDATE similarity_checks SET validated_by=3, status='passed' WHERE id=1$q$, '23503');
+SELECT t('validator_account_type selain coordinator', $q$UPDATE similarity_checks SET validator_account_type='lecturer' WHERE id=1$q$, '23514');
+SELECT t('similarity divalidasi Koordinator prodi sendiri', $q$UPDATE similarity_checks SET validated_by=2, status='passed', validated_at=now() WHERE id=1$q$, 'ok');
+SELECT t('similarity failed tanpa catatan', $q$UPDATE similarity_checks SET status='failed' WHERE id=1$q$, '23514');
+SELECT t('jendela tutup sebelum buka', $q$INSERT INTO timeline_activities (academic_period_id,name,week_number,normal_open_at,normal_close_at) VALUES (1,'X',1,'2026-09-02','2026-09-01')$q$, '23514');
+SELECT t('urutan tahap ganda', $q$INSERT INTO stages (study_program_id,academic_period_id,name,"order",phase,mode) VALUES (1,1,'Seminar TA-I',1,'ta_1','timeline_only')$q$, '23505');
+SELECT t('batas turnitin di luar 0-100', $q$INSERT INTO required_documents (stage_id,name,allowed_formats,scope,turnitin_limit) VALUES (1,'Laporan','pdf','per_group',120)$q$, '23514');
+SELECT t('hapus tahap yang punya dokumen wajib (restrict)', $q$DELETE FROM stages WHERE id=1$q$, '23503');
+SELECT t('pendaftaran needs_fix tanpa alasan', $q$UPDATE ta_registrations SET status='needs_fix' WHERE id=1$q$, '23514');
+SELECT t('satu pendaftaran per mahasiswa per periode', $q$INSERT INTO ta_registrations (student_id,academic_period_id) VALUES (5,1)$q$, '23505');
+SELECT t('LA ganda minggu sama', $q$INSERT INTO weekly_activity_reports (ta_group_id,week_number,period_start,period_end,file_id,submitted_by,submitted_at) VALUES (1,5,'2026-09-14','2026-09-20',1,5,now()),(1,5,'2026-09-14','2026-09-20',1,5,now())$q$, '23505');

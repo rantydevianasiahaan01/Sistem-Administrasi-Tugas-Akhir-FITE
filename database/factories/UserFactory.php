@@ -20,13 +20,19 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
+     * Kolom mengikuti ERD v1.8 §2 (docs/ERD.md).
+     *
+     * account_type: student | lecturer | coordinator | baaf | service
+     * (CHECK users_account_type_check di schema/, ERD v1.8.1).
+     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
             'username' => Str::lower(fake()->unique()->userName()),
+            'name' => fake()->name(),
+            'account_type' => 'student',
             'password' => static::$password ??= Hash::make('password'),
             'study_program_id' => null,
             'class' => null,
@@ -34,6 +40,31 @@ class UserFactory extends Factory
             'must_change_password' => false,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function lecturer(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_type' => 'lecturer',
+            'class' => null,
+        ]);
+    }
+
+    public function coordinator(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_type' => 'coordinator',
+            'class' => null,
+        ]);
+    }
+
+    public function baaf(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'account_type' => 'baaf',
+            'study_program_id' => null,
+            'class' => null,
+        ]);
     }
 
     public function inactive(): static

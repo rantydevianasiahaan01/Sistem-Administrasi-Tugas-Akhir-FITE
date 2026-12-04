@@ -2,13 +2,15 @@
 
 | Kolom | Isi |
 |---|---|
-| Versi | 0.1 (1 Desember 2026) |
+| Versi | 0.3 (1 Desember 2026) |
 | Status | **Draft**, perlu ditinjau PM dan Backend Kelompok 5 |
 | Untuk | Kelompok 5 (pemilik Modul 2: M06–M12 + F00.9) |
-| Dasar | Kondisi repo branch `chore/fase6-features` (commit `b0c4e02`), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md` |
+| Dasar | Kondisi repo `main` (commit `3387c6a`) dan `chore/setup-modular-monolith` (commit `974f019`, memuat Fase 6 Kelompok 4), `Rancangan_Route_API_Modul1_Modul2_v3.md` (bagian 10–17), `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` dan `build-tracker.md` (Kelompok 4), `ERD.md`, `architect.md`, `project-overview-kel5.md` (peran anggota, story point) |
 | Tujuan | (1) Mencatat posisi Modul 2 hari ini, (2) menandai bagian yang **sudah bisa dikerjakan** sekarang, (3) menyusun urutan pembangunan **50 fitur Modul 2** per sprint mengikuti serah-terima Modul 1 |
 
 Catatan: nama tabel, status, dan nama fitur Modul 2 di dokumen ini masih **usulan** (Modul 2 belum punya SRS, Use Case, atau ERD). Tanggal sprint belum ditetapkan (Q-05), jadi sprint ditulis sebagai urutan, bukan tanggal.
+
+Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 
 ## Legenda penanda
 
@@ -38,9 +40,9 @@ Catatan: nama tabel, status, dan nama fitur Modul 2 di dokumen ini masih **usula
 
 | Aset | Status | Catatan |
 |---|---|---|
-| `app/Modules/Modul2/Features/` | ✅ folder ada | Hanya `.gitkeep`, belum ada fitur |
-| `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | ✅ | Skrip pembuat fitur sudah mendukung Modul2 (`bindings.php`, `routes/`, folder tes) |
-| `tests/Features/` | 🟡 | Baru ada `Modul1/`; folder `Modul2/` dibuat oleh skrip |
+| `app/Modules/Modul2/Features/` | ✅ 8 fitur | Kerangka 8 fitur dibuat (K5-A2); belum ada kode |
+| `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | ⬜ di `main` | Baru ada di `chore/setup-modular-monolith`. Mendukung Modul2 (`bindings.php`, `routes/`, folder tes), tetapi memakai `-Encoding utf8NoBOM` yang butuh PowerShell 7+ (lihat K5-A2) |
+| `tests/Features/Modul2/` | ✅ | 8 folder tes per fitur (K5-A2) |
 | `App\Contracts\Modul2\Assessment\AssessmentStatusProvider` | 🟡 | Interface ada, tapi tipe elemen larik masih `object`. Harus disamakan dengan Spesifikasi Kontrak §3.13 (`StageAssessmentStatus`) |
 | `App\Shared\Fallbacks\NullAssessmentStatusProvider` | ✅ | Dipakai Modul 1 sampai K5 mendaftarkan provider asli |
 | Middleware, alias `abilities`/`role`, rate limiter `uploads`/`verify`, render SQLSTATE 23505/23514 | ✅ | Sudah di `bootstrap/app.php` dan `AppServiceProvider` (Fase 4) |
@@ -94,7 +96,7 @@ Pola folder, perintah, dan batas modul sama dengan Modul 1: `app/Modules/Modul2/
 | ID | Tugas | Penanda | Status | Catatan |
 |---|---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17; konfirmasi aturan batas modul | 🟢 | ⬜ | — |
-| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ⬜ | Skrip menolak nama yang sudah ada |
+| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1 -Module Modul2 -Name <Fitur>` | 🟢 | ✅ | Dibuat manual mengikuti struktur skrip (skrip belum di `main`, PowerShell 7 belum terpasang) |
 | K5-A3 | Buat `App\Modules\Modul2\Modul2ServiceProvider` (muat `routes/{web,api,api.guest}.php`, view `modul2-<slug>`, `bindings.php`; prefix nama route `m2.` / `api.v1.m2.`; middleware `abilities:modul2:*`) | 🟢 | ⬜ | Contoh acuan: `Modul1ServiceProvider` (S-6.4 milik K4, belum ada; ikuti Panduan v4) |
 | K5-A4 | Aktifkan `Modul2ServiceProvider` di `bootstrap/providers.php` (urutan: …Shared, Modul1, **Modul2**, Fallback) | 🟢 | ⬜ | Cek `php artisan route:list` tanpa error |
 | K5-A5 | Buat `tests/Features/Modul2/<Fitur>` dan konfigurasi `Pest` untuk namespace Modul2 | 🟢 | ⬜ | `tests/Pest.php` dibuat K4 di Fase 8 |
@@ -122,7 +124,7 @@ Kolom "Mulai" menandai apa yang boleh dikerjakan **hari ini**. Kolom "Menunggu" 
 | F06.3 | Surat Pernyataan Siap Maju (Pembimbing Utama) | M | 🟡 | Form Request, validasi (`note` wajib bila `not_ready`, surat magang bila `online`) | `ReadinessService` (data), `FileStorageService` |
 | F06.4 | Verifikasi berkas BAAF | M | 🟡 | Aturan `result`/`items[]`/`note`, transisi status | `DocumentReader` |
 | F06.5 | Approval Koordinator sesuai rantai konfigurasi | M | 🟡 | Mesin langkah approval dari daftar `steps` | `ConfigurationReader::snapshotForGroup` |
-| F06.6 | Tolak dan ajukan ulang (catatan wajib) | M | 🟢 | Aturan R5 (422 bila `note` kosong), `resubmit` kembali ke langkah pertama | — |
+| F06.6 | Tolak dan ajukan ulang (catatan wajib) | M | 🟢 | Aturan R5 (422 bila `note` kosong), `resubmit` kembali ke langkah pertama. **Logika + tes selesai** (`SubmissionWorkflow`) | Route/Policy: `Modul2ServiceProvider`, `GroupAccessGate`; penyimpanan: ERD |
 | F06.7 | Riwayat dan daftar antrean | M | 🟡 | Query, filter `awaiting=me`, `status`, `stage_id` | Tabel kelompok/periode |
 
 ### 5.2 `Scheduling` — M07 Penjadwalan & penetapan penguji
@@ -231,7 +233,63 @@ Mengacu `build-plan.md` §7 (Dependensi dengan Kelompok 5). Tanggal sprint menun
 
 ---
 
-## 7. Definition of Done per fitur Modul 2
+## 7. Pembagian kerja anggota
+
+Sumber peran dan story point (SP): [project-overview-kel5.md](project-overview-kel5.md) bagian 2.1, 7, dan 13. Pembagian ini **usulan** dan perlu disetujui PM.
+
+### 7.1 Peran
+
+| Anggota | Peran | Tanggung jawab di build plan ini |
+|---|---|---|
+| Immanuel Parasian Lumbantobing | PM | Tanggal sprint (Q-05), paket GitHub (Q-13), koordinasi dengan K4 (K5-A10, K5-A11), memantau velocity dan pemotongan fitur ✂️, menyetujui pembagian ini |
+| Wahyu Nainggolan | SA | Draf ERD Modul 2 (K5-A9, Q-08) bersama developer, keputusan F00.9 dan kunci privat (Q-03, T7), aturan bisnis yang masih terbuka (Ketua Sidang, Pembimbing 2, T1–T8) |
+| Amanda Sitorus | UI/UX | Desain halaman Livewire tiap fitur (template #0066CC, font Inter, 360 px), konsistensi dengan Modul 1 |
+| Manuel Santana Sirait | Developer | Pemilik kode M06, M07, M11, M12 (lihat 7.2) |
+| Jose Simon Haris Purba | Developer | Pemilik kode M08 + F00.9, M09, M10 (lihat 7.2) |
+| Anggi Silalahi | SQA | Skenario uji tiap fitur Must, cek DoD butir 7 (kasus 401/403/404/409/422), verifikasi F00.9 dan F08.8, uji integrasi T-7.5 |
+
+### 7.2 Pembagian fitur antardeveloper
+
+Dasar pembagian: alur pengajuan sampai kelulusan (M06 → M07 → M11) dan dashboard M12 dipegang satu orang; rantai penilaian (M08 → M09 → M10) dipegang orang lain karena saling bergantung (lembar masukan → daftar revisi, nilai sidang → nilai akhir).
+
+| Developer | Sub-modul (folder) | Must (SP) | Should (SP) | Total SP |
+|---|---|---|---|---|
+| Manuel | M06 `Submissions`, M07 `Scheduling`, M11 `Graduation`, M12 `Progress` | 21 fitur (82) | 8 fitur (30) | 112 |
+| Jose | M08 `Assessment`, F00.9 `Signatures`, M09 `Revisions`, M10 `FinalGrades` | 18 fitur (73) | 3 fitur (9) | 82 |
+| **Jumlah** | | **39 (155)** | **11 (39)** | **194** |
+
+Beban Must dibuat hampir seimbang. Selisih total berasal dari fitur Should, yang hanya dikerjakan bila semua Must selesai; sisa Should Manuel boleh dialihkan ke Jose.
+
+**Fitur 🟢 yang bisa dimulai sekarang per developer:**
+
+| Developer | Fitur 🟢 |
+|---|---|
+| Manuel | F06.6, F07.3, F07.6, F11.2, F11.3 |
+| Jose | F08.2, F08.3, F08.5, F08.8, F08.9, F09.3, F09.5, F10.2, F10.3, F10.6 |
+
+F08.8 dan F00.9 tidak boleh dipotong (project overview bagian 1), jadi Jose memulainya lebih dulu.
+
+### 7.3 Tugas Tahap A
+
+| ID | Penanggung jawab |
+|---|---|
+| K5-A1 | Manuel, Jose |
+| K5-A2 | Manuel (✅) |
+| K5-A3, K5-A4 | Manuel |
+| K5-A5, K5-A6, K5-A7 | Jose |
+| K5-A8 | Jose (file revisi, berita acara) dan Manuel (artefak) |
+| K5-A9 | Wahyu, dibantu Manuel dan Jose |
+| K5-A10, K5-A11 | Immanuel |
+
+### 7.4 Aturan kerja sama
+
+- Setiap PR ditinjau developer lain; PR yang mengubah aturan bisnis juga ditinjau Wahyu.
+- Anggi menyiapkan skenario uji sebelum fitur Must dikerjakan, dan menandai fitur ✅ di tracker setelah diuji.
+- Amanda menyerahkan desain halaman sebelum developer mengerjakan Livewire fitur tersebut.
+
+---
+
+## 8. Definition of Done per fitur Modul 2
 
 Sebuah fitur dianggap selesai bila:
 
@@ -247,7 +305,7 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 8. Alur kerja branch dan PR
+## 9. Alur kerja branch dan PR
 
 - Satu PR per fitur per ID fitur (atau kelompok kecil). Nama branch: `feat/m2-<fitur>-<ringkas>`, `fix/m2-...`, `chore/...`.
 - PR setup Tahap A dipecah: (1) kerangka 8 fitur, (2) `Modul2ServiceProvider`, (3) tes dasar.
@@ -257,7 +315,7 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 9. Pertanyaan terbuka
+## 10. Pertanyaan terbuka
 
 | ID | Pertanyaan | Memblokir | Siapa memutuskan |
 |---|---|---|---|
@@ -273,8 +331,11 @@ Sebuah fitur dianggap selesai bila:
 
 ---
 
-## 10. Log
+## 11. Log
 
 | Tanggal | Perubahan |
 |---|---|
 | 1 Des 2026 | Dokumen dibuat. Analisis awal: kode Modul 2 = 0; 15 fitur 🟢, 17 🟡, 18 ⛔ |
+| 1 Des 2026 | Versi 0.2: aset `app/Modules/Modul2/Features/` ditambahkan ke `main`; `build-tracker-kel5.md` dibuat; `new-feature.ps1` belum ada di `main` dan butuh PowerShell 7+ |
+| 1 Des 2026 | K5-A2 selesai: kerangka 8 fitur Modul 2 + folder tes (branch `chore/m2-kerangka-fitur`) |
+| 1 Des 2026 | F06.6: logika tolak dan ajukan ulang selesai dengan tes (branch `feat/m2-submissions-tolak-ajukan-ulang`); status di tracker 🟡 |
