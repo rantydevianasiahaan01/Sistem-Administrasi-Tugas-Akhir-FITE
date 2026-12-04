@@ -88,4 +88,12 @@
             </a>
         @endif
     @endforeach
+
+    {{-- Figma GABUNGAN M-01: catatan menu mahasiswa yang masih terkunci --}}
+    @if ($items->contains(fn ($i) => ($i['locked_reason'] ?? null) === 'kelompok'))
+        <p x-show="!ciut" class="mt-4 flex gap-1.5 px-2 text-[11px] leading-4 text-fite-text-secondary">
+            <flux:icon.lock-closed variant="micro" class="mt-px size-3.5 shrink-0" />
+            Tersedia setelah status Layak dan dipetakan ke kelompok
+        </p>
+    @endif
 </nav>

@@ -185,6 +185,31 @@ final class DashboardBuilder
             $this->card('ready_to_publish', $readyToPublish, "$readyToPublish kelompok siap dipublikasikan", 'Judul sudah disetujui; publikasikan pembimbingnya.', 'm1.groups.index'),
         ];
 
+        // Figma K01 "Perlu tindakan Anda" + "Seminar & Sidang · perlu tindakan". Angka fitur yang belum ada = 0.
+        $names = $pendingRegistrations > 0 ? $this->registrations->pendingStudentNames($period->id) : [];
+        $act = fn (string $label, int $n, string $desc, string $button, string $route) => [
+            'label' => $label, 'count' => $n, 'description' => $desc, 'button' => $button, 'url' => $this->url($route),
+        ];
+        $data['actions'] = [
+            $act('Verifikasi kelayakan pendaftaran', $pendingRegistrations,
+                $names !== [] ? implode(', ', $names).($pendingRegistrations > count($names) ? ', dan lainnya' : '') : 'Tidak ada pendaftaran yang menunggu.', 'Buka Verifikasi', 'm1.registrations.queue'),
+            $act('Validasi usulan judul & tetapkan pembimbing', $awaitingValidation,
+                $awaitingValidation > 0 ? "$awaitingValidation usulan sudah dipilih dosen." : 'Belum ada usulan yang dipilih dosen.', 'Validasi Judul', 'm1.supervisors.validation'),
+            $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
+                $readyToPublish > 0 ? "$readyToPublish kelompok siap dipublikasikan." : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
+            $act('Bentuk kelompok', $ungrouped, "$ungrouped mahasiswa Layak belum masuk kelompok", 'Buka Pemetaan', 'm1.groups.index'),
+            $act('Validasi formulir bimbingan', 0, 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
+            $act('Tetapkan dosen penguji', 0, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm2.examiners.index'),
+            $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
+            $act('Validasi MoM, LA & LA MoM', 0, 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+        ];
+        $data['m2_actions'] = [
+            $act('Penetapan dosen penguji (Kelompok › Penguji)', 0, '', 'Buka', 'm2.examiners.index'),
+            $act('Approval pengajuan seminar/sidang', 0, '', 'Buka', 'm2.submissions.queue'),
+            $act('Penjadwalan seminar/sidang (hari & sesi)', 0, '', 'Buka', 'm2.schedules.index'),
+            $act('Nilai akhir', 0, '', 'Buka', 'm2.final-grades.index'),
+        ];
+
         return $data;
     }
 

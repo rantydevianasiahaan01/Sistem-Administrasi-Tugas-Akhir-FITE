@@ -85,9 +85,9 @@ return [
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form'],
-            ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index'],
-            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.schedules.index'],
-            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.final-grades.mine'],
+            ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'requires' => 'kelompok'],
+            ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'route' => 'm2.schedules.index', 'requires' => 'kelompok'],
+            ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'route' => 'm2.final-grades.mine', 'requires' => 'kelompok'],
             ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],

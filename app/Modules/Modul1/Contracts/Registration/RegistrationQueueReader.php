@@ -18,4 +18,11 @@ interface RegistrationQueueReader
 
     /** Pendaftaran yang sudah diajukan (semua status selain `draft`) di periode itu; Beranda BAAF. */
     public function submittedCount(int $periodId): int;
+
+    /**
+     * Nama mahasiswa yang pendaftarannya menunggu verifikasi (terlama dulu); Beranda Koordinator (Figma K01).
+     *
+     * @return list<string>
+     */
+    public function pendingStudentNames(int $periodId, int $limit = 3): array;
 }

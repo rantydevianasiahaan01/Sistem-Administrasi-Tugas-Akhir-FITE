@@ -189,6 +189,22 @@ belum diikuti sebelumnya:
 - Catatan: Figma K12 menulis "lolos verifikasi BAAF", sedangkan revisi B04 menyatakan berkas pengajuan tidak
   diverifikasi BAAF; prototipe mengikuti revisi terbaru.
 
+## Tahap 11: Pendaftaran mahasiswa & Beranda Koordinator (Figma GABUNGAN), pratinjau berkas
+
+- **Pendaftaran TA** (Figma GABUNGAN M-01a–M-01h), view `registration-form` ditulis ulang; logika Livewire tim tetap:
+  langkah Daftar · Verifikasi · Layak · Dipetakan, "Data mahasiswa · hanya baca", kartu syarat 2 kolom dengan status
+  (Belum lengkap · Lengkap · Perlu Perbaikan · Terkunci), unggah bukti tarik-&-lepas, "Pernyataan dan pengajuan"
+  (Kirim aktif setelah lengkap + dicentang). Status menunggu/layak/tidak layak → "Status & Riwayat Kelayakan".
+  Formulir tampil sejak awal; draf dibuat otomatis saat Simpan Draf/Kirim pertama (`RegistrationForm::registration()`).
+- **Menu mahasiswa**: Kelompok TA, Seminar & Sidang, Nilai & Kelulusan terkunci sampai mahasiswa masuk kelompok
+  (`'requires' => 'kelompok'`, `Menu::sudahBerkelompok()` lewat `GroupAccessGate::summariesFor`), dengan catatan
+  "Tersedia setelah status Layak dan dipetakan ke kelompok". Header: "NIM … · Peserta TA 2026/2027".
+- **Beranda Koordinator** (Figma K01/K-00): "Beranda · Koordinator TA S1IF", "Perlu tindakan Anda" (8 tindakan)
+  dan "Seminar & Sidang · perlu tindakan"; tombol biru bila ada angka. Kontrak
+  `RegistrationQueueReader::pendingStudentNames()`.
+- **Pratinjau berkas tidak mengunduh**: `file-link` mode pratinjau membuka jendela di halaman (PDF di iframe, gambar
+  sebagai gambar) dengan tombol Unduh terpisah; `FileDownloadController::preview` mengirim PNG/JPG/PDF `inline`.
+
 ## Belum dikerjakan
 
 - Halaman Modul 2 masih prototipe (data contoh); fitur aslinya dikerjakan Kelompok 5.

@@ -87,6 +87,12 @@ final class Menu
     /** @param array{label: string, route: string} $item */
     private static function resolve(array $item): array
     {
+        // 'requires' => 'kelompok': mahasiswa baru boleh membuka setelah Layak dan dipetakan ke kelompok
+        // (Figma GABUNGAN M-01: "Tersedia setelah status Layak dan dipetakan ke kelompok").
+        if (($item['requires'] ?? null) === 'kelompok' && ! self::sudahBerkelompok()) {
+            return $item + ['href' => '#', 'ready' => false, 'current' => false, 'locked_reason' => 'kelompok'];
+        }
+
         $ready = Route::has($item['route']);
 
         return $item + [
@@ -107,5 +113,17 @@ final class Menu
             ->take(2)
             ->map(fn (string $kata) => mb_strtoupper(mb_substr($kata, 0, 1)))
             ->implode('');
+    }
+
+    /** Pengguna masuk ke minimal satu kelompok TA (kontrak publik Groups). Dihitung sekali per request. */
+    public static function sudahBerkelompok(): bool
+    {
+        static $cache = [];
+        $id = (int) auth()->id();
+        if ($id === 0) {
+            return false;
+        }
+
+        return $cache[$id] ??= app(\App\Contracts\Modul1\Groups\GroupAccessGate::class)->summariesFor($id) !== [];
     }
 }

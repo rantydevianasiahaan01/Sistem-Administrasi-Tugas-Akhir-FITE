@@ -78,10 +78,17 @@ it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
     $this->get('/pengumuman')->assertRedirect('/login');
 });
 
-it('tidak ada lagi menu terkunci di sidebar keempat peran', function (string $role) {
+it('tidak ada menu terkunci untuk dosen, koordinator, dan BAAF', function (string $role) {
     $html = $this->actingAs($this->users[$role])->get('/dashboard')->assertOk()->getContent();
     expect($html)->not->toContain('(belum tersedia)')->not->toContain('aria-disabled="true" tabindex="-1"');
-})->with(['mahasiswa', 'dosen', 'koordinator', 'baaf']);
+})->with(['dosen', 'koordinator', 'baaf']);
+
+it('mahasiswa belum berkelompok: Kelompok TA, Seminar & Sidang, Nilai & Kelulusan terkunci dengan catatan (Figma M-01)', function () {
+    $html = $this->actingAs($this->users['mahasiswa'])->get('/dashboard')->assertOk()->getContent();
+    expect($html)->toContain('Tersedia setelah status Layak dan dipetakan ke kelompok')
+        ->toContain('Kelompok TA (belum tersedia)')->toContain('Nilai &amp; Kelulusan (belum tersedia)')
+        ->not->toContain('Pendaftaran TA (belum tersedia)');
+});
 
 it('menu BAAF mengikuti revisi Figma: Akun Pengguna, tanpa Master Data, submenu Kelulusan', function () {
     $html = $this->actingAs($this->users['baaf'])->get('/dashboard')->assertOk()->getContent();

@@ -62,9 +62,11 @@ final class CurrentRole
             return $demo['identitas'];
         }
 
-        // Username mahasiswa = NIM (BR-15).
+        // Username mahasiswa = NIM (BR-15). Figma GABUNGAN M-01: "NIM 11322001 · Peserta TA 2026/2027".
         if ($role === 'mahasiswa' && filled($user->username ?? null)) {
-            return 'NIM '.$user->username;
+            $periode = ! empty($user->study_program_id) ? app(PeriodReader::class)->activePeriod((int) $user->study_program_id) : null;
+
+            return 'NIM '.$user->username.($periode ? ' · Peserta TA '.$periode->name : '');
         }
 
         // Figma B01–B21: akun BAAF bersubjudul nama unit.
