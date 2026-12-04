@@ -22,7 +22,10 @@
             <span class="truncate text-xs font-medium lg:text-[17px] lg:font-semibold lg:leading-7">Sistem Administrasi TA FITE</span>
         </a>
 
-        {{-- Notifikasi (placeholder; isi asli menyusul di fitur notifikasi) --}}
+        {{-- Notifikasi: lonceng asli dari fitur Notifications (FR-M00-07); placeholder bila fitur tidak terpasang --}}
+        @if (\Illuminate\Support\Facades\Route::has('m1.notifications.index'))
+            <livewire:modul1-notifications::bell />
+        @else
         <flux:dropdown position="bottom" align="end">
             <button type="button" class="flex items-center gap-1 rounded-md p-1 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white" aria-label="Notifikasi{{ $unread ? ", $unread belum dibaca" : '' }}">
                 <flux:icon.bell variant="outline" class="size-5" />
@@ -36,6 +39,7 @@
                 <div class="px-3 py-6 text-center text-sm text-fite-text-secondary">Belum ada notifikasi.</div>
             </flux:menu>
         </flux:dropdown>
+        @endif
 
         {{-- Akun pengguna --}}
         <flux:dropdown position="bottom" align="end">
