@@ -14,7 +14,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 3 / 11 selesai (K5-A2, K5-A3, K5-A4 ✅; K5-A9 🟡 ERD v2.0 siap diserahkan ke K4) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.9` sudah diselaraskan v2.0, `F08.6` masih perlu penyesuaian) |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.6` & `F08.9` sudah diselaraskan v2.0) |
 | M09 `Revisions` | 🟡 | 0 / 5 selesai; `F09.3` 🟡 (logika + 12 tes) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
@@ -33,7 +33,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Fitur (ID baru) | Berkas terkait | Dampak revisi v2.0 | Tindakan |
 |---|---|---|---|
 | `F06.5` *(dulu F06.6)* | `Submissions/Services/SubmissionWorkflow.php`, `ApprovalStep.php` | Langkah verifikasi BAAF dihapus; alur M06 tetap `Pembimbing → Koordinator` | Hapus kasus `Baaf` dari `ApprovalStep` & `defaultChain()` |
-| `F08.6` | `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Data/*` | Disederhanakan menjadi 3 kategori (`passed_without_revision`, `passed_with_revision`, `failed_retake`) oleh Ketua Sidang saja (tanpa saran otomatis & tanpa konfirmasi 4 dosen) | Sederhanakan service, DTO, dan tes ke 3 kategori & persetujuan tunggal Ketua Sidang |
+| `F08.6` | `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Data/*` | Disederhanakan menjadi 3 kategori (`passed_without_revision`, `passed_with_revision`, `failed_retake`) oleh Ketua Sidang saja (tanpa saran otomatis & tanpa konfirmasi 4 dosen) | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-berita-acara`) |
 | `F08.9` *(dulu F08.8)* | `Assessment/Services/ScoreLockService.php`, `ScoreLockStatus.php` | Hash SHA-256 dihapus; ERD v2.0 memakai status `locked` + tabel `score_unlocks` | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-kunci-nilai`) |
 | `F09.3` | `Revisions/Data/RevisionStatus.php` | Logika inti tetap sesuai; ERD v2.0 memakai enum `in_progress`, `returned`, `completed` | Penyesuaian minor nama enum saat menyambung Model |
 | `F08.5`, `F10.2`, `F10.3` | `ScoreCalculatorService`, `FinalGradeCalculator`, `GradeConverterService` | Selaras penuh dengan v2.0 (`F10.2` sudah fleksibel untuk komponen baru `examination` F08.8) | Tidak perlu ubah logika inti |
@@ -121,9 +121,9 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| DTO & `AssessmentMinutesService`, `SubmitAssessmentMinutesRequest`, 16 tes Pest | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
-| Penyesuaian v2.0: sederhanakan ke 3 kategori keputusan & persetujuan Ketua Sidang saja (hapus saran otomatis & konfirmasi 4 dosen) | `AssessmentMinutesService.php` & tes terkait | ⬜ |
-| Model `assessment_minutes` & `assessment_results`, PDF bernomor F00.8, route & Policy | — | ⛔ menunggu migrasi `schema/` K4 & F00.8 |
+| Enum `AssessmentOutcome` (3 kategori), record `AssessmentDecision`, `AssessmentMinutesService::decide()`, `SubmitAssessmentMinutesRequest`, 14 tes Pest (AC-F08.6-01 s.d. -03, 409 penilaian belum lengkap & keputusan ganda) | `Assessment/Data/AssessmentOutcome.php`, `Assessment/Data/AssessmentDecision.php`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
+| Penyesuaian v2.0 (4 Des 2026): satu keputusan per jadwal, 3 kategori tetap, tanpa saran otomatis/konfirmasi 4 dosen/versi/carried-over; 9 kelas lama (`ClassificationRule`, `Minutes*`, `StudentDecision*`) dihapus | `Assessment/Data/*`, `AssessmentMinutesService.php` | ✅ |
+| Model `assessment_results`, PDF bernomor F00.8 (AC-06), Policy Pembimbing 1 (AC-04), buka revisi M09 + status ke Modul 1 + notifikasi (AC-05), route | — | ⛔ menunggu migrasi `schema/` K4 & F00.8 |
 
 **F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
@@ -205,3 +205,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 3 Des 2026 | Kontrak Modul 1 + 14 Fake + `SampleData` + Fase 10 + Auth masuk `main`; K5-A3 & K5-A4 ✅ (`Modul2ServiceProvider`); F08.8 (lama), F10.3, F10.2, F08.5, F08.6, F09.3 🟡 (total 118 tes, 393 assertion lolos) |
 | 4 Des 2026 | Tracker diselaraskan ke spesifikasi Modul 2 v2.0 / SRS v3.0: **42 fitur** (35 Must, 7 Should; 147 SP), 10 fitur dihapus termasuk `F00.9 Signatures`, 2 fitur baru (`F07.1`, `F08.8`), ID lama dipetakan ulang (`F06.6→F06.5`, `F08.8→F08.9`), dan dampak terhadap kode yang sudah ada dicatat |
 | 4 Des 2026 | `F08.9` diselaraskan ke v2.0: tanpa hash, status `locked`, 14 tes lolos (branch `fix/m2-assessment-kunci-nilai`) |
+| 4 Des 2026 | `F08.6` diselaraskan ke v2.0: 3 kategori keputusan oleh Ketua Sidang, satu keputusan per jadwal, 14 tes lolos (branch `fix/m2-assessment-berita-acara`) |
