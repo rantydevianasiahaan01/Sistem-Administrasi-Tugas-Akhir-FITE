@@ -45,7 +45,8 @@
                     </div>
                     <div class="min-h-0 flex-1 overflow-auto bg-fite-subtle">
                         @if ($previewKind === 'pdf')
-                            <div data-src="{{ $previewUrl }}" x-data="pratinjauPdf($el.dataset.src)" class="h-full">
+                            <div data-src="{{ $previewUrl }}" data-pdfjs="{{ asset('vendor/pdfjs/pdf.min.js') }}" data-worker="{{ asset('vendor/pdfjs/pdf.worker.min.js') }}"
+                                 x-data="pratinjauPdf({ ...$el.dataset })" class="h-full">
                                 <p x-show="memuat" class="p-6 text-center text-sm text-fite-text-secondary">Memuat pratinjau…</p>
                                 <p x-show="gagal" x-cloak class="p-6 text-center text-sm text-fite-danger">Pratinjau tidak dapat ditampilkan. Gunakan tombol Unduh.</p>
                                 <div x-ref="halaman" class="px-4 py-4"></div>

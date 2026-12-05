@@ -3,16 +3,14 @@
  * Tidak bergantung pada penampil PDF bawaan browser, sehingga berkas tidak pernah
  * terunduh otomatis meskipun browser diatur "unduh PDF" (mis. Chrome/Edge tertentu).
  *
- *   <div x-data="pratinjauPdf('{{ $url }}')"> <div x-ref="halaman"></div> </div>
+ * PDF.js disertakan di public/vendor/pdfjs (bukan paket npm) dan baru dimuat saat pratinjau dibuka.
+ *   <div data-src="…" data-pdfjs="{{ asset('vendor/pdfjs/pdf.min.js') }}" data-worker="…" x-data="pratinjauPdf($el.dataset)">
  */
 let pdfjsSiap = null;
 
-function muatPdfjs() {
-    pdfjsSiap ??= Promise.all([
-        import('pdfjs-dist'),
-        import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-    ]).then(([pdfjs, worker]) => {
-        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+function muatPdfjs(lib, worker) {
+    pdfjsSiap ??= import(/* @vite-ignore */ lib).then((pdfjs) => {
+        pdfjs.GlobalWorkerOptions.workerSrc = worker;
         return pdfjs;
     });
 
@@ -20,15 +18,15 @@ function muatPdfjs() {
 }
 
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('pratinjauPdf', (url) => ({
+    window.Alpine.data('pratinjauPdf', (data) => ({
         memuat: true,
         gagal: false,
         jumlah: 0,
 
         async init() {
             try {
-                const pdfjs = await muatPdfjs();
-                const dokumen = await pdfjs.getDocument({ url, withCredentials: true }).promise;
+                const pdfjs = await muatPdfjs(data.pdfjs, data.worker);
+                const dokumen = await pdfjs.getDocument({ url: data.src, withCredentials: true }).promise;
                 this.jumlah = dokumen.numPages;
                 const wadah = this.$refs.halaman;
                 const lebar = Math.max(320, wadah.clientWidth - 32);

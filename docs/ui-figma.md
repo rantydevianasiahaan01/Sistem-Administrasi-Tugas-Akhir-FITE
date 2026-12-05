@@ -248,8 +248,8 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
 - **Detail Verifikasi (K-01b/K-01c):** tiap syarat ditandai *Memenuhi / Tidak Memenuhi* (mulai belum diperiksa), kartu
   "Tetapkan hasil" dengan **Terima** (semua Memenuhi) dan **Perlu Perbaikan** (modal "Kembalikan untuk perbaikan",
   catatan wajib; item Tidak Memenuhi otomatis ditandai perlu diganti). Komponen: `VerificationShow::terima()` / `kembalikan()`.
-- **Pratinjau bukti (ikon mata):** `file-link variant="tautan"` → "Pratinjau · Unduh". PDF dirender **PDF.js**
-  (`resources/js/pratinjau-pdf.js`, paket `pdfjs-dist`) di jendela pratinjau, jadi tidak pernah terunduh otomatis walau
+- **Pratinjau bukti (ikon mata):** `file-link variant="tautan"` → "Pratinjau · Unduh". PDF dirender **PDF.js** (disertakan di `public/vendor/pdfjs`, tanpa paket npm)
+  lewat `resources/js/pratinjau-pdf.js` di jendela pratinjau, jadi tidak pernah terunduh otomatis walau
   browser diatur "unduh PDF". Gambar tampil sebagai `<img>`.
 - **Beranda Koordinator (K01):** deskripsi aksi menyebut kelompok/dosen ("TAIF-4 dipilih …", "TAIF-2 siap dipublikasikan"),
   bagian Pengumuman bergaya v6 (label [Kategori] · Disematkan · Lampiran PDF, tombol "Lihat Semua").
