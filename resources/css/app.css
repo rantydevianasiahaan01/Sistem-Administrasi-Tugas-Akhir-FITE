@@ -8,6 +8,7 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 @source '../../app/Modules/**/*.blade.php';
+@source not '../../public/vendor';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
