@@ -2,11 +2,11 @@
 
 | Kolom | Isi |
 |---|---|
-| Versi | 1.0 (4 Desember 2026) |
-| Status | **Aktif**, diselaraskan dengan spesifikasi Modul 2 v2.0 / SRS v3.0 (4 Desember 2026) |
+| Versi | 1.1 (5 Desember 2026) |
+| Status | **Aktif**, diselaraskan dengan PRD & ERD Modul 2 v2.1 (5 Desember 2026); SRS v3.0 belum memuat perubahan v2.1 |
 | Untuk | Kelompok 5 (pemilik Modul 2: M06–M12) |
-| Dasar | `NEW-PEMBAGIAN_MODUL_TA_MODUL_2.pdf` (42 fitur), `PRD_Modul_2_M06-M12_v2.md`, `ERD-modul2.md` & `ERD-modul2.dbml` (26 tabel + 4 view), `SRS_Modul2_Kelompok_5_v3.pdf`, `Product_Backlog_Modul_2_Kelompok_5_Baru.csv` (PB-B01–PB-B67), `Use_Case_Diagram/Scenario`, `User_Story`, `Activity_Diagram`, `Class_Diagram` v2.0 (4 Des 2026), kondisi repo `main`, `Rancangan_Route_API_Modul1_Modul2_v3.md`, `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` & `build-tracker.md` (Kelompok 4), `project-overview-kel5.md` |
-| Tujuan | (1) Mencatat posisi Modul 2 hari ini, (2) menandai bagian yang **sudah bisa dikerjakan** sekarang, (3) menyusun urutan pembangunan **42 fitur Modul 2 (147 SP)** per sprint mengikuti serah-terima Modul 1 |
+| Dasar | `NEW-PEMBAGIAN_MODUL_TA_MODUL_2.pdf` (42 fitur, sebelum F09.5 dihapus), `PRD_Modul_2_M06-M12_v2.md`, `ERD-modul2.md` & `ERD-modul2.dbml` (28 tabel + 4 view), `SRS_Modul2_Kelompok_5_v3.pdf`, `Product_Backlog_Modul_2_Kelompok_5_Baru.csv` (PB-B01–PB-B67), `Use_Case_Diagram/Scenario`, `User_Story`, `Activity_Diagram`, `Class_Diagram` v2.0 (4 Des 2026), kondisi repo `main`, `Rancangan_Route_API_Modul1_Modul2_v3.md`, `Panduan_Inisialisasi_Repo_v4_30Nov.md`, `build-plan.md` & `build-tracker.md` (Kelompok 4), `project-overview-kel5.md` |
+| Tujuan | (1) Mencatat posisi Modul 2 hari ini, (2) menandai bagian yang **sudah bisa dikerjakan** sekarang, (3) menyusun urutan pembangunan **41 fitur Modul 2 (144 SP)** per sprint mengikuti serah-terima Modul 1 |
 
 Catatan: Tanggal kalender sprint masih menunggu ketetapan PM (Q-05), sehingga sprint ditulis sebagai urutan (S4–S7). Perubahan besar dari v0.3 (50 fitur / 194 SP) ke v1.0 (42 fitur / 147 SP) dirangkum di §1.1.
 
@@ -26,14 +26,18 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 
 ## 1. Ringkasan
 
-- **Cakupan Modul 2 (v2.0):** **42 fitur** (**35 Must = 124 SP**, **7 Should = 23 SP**, total **147 SP**), 7 sub-modul (`M06`–`M12`), UC-01–UC-42, PB-B18–PB-B67.
+- **Cakupan Modul 2 (v2.1):** **41 fitur** (**35 Must = 124 SP**, **6 Should = 20 SP**, total **144 SP**), 7 sub-modul (`M06`–`M12`), UC-01–UC-42 tanpa UC-25, PB-B18–PB-B67 tanpa PB-B63.
 - **Progres kode saat ini:** `Modul2ServiceProvider` aktif di `main`; **7 fitur** sudah memiliki logika murni + tes Pest lolos (`F06.5` [dulu F06.6], `F08.5`, `F08.6`, `F08.9` [dulu F08.8], `F09.3`, `F10.2`, `F10.3` — total 118 tes, 393 assertion). Tiga di antaranya (`F06.5`, `F08.6`, `F08.9`) perlu penyesuaian minor mengikuti penyederhanaan v2.0.
-- **Dari 42 fitur:** 🟢 16 bisa langsung dikerjakan logikanya, 🟡 24 sebagian (kontrak & Fake sudah tersedia di `main`), ⛔ 2 terblokir (rincian di bagian 5.8).
-- **Blocker utama saat ini:** migrasi tabel Modul 2 di proyek `schema/` Kelompok 4 (ERD v2.0 sudah siap diserahkan ke K4) dan implementasi nyata layanan Modul 1 (Sprint 4–6 K4).
-- **Strategi:** teruskan pembangunan logika murni + service berbasis Fake Modul 1 bersama tesnya, serahkan ERD v2.0 (26 tabel + 4 view) ke K4 agar migrasi `schema/` segera turun, lalu sambungkan Model, Route, Policy, dan integrasi nyata.
-- **Jalur kritis Modul 2:** serah-terima ERD v2.0 → migrasi `schema/` K4 → Model + Route + Policy memakai Fake → *(menunggu Sprint 4–6 Modul 1)* → integrasi nyata → uji siklus penuh (T-7.5).
+- **Dari 41 fitur:** 🟢 15 bisa langsung dikerjakan logikanya, 🟡 24 sebagian (kontrak & Fake sudah tersedia di `main`), ⛔ 2 terblokir (rincian di bagian 5.8).
+- **Blocker utama saat ini:** migrasi penyesuaian ERD v2.1 (26 tabel v2.0 sudah di `main`, PR #55–#60), 4 view M12, dan implementasi nyata layanan Modul 1 (Sprint 4–6 K4).
+- **Strategi:** buat migrasi penyesuaian v2.1, lalu teruskan logika, service, dan halaman Modul 2 di atas skema tersebut memakai Fake Modul 1; sambungkan integrasi nyata saat tersedia.
+- **Jalur kritis Modul 2:** migrasi penyesuaian v2.1 → Model + Route + Policy memakai Fake → *(menunggu Sprint 4–6 Modul 1)* → integrasi nyata → uji siklus penuh (T-7.5).
 
-### 1.1 Ringkasan perubahan cakupan (v0.3 → v1.0 / 4 Des 2026)
+### 1.1 Ringkasan perubahan cakupan
+
+**v1.1 (5 Des 2026), mengikuti desain Figma:** F09.5 dihapus; daftar hadir (F08.2) menjadi unggahan dari templat; berita acara (F08.6) diunggah, bernomor manual, dan dikonfirmasi Pembimbing 2 serta penguji; templat feedback untuk Seminar Proposal dan Seminar Hasil (F08.3); tanggapan revisi per lembar masukan (F09.2); tenggat revisi ditetapkan Ketua Sidang (F09.4). Rincian di PRD §12.
+
+**v0.3 → v1.0 (4 Des 2026):**
 
 - **Dihapus (10 fitur dari baseline 50 fitur):**
   1. `F06.4` (lama) Verifikasi berkas oleh BAAF → alur approval M06 kini tetap: Gate F05.9 → Pembimbing → Koordinator.
@@ -51,9 +55,9 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
   2. `F08.8` (UC-18, PB-B39, Must, 3 SP): Penilaian proses pengujian dengan rubrik dari konfigurasi (PGJ).
 - **Penyederhanaan aturan bisnis utama:**
   - `F06.2`: gate otomatis hanya dari API F05.9 (dokumen lengkap, similarity lolos, bimbingan cukup), tanpa pemeriksaan jendela timeline.
-  - `F08.6`: keputusan hasil disederhanakan menjadi 3 kategori (`Lulus Tanpa Perbaikan`, `Lulus Dengan Perbaikan`, `Tidak Lulus Dengan Seminar Ulang`), disetujui oleh Ketua Sidang saja (tanpa saran otomatis dan tanpa konfirmasi 4 dosen).
+  - `F08.6`: keputusan hasil disederhanakan menjadi 3 kategori (`Lulus Tanpa Perbaikan`, `Lulus Dengan Perbaikan`, `Tidak Lulus Dengan Seminar Ulang`), ditetapkan Ketua Sidang tanpa saran otomatis (v1.1: ditambah konfirmasi dosen).
   - `F08.9` (dulu `F08.8`): kunci nilai setelah dikirim & buka kunci oleh Koordinator dengan alasan **tanpa hash SHA-256** (tetap wajib tidak dipotong untuk demo keamanan PB-B59).
-  - `F09.2`: unggah dokumen revisi disertai catatan dan tanggapan (bukan tanggapan per poin).
+  - `F09.2`: unggah dokumen revisi disertai catatan dan tanggapan (bukan tanggapan per poin; v1.1: tanggapan per lembar masukan).
   - `F10.2`: rekap nilai akhir kini mencakup komponen proses pengujian (`examination`, F08.8).
   - `F10.5`: ekspor nilai Excel hanya untuk Koordinator (BAAF ditolak 403).
 
@@ -78,7 +82,7 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 
 | Kebutuhan | Status di repo | Rencana Kelompok 4 |
 |---|---|---|
-| Migrasi tabel Modul 2 (26 tabel + 4 view dari ERD v2.0) | ⬜ | Setelah K5 menyerahkan `ERD-modul2.dbml` ke proyek `schema/` K4 (K5-A9) |
+| Migrasi tabel Modul 2 (28 tabel + 4 view dari ERD v2.1) | 🟡 | 26 tabel v2.0 sudah di `main`; migrasi penyesuaian v2.1 dan 4 view belum dibuat |
 | Tes Arch, kunci permukaan kontrak, tag `contracts-v1.0.0`, CI workflow | ⬜ | Sebelum/awal Sprint 4 |
 | Implementasi nyata Configuration (tahap, timeline), Grouping + pembimbing | ⬜ | Sprint 4 (sementara pakai Fake) |
 | Implementasi nyata Files, Notifications, Announcements, dokumen wajib, bobot/rubrik, F00.8 PDF bernomor, seed skala nilai | ⬜ | Sprint 5 (sementara pakai Fake) |
@@ -89,9 +93,9 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 | Dokumen | Status | Catatan |
 |---|---|---|
 | Pembagian Modul TA — Modul 2 (baru, 42 fitur) | ✅ | 4 Des 2026 |
-| PRD Modul 2 v2.0 & Product Backlog (PB-B01–PB-B67) | ✅ | 4 Des 2026 |
+| PRD Modul 2 v2.1 & Product Backlog (PB-B01–PB-B67) | ✅ | PRD 5 Des 2026; backlog belum mencatat penghapusan PB-B63 |
 | SRS Modul 2 v3.0 | ✅ | 4 Des 2026 |
-| ERD Modul 2 v2.0 (`ERD-modul2.md` & `ERD-modul2.dbml`) | ✅ | 26 tabel + 4 view, 75 FK, merujuk 11 tabel Modul 1; siap diserahkan ke K4 |
+| ERD Modul 2 v2.1 (`ERD-modul2.md` & `ERD-modul2.dbml`) | ✅ | 28 tabel + 4 view, 80 FK, merujuk 11 tabel Modul 1 |
 | Use Case Diagram & Scenario, User Story, Activity & Class Diagram v2.0 | ✅ | 4 Des 2026 |
 
 ---
@@ -103,11 +107,11 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 | `Submissions` | M06 | F06.1–F06.6 | 6 (6 M, 0 S) | 22 | bagian 10 |
 | `Scheduling` | M07 | F07.1–F07.4 | 4 (3 M, 1 S) | 12 | bagian 11 |
 | `Assessment` | M08 | F08.1–F08.10 | 10 (9 M, 1 S) | 35 | bagian 12 |
-| `Revisions` | M09 | F09.1–F09.5 | 5 (4 M, 1 S) | 19 | bagian 13 |
+| `Revisions` | M09 | F09.1–F09.4 | 4 (4 M, 0 S) | 16 | bagian 13 |
 | `FinalGrades` | M10 | F10.1–F10.6 | 6 (5 M, 1 S) | 19 | bagian 14 |
 | `Graduation` | M11 | F11.1–F11.5 | 5 (4 M, 1 S) | 14 | bagian 15 |
 | `Progress` | M12 | F12.1–F12.6 | 6 (4 M, 2 S) | 26 | bagian 16 |
-| **Total** | **M06–M12** | **42 fitur** | **42 (35 M, 7 S)** | **147** | |
+| **Total** | **M06–M12** | **41 fitur** | **41 (35 M, 6 S)** | **144** | |
 
 Folder `Signatures` (dulu untuk F00.9) **dihapus** dari cakupan v2.0. Pola folder, perintah, dan batas modul tetap sama dengan Modul 1: `app/Modules/Modul2/Features/<Fitur>/…`, memakai **hanya** `App\Contracts\Modul1`, dan tidak memakai `App\Modules\Modul1` (dipaksa tes Arch).
 
@@ -125,7 +129,7 @@ Folder `Signatures` (dulu untuk F00.9) **dihapus** dari cakupan v2.0. Pola folde
 | K5-A6 | Verifikasi `AssessmentStatusProvider` & DTO `StageAssessmentStatus` terhadap Spesifikasi Kontrak §3.13 | 🟡 | ⬜ | Interface sudah diperbarui K4; perlu verifikasi K5 |
 | K5-A7 | Daftarkan `AssessmentStatusProvider` asli menggantikan Null fallback | ⛔ | ⬜ | Menunggu data nyata (Sprint 6) |
 | K5-A8 | Daftarkan `FileAccessResolver` Modul 2 di `bindings.php` (tag `modul1.file_access`) untuk file feedback, revisi, artefak, berita acara, STMS/SKL | ⛔ | ⬜ | Menunggu `FileAccessResolver` (Files, Sprint 5) |
-| K5-A9 | Serahkan `ERD-modul2.dbml` v2.0 (26 tabel + 4 view) ke K4 untuk migrasi di proyek `schema/` | 🟢 | 🟡 | Dokumen ERD v2.0 selesai 4 Des 2026; tinggal serah-terima & kesepakatan penamaan dengan K4 |
+| K5-A9 | Serahkan `ERD-modul2.dbml` v2.1 (28 tabel + 4 view) ke K4 untuk migrasi di proyek `schema/` | 🟢 | 🟡 | Migrasi 26 tabel v2.0 sudah di `main` (disetujui K4); menyusul migrasi penyesuaian v2.1 dan 4 view |
 | K5-A10 | Konfirmasi ke K4: Modul 2 **tidak** memakai spatie *teams* (label `ack:k5`) | 🟢 | ⬜ | Diminta K4 sebelum Sprint 4 |
 | K5-A11 | Tambah `CODEOWNERS` untuk `/app/Modules/Modul2/` dan `/app/Contracts/Modul2/` ke tim K5; pakai label `ack:k5` | ⛔ | ⬜ | Menunggu Q-13 dan S-12 K4 |
 
@@ -133,9 +137,9 @@ Folder `Signatures` (dulu untuk F00.9) **dihapus** dari cakupan v2.0. Pola folde
 
 ---
 
-## 5. Pembangunan fitur Modul 2 (42 fitur)
+## 5. Pembangunan fitur Modul 2 (41 fitur)
 
-Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah tersedia di `main`). Tingkat: **M** = Must, **S** = Should. Sprint mengacu PRD v2.0 §9 (`S4`–`S6` untuk Must, `Should` setelah Must selesai).
+Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah tersedia di `main`). Tingkat: **M** = Must, **S** = Should. Sprint mengacu PRD v2.1 §9 (`S4`–`S6` untuk Must, `Should` setelah Must selesai).
 
 ### 5.1 `Submissions` — M06 Pengajuan & persetujuan seminar/sidang (6 M, 0 S, 22 SP)
 
@@ -162,25 +166,24 @@ Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah terse
 | ID | UC / PB | Fitur | Tkt | SP | Sprint | Mulai | Yang bisa dikerjakan sekarang | Menunggu |
 |---|---|---|---|---|---|---|---|---|
 | F08.1 | UC-11 / PB-B32 | Akses berkas sidang (PBB, PGJ) | M | 2 | S5 | 🟡 | Service & Policy memakai `FileAccessService` & `DocumentReader` Fake | Implementasi nyata Files (K4 S5) |
-| F08.2 | UC-12 / PB-B33 | Daftar hadir digital oleh Pembimbing 1 / Ketua Sidang (PBB) | M | 3 | S5 | 🟢 | Service, aturan hari-H, Form Request `attendees[]` | Migrasi `assessment_attendances` |
-| F08.3 | UC-13 / PB-B34 | Lembar masukan per kelompok + unggah file feedback (PGJ, PBB) | M | 3 | S5 | 🟢 | Service `feedback_sheets` + validasi file feedback | Migrasi tabel & `FileStorageService` nyata |
+| F08.2 | UC-12 / PB-B33 | Daftar hadir: unduh templat, unggah pindaian oleh Pembimbing 1 / Ketua Sidang (PBB) | M | 3 | S5 | 🟢 | Service unggah berversi, Form Request berkas (PDF/JPG/PNG, 10 MB) | Migrasi `attendance_sheets`, berkas templat |
+| F08.3 | UC-13 / PB-B34 | Lembar masukan per kelompok + unggah file feedback; templat untuk Sempro & Semhas (PGJ, PBB) | M | 3 | S5 | 🟢 | Service `feedback_sheets` berversi + validasi file (PDF/DOCX, 10 MB) | Migrasi penyesuaian, berkas templat, `FileStorageService` nyata |
 | F08.4 | UC-14 / PB-B35 | Form penilaian berbasis rubrik (PGJ, PBB) | M | 5 | S5 | 🟡 | Validasi skor 0–100, draf → kirim, baca rubrik via `ConfigurationReader` Fake | Migrasi `score_sheets`/`score_items`, rubrik nyata |
 | F08.5 | UC-15 / PB-B36 | Hitung nilai otomatis (Sistem) | M | 5 | S5 | 🟢 | **Logika + 18 tes selesai** (`ScoreCalculatorService`) | Migrasi tabel & integrasi `score_sheets` |
-| F08.6 | UC-16 / PB-B37 | Berita acara & keputusan hasil (3 kategori, Ketua Sidang, PDF bernomor via F00.8) | M | 5 | S5 | 🟢 | **Logika + 16 tes ada** (`AssessmentMinutesService`); perlu penyesuaian ke 3 kategori & tanpa konfirmasi 4 dosen | Migrasi `assessment_minutes`/`assessment_results`, F00.8 (K4 S5) |
+| F08.6 | UC-16 / PB-B37 | Berita acara diunggah Ketua Sidang & dikonfirmasi dosen; 3 kategori keputusan | M | 5 | S5 | 🟢 | `AssessmentMinutesService` ada; perlu dikerjakan ulang: unggah, nomor manual, konfirmasi, efek setelah lengkap | Migrasi `minutes_submissions`/`minutes_confirmations`, berkas templat |
 | F08.7 | UC-17 / PB-B38 | Penilaian proses pembimbingan (PBB) | M | 3 | S5 | 🟡 | Service & Form Request rubrik bimbingan via `ConfigurationReader` Fake | Migrasi `guidance_scores`, rubrik nyata |
 | F08.8 | UC-18 / PB-B39 | Penilaian proses pengujian dengan rubrik dari konfigurasi (PGJ — **BARU**) | M | 3 | S5 | 🟢 | Service & Form Request rubrik pengujian via `ConfigurationReader` Fake | Migrasi `examination_scores`, rubrik nyata |
 | F08.9 | UC-19 / PB-B42 | Kunci nilai setelah dikirim & buka kunci oleh Koordinator dengan alasan (dulu F08.8; tanpa hash; **tidak boleh dipotong** untuk PB-B59) | M | 3 | S6 | 🟢 | **Logika + 19 tes ada** (`ScoreLockService`); perlu penyesuaian hapus hash & selaraskan ke status `locked` + `score_unlocks` | Migrasi `score_sheets`/`score_unlocks`, Policy Koordinator |
 | F08.10 | UC-20 / PB-B62 | Dukungan sidang daring: tautan rapat & rekaman (BAAF; dulu F08.9) | S | 3 | Should | 🟢 | Service & Form Request tautan rapat/rekaman | Migrasi `online_session_records` |
 
-### 5.4 `Revisions` — M09 Revisi pasca sidang (4 M, 1 S, 19 SP)
+### 5.4 `Revisions` — M09 Revisi pasca sidang (4 M, 0 S, 16 SP)
 
 | ID | UC / PB | Fitur | Tkt | SP | Sprint | Mulai | Yang bisa dikerjakan sekarang | Menunggu |
 |---|---|---|---|---|---|---|---|---|
-| F09.1 | UC-21 / PB-B40 | Daftar revisi wajib otomatis dari file feedback (Sistem) | M | 3 | S5 | 🟡 | Pembentukan `revisions` dari hasil F08.6 (`passed_with_revision`) & file feedback F08.3 | Migrasi `revisions`, `TimelineWindowService` nyata |
-| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai catatan dan tanggapan (MHS; bukan per poin) | M | 3 | S5 | 🟡 | Service & Form Request dokumen + catatan/tanggapan memakai `FileStorageService` Fake | Migrasi `revision_submissions`, Files nyata (K4 S5) |
-| F09.3 | UC-23 / PB-B43 | Approval revisi oleh penguji dan pembimbing (PGJ, PBB) | M | 5 | S6 | 🟢 | **Logika + 12 tes selesai** (`RevisionApprovalService`); catatan minor: selaraskan enum `in_progress` dengan ERD v2.0 | Migrasi `revisions`/`revision_approvals` |
-| F09.4 | UC-24 / PB-B44 | Tenggat revisi dari timeline, pengingat, dan eskalasi ke Ketua Sidang (Sistem) | M | 5 | S6 | 🟡 | Logika cek keterlambatan, pengingat, eskalasi memakai `TimelineWindowService` & `NotificationService` Fake | Implementasi nyata Timeline & Notifications (K4 S5–S6) |
-| F09.5 | UC-25 / PB-B63 | Perpanjangan tenggat revisi dengan approval Ketua Sidang (MHS, PBB) | S | 3 | Should | 🟢 | Service pengajuan + keputusan (`note` wajib bila ditolak) | Migrasi `revision_extensions` |
+| F09.1 | UC-21 / PB-B40 | Daftar revisi wajib otomatis dari file feedback (Sistem) | M | 3 | S5 | 🟡 | Pembentukan `revisions` dari hasil F08.6 yang sudah dikonfirmasi (`passed_with_revision`) & file feedback F08.3 | Migrasi `revisions`, `TimelineWindowService` nyata |
+| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai tanggapan per lembar masukan (MHS) | M | 3 | S5 | 🟡 | Service & Form Request dokumen PDF + tanggapan per lembar memakai `FileStorageService` Fake | Migrasi `revision_responses`, Files nyata (K4 S5) |
+| F09.3 | UC-23 / PB-B43 | Approval revisi oleh penguji dan pembimbing (PGJ, PBB) | M | 5 | S6 | 🟢 | **Logika + 13 tes selesai** (`RevisionApprovalService`), sudah selaras dengan ERD | Migrasi `revisions`/`revision_approvals` |
+| F09.4 | UC-24 / PB-B44 | Tenggat ditetapkan Ketua Sidang, pengingat, dan eskalasi (Sistem, PBB) | M | 5 | S6 | 🟡 | Penetapan tenggat beriwayat, cek keterlambatan, pengingat, eskalasi memakai `NotificationService` Fake | Migrasi penyesuaian `revisions`, Notifications nyata (K4 S5–S6) |
 
 ### 5.5 `FinalGrades` — M10 Nilai akhir (5 M, 1 S, 19 SP)
 
@@ -218,60 +221,60 @@ Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah terse
 
 | Penanda | Jumlah fitur | Fitur |
 |---|---|---|
-| 🟢 **BISA SEKARANG** | 16 | F06.5, F07.1, F07.4, F08.2, F08.3, F08.5, F08.6, F08.8, F08.9, F08.10, F09.3, F09.5, F10.2, F10.3, F10.6, F11.2 |
+| 🟢 **BISA SEKARANG** | 15 | F06.5, F07.1, F07.4, F08.2, F08.3, F08.5, F08.6, F08.8, F08.9, F08.10, F09.3, F10.2, F10.3, F10.6, F11.2 |
 | 🟡 **SEBAGIAN** | 24 | F06.1–F06.4, F06.6, F07.2–F07.3, F08.1, F08.4, F08.7, F09.1–F09.2, F09.4, F10.1, F10.4–F10.5, F11.1, F11.3–F11.5, F12.1–F12.4 |
 | ⛔ **TERBLOKIR** | 2 | F12.5, F12.6 |
 
-Total **42 fitur** (35 Must = 124 SP, 7 Should = 23 SP; total 147 SP). Penanda 🟡 berarti logika/service/tes bisa dikerjakan memakai Fake Modul 1 yang sudah ada di `main`, sedangkan Model/Route/integrasi nyata menunggu migrasi `schema/` K4 dan implementasi Modul 1.
+Total **41 fitur** (35 Must = 124 SP, 6 Should = 20 SP; total 144 SP). Penanda 🟡 berarti logika/service/tes bisa dikerjakan memakai Fake Modul 1 yang sudah ada di `main`, sedangkan Model/Route/integrasi nyata menunggu migrasi `schema/` K4 dan implementasi Modul 1.
 
 ---
 
-## 6. Urutan sprint (mengikuti PRD v2.0 §9 & serah-terima Modul 1)
+## 6. Urutan sprint (mengikuti PRD v2.1 §9 & serah-terima Modul 1)
 
 Mengacu PRD v2.0 §9 dan `build-plan.md` §7 K4. Tanggal kalender sprint menunggu Q-05.
 
 | Fase | Kerja Kelompok 5 | Prasyarat dari K4 | Penanda |
 |---|---|---|---|
-| **Sekarang (pra-migrasi `schema/` K4)** | Serah-terima `ERD-modul2.dbml` (K5-A9); selaraskan 3 fitur yang sudah ada (`F06.5`, `F08.6`, `F08.9`) ke v2.0; lanjutkan logika murni + tes (F07.1, F08.2, F08.3, F08.8, F11.2, dst.); bersihkan folder `Signatures` | Tidak ada (kontrak & 14 Fake sudah di `main`) | 🟢 |
+| **Sekarang** | Migrasi penyesuaian v2.1 (K5-A9); sesuaikan `F06.5` ke v2.0 dan kerjakan ulang `F08.6` ke v2.1; lanjutkan logika murni + tes (F07.1, F08.2, F08.3, F08.8, F11.2, dst.); bersihkan folder `Signatures` | Tidak ada (kontrak & 14 Fake sudah di `main`) | 🟢 |
 | **Sprint 4** | M06 penuh (`F06.1`–`F06.6`), M07 (`F07.1` [CR→S4], `F07.2`, `F07.3`), Dashboard M12 (`F12.1`–`F12.3`) memakai Fake lalu sambung implementasi S4 K4; bentuk `AssessmentStatusProvider` | Migrasi `schema/` Modul 2; Auth, Configuration (tahap/timeline), Grouping + pembimbing | 🟡 → 🟢 |
 | **Sprint 5** | M08 (`F08.1`–`F08.8`), M09 awal (`F09.1`, `F09.2`); daftarkan `FileAccessResolver` (K5-A8) | Files, Notifications, Announcements, dokumen wajib, bobot/rubrik, F00.8 PDF bernomor, seed skala nilai | 🟡 → 🟢 |
 | **Sprint 6** | `F08.9` (kunci & buka kunci nilai — wajib demo keamanan PB-B59), M09 lanjut (`F09.3`, `F09.4`), M10 penuh (`F10.1`–`F10.5`), M11 penuh (`F11.1`–`F11.4`), `F12.4` (kandidat potong ke Should bila velocity rendah); serahkan `AssessmentStatusProvider` asli (K5-A7) | `ReadinessService` (F05.9), `ProgressReader` | 🟡 → 🟢 |
-| **Backlog Should** | `F07.4`, `F08.10`, `F09.5`, `F10.6`, `F11.5`, `F12.5`, `F12.6` | Fitur Must terkait selesai | 🟡 / ⛔ |
+| **Backlog Should** | `F07.4`, `F08.10`, `F10.6`, `F11.5`, `F12.5`, `F12.6` | Fitur Must terkait selesai | 🟡 / ⛔ |
 | **Sprint 7** | T-7.5 uji integrasi siklus penuh bersama K4 (pendaftaran → STMS & SKL / siap yudisium) | Modul 1 dan Modul 2 lengkap | ⛔ |
 
 ---
 
 ## 7. Pembagian kerja anggota
 
-Sumber peran: [project-overview-kel5.md](project-overview-kel5.md). Story point mengikuti `Product_Backlog_Modul_2_Kelompok_5_Baru.csv` (147 SP).
+Sumber peran: [project-overview-kel5.md](project-overview-kel5.md). Story point mengikuti `Product_Backlog_Modul_2_Kelompok_5_Baru.csv` (147 SP, dikurangi 3 SP PB-B63).
 
 ### 7.1 Peran
 
 | Anggota | Peran | Tanggung jawab di build plan ini |
 |---|---|---|
 | Immanuel Parasian Lumbantobing | PM | Tanggal sprint (Q-05), paket GitHub (Q-13), koordinasi dengan K4 (K5-A10, K5-A11, CR F07.1 ke S4), memantau velocity dan pemotongan fitur (`F12.4` bila perlu) |
-| Wahyu Nainggolan | SA | Serah-terima ERD Modul 2 v2.0 (K5-A9) ke K4, penutupan pertanyaan terbuka PRD §10 & SRS §4.2.3, tinjauan aturan bisnis |
+| Wahyu Nainggolan | SA | Serah-terima ERD Modul 2 v2.1 (K5-A9) ke K4, penutupan pertanyaan terbuka PRD §10 & SRS §4.2.3, tinjauan aturan bisnis |
 | Amanda Sitorus | UI/UX | Desain halaman Livewire tiap fitur (template #0066CC, font Inter, 360 px), konsistensi dengan Modul 1 |
 | Manuel Santana Sirait | Developer | Pemilik kode M06, M07, M11, M12 (lihat 7.2) |
 | Jose Simon Haris Purba | Developer | Pemilik kode M08, M09, M10 (lihat 7.2) |
 | Anggi Silalahi | SQA | Skenario uji tiap fitur Must, cek DoD butir 7 (kasus 401/403/404/409/422), verifikasi keamanan `F08.9` (PB-B59) & `F10.5`, uji integrasi T-7.5 |
 
-### 7.2 Pembagian fitur antardeveloper (42 fitur / 147 SP)
+### 7.2 Pembagian fitur antardeveloper (41 fitur / 144 SP)
 
 | Developer | Sub-modul (folder) | Must (SP) | Should (SP) | Total (SP) |
 |---|---|---|---|---|
 | Manuel | M06 `Submissions`, M07 `Scheduling`, M11 `Graduation`, M12 `Progress` | 17 fitur (60) | 4 fitur (14) | **21 fitur (74 SP)** |
-| Jose | M08 `Assessment`, M09 `Revisions`, M10 `FinalGrades` | 18 fitur (64) | 3 fitur (9) | **21 fitur (73 SP)** |
-| **Jumlah** | | **35 (124)** | **7 (23)** | **42 (147 SP)** |
+| Jose | M08 `Assessment`, M09 `Revisions`, M10 `FinalGrades` | 18 fitur (64) | 2 fitur (6) | **20 fitur (70 SP)** |
+| **Jumlah** | | **35 (124)** | **6 (20)** | **41 (144 SP)** |
 
-Beban Must dan total SP seimbang (21 fitur / 74 SP vs 21 fitur / 73 SP).
+Beban Must seimbang; total Manuel 21 fitur / 74 SP dan Jose 20 fitur / 70 SP setelah F09.5 dihapus.
 
 **Fitur 🟢 yang bisa dimulai sekarang per developer:**
 
 | Developer | Fitur 🟢 |
 |---|---|
 | Manuel | F06.5 *(penyesuaian)*, F07.1, F07.4, F11.2 |
-| Jose | F08.2, F08.3, F08.5 *(🟡 ada)*, F08.6 *(penyesuaian)*, F08.8, F08.9 *(penyesuaian)*, F08.10, F09.3 *(🟡 ada)*, F09.5, F10.2 *(🟡 ada)*, F10.3 *(🟡 ada)*, F10.6 |
+| Jose | F08.2, F08.3, F08.5 *(🟡 ada)*, F08.6 *(penyesuaian)*, F08.8, F08.9 *(penyesuaian)*, F08.10, F09.3 *(🟡 ada)*, F10.2 *(🟡 ada)*, F10.3 *(🟡 ada)*, F10.6 |
 
 ### 7.3 Tugas Tahap A
 
@@ -323,8 +326,10 @@ Sebuah fitur dianggap selesai bila:
 | ID | Pertanyaan | Memblokir | Siapa memutuskan |
 |---|---|---|---|
 | K5-Q1 | Apakah CR pemindahan `F07.1` (susun jadwal hari/jam oleh Koordinator) dari S5 ke S4 disetujui agar M07 selesai satu blok di S4? | Penjadwalan M07 | PM + K5 |
-| K5-Q2 | Kontrak integrasi generator PDF bernomor (F00.8) dari Modul 1 untuk Berita Acara (`F08.6`), STMS (`F11.3`), dan SKL (`F11.4`) | F08.6, F11.3, F11.4 | K4 + K5 |
-| K5-Q3 | Konfirmasi penamaan 26 tabel + 4 view ERD Modul 2 v2.0 di proyek `schema/` K4 | Semua model & migrasi Modul 2 | K4 + K5 |
+| K5-Q2 | Kontrak integrasi generator PDF bernomor (F00.8) dari Modul 1 untuk STMS (`F11.3`), dan SKL (`F11.4`) | F11.3, F11.4 | K4 + K5 |
+| K5-Q3 | Konfirmasi penamaan tabel ERD Modul 2 v2.1 (28 tabel + 4 view), termasuk tabel baru untuk migrasi penyesuaian | Semua model & migrasi Modul 2 | K4 + K5 |
+| K5-Q4 | Tempat penyimpanan templat daftar hadir, lembar masukan, dan berita acara (usulan: jenis baru di `form_templates` Modul 1) | F08.2, F08.3, F08.6 | K4 + K5 |
+| K5-Q5 | Apakah lembar masukan dan tahap revisi berlaku pada Sidang TA-I dan TA-II; penyerahan berkas Word templat | F08.2, F08.3, F08.6, M09 | K5 |
 | — | Konfirmasi K5 tidak memakai spatie *teams* (`ack:k5`) | Skema peran bersama | K5 |
 | Q-05 | Tanggal kalender Sprint 4–7 dan presentasi | Penjadwalan rencana ini | PM |
 | Q-13 | Paket GitHub (CODEOWNERS/proteksi branch) | K5-A11 | PM |
@@ -338,3 +343,4 @@ Sebuah fitur dianggap selesai bila:
 | 1 Des 2026 | Versi 0.1–0.3: dokumen dibuat (50 fitur / 194 SP), K5-A2 selesai, F06.6 (lama) mulai 🟡 |
 | 3 Des 2026 | K5-A3, K5-A4 selesai (`Modul2ServiceProvider` aktif); logika + tes F08.8 (lama), F10.3, F10.2, F08.5, F08.6, F09.3 selesai 🟡 |
 | 4 Des 2026 | **Versi 1.0:** diselaraskan penuh dengan paket spesifikasi Modul 2 v2.0 / SRS v3.0 (42 fitur: 35 Must, 7 Should; 147 SP; 7 folder fitur tanpa `Signatures`; 10 fitur dihapus, 2 fitur baru `F07.1` & `F08.8`; pembagian kerja Manuel 74 SP vs Jose 73 SP; penanda 🟢/🟡/⛔ diperbarui mengikuti ketersediaan kontrak & 14 Fake di `main`) |
+| 5 Des 2026 | **Versi 1.1:** mengikuti PRD & ERD v2.1: F09.5 dihapus (41 fitur, 144 SP); F08.2, F08.3, F08.6, F09.2, F09.4 disesuaikan dengan desain; pertanyaan K5-Q4 dan K5-Q5 ditambahkan |

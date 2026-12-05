@@ -1,8 +1,8 @@
-// ERD Modul 2 v2.0 — Sistem Administrasi TA FITE (Kelompok 5)
+// ERD Modul 2 v2.1 — Sistem Administrasi TA FITE (Kelompok 5)
 // Dibuat dari spesifikasi yang sama dengan ERD-modul2.md. CHECK dan partial unique index ditulis di note tabel.
 Project SATA_FITE_Modul_2 {
   database_type: 'PostgreSQL'
-  Note: '''ERD Modul 2 v2.0 (4 Desember 2026). 26 tabel Modul 2, 4 view (lihat ERD-modul2.md), 11 tabel Modul 1 yang dirujuk. Sumber: pembagian modul baru, Product Backlog baru, User Story, Use Case Diagram, Use Case Scenario, dan Class Diagram Modul 2 v2.0.'''
+  Note: '''ERD Modul 2 v2.1 (5 Desember 2026). 28 tabel Modul 2, 4 view (lihat ERD-modul2.md), 11 tabel Modul 1 yang dirujuk. Sumber: pembagian modul baru, Product Backlog baru, User Story, Use Case Diagram, Use Case Scenario, dan Class Diagram Modul 2 v2.0.'''
 }
 
 // ===================== Modul 1 (dirujuk) =====================
@@ -229,20 +229,22 @@ Constraint:
 }
 
 // ===================== M08 Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen =====================
-Table attendance_records {
+Table attendance_sheets {
   id bigint [pk, increment, not null]
   assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id) ON DELETE CASCADE']
-  participant_id bigint [not null, note: 'FK→users(id)']
-  participant_role varchar(30) [not null, note: 'CHECK: student, supervisor_1, supervisor_2, examiner_1, examiner_2']
-  is_present boolean [not null]
-  recorded_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
-  recorded_at timestamptz [not null, note: 'Waktu kehadiran dicatat']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  file_id bigint [not null, note: 'FK→files(id); PDF, JPG, atau PNG maksimal 10 MB']
+  uploaded_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  uploaded_at timestamptz [not null]
   created_at timestamptz [not null, default: `now()`, note: 'Default now()']
   updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
   indexes {
-    (assessment_schedule_id, participant_id) [unique]
+    (assessment_schedule_id, version) [unique]
   }
-  Note: '''Kelas: DaftarHadir · M08 · UC-12. Kehadiran setiap peserta sidang (mahasiswa, pembimbing, penguji) yang dicatat Ketua Sidang (Pembimbing 1).'''
+  Note: '''Kelas: DaftarHadir · M08 · UC-12. Pindaian daftar hadir berversi yang diunggah Ketua Sidang.
+
+Constraint:
+- CHECK (version >= 1)'''
 }
 
 Table feedback_sheets {
@@ -252,17 +254,19 @@ Table feedback_sheets {
   lecturer_id bigint [not null, note: 'FK→users(id)']
   lecturer_role varchar(30) [not null, note: 'CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2']
   content text [null, note: 'Isi masukan']
-  feedback_file_id bigint [null, note: 'FK→files(id); file feedback']
+  feedback_file_id bigint [null, note: 'FK→files(id); file feedback PDF atau DOCX']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
   status varchar(20) [not null, note: 'CHECK: draft, submitted']
   submitted_at timestamptz [null]
   created_at timestamptz [not null, default: `now()`, note: 'Default now()']
   updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
   indexes {
-    (assessment_schedule_id, lecturer_id) [unique]
+    (assessment_schedule_id, lecturer_id, version) [unique]
   }
   Note: '''Kelas: LembarMasukan · M08 · UC-13. Lembar masukan satu dosen (pembimbing atau penguji) untuk kelompok pada satu jadwal, beserta file feedback yang menjadi sumber daftar revisi (F09.1).
 
 Constraint:
+- CHECK (version >= 1)
 - CHECK (status = 'draft' OR submitted_at IS NOT NULL)
 - CHECK (status = 'draft' OR content IS NOT NULL OR feedback_file_id IS NOT NULL)'''
 }
@@ -325,23 +329,59 @@ Constraint:
 - CHECK (length(btrim(reason)) > 0)'''
 }
 
+Table minutes_submissions {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  minutes_number varchar(80) [not null, note: 'Nomor berita acara, diisi manual']
+  outcome varchar(40) [not null, note: 'CHECK: passed_without_revision, passed_with_revision, failed_retake']
+  file_id bigint [not null, note: 'FK→files(id); PDF maksimal 10 MB']
+  submitted_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  submitted_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_schedule_id, version) [unique]
+  }
+  Note: '''Kelas: BeritaAcara · M08 · UC-16. Berita acara berversi yang diunggah Ketua Sidang.
+
+Constraint:
+- CHECK (version >= 1)
+- CHECK (length(btrim(minutes_number)) > 0)'''
+}
+
+Table minutes_confirmations {
+  id bigint [pk, increment, not null]
+  minutes_submission_id bigint [not null, note: 'FK→minutes_submissions(id) ON DELETE CASCADE']
+  lecturer_id bigint [not null, note: 'FK→users(id)']
+  lecturer_role varchar(30) [not null, note: 'CHECK: supervisor_2, examiner_1, examiner_2']
+  confirmed_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (minutes_submission_id, lecturer_id) [unique]
+  }
+  Note: '''Kelas: KonfirmasiBeritaAcara · M08 · UC-16. Konfirmasi dosen atas satu versi berita acara.'''
+}
+
 Table assessment_results {
   id bigint [pk, increment, not null]
-  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id); UNIQUE']
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  minutes_submission_id bigint [not null, note: 'FK→minutes_submissions(id)']
   outcome varchar(40) [not null, note: 'CHECK: passed_without_revision, passed_with_revision, failed_retake']
-  minutes_number varchar(80) [null, note: 'Nomor berita acara; UNIQUE']
-  minutes_file_id bigint [null, note: 'FK→files(id); PDF berita acara']
+  minutes_number varchar(80) [not null, note: 'Nomor berita acara']
   decided_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
-  decided_at timestamptz [not null]
+  decided_at timestamptz [not null, note: 'Waktu konfirmasi lengkap']
   status_sent_at timestamptz [null, note: 'Waktu status hasil dikirim ke Modul 1']
   created_at timestamptz [not null, default: `now()`, note: 'Default now()']
   updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
   indexes {
     assessment_schedule_id [unique]
+    minutes_submission_id [unique]
     minutes_number [unique]
     outcome
   }
-  Note: '''Kelas: HasilAsesmen · M08 · UC-16. Keputusan hasil dan berita acara satu jadwal yang ditetapkan Ketua Sidang (Pembimbing 1). Berita acara PDF bernomor dibuat generator Modul 1 (F00.8). Status hasil dibaca Modul 1 tanpa nilai (PB-B55).'''
+  Note: '''Kelas: HasilAsesmen · M08 · UC-16. Hasil resmi satu jadwal, dibuat setelah berita acara dikonfirmasi lengkap.'''
 }
 
 Table online_sessions {
@@ -363,7 +403,9 @@ Table revisions {
   id bigint [pk, increment, not null]
   assessment_result_id bigint [not null, note: 'FK→assessment_results(id); UNIQUE']
   ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
-  due_date date [not null, note: 'Tenggat dari timeline Modul 1; dapat diperpanjang (F09.5)']
+  due_date date [null, note: 'Ditetapkan Ketua Sidang; minimal tanggal pelaksanaan']
+  due_set_by bigint [null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  due_set_at timestamptz [null]
   status varchar(20) [not null, note: 'CHECK: in_progress, returned, completed']
   completed_at timestamptz [null]
   decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
@@ -373,10 +415,11 @@ Table revisions {
     assessment_result_id [unique]
     (status, due_date)
   }
-  Note: '''Kelas: DaftarRevisi · M09 · UC-21, UC-24. Daftar revisi wajib kelompok setelah keputusan Lulus Dengan Perbaikan. Isinya adalah file feedback pada feedback_sheets jadwal yang sama. Tenggat diambil dari timeline Modul 1.
+  Note: '''Kelas: DaftarRevisi · M09 · UC-21, UC-24. Daftar revisi wajib kelompok setelah keputusan Lulus Dengan Perbaikan. Isinya adalah file feedback pada feedback_sheets jadwal yang sama. Tenggat ditetapkan dan dapat diubah Ketua Sidang.
 
 Constraint:
-- CHECK (status <> 'completed' OR completed_at IS NOT NULL)'''
+- CHECK (status <> 'completed' OR completed_at IS NOT NULL)
+- CHECK (num_nulls(due_date, due_set_by, due_set_at) IN (0, 3))'''
 }
 
 Table revision_submissions {
@@ -384,8 +427,7 @@ Table revision_submissions {
   revision_id bigint [not null, note: 'FK→revisions(id) ON DELETE CASCADE']
   version smallint [not null, note: 'Versi ke-n, mulai 1']
   file_id bigint [not null, note: 'FK→files(id)']
-  "note" text [not null, note: 'Catatan mahasiswa']
-  response text [not null, note: 'Tanggapan atas feedback']
+  "note" text [null, note: 'Catatan umum (opsional)']
   submitted_by bigint [not null, note: 'FK→users(id)']
   submitted_at timestamptz [not null]
   created_at timestamptz [not null, default: `now()`, note: 'Default now()']
@@ -393,10 +435,23 @@ Table revision_submissions {
   indexes {
     (revision_id, version) [unique]
   }
-  Note: '''Kelas: DokumenRevisi · M09 · UC-22. Dokumen revisi berversi beserta catatan dan tanggapan (tidak per poin). Versi lama tetap tersimpan.
+  Note: '''Kelas: DokumenRevisi · M09 · UC-22. Dokumen revisi berversi beserta catatan umum opsional; tanggapan di revision_responses. Versi lama tetap tersimpan.'''
+}
+
+Table revision_responses {
+  id bigint [pk, increment, not null]
+  revision_submission_id bigint [not null, note: 'FK→revision_submissions(id) ON DELETE CASCADE']
+  feedback_sheet_id bigint [not null, note: 'FK→feedback_sheets(id)']
+  response text [not null, note: 'Tanggapan wajib']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (revision_submission_id, feedback_sheet_id) [unique]
+  }
+  Note: '''Kelas: TanggapanRevisi · M09 · UC-22. Tanggapan mahasiswa per lembar masukan.
 
 Constraint:
-- CHECK (length(btrim(note)) > 0 AND length(btrim(response)) > 0)'''
+- CHECK (length(btrim(response)) > 0)'''
 }
 
 Table revision_approvals {
@@ -434,25 +489,6 @@ Table revision_notifications {
 
 Constraint:
 - UNIQUE (revision_id, type, recipient_id) WHERE status = 'sent'  -- tidak mengirim ganda'''
-}
-
-Table revision_extensions {
-  id bigint [pk, increment, not null]
-  revision_id bigint [not null, note: 'FK→revisions(id) ON DELETE CASCADE']
-  requested_by bigint [not null, note: 'FK→users(id); mahasiswa']
-  proposed_due_date date [not null, note: 'Tanggal yang diusulkan']
-  reason text [not null, note: 'Alasan wajib']
-  status varchar(20) [not null, note: 'CHECK: pending, approved, rejected']
-  decided_by bigint [null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
-  decided_at timestamptz [null]
-  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
-  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
-  Note: '''Kelas: PerpanjanganTenggat · M09 · UC-25 (Should). Pengajuan perpanjangan tenggat revisi oleh mahasiswa yang diputus Ketua Sidang (F09.5, Should).
-
-Constraint:
-- CHECK (length(btrim(reason)) > 0)
-- CHECK (status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL))
-- UNIQUE (revision_id) WHERE status = 'pending'  -- satu pengajuan menunggu'''
 }
 
 // ===================== M10 Nilai Akhir =====================
@@ -646,9 +682,9 @@ Ref: assessment_schedules.venue_set_by > users.id
 Ref: assessment_schedules.published_by > users.id
 Ref: schedule_changes.assessment_schedule_id > assessment_schedules.id
 Ref: schedule_changes.changed_by > users.id
-Ref: attendance_records.assessment_schedule_id > assessment_schedules.id
-Ref: attendance_records.participant_id > users.id
-Ref: attendance_records.recorded_by > users.id
+Ref: attendance_sheets.assessment_schedule_id > assessment_schedules.id
+Ref: attendance_sheets.file_id > files.id
+Ref: attendance_sheets.uploaded_by > users.id
 Ref: feedback_sheets.assessment_schedule_id > assessment_schedules.id
 Ref: feedback_sheets.ta_group_id > ta_groups.id
 Ref: feedback_sheets.lecturer_id > users.id
@@ -661,12 +697,20 @@ Ref: score_items.assessment_component_id > assessment_components.id
 Ref: score_unlocks.score_sheet_id > score_sheets.id
 Ref: score_unlocks.unlocked_by > users.id
 Ref: assessment_results.assessment_schedule_id - assessment_schedules.id
-Ref: assessment_results.minutes_file_id > files.id
+Ref: assessment_results.minutes_submission_id - minutes_submissions.id
+Ref: minutes_submissions.assessment_schedule_id > assessment_schedules.id
+Ref: minutes_submissions.file_id > files.id
+Ref: minutes_submissions.submitted_by > users.id
+Ref: minutes_confirmations.minutes_submission_id > minutes_submissions.id
+Ref: minutes_confirmations.lecturer_id > users.id
 Ref: assessment_results.decided_by > users.id
 Ref: online_sessions.assessment_schedule_id - assessment_schedules.id
 Ref: online_sessions.updated_by > users.id
 Ref: revisions.assessment_result_id - assessment_results.id
 Ref: revisions.ta_group_id > ta_groups.id
+Ref: revisions.due_set_by > users.id
+Ref: revision_responses.revision_submission_id > revision_submissions.id
+Ref: revision_responses.feedback_sheet_id > feedback_sheets.id
 Ref: revision_submissions.revision_id > revisions.id
 Ref: revision_submissions.file_id > files.id
 Ref: revision_submissions.submitted_by > users.id
@@ -674,9 +718,6 @@ Ref: revision_approvals.revision_submission_id > revision_submissions.id
 Ref: revision_approvals.lecturer_id > users.id
 Ref: revision_notifications.revision_id > revisions.id
 Ref: revision_notifications.recipient_id > users.id
-Ref: revision_extensions.revision_id > revisions.id
-Ref: revision_extensions.requested_by > users.id
-Ref: revision_extensions.decided_by > users.id
 Ref: administration_scores.ta_group_id > ta_groups.id
 Ref: administration_scores.student_id > users.id
 Ref: administration_scores.assessment_component_id > assessment_components.id
@@ -724,20 +765,22 @@ TableGroup M07_Penjadwalan {
   schedule_changes
 }
 TableGroup M08_Pelaksanaan {
-  attendance_records
+  attendance_sheets
   feedback_sheets
   score_sheets
   score_items
   score_unlocks
+  minutes_submissions
+  minutes_confirmations
   assessment_results
   online_sessions
 }
 TableGroup M09_Revisi {
   revisions
   revision_submissions
+  revision_responses
   revision_approvals
   revision_notifications
-  revision_extensions
 }
 TableGroup M10_Nilai {
   administration_scores
