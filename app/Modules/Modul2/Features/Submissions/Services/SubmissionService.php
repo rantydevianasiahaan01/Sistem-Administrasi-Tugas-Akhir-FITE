@@ -40,6 +40,7 @@ use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Contracts\Modul1\Progress\ProgressReader;
 use App\Contracts\Modul1\Timeline\ActivityWindow;
 use App\Contracts\Modul1\Timeline\TimelineWindowService;
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
 use App\Modules\Modul2\Features\Submissions\Data\AssessmentSubmissionRecord;
@@ -49,6 +50,10 @@ use App\Modules\Modul2\Features\Submissions\Data\StageViewItem;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionFileRecord;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionHistoryEntry;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Data\SupervisorDecisionRecord;
+use App\Modules\Modul2\Features\Submissions\Data\SupervisorQueueItem;
+use App\Modules\Modul2\Features\Submissions\Data\SupervisorReviewFileRow;
+use App\Shared\Navigation\Menu;
 use DateTimeImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -798,6 +803,555 @@ final class SubmissionService
         return null;
     }
 
+    /**
+     * Memastikan pengguna yang login adalah Dosen dan mengembalikan ID dosen efektif (F06.3, F06.6).
+     *
+     * @throws NotAuthorizedException
+     */
+    public function authorizeLecturer(User $user): int
+    {
+        $type = $user->account_type;
+        if (is_string($type)) {
+            $type = AccountType::tryFrom($type);
+        }
+
+        if ($type !== AccountType::Lecturer) {
+            throw NotAuthorizedException::for('membuka halaman persetujuan pembimbing');
+        }
+
+        return $this->effectiveLecturerId($user);
+    }
+
+    /**
+     * Daftar kelompok yang dibimbing pengguna sebagai Pembimbing 1 (PrimarySupervisor).
+     *
+     * @return list<GroupSummary>
+     *
+     * @throws NotAuthorizedException
+     */
+    public function supervisedGroupsFor(User $user): array
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+        $gate = $this->lecturerGate($user, $lecturerId);
+        $summaries = $gate->summariesFor($lecturerId);
+
+        $primaryGroups = [];
+        foreach ($summaries as $summary) {
+            if ($summary->supervisorsPublished && $gate->isPrimarySupervisor($summary->id, $lecturerId)) {
+                $primaryGroups[] = $summary;
+            }
+        }
+
+        return $primaryGroups;
+    }
+
+    /**
+     * Memastikan dosen adalah Pembimbing 1 pada kelompok tertentu (AC-F06.3-04, AC-F06.6-03).
+     *
+     * @return array{summary: GroupSummary, lecturerId: int, lecturerName: string}
+     *
+     * @throws ResourceNotFoundException
+     * @throws NotAuthorizedException
+     */
+    public function authorizePrimarySupervisorForGroup(int $groupId, User $user): array
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+        $gate = $this->lecturerGate($user, $lecturerId);
+        $summary = $gate->summary($groupId);
+
+        if (! $summary->supervisorsPublished || ! $gate->isPrimarySupervisor($groupId, $lecturerId)) {
+            throw NotAuthorizedException::for('membuka atau memproses pengajuan kelompok yang bukan bimbingan utama Anda');
+        }
+
+        $lecturerName = trim((string) $user->name) !== ''
+            ? (string) $user->name
+            : SampleData::userName($lecturerId);
+
+        return [
+            'summary' => $summary,
+            'lecturerId' => $lecturerId,
+            'lecturerName' => $lecturerName,
+        ];
+    }
+
+    /**
+     * Daftar 4 tahapan asesmen untuk tab halaman Persetujuan Pembimbing 1.
+     *
+     * @return list<StageViewItem>
+     *
+     * @throws NotAuthorizedException
+     */
+    public function supervisorStages(User $user): array
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+        $groups = $this->supervisedGroupsFor($user);
+
+        if ($groups === []) {
+            $defaultChain = [ApprovalStep::Supervisor, ApprovalStep::Coordinator];
+
+            return [
+                new StageViewItem(SampleData::STAGE_SEMPRO, 'Seminar Proposal', 1, 'ta_1', 'TA-I', 'active', true, $defaultChain),
+                new StageViewItem(self::VIRTUAL_STAGE_TA1_DEFENSE, 'Sidang TA-I', 2, 'ta_1', 'TA-I', 'locked', false, $defaultChain),
+                new StageViewItem(self::VIRTUAL_STAGE_TA2_SEMINAR, 'Seminar Hasil', 3, 'ta_2', 'TA-II', 'locked', false, $defaultChain),
+                new StageViewItem(SampleData::STAGE_SIDANG, 'Sidang TA-II', 4, 'ta_2', 'TA-II', 'locked', true, $defaultChain),
+            ];
+        }
+
+        $baseStages = $this->stagesForGroup($groups[0]);
+        $unlockedStageIds = [SampleData::STAGE_SEMPRO => true];
+
+        foreach ($groups as $group) {
+            $active = $this->activeStageForGroup($group);
+            $unlockedStageIds[$active->id] = true;
+
+            foreach ($baseStages as $stage) {
+                if ($this->store->find($group->id, $stage->id) !== null) {
+                    $unlockedStageIds[$stage->id] = true;
+                }
+            }
+        }
+
+        foreach ($baseStages as $stage) {
+            if ($this->store->supervisorDecisionsFor($lecturerId, $stage->id) !== []) {
+                $unlockedStageIds[$stage->id] = true;
+            }
+        }
+
+        return array_map(
+            static fn (StageViewItem $stg): StageViewItem => new StageViewItem(
+                id: $stg->id,
+                name: $stg->name,
+                order: $stg->order,
+                phaseCode: $stg->phaseCode,
+                phaseLabel: $stg->phaseLabel,
+                state: isset($unlockedStageIds[$stg->id]) ? 'active' : 'locked',
+                isBackedByContract: $stg->isBackedByContract,
+                approvalChain: $stg->approvalChain,
+            ),
+            $baseStages,
+        );
+    }
+
+    /**
+     * Jumlah antrean pengajuan yang sedang menunggu persetujuan Pembimbing 1.
+     */
+    public function supervisorPendingCount(User $user, ?int $stageId = null): int
+    {
+        try {
+            $groups = $this->supervisedGroupsFor($user);
+        } catch (Throwable) {
+            return 0;
+        }
+
+        if ($groups === []) {
+            return 0;
+        }
+
+        $groupIds = [];
+        foreach ($groups as $g) {
+            $groupIds[$g->id] = true;
+        }
+
+        $count = 0;
+        foreach ($this->store->all() as $record) {
+            if (
+                isset($groupIds[$record->groupId])
+                && $record->status === SubmissionStatus::PendingSupervisor
+                && ($stageId === null || $record->stageId === $stageId)
+            ) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Antrean pengajuan berstatus PendingSupervisor pada suatu tahap untuk Pembimbing 1 (F06.3, F06.6).
+     *
+     * @return list<SupervisorQueueItem>
+     *
+     * @throws NotAuthorizedException
+     */
+    public function supervisorQueueForStage(User $user, int $stageId): array
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+        $items = [];
+
+        foreach ($this->supervisedGroupsFor($user) as $group) {
+            $record = $this->store->find($group->id, $stageId);
+            if ($record === null || $record->status !== SubmissionStatus::PendingSupervisor) {
+                continue;
+            }
+
+            $items[] = $this->buildSupervisorQueueItem($group, $record, $lecturerId);
+        }
+
+        usort(
+            $items,
+            static fn (SupervisorQueueItem $a, SupervisorQueueItem $b): int => $a->submittedAt <=> $b->submittedAt,
+        );
+
+        return $items;
+    }
+
+    /**
+     * Memuat detail satu pengajuan kelompok untuk diperiksa Pembimbing 1 (AC-F06.3-01, AC-F06.3-04).
+     *
+     * @throws ResourceNotFoundException
+     * @throws NotAuthorizedException
+     */
+    public function supervisorDetailItem(User $user, int $groupId, int $stageId): ?SupervisorQueueItem
+    {
+        $auth = $this->authorizePrimarySupervisorForGroup($groupId, $user);
+        $record = $this->store->find($groupId, $stageId);
+
+        if ($record === null || $record->status !== SubmissionStatus::PendingSupervisor) {
+            return null;
+        }
+
+        return $this->buildSupervisorQueueItem($auth['summary'], $record, $auth['lecturerId']);
+    }
+
+    /**
+     * Riwayat keputusan Pembimbing 1 pada tahap tertentu (F06.6).
+     *
+     * @return list<SupervisorDecisionRecord>
+     *
+     * @throws NotAuthorizedException
+     */
+    public function supervisorHistoryForStage(User $user, int $stageId): array
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+
+        return $this->store->supervisorDecisionsFor($lecturerId, $stageId);
+    }
+
+    /**
+     * Mencari satu rekaman riwayat keputusan milik Pembimbing 1 untuk modal Tinjau.
+     *
+     * @throws NotAuthorizedException
+     */
+    public function findSupervisorDecision(User $user, string $decisionId): ?SupervisorDecisionRecord
+    {
+        $lecturerId = $this->authorizeLecturer($user);
+
+        return $this->store->findSupervisorDecision($decisionId, $lecturerId);
+    }
+
+    /**
+     * Daftar 7 berkas pengajuan yang diperiksa Pembimbing 1 sesuai prototipe PageDsnPersetujuan (F06.3).
+     *
+     * @return list<SupervisorReviewFileRow>
+     */
+    public function supervisorReviewFiles(
+        GroupSummary $group,
+        int $stageId,
+        ?AssessmentSubmissionRecord $submission = null,
+    ): array {
+        $code = $group->officialCode;
+        $isTa2 = $stageId === SampleData::STAGE_SIDANG || $stageId === self::VIRTUAL_STAGE_TA2_SEMINAR;
+        $formPhase = $isTa2 ? 'TA-II' : 'TA-I';
+        $formCode = $isTa2 ? 'TA2' : 'TA1';
+
+        $customProposalName = null;
+        $customProposalSize = null;
+        if ($submission !== null) {
+            $cycleFiles = $submission->currentCycleFiles();
+            if (count($cycleFiles) === 1) {
+                $customProposalName = $cycleFiles[0]->originalName;
+                $customProposalSize = $cycleFiles[0]->formattedSize();
+            }
+        }
+
+        if ($isTa2) {
+            return [
+                new SupervisorReviewFileRow('naskah_ta', 'Laporan Tugas Akhir', $customProposalName ?? "Laporan_TA_{$code}_v3.pdf", $customProposalSize ?? '1 KB', SampleData::documentFileId($group->id, 3)),
+                new SupervisorReviewFileRow('la_mom', 'LA MoM Sidang TA-II', "TA2_LA_MoM_Sidang_{$code}.pdf", '1 KB'),
+                new SupervisorReviewFileRow('surat_siap_maju', 'Surat Pernyataan Siap Maju', "TA2_Surat_Pernyataan_Siap_Maju_{$code}.pdf", '1 KB'),
+                new SupervisorReviewFileRow('slide_presentasi', 'Slide Presentasi (EN)', "TA2_Slide_Presentasi_{$code}.pdf", '1 KB'),
+                new SupervisorReviewFileRow('turnitin', 'Hasil Turnitin (similarity)', "Turnitin_Laporan_TA_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('turnitin', $group->id, 3)),
+                new SupervisorReviewFileRow('genai', 'Hasil deteksi GenAI', "GenAI_Laporan_TA_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('genai', $group->id, 3)),
+                new SupervisorReviewFileRow('formulir_bimbingan', "Formulir bimbingan {$formPhase}", "Formulir_Bimbingan_{$code}_{$formCode}.pdf", '1 KB'),
+            ];
+        }
+
+        return [
+            new SupervisorReviewFileRow('proposal_ta', 'Proposal TA', $customProposalName ?? "Proposal_{$code}_v3.pdf", $customProposalSize ?? '1 KB', SampleData::documentFileId($group->id, 1)),
+            new SupervisorReviewFileRow('la_mom', 'LA MoM Sempro', "Sempro_LA_MoM_Sempro_{$code}.pdf", '1 KB'),
+            new SupervisorReviewFileRow('surat_siap_maju', 'Surat Pernyataan Siap Maju', "Sempro_Surat_Pernyataan_Siap_Maju_{$code}.pdf", '1 KB'),
+            new SupervisorReviewFileRow('slide_presentasi', 'Slide Presentasi (EN)', "Sempro_Slide_Presentasi_{$code}.pdf", '1 KB'),
+            new SupervisorReviewFileRow('turnitin', 'Hasil Turnitin (similarity)', "Turnitin_Proposal_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('turnitin', $group->id, 1)),
+            new SupervisorReviewFileRow('genai', 'Hasil deteksi GenAI', "GenAI_Proposal_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('genai', $group->id, 1)),
+            new SupervisorReviewFileRow('formulir_bimbingan', "Formulir bimbingan {$formPhase}", "Formulir_Bimbingan_{$code}_{$formCode}.pdf", '1 KB'),
+        ];
+    }
+
+    /**
+     * Persetujuan Layak/Siap Maju oleh Pembimbing 1 -> meneruskan ke Koordinator TA (F06.3: AC-F06.3-02).
+     *
+     * @param  array<string, string>  $fileMarks
+     *
+     * @throws ResourceNotFoundException
+     * @throws NotAuthorizedException
+     * @throws ValidationException
+     * @throws RuleViolationException
+     */
+    public function approveBySupervisor(
+        int $groupId,
+        int $stageId,
+        User $user,
+        array $fileMarks,
+    ): AssessmentSubmissionRecord {
+        $auth = $this->authorizePrimarySupervisorForGroup($groupId, $user);
+        $summary = $auth['summary'];
+        $lecturerId = $auth['lecturerId'];
+        $lecturerName = $auth['lecturerName'];
+
+        $existing = $this->store->find($groupId, $stageId);
+        if ($existing === null || $existing->status !== SubmissionStatus::PendingSupervisor) {
+            throw RuleViolationException::because([
+                new Reason('submission_not_pending_supervisor', 'Pengajuan kelompok ini tidak sedang menunggu persetujuan Dosen Pembimbing.'),
+            ]);
+        }
+
+        $reviewFiles = $this->supervisorReviewFiles($summary, $stageId, $existing);
+        foreach ($reviewFiles as $file) {
+            if (($fileMarks[$file->key] ?? null) !== 'setujui') {
+                throw ValidationException::withMessages([
+                    'berkas' => 'Seluruh berkas pengajuan wajib diperiksa dan ditandai Setujui sebelum menyetujui Layak/Siap Maju.',
+                ]);
+            }
+        }
+
+        $transition = $this->workflow->approve($existing->status, $existing->approvalChain);
+        $now = new DateTimeImmutable;
+        $stageName = $this->stageNameFor($summary, $stageId);
+
+        $updated = new AssessmentSubmissionRecord(
+            id: $existing->id,
+            groupId: $existing->groupId,
+            stageId: $existing->stageId,
+            attemptNo: $existing->attemptNo,
+            cycle: $existing->cycle,
+            status: $transition->to,
+            approvalChain: $existing->approvalChain,
+            submittedBy: $existing->submittedBy,
+            submittedByName: $existing->submittedByName,
+            submittedAt: $existing->submittedAt,
+            note: $existing->note,
+            rejectedBy: null,
+            rejectedStep: null,
+            rejectedAt: null,
+            rejectionNote: null,
+            files: $existing->files,
+            gateChecks: $existing->gateChecks,
+            history: [
+                ...$existing->history,
+                new SubmissionHistoryEntry(
+                    cycle: $existing->cycle,
+                    actorName: $lecturerName,
+                    stepLabel: 'Dosen Pembimbing',
+                    action: 'Disetujui Layak/Siap Maju · Diteruskan ke Koordinator TA',
+                    tone: 'success',
+                    occurredAt: $now,
+                    note: 'Semua berkas ditandai disetujui.',
+                ),
+            ],
+        );
+
+        $this->store->save($updated);
+        $this->store->appendSupervisorDecision(new SupervisorDecisionRecord(
+            id: "dec-{$updated->id}-c{$updated->cycle}-".substr(md5((string) microtime(true)), 0, 6),
+            submissionId: $updated->id,
+            cycle: $updated->cycle,
+            groupId: $summary->id,
+            groupCode: $summary->officialCode,
+            title: $summary->currentTitle ?? 'Judul Tugas Akhir',
+            memberNames: array_values(array_map(static fn ($m): string => $m->name, $summary->members)),
+            stageId: $stageId,
+            stageName: $stageName,
+            decidedByUserId: $lecturerId,
+            decidedByName: $lecturerName,
+            decidedAt: $now,
+            approved: true,
+            note: null,
+            fileMarks: $fileMarks,
+            files: $reviewFiles,
+            rejectedFileLabels: [],
+        ));
+
+        $this->notifyAfterSupervisorDecision($summary, $stageName, $updated, approved: true, note: null);
+
+        return $updated;
+    }
+
+    /**
+     * Penolakan pengajuan oleh Pembimbing 1 dengan catatan wajib (F06.3 AC-F06.3-03, F06.5 AC-F06.5-01).
+     *
+     * @param  array<string, string>  $fileMarks
+     *
+     * @throws ResourceNotFoundException
+     * @throws NotAuthorizedException
+     * @throws ValidationException
+     * @throws RuleViolationException
+     */
+    public function rejectBySupervisor(
+        int $groupId,
+        int $stageId,
+        User $user,
+        ?string $note,
+        array $fileMarks = [],
+    ): AssessmentSubmissionRecord {
+        $auth = $this->authorizePrimarySupervisorForGroup($groupId, $user);
+        $summary = $auth['summary'];
+        $lecturerId = $auth['lecturerId'];
+        $lecturerName = $auth['lecturerName'];
+
+        $existing = $this->store->find($groupId, $stageId);
+        if ($existing === null || $existing->status !== SubmissionStatus::PendingSupervisor) {
+            throw RuleViolationException::because([
+                new Reason('submission_not_pending_supervisor', 'Pengajuan kelompok ini tidak sedang menunggu persetujuan Dosen Pembimbing.'),
+            ]);
+        }
+
+        $reviewFiles = $this->supervisorReviewFiles($summary, $stageId, $existing);
+        $rejectedFileLabels = [];
+        foreach ($reviewFiles as $file) {
+            if (($fileMarks[$file->key] ?? null) === 'tolak') {
+                $rejectedFileLabels[] = $file->label;
+            }
+        }
+
+        if ($fileMarks !== [] && $rejectedFileLabels === []) {
+            throw ValidationException::withMessages([
+                'berkas' => 'Tandai minimal satu berkas sebagai Tolak sebelum mengembalikan pengajuan.',
+            ]);
+        }
+
+        // Validasi catatan wajib & transisi status via SubmissionWorkflow::reject (AC-F06.5-01).
+        $updated = $this->reject($groupId, $stageId, $lecturerName, $note);
+        $stageName = $this->stageNameFor($summary, $stageId);
+
+        $this->store->appendSupervisorDecision(new SupervisorDecisionRecord(
+            id: "dec-{$updated->id}-c{$updated->cycle}-".substr(md5((string) microtime(true)), 0, 6),
+            submissionId: $updated->id,
+            cycle: $updated->cycle,
+            groupId: $summary->id,
+            groupCode: $summary->officialCode,
+            title: $summary->currentTitle ?? 'Judul Tugas Akhir',
+            memberNames: array_values(array_map(static fn ($m): string => $m->name, $summary->members)),
+            stageId: $stageId,
+            stageName: $stageName,
+            decidedByUserId: $lecturerId,
+            decidedByName: $lecturerName,
+            decidedAt: $updated->rejectedAt ?? new DateTimeImmutable,
+            approved: false,
+            note: $updated->rejectionNote,
+            fileMarks: $fileMarks,
+            files: $reviewFiles,
+            rejectedFileLabels: $rejectedFileLabels,
+        ));
+
+        $this->notifyAfterSupervisorDecision($summary, $stageName, $updated, approved: false, note: $updated->rejectionNote);
+
+        return $updated;
+    }
+
+    /**
+     * Menyiapkan 1 pengajuan contoh berstatus PendingSupervisor untuk simulasi pratinjau lokal Pembimbing 1.
+     */
+    public function ensureDemoSupervisorQueue(User $user): ?SupervisorQueueItem
+    {
+        if (! app()->environment(['local', 'testing'])) {
+            return null;
+        }
+
+        $groups = $this->supervisedGroupsFor($user);
+        if ($groups === []) {
+            return null;
+        }
+
+        $targetGroup = $groups[0];
+        $activeStage = $this->activeStageForGroup($targetGroup);
+        $existing = $this->store->find($targetGroup->id, $activeStage->id);
+
+        if ($existing === null || $existing->status !== SubmissionStatus::PendingSupervisor) {
+            $submitter = $targetGroup->members[0] ?? null;
+            $submittedBy = $submitter?->studentId ?? SampleData::M1;
+            $submittedByName = $submitter?->name ?? SampleData::userName(SampleData::M1);
+            $now = new DateTimeImmutable;
+            $gate = $this->gateService->evaluate($targetGroup->id, $activeStage->id, 1);
+
+            $files = [];
+            foreach ($this->supervisorReviewFiles($targetGroup, $activeStage->id) as $idx => $row) {
+                $fileId = $row->fileId ?? (9500 + $idx);
+                $files[] = new SubmissionFileRecord(
+                    id: $fileId,
+                    cycle: 1,
+                    fileId: $fileId,
+                    label: $row->label,
+                    originalName: $row->fileName,
+                    storedName: $row->fileName,
+                    sizeBytes: 1024,
+                    checksumSha256: hash('sha256', $row->fileName),
+                    uploadedBy: $submittedBy,
+                    uploadedByName: $submittedByName,
+                    uploadedAt: $now,
+                );
+            }
+
+            $record = new AssessmentSubmissionRecord(
+                id: $this->store->nextSubmissionId(),
+                groupId: $targetGroup->id,
+                stageId: $activeStage->id,
+                attemptNo: 1,
+                cycle: 1,
+                status: SubmissionStatus::PendingSupervisor,
+                approvalChain: $activeStage->approvalChain !== []
+                    ? $activeStage->approvalChain
+                    : [ApprovalStep::Supervisor, ApprovalStep::Coordinator],
+                submittedBy: $submittedBy,
+                submittedByName: $submittedByName,
+                submittedAt: $now,
+                note: null,
+                files: $files,
+                gateChecks: [$gate],
+                history: [
+                    new SubmissionHistoryEntry(
+                        cycle: 1,
+                        actorName: $submittedByName,
+                        stepLabel: 'Mahasiswa',
+                        action: "Mengirim pengajuan {$activeStage->name}",
+                        tone: 'info',
+                        occurredAt: $now,
+                        note: 'Berkas siap untuk diajukan.',
+                    ),
+                    new SubmissionHistoryEntry(
+                        cycle: 1,
+                        actorName: 'Sistem (Gate Otomatis)',
+                        stepLabel: 'Gate Kelayakan',
+                        action: 'Lolos Gate Otomatis · Masuk antrean Dosen Pembimbing',
+                        tone: 'success',
+                        occurredAt: $now,
+                        note: 'Dokumen lengkap, similarity lolos, dan bimbingan cukup.',
+                    ),
+                ],
+            );
+
+            $this->store->save($record);
+        }
+
+        return $this->supervisorDetailItem($user, $targetGroup->id, $activeStage->id);
+    }
+
+    public function clearDemoState(): void
+    {
+        if (app()->environment(['local', 'testing'])) {
+            $this->store->clear();
+        }
+    }
+
     private function notifySupervisors(
         GroupSummary $group,
         StageViewItem $stage,
@@ -970,6 +1524,163 @@ final class SubmissionService
     {
         return app()->environment('local')
             && in_array(strtolower((string) $user->username), ['11322001', '11s22001'], true);
+    }
+
+    private function isLocalDemoLecturer(User $user): bool
+    {
+        return app()->environment('local')
+            && in_array(strtolower((string) $user->username), ['dosen.demo', 'rina.siregar'], true);
+    }
+
+    private function effectiveLecturerId(User $user): int
+    {
+        $userId = (int) $user->id;
+        if ($this->isLocalDemoLecturer($user)) {
+            try {
+                if ($this->groupAccess->summariesFor($userId) !== []) {
+                    return $userId;
+                }
+            } catch (Throwable) {
+                // Fallback ke ID contoh SampleData::D1 untuk akun dosen demo lokal.
+            }
+
+            return SampleData::D1;
+        }
+
+        return $userId;
+    }
+
+    private function lecturerGate(User $user, int $lecturerId): GroupAccessGate
+    {
+        try {
+            if ($this->groupAccess->summariesFor($lecturerId) !== []) {
+                return $this->groupAccess;
+            }
+        } catch (Throwable) {
+            // Lanjut ke fallback lokal bila tabel kelompok belum di-seed.
+        }
+
+        if ($this->isLocalDemoLecturer($user)) {
+            return new FakeGroupAccessGate;
+        }
+
+        return $this->groupAccess;
+    }
+
+    private function buildSupervisorQueueItem(
+        GroupSummary $group,
+        AssessmentSubmissionRecord $record,
+        int $lecturerId,
+    ): SupervisorQueueItem {
+        $studyProgramCode = 'S1IF';
+        try {
+            $studyProgramCode = $this->periods->studyProgram($group->studyProgramId)->code;
+        } catch (Throwable) {
+            // Fallback ke kode prodi default S1IF.
+        }
+
+        $members = [];
+        $memberNames = [];
+        foreach ($group->members as $member) {
+            $memberNames[] = $member->name;
+            $members[] = [
+                'id' => $member->studentId,
+                'name' => $member->name,
+                'nim' => strtoupper($member->username),
+                'classLabel' => 'IF-22',
+                'initials' => Menu::initials($member->name),
+            ];
+        }
+
+        $primarySupervisor = $this->lecturerNameByRole($group, GroupRole::PrimarySupervisor)
+            ?? SampleData::userName($lecturerId);
+        $secondarySupervisor = $this->lecturerNameByRole($group, GroupRole::SecondarySupervisor);
+        $stageName = $this->stageNameFor($group, $record->stageId);
+
+        return new SupervisorQueueItem(
+            submissionId: $record->id,
+            cycle: $record->cycle,
+            groupId: $group->id,
+            groupCode: $group->officialCode,
+            studyProgramCode: $studyProgramCode,
+            title: $group->currentTitle ?? 'Judul Tugas Akhir',
+            field: 'Rekayasa Perangkat Lunak',
+            members: $members,
+            memberNames: $memberNames,
+            primarySupervisor: $primarySupervisor,
+            secondarySupervisor: $secondarySupervisor,
+            stageId: $record->stageId,
+            stageName: $stageName,
+            submittedAt: $record->submittedAt,
+            files: $this->supervisorReviewFiles($group, $record->stageId, $record),
+            studentNote: $record->note,
+        );
+    }
+
+    private function stageNameFor(GroupSummary $group, int $stageId): string
+    {
+        foreach ($this->stagesForGroup($group) as $stage) {
+            if ($stage->id === $stageId) {
+                return $stage->name;
+            }
+        }
+
+        return $stageId === SampleData::STAGE_SIDANG ? 'Sidang TA-II' : 'Seminar Proposal';
+    }
+
+    private function notifyAfterSupervisorDecision(
+        GroupSummary $group,
+        string $stageName,
+        AssessmentSubmissionRecord $record,
+        bool $approved,
+        ?string $note,
+    ): void {
+        try {
+            if ($approved) {
+                $this->notifications->notifyGroup(
+                    $group->id,
+                    [GroupRole::Member],
+                    new NotificationData(
+                        type: 'm2.submission.approved_supervisor',
+                        title: "Siap Maju {$stageName} disetujui Pembimbing · {$group->officialCode}",
+                        body: "Dosen Pembimbing telah menyetujui Layak/Siap Maju {$stageName}. Pengajuan diteruskan ke Koordinator TA.",
+                        routeName: 'm2.submissions.index',
+                        routeParams: [],
+                        dedupeKey: "m2-sub-pbb-ok-{$record->id}-c{$record->cycle}",
+                    ),
+                );
+
+                $this->notifications->notifyGroup(
+                    $group->id,
+                    [GroupRole::Coordinator],
+                    new NotificationData(
+                        type: 'm2.submission.pending_coordinator',
+                        title: "Menunggu Approval {$stageName} · {$group->officialCode}",
+                        body: "Pengajuan {$stageName} kelompok {$group->officialCode} telah disetujui Dosen Pembimbing dan menunggu approval Anda.",
+                        routeName: 'm2.submissions.group',
+                        routeParams: ['group' => $group->id],
+                        dedupeKey: "m2-sub-koor-{$record->id}-c{$record->cycle}",
+                    ),
+                );
+
+                return;
+            }
+
+            $this->notifications->notifyGroup(
+                $group->id,
+                [GroupRole::Member],
+                new NotificationData(
+                    type: 'm2.submission.rejected_supervisor',
+                    title: "Pengajuan {$stageName} dikembalikan Pembimbing · {$group->officialCode}",
+                    body: 'Catatan Pembimbing: '.($note ?? 'Perbaiki berkas pengajuan lalu ajukan ulang.'),
+                    routeName: 'm2.submissions.index',
+                    routeParams: [],
+                    dedupeKey: "m2-sub-pbb-no-{$record->id}-c{$record->cycle}",
+                ),
+            );
+        } catch (Throwable) {
+            // Kegagalan layanan notifikasi tidak membatalkan keputusan yang telah disimpan.
+        }
     }
 
     private function requestSimulationScenario(): ?string

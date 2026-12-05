@@ -14,12 +14,20 @@
     $berandaUrl = \Illuminate\Support\Facades\Route::has('m1.dashboard') ? route('m1.dashboard') : '/';
 
     $periodeLabel = '2026/2027';
+    $prodiCode = null;
     if ($user) {
         try {
-            $activePeriod = app(\App\Contracts\Modul1\MasterData\PeriodReader::class)
-                ->activeFor((int) ($user->study_program_id ?? 1));
+            $periodReader = app(\App\Contracts\Modul1\MasterData\PeriodReader::class);
+            $studyProgramId = (int) ($user->study_program_id ?? 1);
+            $activePeriod = $periodReader->activePeriod($studyProgramId);
             if ($activePeriod !== null && filled($activePeriod->name)) {
                 $periodeLabel = $activePeriod->name;
+            }
+            if ($user->study_program_id !== null) {
+                $studyProgram = $periodReader->studyProgram((int) $user->study_program_id);
+                if (filled($studyProgram->code)) {
+                    $prodiCode = $studyProgram->code;
+                }
             }
         } catch (\Throwable) {
             // Fallback ke periode aktif default bila database belum tersedia.
@@ -34,6 +42,8 @@
         } elseif (! str_contains($identitas, 'Peserta TA') && filled($identitas)) {
             $subIdentitas = "{$identitas} · Peserta TA {$periodeLabel}";
         }
+    } elseif ($role === 'dosen' && $prodiCode !== null && filled($identitas) && ! str_contains($identitas, $prodiCode)) {
+        $subIdentitas = "{$identitas} · {$prodiCode}";
     }
 
     $notifCount = $unread !== null ? (int) $unread : 0;
@@ -52,30 +62,41 @@
         }
 
         if (
-            $role === 'mahasiswa'
-            && $user instanceof \App\Models\User
+            $user instanceof \App\Models\User
             && class_exists(\App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class)
         ) {
             try {
                 $subService = app(\App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class);
-                $studentGroup = $subService->resolveStudentGroup($user);
-                if ($studentGroup !== null) {
-                    $activeStage = $subService->activeStageForGroup($studentGroup);
-                    $existingSub = $activeStage->isBackedByContract
-                        ? $subService->findSubmission($studentGroup->id, $activeStage->id)
-                        : null;
-                    $gateInfo = ($activeStage->isActive() && $activeStage->isBackedByContract)
-                        ? $subService->evaluateGate($studentGroup->id, $activeStage->id)
-                        : null;
+                if ($role === 'mahasiswa') {
+                    $studentGroup = $subService->resolveStudentGroup($user);
+                    if ($studentGroup !== null) {
+                        $activeStage = $subService->activeStageForGroup($studentGroup);
+                        $existingSub = $activeStage->isBackedByContract
+                            ? $subService->findSubmission($studentGroup->id, $activeStage->id)
+                            : null;
+                        $gateInfo = ($activeStage->isActive() && $activeStage->isBackedByContract)
+                            ? $subService->evaluateGate($studentGroup->id, $activeStage->id)
+                            : null;
 
-                    if ($existingSub === null && $gateInfo !== null && $gateInfo->passed) {
-                        $notifCount = max($notifCount, 1);
-                        $notifPreviewTitle = "Siap mengajukan {$activeStage->name}";
-                        $notifPreviewBody = "Seluruh syarat maju telah terpenuhi. Periksa berkas dan ajukan {$activeStage->name}.";
-                    } elseif ($existingSub?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected) {
-                        $notifCount = max($notifCount, 1);
-                        $notifPreviewTitle = "Pengajuan {$activeStage->name} perlu perbaikan";
-                        $notifPreviewBody = 'Baca catatan penolakan dan ajukan ulang berkas perbaikan Anda.';
+                        if ($existingSub === null && $gateInfo !== null && $gateInfo->passed) {
+                            $notifCount = max($notifCount, 1);
+                            $notifPreviewTitle = "Siap mengajukan {$activeStage->name}";
+                            $notifPreviewBody = "Seluruh syarat maju telah terpenuhi. Periksa berkas dan ajukan {$activeStage->name}.";
+                        } elseif ($existingSub?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected) {
+                            $notifCount = max($notifCount, 1);
+                            $notifPreviewTitle = "Pengajuan {$activeStage->name} perlu perbaikan";
+                            $notifPreviewBody = 'Baca catatan penolakan dan ajukan ulang berkas perbaikan Anda.';
+                        }
+                    }
+                } elseif ($role === 'dosen') {
+                    $pendingApprovals = $subService->supervisorPendingCount($user);
+                    if ($pendingApprovals > 0) {
+                        $notifCount = max($notifCount, $pendingApprovals);
+                        $notifPreviewTitle = "{$pendingApprovals} pengajuan menunggu persetujuan";
+                        $notifPreviewBody = 'Periksa berkas pengajuan seminar/sidang kelompok bimbingan Anda.';
+                        $notifPreviewHref = \Illuminate\Support\Facades\Route::has('m2.submissions.approvals')
+                            ? route('m2.submissions.approvals')
+                            : '#';
                     }
                 }
             } catch (\Throwable) {
@@ -85,20 +106,33 @@
     }
 @endphp
 
-<header {{ $attributes->class('sticky top-0 z-40 bg-fite-primary text-white') }}>
-    <div class="flex h-16 items-center px-3 sm:px-5 md:h-[72px]">
+<header {{ $attributes->class('sticky top-0 z-40 w-full bg-fite-primary text-white') }}>
+    <div class="flex h-16 w-full items-center justify-between px-3 sm:px-5 md:h-[72px]">
         {{-- Kiri: Logo IT Del + Nama Sistem 2 Baris + Tombol Hamburger --}}
         <div class="flex min-w-0 items-center">
-            <a href="{{ $berandaUrl }}" wire:navigate class="flex min-w-0 items-center gap-2.5 sm:gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-md">
-                <x-modul1.logo class="h-9 w-8 sm:h-11 sm:w-10" />
-                <span class="block font-semibold leading-[1.18] text-white text-[13px] sm:text-[17px]">
+            <a href="{{ $berandaUrl }}" wire:navigate class="flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-3">
+                <x-modul1.logo class="h-9 w-8 shrink-0 sm:h-11 sm:w-10" />
+                <span class="block text-[13px] font-semibold leading-[1.18] text-white sm:text-[17px]">
                     <span class="block whitespace-nowrap">Sistem Administrasi</span>
                     <span class="block whitespace-nowrap">TA FITE</span>
                 </span>
             </a>
 
-        {{-- Kanan: Lonceng Notifikasi + Identitas Mahasiswa & Dropdown Akun --}}
-        <div class="ms-auto flex min-w-0 items-center gap-2 sm:gap-5 md:gap-7">
+            <button
+                type="button"
+                x-data
+                x-on:click="window.innerWidth >= 1024 ? $dispatch('fite-toggle-sidebar') : $dispatch('fite-toggle-mobile-sidebar')"
+                class="ms-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white sm:ms-7"
+                aria-label="Ciutkan atau buka menu navigasi"
+            >
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+
+        {{-- Kanan: Lonceng Notifikasi + Identitas Pengguna & Dropdown Akun --}}
+        <div class="ms-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-5 md:gap-7">
             <flux:dropdown position="bottom" align="end">
                 <button
                     type="button"
@@ -133,7 +167,7 @@
                 <flux:dropdown position="bottom" align="end">
                     <button
                         type="button"
-                        class="flex min-h-11 max-w-[120px] items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white sm:max-w-none sm:gap-5 md:gap-7"
+                        class="flex min-h-11 max-w-[104px] items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white sm:max-w-none sm:gap-5 md:gap-7"
                         aria-haspopup="menu"
                     >
                         <span class="min-w-0 flex-1">

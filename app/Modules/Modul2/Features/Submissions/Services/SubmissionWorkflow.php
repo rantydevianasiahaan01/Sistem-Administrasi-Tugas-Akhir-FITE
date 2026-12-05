@@ -12,13 +12,46 @@ use App\Modules\Modul2\Features\Submissions\Data\SubmissionTransition;
 use Illuminate\Validation\ValidationException;
 
 /**
- * F06.6: penolakan bercatatan dan pengajuan ulang (BR-04).
+ * F06.3, F06.4, F06.5, F06.6: transisi persetujuan, penolakan bercatatan, dan pengajuan ulang (BR-04).
  *
  * Logika murni tanpa database. Otorisasi (pemegang langkah berjalan, anggota kelompok)
- * dipasang di Policy setelah GroupAccessGate tersedia.
+ * dipasang di service/Policy melalui GroupAccessGate.
  */
 final class SubmissionWorkflow
 {
+    /**
+     * Setujui pengajuan pada langkah yang sedang berjalan dan majukan ke langkah berikutnya pada rantai.
+     *
+     * @param  list<ApprovalStep>|null  $chain  rantai dari snapshot konfigurasi; null = rantai bawaan
+     *
+     * @throws RuleViolationException 409 bila pengajuan tidak sedang menunggu keputusan
+     */
+    public function approve(SubmissionStatus $status, ?array $chain = null, ?string $note = null): SubmissionTransition
+    {
+        $step = $status->currentStep();
+
+        if ($step === null) {
+            throw RuleViolationException::because([
+                new Reason('submission_not_pending', "Pengajuan berstatus {$status->label()} tidak sedang menunggu persetujuan."),
+            ]);
+        }
+
+        $chain ??= ApprovalStep::defaultChain();
+        $index = array_search($step, $chain, true);
+
+        $nextStep = ($index !== false && isset($chain[$index + 1]))
+            ? $chain[$index + 1]
+            : null;
+
+        $nextStatus = $nextStep !== null
+            ? $nextStep->pendingStatus()
+            : SubmissionStatus::Approved;
+
+        $cleanNote = $note !== null && trim($note) !== '' ? trim($note) : null;
+
+        return new SubmissionTransition($status, $nextStatus, $step, $cleanNote);
+    }
+
     /**
      * Tolak pengajuan pada langkah yang sedang berjalan.
      *

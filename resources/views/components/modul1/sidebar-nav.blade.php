@@ -8,35 +8,41 @@
     $user = auth()->user();
     $role = \App\Shared\Navigation\CurrentRole::for($user);
     $roleLabel = config("modul1.roles.$role", ucfirst($role));
-    $items = \App\Shared\Navigation\Menu::for($role);
+    $items = in_array($role, ['mahasiswa', 'dosen'], true)
+        ? collect()
+        : \App\Shared\Navigation\Menu::for($role);
 
     $ajuanBadgeCount = 0;
+    $dosenPendingCount = 0;
     $studentGroupId = null;
 
     if (
-        $role === 'mahasiswa'
-        && $user instanceof \App\Models\User
+        $user instanceof \App\Models\User
         && class_exists(\App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class)
     ) {
         try {
             $subSvc = app(\App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class);
-            $studentGroup = $subSvc->resolveStudentGroup($user);
-            if ($studentGroup !== null) {
-                $studentGroupId = $studentGroup->id;
-                $activeStage = $subSvc->activeStageForGroup($studentGroup);
-                $existingSub = $activeStage->isBackedByContract
-                    ? $subSvc->findSubmission($studentGroup->id, $activeStage->id)
-                    : null;
-                $gateCheck = ($activeStage->isActive() && $activeStage->isBackedByContract)
-                    ? $subSvc->evaluateGate($studentGroup->id, $activeStage->id)
-                    : null;
+            if ($role === 'mahasiswa') {
+                $studentGroup = $subSvc->resolveStudentGroup($user);
+                if ($studentGroup !== null) {
+                    $studentGroupId = $studentGroup->id;
+                    $activeStage = $subSvc->activeStageForGroup($studentGroup);
+                    $existingSub = $activeStage->isBackedByContract
+                        ? $subSvc->findSubmission($studentGroup->id, $activeStage->id)
+                        : null;
+                    $gateCheck = ($activeStage->isActive() && $activeStage->isBackedByContract)
+                        ? $subSvc->evaluateGate($studentGroup->id, $activeStage->id)
+                        : null;
 
-                if (
-                    ($existingSub === null && $gateCheck !== null && $gateCheck->passed)
-                    || $existingSub?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected
-                ) {
-                    $ajuanBadgeCount = 1;
+                    if (
+                        ($existingSub === null && $gateCheck !== null && $gateCheck->passed)
+                        || $existingSub?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected
+                    ) {
+                        $ajuanBadgeCount = 1;
+                    }
                 }
+            } elseif ($role === 'dosen') {
+                $dosenPendingCount = $subSvc->supervisorPendingCount($user);
             }
         } catch (\Throwable) {
             // Biarkan badge 0 bila layanan kesiapan sedang tidak tersedia.
@@ -64,7 +70,7 @@
     x-data="{
         ciut: localStorage.getItem('fite-sidebar-ciut') === '1',
         openKelompok: @js($isKelompokActive),
-        openAsesmen: @js($isAsesmenActive || $ajuanBadgeCount > 0),
+        openAsesmen: @js($isAsesmenActive || $ajuanBadgeCount > 0 || $dosenPendingCount > 0),
     }"
     x-init="$watch('ciut', v => localStorage.setItem('fite-sidebar-ciut', v ? '1' : '0'))"
     x-on:fite-toggle-sidebar.window="ciut = !ciut"
@@ -103,11 +109,12 @@
 
         {{-- 2. Pendaftaran TA --}}
         @php
-            $pendaftaranReady = Route::has('m1.pendaftaran.index');
-            $pendaftaranCurrent = $pendaftaranReady && request()->routeIs('m1.pendaftaran.*');
+            $pendaftaranRoute = Route::has('m1.registration.form') ? 'm1.registration.form' : 'm1.pendaftaran.index';
+            $pendaftaranReady = Route::has($pendaftaranRoute);
+            $pendaftaranCurrent = $pendaftaranReady && request()->routeIs('m1.registration.*', 'm1.pendaftaran.*');
         @endphp
         <a
-            href="{{ $pendaftaranReady ? route('m1.pendaftaran.index') : '#' }}"
+            href="{{ $pendaftaranReady ? route($pendaftaranRoute) : '#' }}"
             @if ($pendaftaranReady) wire:navigate @endif
             @if ($pendaftaranCurrent) aria-current="page" @endif
             title="Pendaftaran TA"
@@ -433,8 +440,250 @@
             </svg>
             <span x-show="!ciut" class="truncate">Pengumuman</span>
         </a>
+    @elseif ($role === 'dosen')
+        {{-- Menu peran Dosen mengikuti prototipe Modul 1 + Modul 2 (termasuk Seminar & Sidang > Persetujuan) --}}
+        @php
+            $berandaDsnReady = Route::has('m1.dashboard');
+            $berandaDsnCurrent = $berandaDsnReady && request()->routeIs('m1.dashboard');
+            $usulanDsnReady = Route::has('m1.title-proposals.index');
+            $usulanDsnCurrent = $usulanDsnReady && request()->routeIs('m1.title-proposals.*');
+            $bimbinganDsnRoute = Route::has('m1.lecturer.supervised') ? 'm1.lecturer.supervised' : 'm1.anak-bimbingan.index';
+            $bimbinganDsnReady = Route::has($bimbinganDsnRoute);
+            $bimbinganDsnCurrent = $bimbinganDsnReady && request()->routeIs('m1.lecturer.supervised*', 'm1.anak-bimbingan.*');
+            $pengujiDsnRoute = Route::has('m1.lecturer.examined') ? 'm1.lecturer.examined' : 'm1.anak-penguji.index';
+            $pengujiDsnReady = Route::has($pengujiDsnRoute);
+            $persetujuanReady = Route::has('m2.submissions.approvals');
+            $persetujuanCurrent = $persetujuanReady && request()->routeIs('m2.submissions.approvals');
+            $topikDsnReady = Route::has('m1.topik.index');
+            $topikDsnCurrent = $topikDsnReady && request()->routeIs('m1.topik.*');
+            $repoDsnReady = Route::has('m2.repository.index');
+            $repoDsnCurrent = $repoDsnReady && request()->routeIs('m2.repository.*');
+            $pengumumanDsnReady = Route::has('m1.pengumuman.index');
+            $pengumumanDsnCurrent = $pengumumanDsnReady && request()->routeIs('m1.pengumuman.*');
+        @endphp
+
+        {{-- 1. Beranda --}}
+        <a
+            href="{{ $berandaDsnReady ? route('m1.dashboard') : '#' }}"
+            @if ($berandaDsnReady) wire:navigate @endif
+            @if ($berandaDsnCurrent) aria-current="page" @endif
+            title="Beranda"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $berandaDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $berandaDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+            </svg>
+            <span x-show="!ciut" class="truncate">Beranda</span>
+        </a>
+
+        {{-- 2. Usulan Judul --}}
+        <a
+            href="{{ $usulanDsnReady ? route('m1.title-proposals.index') : '#' }}"
+            @if ($usulanDsnReady) wire:navigate @endif
+            @if ($usulanDsnCurrent) aria-current="page" @endif
+            title="Usulan Judul"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $usulanDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $usulanDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" />
+                <path d="M14 3v5h5M8 13h8M8 17h6" />
+            </svg>
+            <span x-show="!ciut" class="flex-1 truncate">Usulan Judul</span>
+        </a>
+
+        {{-- 3. Kelompok Bimbingan --}}
+        <a
+            href="{{ $bimbinganDsnReady ? route($bimbinganDsnRoute) : '#' }}"
+            @if ($bimbinganDsnReady) wire:navigate @endif
+            @if ($bimbinganDsnCurrent) aria-current="page" @endif
+            title="Kelompok Bimbingan"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $bimbinganDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $bimbinganDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6" />
+            </svg>
+            <span x-show="!ciut" class="truncate">Kelompok Bimbingan</span>
+        </a>
+
+        {{-- 4. Seminar & Sidang (Dropdown Dosen) --}}
+        <div>
+            <button
+                type="button"
+                x-on:click="if (ciut) { ciut = false; openAsesmen = true; } else { openAsesmen = !openAsesmen; }"
+                :aria-expanded="openAsesmen.toString()"
+                title="Seminar & Sidang"
+                @class([
+                    'flex min-h-[42px] w-full items-center gap-3 rounded-lg px-3 text-start text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                    'font-semibold text-[#004C99]' => $isAsesmenActive,
+                    'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $isAsesmenActive,
+                ])
+                :class="ciut && 'lg:justify-center lg:px-0'"
+            >
+                <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 2L11 13" />
+                    <path d="M22 2L15 22l-4-9-9-4z" />
+                </svg>
+                <span x-show="!ciut" class="flex-1 truncate">Seminar &amp; Sidang</span>
+                @if ($dosenPendingCount > 0)
+                    <span
+                        x-show="!ciut && !openAsesmen"
+                        class="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-fite-danger px-1.5 text-[11px] font-semibold leading-none text-white"
+                    >
+                        {{ $dosenPendingCount }}
+                    </span>
+                @endif
+                <svg
+                    x-show="!ciut"
+                    :class="openAsesmen && 'rotate-180'"
+                    class="size-4 shrink-0 transition-transform duration-150"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+
+            <div
+                x-show="openAsesmen && !ciut"
+                role="group"
+                aria-label="Seminar & Sidang"
+                class="ms-[22px] mt-1 mb-1.5 space-y-0.5 border-s border-[#E5E7EB] ps-3"
+            >
+                <a
+                    href="{{ Route::has('m2.asesmen.index') ? route('m2.asesmen.index') : '#' }}"
+                    @if (Route::has('m2.asesmen.index')) wire:navigate @endif
+                    class="flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-fite-text"
+                >
+                    <span class="flex-1">Ringkasan Asesmen</span>
+                </a>
+
+                <a
+                    href="{{ $persetujuanReady ? route('m2.submissions.approvals') : '#' }}"
+                    @if ($persetujuanReady) wire:navigate @endif
+                    @if ($persetujuanCurrent) aria-current="page" @endif
+                    @class([
+                        'flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors',
+                        'bg-[#EEF5FD] font-semibold text-[#004C99]' => $persetujuanCurrent,
+                        'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-fite-text' => ! $persetujuanCurrent,
+                    ])
+                >
+                    <span class="flex-1">Persetujuan</span>
+                    @if ($dosenPendingCount > 0)
+                        <span
+                            class="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-fite-danger px-1.5 text-[11px] font-semibold leading-none text-white"
+                            aria-label="{{ $dosenPendingCount }} menunggu persetujuan"
+                        >
+                            {{ $dosenPendingCount }}
+                        </span>
+                    @endif
+                </a>
+
+                <a
+                    href="{{ $pengujiDsnReady ? route($pengujiDsnRoute) : '#' }}"
+                    @if ($pengujiDsnReady) wire:navigate @endif
+                    class="flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-fite-text"
+                >
+                    <span class="flex-1">Anak Penguji</span>
+                </a>
+
+                <a
+                    href="{{ $bimbinganDsnReady ? route($bimbinganDsnRoute) : '#' }}"
+                    @if ($bimbinganDsnReady) wire:navigate @endif
+                    class="flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-fite-text"
+                >
+                    <span class="flex-1">Anak Bimbingan</span>
+                </a>
+
+                <a
+                    href="{{ $isJadwalReady ? $jadwalHref : '#' }}"
+                    @if ($isJadwalReady) wire:navigate @endif
+                    class="flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-fite-text"
+                >
+                    <span class="flex-1">Jadwal</span>
+                </a>
+            </div>
+        </div>
+
+        {{-- 5. Topik TA --}}
+        <a
+            href="{{ $topikDsnReady ? route('m1.topik.index') : '#' }}"
+            @if ($topikDsnReady) wire:navigate @endif
+            @if ($topikDsnCurrent) aria-current="page" @endif
+            title="Topik TA"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $topikDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $topikDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+            </svg>
+            <span x-show="!ciut" class="truncate">Topik TA</span>
+        </a>
+
+        {{-- 6. Repositori TA --}}
+        <a
+            href="{{ $repoDsnReady ? route('m2.repository.index') : '#' }}"
+            @if ($repoDsnReady) wire:navigate @endif
+            @if ($repoDsnCurrent) aria-current="page" @endif
+            title="Repositori TA"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $repoDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $repoDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-4-4" />
+            </svg>
+            <span x-show="!ciut" class="truncate">Repositori TA</span>
+        </a>
+
+        {{-- 7. Pengumuman --}}
+        <a
+            href="{{ $pengumumanDsnReady ? route('m1.pengumuman.index') : '#' }}"
+            @if ($pengumumanDsnReady) wire:navigate @endif
+            @if ($pengumumanDsnCurrent) aria-current="page" @endif
+            title="Pengumuman"
+            @class([
+                'flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                'bg-[#EEF5FD] font-semibold text-[#004C99]' => $pengumumanDsnCurrent,
+                'font-normal text-[#374151] hover:bg-[#F3F4F6]' => ! $pengumumanDsnCurrent,
+            ])
+            :class="ciut && 'lg:justify-center lg:px-0'"
+        >
+            <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12" />
+            </svg>
+            <span x-show="!ciut" class="truncate">Pengumuman</span>
+        </a>
     @else
-        {{-- Menu peran Dosen, Koordinator TA, dan BAAF dari konfigurasi Modul 1 --}}
+        {{-- Menu peran Koordinator TA dan BAAF dari konfigurasi Modul 1 --}}
         @foreach ($items as $item)
             <a
                 href="{{ $item['href'] }}"
