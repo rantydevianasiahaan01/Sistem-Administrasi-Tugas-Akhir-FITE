@@ -1,6 +1,6 @@
 # Build Tracker — Modul 2 (Kelompok 5)
 
-Acuan: [build-plan-kel5.md](build-plan-kel5.md) (v1.0). Diperbarui: 4 Desember 2026.
+Acuan: [build-plan-kel5.md](build-plan-kel5.md) (v1.1). Diperbarui: 5 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -11,17 +11,19 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Bagian | Status | Catatan |
 |---|---|---|
 | Aset `app/Modules/Modul2/Features/` | ✅ | 7 folder aktif (folder `Signatures` perlu dihapus karena F00.9 dibuang di v2.0) |
-| Tahap A (setup Modul 2) | 🟡 | 3 / 11 selesai (K5-A2, K5-A3, K5-A4 ✅; K5-A9 🟡 ERD v2.0 siap diserahkan ke K4) |
+| Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.6` & `F08.9` sudah diselaraskan v2.0) |
-| M09 `Revisions` | 🟡 | 0 / 5 selesai; `F09.3` 🟡 (logika + 13 tes; `F09.3` sudah diselaraskan v2.0) |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`, `F08.3`, `F08.5`, `F08.6`, `F08.9` 🟡 (logika + tes v2.1 lolos) |
+| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`, `F09.3`, `F09.4` 🟡 (logika + tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 42 selesai · 7 fitur 🟡 (118 tes, 393 assertion lolos)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 11 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.3, F09.4, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
+
+Perubahan v2.1 (5 Des 2026, mengikuti desain Figma): 41 fitur (35 Must, 6 Should, 144 SP) setelah F09.5 dihapus; F08.2, F08.3, F08.6, F09.2, F09.4 berubah; ERD v2.1 memuat 28 tabel + 4 view.
 
 Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (35 Must, 7 Should, 147 SP)** berdasarkan Pembagian Modul baru, PRD v2.0, ERD v2.0 (26 tabel + 4 view), SRS v3.0, dan Product Backlog (PB-B01–PB-B67).
 
@@ -61,11 +63,11 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | K5-A6 | Verifikasi `AssessmentStatusProvider` terhadap Spesifikasi Kontrak §3.13 | 🟡 | ⬜ |
 | K5-A7 | Daftarkan `AssessmentStatusProvider` asli | ⛔ | ⛔ |
 | K5-A8 | Daftarkan `FileAccessResolver` Modul 2 | ⛔ | ⛔ |
-| K5-A9 | Serahkan ERD Modul 2 v2.0 (`ERD-modul2.dbml`, 26 tabel + 4 view) ke Kelompok 4 | 🟢 | 🟡 |
+| K5-A9 | Serahkan ERD Modul 2 (`ERD-modul2.dbml`, kini v2.1: 28 tabel + 4 view) ke Kelompok 4 | 🟢 | ✅ |
 | K5-A10 | Konfirmasi tidak memakai spatie *teams* | 🟢 | ⬜ |
 | K5-A11 | `CODEOWNERS` Modul 2 | ⛔ | ⛔ |
 
-## Fitur Modul 2 (42 fitur)
+## Fitur Modul 2 (41 fitur)
 
 ### M06 — `Submissions` (6 Must, 0 Should, 22 SP)
 
@@ -100,11 +102,11 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
 | F08.1 | Akses berkas sidang | M | 2 | 🟡 | ⬜ |
-| F08.2 | Daftar hadir digital | M | 3 | 🟢 | ⬜ |
-| F08.3 | Lembar masukan per kelompok + file feedback | M | 3 | 🟢 | ⬜ |
+| F08.2 | Daftar hadir (unggah dari templat) | M | 3 | 🟢 | 🟡 |
+| F08.3 | Lembar masukan per kelompok + file feedback | M | 3 | 🟢 | 🟡 |
 | F08.4 | Form penilaian berbasis rubrik | M | 5 | 🟡 | ⬜ |
 | F08.5 | Hitung nilai otomatis | M | 5 | 🟢 | 🟡 |
-| F08.6 | Berita acara dan keputusan hasil (3 kategori, PDF F00.8) | M | 5 | 🟢 | 🟡 |
+| F08.6 | Berita acara dan keputusan hasil (unggah + konfirmasi dosen) | M | 5 | 🟢 | 🟡 |
 | F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | ⬜ |
 | F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | ⬜ |
 | F08.9 | Kunci nilai & buka kunci oleh Koordinator *(dulu F08.8)* | M | 3 | 🟢 | 🟡 |
@@ -117,13 +119,26 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | DTO butir rubrik/hasil penilai/komponen/nilai sementara, `ScoreCalculatorService`, 18 tes Pest | `Assessment/Data/*`, `Assessment/Services/ScoreCalculatorService.php`, `tests/Features/Modul2/Assessment/ScoreCalculatorServiceTest.php` | ✅ |
 | Integrasi dengan `score_sheets`, `score_items` | — | ⛔ menunggu migrasi `schema/` K4 |
 
-**F08.6 (3 Des 2026, PR #41 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
+**F08.6 (5 Des 2026, PR #64 masuk `main`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Enum `AssessmentOutcome` (3 kategori), record `AssessmentDecision`, `AssessmentMinutesService::decide()`, `SubmitAssessmentMinutesRequest`, 14 tes Pest (AC-F08.6-01 s.d. -03, 409 penilaian belum lengkap & keputusan ganda) | `Assessment/Data/AssessmentOutcome.php`, `Assessment/Data/AssessmentDecision.php`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
-| Penyesuaian v2.0 (4 Des 2026): satu keputusan per jadwal, 3 kategori tetap, tanpa saran otomatis/konfirmasi 4 dosen/versi/carried-over; 9 kelas lama (`ClassificationRule`, `Minutes*`, `StudentDecision*`) dihapus | `Assessment/Data/*`, `AssessmentMinutesService.php` | ✅ |
-| Model `assessment_results`, PDF bernomor F00.8 (AC-06), Policy Pembimbing 1 (AC-04), buka revisi M09 + status ke Modul 1 + notifikasi (AC-05), route | — | ⛔ menunggu migrasi `schema/` K4 & F00.8 |
+| Enum `AssessmentOutcome`, `MinutesConfirmerRole`, DTO `MinutesSubmission`, `MinutesConfirmation`, `MinutesConfirmationOutcome`, `AssessmentDecision`, `AssessmentMinutesService::submit()/confirm()`, `SubmitAssessmentMinutesRequest`, 9 tes Pest (41 assertion) | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
+| Model `minutes_submissions`/`minutes_confirmations`/`assessment_results`, Policy Pembimbing 1 & dosen, route | — | ⬜ menunggu sambung Model/Route |
+
+**F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `AttendanceSheet`, `AttendanceSheetService::upload()/latest()`, `UploadAttendanceSheetRequest` (PDF/JPG/PNG maks 10 MB), 4 tes Pest (16 assertion) | `Assessment/Data/AttendanceSheet.php`, `Assessment/Services/AttendanceSheetService.php`, `Assessment/Http/Requests/UploadAttendanceSheetRequest.php`, `tests/Features/Modul2/Assessment/AttendanceSheetServiceTest.php` | ✅ |
+| Model `attendance_sheets`, Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
+
+**F08.3 (5 Des 2026, PR #66 masuk `main`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum `FeedbackSheetStatus`, DTO `FeedbackSheet`, `FeedbackSheetService::saveDraft()/submit()/latestSubmittedPerLecturer()`, `SubmitFeedbackSheetRequest` (PDF/DOCX maks 10 MB), 6 tes Pest (20 assertion) | `Assessment/Data/FeedbackSheet*.php`, `Assessment/Services/FeedbackSheetService.php`, `Assessment/Http/Requests/SubmitFeedbackSheetRequest.php`, `tests/Features/Modul2/Assessment/FeedbackSheetServiceTest.php` | ✅ |
+| Model `feedback_sheets`, Policy dosen, route | — | ⬜ menunggu sambung Model/Route |
 
 **F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
@@ -134,15 +149,21 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Policy "hanya Koordinator TA" (AC-F08.9-05) | — | ⛔ menunggu migrasi `schema/` K4 |
 | Model `score_sheets`/`score_unlocks`, route, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
 
-### M09 — `Revisions` (4 Must, 1 Should, 19 SP)
+### M09 — `Revisions` (4 Must, 0 Should, 16 SP)
 
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
-| F09.1 | Daftar revisi wajib otomatis dari file feedback | M | 3 | 🟡 | ⬜ |
-| F09.2 | Unggah dokumen revisi disertai catatan & tanggapan | M | 3 | 🟡 | ⬜ |
+| F09.1 | Daftar revisi wajib otomatis dari file feedback | M | 3 | 🟡 | 🟡 |
+| F09.2 | Unggah dokumen revisi disertai tanggapan per lembar | M | 3 | 🟡 | ⬜ |
 | F09.3 | Approval revisi oleh penguji dan pembimbing | M | 5 | 🟢 | 🟡 |
-| F09.4 | Tenggat revisi, pengingat, & eskalasi ke Ketua Sidang | M | 5 | 🟡 | ⬜ |
-| F09.5 | Perpanjangan tenggat revisi dengan approval Ketua Sidang | S | 3 | 🟢 | ⬜ |
+| F09.4 | Tenggat oleh Ketua Sidang, pengingat, & eskalasi | M | 5 | 🟡 | 🟡 |
+
+**F09.1 (5 Des 2026, PR #67 masuk `main`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `RevisionRecord`, `RevisionListService::openFromDecision()/activeFeedbackSheets()`, 4 tes Pest (13 assertion) | `Revisions/Data/RevisionRecord.php`, `Revisions/Services/RevisionListService.php`, `tests/Features/Modul2/Revisions/RevisionListServiceTest.php` | ✅ |
+| Model `revisions`, pemicu otomatis dari F08.6, route | — | ⬜ menunggu sambung Model/Route |
 
 **F09.3 (3 Des 2026, PR #43) — 🟡 logika selesai:**
 
@@ -150,6 +171,13 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 |---|---|---|
 | Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
 | Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
+
+**F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
+| Model `revisions` & `revision_notifications`, penjadwal pengingat/eskalasi (F00.7), Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -207,3 +235,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 4 Des 2026 | `F08.9` diselaraskan ke v2.0: tanpa hash, status `locked`, 14 tes lolos (branch `fix/m2-assessment-kunci-nilai`) |
 | 4 Des 2026 | `F08.6` diselaraskan ke v2.0: 3 kategori keputusan oleh Ketua Sidang, satu keputusan per jadwal, 14 tes lolos (branch `fix/m2-assessment-berita-acara`) |
 | 5 Des 2026 | Migrasi `schema/` M06–M09 masuk `main` (PR #55, #57; disetujui K4). `F09.3` diselaraskan ke v2.0: status `in_progress`/`returned`/`completed`, keputusan hanya bila ada kiriman, 13 tes lolos (branch `fix/m2-revisions-status`) |
+| 5 Des 2026 | Migrasi `schema/` M10–M12 masuk `main` (PR #59, #60) |
+| 5 Des 2026 | PRD & ERD v2.1, build plan v1.1: mengikuti desain Figma (daftar hadir, berita acara, tenggat dan tanggapan revisi), F09.5 dihapus; 41 fitur, 144 SP |
+| 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
+| 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |
