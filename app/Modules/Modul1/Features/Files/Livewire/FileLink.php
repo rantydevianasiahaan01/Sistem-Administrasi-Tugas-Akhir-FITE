@@ -15,6 +15,8 @@ use Livewire\Component;
  * Tombol unduh/pratinjau satu file (FR-M00-05, FR-M05-06) untuk dipakai view fitur lain:
  *   <livewire:modul1-files::file-link :file-id="$fileId" />
  *   <livewire:modul1-files::file-link :file-id="$fileId" label="Lihat bukti" :preview="true" />
+ *   <livewire:modul1-files::file-link :file-id="$fileId" variant="tautan" /> — "Pratinjau · Unduh" (Figma K-01b / M-02)
+ * Pratinjau PDF dirender PDF.js di halaman (resources/js/pratinjau-pdf.js), jadi tidak pernah terunduh otomatis.
  * URL bertanda tangan baru dibuat saat tombol diklik (berlaku 5 menit, BR-42).
  */
 final class FileLink extends Component
@@ -24,6 +26,9 @@ final class FileLink extends Component
     public string $label = 'Unduh';
 
     public bool $preview = false;
+
+    /** button = satu tombol; tautan = tautan teks "Pratinjau" + "Unduh" (Figma K-01b); tautan-pratinjau = "Pratinjau" saja. */
+    public string $variant = 'button';
 
     public ?string $problem = null;
 
@@ -36,11 +41,21 @@ final class FileLink extends Component
 
     public ?string $downloadUrl = null;
 
+    public function unduh(FileAccessService $files): void
+    {
+        $this->problem = null;
+        try {
+            $this->redirect($files->downloadUrl($this->fileId, (int) Auth::id())->url);
+        } catch (ContractException $e) {
+            $this->problem = $e->httpStatus() === 404 ? 'File tidak ditemukan.' : 'Anda tidak berhak mengunduh file ini.';
+        }
+    }
+
     public function open(FileAccessService $files): void
     {
         $this->problem = null;
         try {
-            if (! $this->preview) {
+            if (! $this->preview && ! str_starts_with($this->variant, 'tautan')) {
                 $this->redirect($files->downloadUrl($this->fileId, (int) Auth::id())->url);
 
                 return;
@@ -50,12 +65,13 @@ final class FileLink extends Component
             $this->previewUrl = $files->previewUrl($this->fileId, (int) Auth::id())->url;
             $row = StoredFile::query()->find($this->fileId);
             $mime = (string) ($row?->mime_type);
+            $ext = strtolower(pathinfo((string) ($row?->stored_name), PATHINFO_EXTENSION));
             $this->previewKind = match (true) {
-                $mime === 'application/pdf' => 'pdf',
-                str_starts_with($mime, 'image/') => 'image',
+                $mime === 'application/pdf' || $ext === 'pdf' => 'pdf',
+                str_starts_with($mime, 'image/') || in_array($ext, ['png', 'jpg', 'jpeg'], true) => 'image',
                 default => 'other',
             };
-            $this->previewName = (string) ($row?->stored_name ?? '');
+            $this->previewName = (string) ($row?->original_name ?: $row?->stored_name ?: '');
             try {
                 $this->downloadUrl = $files->downloadUrl($this->fileId, (int) Auth::id())->url;
             } catch (ContractException) {

@@ -30,6 +30,8 @@
         'secondary' => 'border border-fite-input bg-white text-fite-text hover:bg-fite-subtle',
         'outline' => 'border border-fite-primary bg-white text-fite-primary hover:bg-fite-tint',
         'danger' => 'bg-fite-danger text-white hover:bg-fite-danger-dark',
+        'success' => 'bg-[#1E7E34] text-white hover:bg-[#176428]',
+        'link' => 'text-fite-primary hover:bg-fite-tint',
         'ghost' => 'text-fite-nav hover:bg-fite-bg',
         'ghost-danger' => 'text-fite-danger hover:bg-[#FEF2F2]',
     ];

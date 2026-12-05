@@ -5,7 +5,7 @@
     <x-ui.badge-status status="menunggu" />
     <x-ui.badge-status status="layak">Layak</x-ui.badge-status>
 --}}
-@props(['status' => 'draf', 'tone' => null])
+@props(['status' => 'draf', 'tone' => null, 'dot' => false])
 
 @php
     // Tone: tint latar + teks gelap agar tetap terbaca.
@@ -17,6 +17,7 @@
         'muted' => 'bg-[#F1F5F9] text-[#314158]',
         'info' => 'bg-[#EFF6FF] text-[#1C398E]',
         'cyan' => 'bg-[#ECFEFF] text-[#005F78]',
+        'none' => '', // warna diberikan lewat atribut class
     ];
 
     $map = [
@@ -30,6 +31,15 @@
         'ditolak' => ['danger', 'Ditolak'],
         'dibatalkan' => ['neutral', 'Dibatalkan'],
         'draf' => ['neutral', 'Draf'],
+        // Kunci status pendaftaran & hasil cek (ta_registrations.status, check_result) — label Figma K02/M02.
+        'pending' => ['warning', 'Menunggu Verifikasi'],
+        'needs_fix' => ['danger', 'Perlu Perbaikan'],
+        'eligible' => ['success', 'Layak'],
+        'ineligible' => ['danger', 'Tidak Layak'],
+        'met' => ['success', 'Memenuhi'],
+        'not_met' => ['danger', 'Tidak Memenuhi'],
+        'unchecked' => ['neutral', 'Belum Diperiksa'],
+        'grouped' => ['info', 'Berkelompok'],
         'nonaktif' => ['neutral', 'Nonaktif'],
         'menunggu_validasi' => ['info', 'Menunggu Validasi Koordinator'],
         'diproses' => ['info', 'Diproses'],
@@ -64,6 +74,7 @@
     $tone ??= $mappedTone; // prop `tone` menimpa warna bawaan status
 @endphp
 
-<span {{ $attributes->class('inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-4 shadow-fite-card '.($tones[$tone] ?? $tones['neutral'])) }}>
+<span {{ $attributes->class('inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-4 shadow-fite-card '.($tones[$tone] ?? $tones['neutral'])) }}>
+    @if ($dot)<span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>@endif
     {{ $slot->isEmpty() ? $label : $slot }}
 </span>

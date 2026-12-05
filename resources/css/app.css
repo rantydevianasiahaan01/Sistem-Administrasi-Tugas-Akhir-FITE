@@ -143,6 +143,20 @@ select:focus[data-flux-control] {
 .dark .text-\[\#1C398E\] { color: #93BBF5; }
 .dark .text-\[\#0F6674\], .dark .text-\[\#005F78\] { color: #67D4E4; }
 
+/* Warna tambahan HTML v6 (verifikasi, pendaftaran, kelompok, pengumuman). */
+.dark .bg-\[\#FFF1F2\], .dark .bg-\[\#FFF1F2\]\/60, .dark .bg-\[\#FFF1F2\]\/50 { background-color: rgb(244 63 94 / 0.12); }
+.dark .bg-\[\#EEF5FD\] { background-color: rgb(59 130 246 / 0.16); }
+.dark .border-\[\#FECDD3\], .dark .border-\[\#FDA4AF\] { border-color: rgb(244 63 94 / 0.45); }
+.dark .border-\[\#BBF7D0\] { border-color: rgb(34 197 94 / 0.4); }
+.dark .border-\[\#FDE68A\] { border-color: rgb(245 158 11 / 0.45); }
+.dark .border-\[\#BFDBFE\] { border-color: rgb(59 130 246 / 0.45); }
+.dark .text-\[\#BE123C\], .dark .text-\[\#9F1239\] { color: #F8838D; }
+.dark .text-\[\#15803D\] { color: #6EE29A; }
+.dark .text-\[\#0B4F99\] { color: #93BBF5; }
+.dark .text-\[\#0E6672\] { color: #67D4E4; }
+.dark .border-\[\#016630\] { border-color: #6EE29A; }
+.dark .border-\[\#9F0712\] { border-color: #F8838D; }
+
 /* Tombol pilih berkas (input type=file) */
 .dark input[type=file]::file-selector-button { background-color: var(--color-fite-subtle); color: var(--color-fite-text); border-color: var(--color-fite-input); }
 

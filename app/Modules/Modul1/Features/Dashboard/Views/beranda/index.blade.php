@@ -47,7 +47,7 @@
 
     {{-- Bagian khusus peran --}}
     @if ($data['role'] === 'mahasiswa')
-        @include('modul1-dashboard::beranda.partials.kelompok-saya', ['kelompok' => $data['group'], 'assessments' => $data['assessments']])
+        @include('modul1-dashboard::beranda.partials.kelompok-saya', ['kelompok' => $data['group'], 'assessments' => $data['assessments'], 'registration' => $data['registration'] ?? null])
     @elseif ($data['role'] === 'koordinator' && isset($data['actions']))
         @include('modul1-dashboard::beranda.partials.koordinator', ['actions' => $data['actions'], 'm2Actions' => $data['m2_actions']])
     @elseif ($data['role'] === 'baaf')

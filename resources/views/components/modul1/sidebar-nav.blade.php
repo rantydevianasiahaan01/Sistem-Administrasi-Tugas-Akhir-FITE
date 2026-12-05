@@ -14,6 +14,8 @@
     $rowActive = 'bg-fite-nav-active font-semibold text-fite-primary-dark';
     $rowIdle = 'text-fite-nav hover:bg-fite-bg';
     $rowLocked = 'cursor-not-allowed text-fite-muted';
+    // Lencana angka merah (HTML v6 sidebar), mis. "Pendaftaran 2".
+    $lencana = 'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#DC2626] px-1.5 text-[11px] font-semibold leading-none text-white';
 @endphp
 
 <nav
@@ -42,6 +44,9 @@
                 >
                     <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
                     <span x-show="!ciut" class="min-w-0 flex-1 truncate text-start">{{ $item['label'] }}</span>
+                    @if (($item['count'] ?? 0) > 0)
+                        <span x-show="!ciut" class="{{ $lencana }}" aria-label="{{ $item['count'] }} perlu tindakan">{{ $item['count'] }}</span>
+                    @endif
                     <flux:icon.chevron-down x-show="!ciut" variant="micro" class="size-4 shrink-0 transition-transform" ::class="buka && 'rotate-180'" />
                 </button>
 
@@ -59,6 +64,9 @@
                             ])
                         >
                             <span class="min-w-0 flex-1 truncate">{{ $child['label'] }}</span>
+                            @if ($child['ready'] && ($child['count'] ?? 0) > 0)
+                                <span class="{{ $lencana }}" aria-label="{{ $child['count'] }} perlu tindakan">{{ $child['count'] }}</span>
+                            @endif
                             @unless ($child['ready'])
                                 <flux:icon.lock-closed variant="micro" class="size-4 shrink-0" />
                             @endunless
@@ -82,6 +90,9 @@
             >
                 <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
                 <span x-show="!ciut" class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                @if ($item['ready'] && ($item['count'] ?? 0) > 0)
+                    <span x-show="!ciut" class="{{ $lencana }}" aria-label="{{ $item['count'] }} perlu tindakan">{{ $item['count'] }}</span>
+                @endif
                 @unless ($item['ready'])
                     <flux:icon.lock-closed x-show="!ciut" variant="micro" class="size-4 shrink-0" />
                 @endunless

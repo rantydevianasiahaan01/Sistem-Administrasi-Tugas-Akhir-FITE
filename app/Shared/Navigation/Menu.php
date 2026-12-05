@@ -26,13 +26,16 @@ final class Menu
      */
     public static function for(string $role): Collection
     {
+        $badges = self::badges($role);
+        $angka = fn (array $i) => (int) ($badges[$i['badge'] ?? ''] ?? 0);
+
         return collect(config("modul1.menu.$role", []))
             // 'can' => [ability, argumen]: item disembunyikan bila Gate menolak (mis. Anak penguji, FR-M03-13).
             ->filter(self::allowed(...))
             ->values()
-            ->map(function (array $item) {
+            ->map(function (array $item) use ($angka) {
                 if (! empty($item['children'])) {
-                    $children = array_map(self::resolve(...), array_values(array_filter($item['children'], self::allowed(...))));
+                    $children = array_map(fn ($c) => self::resolve($c) + ['count' => $angka($c)], array_values(array_filter($item['children'], self::allowed(...))));
                     if ($children === []) {
                         return null; // semua anak disembunyikan Gate
                     }
@@ -47,13 +50,31 @@ final class Menu
                         'ready' => $first !== null,
                         'current' => collect($children)->contains('current', true),
                         'children' => $children,
+                        // Grup menjumlahkan lencana anaknya (HTML v6: "Kelompok 9").
+                        'count' => $kunci ? 0 : array_sum(array_column($children, 'count')),
                     ] + ($kunci ? ['locked_reason' => 'kelompok'] : []);
                 }
 
-                return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => []];
+                return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => [], 'count' => $angka($item)];
             })
             ->filter()
             ->values();
+    }
+
+    /** @return array<string, int> angka lencana menu peran ini (MenuBadgeSource), sekali per request */
+    private static function badges(string $role): array
+    {
+        $user = auth()->user();
+        if ($user === null || ! app()->bound(MenuBadgeSource::class)) {
+            return [];
+        }
+        $key = 'menu.badges.'.$role.'.'.$user->getAuthIdentifier();
+        $attrs = request()->attributes;
+        if (! $attrs->has($key)) {
+            $attrs->set($key, app(MenuBadgeSource::class)->counts($user, $role));
+        }
+
+        return $attrs->get($key);
     }
 
     /** @param array<string, mixed> $item */

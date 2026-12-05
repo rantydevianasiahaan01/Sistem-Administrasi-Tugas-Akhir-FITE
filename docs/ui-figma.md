@@ -236,3 +236,34 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
   Mahasiswa dan Dosen.
 - Belum diubah: submenu *Kelompok TA* mahasiswa (Usulan Judul, Bimbingan & MoM, Dokumen, Pengajuan Perubahan, Topik Dosen) karena
   rute aslinya belum dibuka untuk mahasiswa; isinya tetap di ruang kelompok (`/kelompok-saya`).
+
+## Tahap 13 · Pendaftaran, Verifikasi, Beranda Koordinator, Pemetaan Kelompok (HTML v6 + Figma K01–K03, K-01b/c, M02)
+
+- **Pendaftaran TA (M02):** judul kartu 18 px, kartu syarat bertanda merah bila *Perlu Perbaikan*, petunjuk nilai
+  ("120 memenuhi minimum 110."), item belum lengkap berupa tautan ke kartunya, tombol 280/200/160 px. Tampilan status:
+  4 kartu (Status, Diajukan, Diputuskan oleh, Tanggal keputusan), alert berwarna sesuai status, "Hasil cek per syarat",
+  dan "Riwayat keputusan" (garis waktu, terbaru di atas, item ditandai).
+- **Antrean Verifikasi Pendaftaran (K02):** satu daftar semua status (menunggu di atas), kolom Mahasiswa · NIM · Diajukan ·
+  Status · Aksi ("Verifikasi" / "Pratinjau"), saring status + cari.
+- **Detail Verifikasi (K-01b/K-01c):** tiap syarat ditandai *Memenuhi / Tidak Memenuhi* (mulai belum diperiksa), kartu
+  "Tetapkan hasil" dengan **Terima** (semua Memenuhi) dan **Perlu Perbaikan** (modal "Kembalikan untuk perbaikan",
+  catatan wajib; item Tidak Memenuhi otomatis ditandai perlu diganti). Komponen: `VerificationShow::terima()` / `kembalikan()`.
+- **Pratinjau bukti (ikon mata):** `file-link variant="tautan"` → "Pratinjau · Unduh". PDF dirender **PDF.js**
+  (`resources/js/pratinjau-pdf.js`, paket `pdfjs-dist`) di jendela pratinjau, jadi tidak pernah terunduh otomatis walau
+  browser diatur "unduh PDF". Gambar tampil sebagai `<img>`.
+- **Beranda Koordinator (K01):** deskripsi aksi menyebut kelompok/dosen ("TAIF-4 dipilih …", "TAIF-2 siap dipublikasikan"),
+  bagian Pengumuman bergaya v6 (label [Kategori] · Disematkan · Lampiran PDF, tombol "Lihat Semua").
+- **Lencana menu:** `MenuBadgeSource` (Shared) diimplementasikan `Dashboard\Services\MenuBadgeCounter`;
+  item config `badge` → Koordinator: Pendaftaran, Kelompok › Pembimbing; Dosen: Usulan Judul; Mahasiswa: Pendaftaran TA
+  (Perlu Perbaikan). Grup menjumlahkan lencana anaknya.
+- **Pemetaan Kelompok (K03):** alur 5 langkah, "Daftar kelompok (n)", anggota + n/maks, status, usulan judul,
+  aksi Pratinjau/Buka ruang · Ubah · Hapus (modal konfirmasi), "Publikasikan pembimbing" bila judul disetujui.
+  **Buat/Ubah kelompok** sekarang modal K03_01/K03_03 (nomor TAIF-n, kode resmi otomatis, anggota n/maks, cari).
+  Catatan: kelompok langsung terlihat anggotanya saat dibentuk (belum ada status Draf di skema), jadi langkah 2
+  "Publikasikan kelompok" terjadi otomatis.
+- **Kunci fitur mahasiswa:** halaman Seminar & Sidang serta Nilai & Kelulusan memakai middleware
+  `EnsureStudentGrouped` → halaman "Menu terkunci" (403) sampai Layak **dan** dipetakan ke kelompok. Beranda mahasiswa
+  menampilkan kartu sesuai status pendaftaran (Langkah pertama / Menunggu Verifikasi / Perlu Perbaikan / Layak – menunggu
+  pemetaan) + kartu "Seminar & Sidang · Terkunci".
+- Lain-lain: waktu usulan judul kini WIB, label tahap penilaian berbahasa Indonesia, identitas header mahasiswa demo
+  "NIM … · Peserta TA <periode>".

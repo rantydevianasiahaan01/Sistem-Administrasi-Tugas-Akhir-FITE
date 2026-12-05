@@ -84,14 +84,24 @@ app()->booted(function () {
         }
     });
 
-    Route::middleware([...Modul2ServiceProvider::WEB, 'auth'])->name('m2.')->group(function () use ($m2) {
+    // Halaman Modul 2 yang di menu mahasiswa berlabel requires=kelompok (config/modul1.php).
+    $kunciMahasiswa = collect(config('modul1.menu.mahasiswa', []))
+        ->flatMap(fn ($i) => $i['children'] ?? [$i])
+        ->filter(fn ($i) => ($i['requires'] ?? null) === 'kelompok' && str_starts_with((string) ($i['route'] ?? ''), 'm2.'))
+        ->map(fn ($i) => substr($i['route'], 3))->values()->all();
+
+    Route::middleware([...Modul2ServiceProvider::WEB, 'auth'])->name('m2.')->group(function () use ($m2, $kunciMahasiswa) {
         foreach ($m2 as $name => [$uri, $view, $roles]) {
             if (Route::has("m2.$name")) {
                 continue; // fitur asli Kelompok 5 sudah ada
             }
-            is_array($view)
+            $route = is_array($view)
                 ? Route::view($uri, 'modul1-prototypes::pages.m2-per-peran', ['peta' => $view])->middleware("role:$roles")->name($name)
                 : Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
+            // Mahasiswa baru bisa membuka halaman ini setelah Layak + dipetakan ke kelompok (menu requires=kelompok).
+            if (in_array($name, $kunciMahasiswa, true)) {
+                $route->middleware(\App\Shared\Http\Middleware\EnsureStudentGrouped::class);
+            }
         }
     });
 

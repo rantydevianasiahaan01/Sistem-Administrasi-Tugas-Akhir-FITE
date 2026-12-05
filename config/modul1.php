@@ -85,7 +85,7 @@ return [
         // HTML v6 (#/mhs/*, #/m2/mhs-*): Seminar & Sidang dan Nilai & Kelulusan terbuka setelah masuk kelompok.
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form'],
+            ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form', 'badge' => 'pendaftaran'],
             ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'requires' => 'kelompok'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview', 'requires' => 'kelompok'],
@@ -105,7 +105,7 @@ return [
         // HTML v6 (#/dosen/*, #/m2/dsn-*).
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index'],
+            ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index', 'badge' => 'usulan'],
             ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
@@ -124,11 +124,11 @@ return [
         // Figma K01–K42 (PROTIPE DAN DESAIN; tidak berubah di revisi HTML v6).
         'koordinator' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
-            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue'],
+            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue', 'badge' => 'pendaftaran'],
             ['label' => 'Kelompok', 'icon' => 'users', 'children' => [
                 ['label' => 'Pemetaan Kelompok', 'route' => 'm1.groups.index'],
                 ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index'],
-                ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation'],
+                ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation', 'badge' => 'pembimbing'],
                 ['label' => 'Penguji', 'route' => 'm2.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
             ]],
@@ -164,7 +164,7 @@ return [
         'baaf' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Akun Pengguna', 'icon' => 'users', 'route' => 'm1.akun.index'],
-            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue'],
+            ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue', 'badge' => 'pendaftaran'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
                 ['label' => 'Ruang & Tautan Zoom', 'route' => 'm2.schedules.index'],

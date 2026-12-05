@@ -331,10 +331,14 @@ describe('halaman web', function () {
         expect(DB::table('ta_registrations')->where('id', $id)->value('status'))->toBe('pending');
 
         $this->actingAs($this->koor)->get("/verifikasi-kelayakan/$id")->assertOk()->assertSee('IELTS');
-        Livewire::actingAs($this->koor)->test(VerificationShow::class, ['registrationId' => $id])
-            ->assertSet("results.{$this->sks}", 'met')->assertSet("results.{$this->eng}", 'met')
-            ->set('decision', 'eligible')->call('verify')
-            ->assertHasNoErrors()->assertSee('Keputusan disimpan');
+        // Figma K-01b: tiap item mulai "belum diperiksa"; Terima baru bisa setelah semua ditandai Memenuhi.
+        $c = Livewire::actingAs($this->koor)->test(VerificationShow::class, ['registrationId' => $id])
+            ->assertSet("results.{$this->sks}", null)->assertSee('item belum diperiksa')
+            ->call('terima')->assertHasErrors('items');
+        foreach (array_keys($c->get('results')) as $rid) {
+            $c->set("results.$rid", 'met');
+        }
+        $c->call('terima')->assertHasNoErrors()->assertSee('Keputusan disimpan');
         expect(DB::table('ta_registrations')->where('id', $id)->value('status'))->toBe('eligible');
 
         Livewire::actingAs($this->baaf)->test(VerificationShow::class, ['registrationId' => $id])->call('verify')->assertForbidden();
@@ -346,5 +350,31 @@ describe('halaman web', function () {
             ->set('name', 'Nilai Bahasa Indonesia')->set('valueType', 'letter')->set('minValue', 'C')
             ->call('save')->assertHasNoErrors()->assertSee('Nilai Bahasa Indonesia')
             ->call('create')->set('name', '')->call('save')->assertHasErrors('name');
+    });
+});
+
+describe('verifikasi Livewire (Figma K-01b/K-01c)', function () {
+    it('Perlu Perbaikan wajib catatan; item Tidak Memenuhi otomatis ditandai perlu diganti', function () {
+        $pdf = fn (string $n) => UploadedFile::fake()->createWithContent($n, REG_PDF.$n);
+        Livewire::actingAs($this->mhs)->test(RegistrationForm::class)->call('createDraft')
+            ->set("values.{$this->sks}", '120')
+            ->set("alternatives.{$this->eng}", 'IELTS')->set("values.{$this->eng}", '6')
+            ->set("uploads.{$this->sks}", $pdf('transkrip.pdf'))->set("uploads.{$this->eng}", $pdf('ielts.pdf'))
+            ->set("uploads.{$this->krs}", $pdf('krs.pdf'))
+            ->call('submit');
+        $id = (int) DB::table('ta_registrations')->where('student_id', $this->mhs->id)->value('id');
+
+        $c = Livewire::actingAs($this->koor)->test(VerificationShow::class, ['registrationId' => $id]);
+        foreach (array_keys($c->get('results')) as $rid) {
+            $c->set("results.$rid", (int) $rid === $this->eng ? 'not_met' : 'met');
+        }
+        $c->call('kembalikan')->assertHasErrors(['reason' => 'Catatan perbaikan wajib diisi.']);
+        $c->set('reason', 'Sertifikat IELTS terpotong.')->call('kembalikan')->assertHasNoErrors()->assertSee('Perlu Perbaikan');
+
+        expect(DB::table('ta_registrations')->where('id', $id)->value('status'))->toBe('needs_fix')
+            ->and(DB::table('registration_requirement_items')->where('ta_registration_id', $id)->where('needs_fix', true)
+                ->pluck('eligibility_requirement_id')->all())->toBe([$this->eng]);
+        $this->actingAs($this->koor)->get("/verifikasi-kelayakan/$id")->assertOk()
+            ->assertSee('Keputusan sudah ditetapkan')->assertSee('Item ditandai: ', false);
     });
 });

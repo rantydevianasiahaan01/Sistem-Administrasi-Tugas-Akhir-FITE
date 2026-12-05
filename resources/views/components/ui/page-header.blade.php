@@ -8,7 +8,7 @@
 --}}
 @props(['title', 'description' => null])
 
-<div {{ $attributes->class('mb-6 flex flex-col gap-4 border-b border-fite-border pb-5 sm:flex-row sm:items-end sm:justify-between') }}>
+<div {{ $attributes->class('mb-6 flex flex-col gap-4 border-b border-fite-border pb-5 sm:flex-row sm:items-start sm:justify-between') }}>
     <div class="min-w-0 space-y-1.5">
         <h1 class="text-[22px] font-semibold leading-[27px] tracking-[-0.22px] text-fite-text">{{ $title }}</h1>
         @if ($description)

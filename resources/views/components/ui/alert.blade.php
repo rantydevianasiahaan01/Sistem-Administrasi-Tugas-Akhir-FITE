@@ -8,14 +8,16 @@
 @props([
     'variant' => 'info', // info | success | warning | danger
     'heading' => null,
+    'icon' => null, // ganti ikon bawaan, mis. "clock" (HTML v6: "Sedang diverifikasi")
 ])
 
 @php
     $styles = [
-        'info' => ['bg-[#EFF6FF] text-[#1C398E]', 'information-circle'],
-        'success' => ['bg-[#F0FDF4] text-[#016630]', 'check-circle'],
-        'warning' => ['bg-[#FFFBEB] text-[#7B3306]', 'exclamation-triangle'],
-        'danger' => ['bg-[#FEF2F2] text-[#82181A]', 'x-circle'],
+        // HTML v6 Alert(): latar tint + garis tipis senada.
+        'info' => ['border border-[#BFDBFE] bg-[#EFF6FF] text-[#1C398E]', 'information-circle'],
+        'success' => ['border border-[#BBF7D0] bg-[#F0FDF4] text-[#016630]', 'check-circle'],
+        'warning' => ['border border-[#FDE68A] bg-[#FFFBEB] text-[#7B3306]', 'exclamation-triangle'],
+        'danger' => ['border border-[#FECDD3] bg-[#FFF1F2] text-[#9F1239]', 'x-circle'],
     ];
 
     // Mode otomatis dari flash session.
@@ -29,7 +31,8 @@
         }
     }
 
-    [$classes, $icon] = $styles[$variant] ?? $styles['info'];
+    [$classes, $bawaan] = $styles[$variant] ?? $styles['info'];
+    $icon ??= $bawaan;
 @endphp
 
 @if ($slot->isNotEmpty() || isset($message))

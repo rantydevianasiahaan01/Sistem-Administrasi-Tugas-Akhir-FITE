@@ -80,7 +80,8 @@
                 <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Kemajuan tahap penilaian</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     @foreach ($ws['assessments'] as $a)
-                        <li>{{ $a['name'] }}: <span class="text-fite-text-secondary">{{ str_replace('_', ' ', $a['phase']) }}</span></li>
+                        @php($fase = ['not_started' => 'Belum dimulai', 'submitted' => 'Diajukan', 'scheduled' => 'Terjadwal', 'held' => 'Sudah dilaksanakan', 'revision' => 'Revisi', 'completed' => 'Selesai'])
+                        <li>{{ $a['name'] }}: <span class="text-fite-text-secondary">{{ $fase[$a['phase']] ?? str_replace('_', ' ', $a['phase']) }}</span></li>
                     @endforeach
                 </ul>
             </section>

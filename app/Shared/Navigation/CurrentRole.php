@@ -58,7 +58,8 @@ final class CurrentRole
             ? (config('modul1.demo_accounts', [])[(string) ($user->username ?? '')] ?? null)
             : null;
 
-        if ($demo) {
+        // Mahasiswa demo tetap memakai format dinamis "NIM … · Peserta TA <periode>" (HTML v6).
+        if ($demo && $role !== 'mahasiswa') {
             return $demo['identitas'];
         }
 

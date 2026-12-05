@@ -40,7 +40,7 @@
             <tr wire:key="proposal-{{ $p->id }}">
                 <td>
                     <div class="font-medium">{{ $p->title }}</div>
-                    <div class="text-fite-text-secondary">Diajukan {{ $p->submitter?->name }} · {{ $p->submitted_at?->format('d/m/Y H:i') }}</div>
+                    <div class="text-fite-text-secondary">Diajukan {{ $p->submitter?->name }} · {{ \App\Shared\Support\TanggalWib::singkat($p->submitted_at) }}</div>
                 </td>
                 <td>{{ $p->field }}</td>
                 <td><x-ui.badge-status :status="$p->status->badge()">{{ $p->status->label() }}</x-ui.badge-status></td>

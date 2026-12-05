@@ -25,4 +25,14 @@ interface RegistrationQueueReader
      * @return list<string>
      */
     public function pendingStudentNames(int $periodId, int $limit = 3): array;
+
+    /** Status pendaftaran mahasiswa di periode itu (draft/pending/needs_fix/eligible/ineligible) atau null; lencana menu. */
+    public function statusOf(int $studentId, int $periodId): ?string;
+
+    /**
+     * Ringkasan pendaftaran mahasiswa di periode itu untuk kartu Beranda (HTML v6 M01), atau null bila belum mendaftar.
+     *
+     * @return array{status: string, submitted_at: ?string, decided_at: ?string, reason: ?string}|null
+     */
+    public function summaryOf(int $studentId, int $periodId): ?array;
 }

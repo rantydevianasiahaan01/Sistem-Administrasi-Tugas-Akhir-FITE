@@ -1,15 +1,56 @@
-<div class="space-y-6">
-    <x-ui.page-header title="Kelompok TA" description="Kelompok yang dibentuk Koordinator dari mahasiswa berstatus Layak. Kelompok bisa diubah atau dihapus selama pembimbing belum dipublikasikan.">
+{{--
+    Figma K03 "Pemetaan Kelompok" (HTML v6 K-13): alur 5 langkah, "Daftar kelompok (n)" dengan anggota,
+    status, usulan judul, aksi Pratinjau/Buka ruang · Ubah · Hapus; modal K03_01 Buat / K03_03 Ubah / K03_02 Pratinjau.
+    Kelompok langsung terlihat oleh anggotanya setelah dibentuk (status "Dipublikasikan").
+--}}
+@php
+    $usulan = [
+        'pending_lecturer' => ['warning', 'Menunggu Dosen'],
+        'selected' => ['info', 'Dipilih · Perlu Validasi'],
+        'approved' => ['success', 'Disetujui'],
+        'rejected' => ['danger', 'Ditolak'],
+    ];
+    $langkah = [
+        [1, 'Buat kelompok', null, true, null],
+        [2, 'Publikasikan kelompok', null, true, null],
+        [3, 'Dosen memilih usulan', $flow['menunggu'] ? $flow['menunggu'].' menunggu' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
+        [4, 'Validasi pembimbing', $flow['validasi'] ? $flow['validasi'].' perlu validasi' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
+        [5, 'Publikasikan pembimbing', $flow['siap'] ? $flow['siap'].' siap' : null, false, '#daftar-kelompok'],
+    ];
+@endphp
+<div>
+    <x-ui.page-header title="Pemetaan Kelompok" description="Bentuk kelompok dari mahasiswa Layak, lalu publikasikan.">
         @if ($canCreate)
-            <x-ui.button icon="plus" href="{{ route('m1.groups.create') }}">Bentuk kelompok</x-ui.button>
+            <x-ui.button x-on:click="$dispatch('buka-form-kelompok')">+ Buat kelompok</x-ui.button>
         @endif
     </x-ui.page-header>
 
+    {{-- Alur kelompok & pembimbing (HTML v6 KelompokFlow) --}}
+    <ol class="grid grid-cols-2 gap-2 md:grid-cols-5" aria-label="Alur kelompok dan pembimbing">
+        @foreach ($langkah as [$n, $label, $chip, $aktif, $href])
+            <li>
+                <a @if ($href) href="{{ $href }}" @if (! str_starts_with($href, '#')) wire:navigate @endif @endif @class([
+                    'block h-full rounded-lg border px-3 py-2.5',
+                    'border-fite-primary bg-[#EEF5FD]' => $aktif,
+                    'border-fite-border bg-white hover:bg-fite-subtle' => ! $aktif,
+                ])>
+                    <span class="flex items-center gap-2">
+                        <span @class(['flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', 'bg-fite-primary text-white' => $aktif, 'bg-fite-subtle text-fite-text-secondary' => ! $aktif])>{{ $n }}</span>
+                        <span @class(['text-[13px]', 'font-semibold text-fite-primary-dark' => $aktif, 'text-fite-text' => ! $aktif])>{{ $label }}</span>
+                    </span>
+                    @if ($chip)
+                        <span class="ms-8 mt-1 inline-flex rounded-full bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#BE123C]">{{ $chip }}</span>
+                    @endif
+                </a>
+            </li>
+        @endforeach
+    </ol>
+
     @if ($notice)
-        <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
+        <x-ui.alert variant="success" class="mt-5">{{ $notice }}</x-ui.alert>
     @endif
     @if ($problems)
-        <x-ui.alert variant="danger">
+        <x-ui.alert variant="danger" class="mt-5">
             <ul class="list-disc ps-4">
                 @foreach ($problems as $p)
                     <li>{{ $p }}</li>
@@ -18,65 +59,167 @@
         </x-ui.alert>
     @endif
 
-    <div class="flex flex-wrap gap-3">
-        @if ($periods)
-            <div class="w-56">
-                <flux:select wire:model.live="periodId" aria-label="Periode">
-                    <flux:select.option value="">Semua periode</flux:select.option>
-                    @foreach ($periods as $p)
-                        <flux:select.option value="{{ $p->id }}">{{ $p->name }} {{ $p->semester === 'odd' ? 'Ganjil' : 'Genap' }}{{ $p->isActive ? ' (aktif)' : '' }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+    <section id="daftar-kelompok" class="mt-5 scroll-mt-24 overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card">
+        <div class="flex flex-wrap items-center justify-between gap-3 p-5 pb-4">
+            <div>
+                <h2 class="text-lg font-semibold text-fite-text">Daftar kelompok ({{ $rows->count() }})</h2>
+                @if ($canCreate)
+                    <p class="mt-0.5 text-xs text-fite-text-secondary">1–{{ $max ?: '∞' }} anggota per kelompok · {{ $available }} mahasiswa Layak belum masuk kelompok</p>
+                @endif
             </div>
-        @endif
-        <div class="max-w-xs flex-1">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama, kode, atau judul" aria-label="Cari kelompok" />
+            <div class="w-[320px] max-w-full">
+                <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari kelompok, nama, atau NIM" aria-label="Cari kelompok, nama, atau NIM" />
+            </div>
         </div>
-    </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[920px] text-sm">
+                <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
+                    <tr>
+                        <th class="p-4 font-medium">Kelompok</th>
+                        <th class="p-4 font-medium">Anggota</th>
+                        <th class="p-4 font-medium">Status</th>
+                        <th class="p-4 font-medium">Usulan judul</th>
+                        <th class="p-4"><span class="sr-only">Aksi</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($rows as ['g' => $g, 'p' => $p])
+                        @php
+                            $terkunci = $p !== null && in_array($p->status, ['selected', 'approved'], true);
+                            $siapPublikasi = $p?->status === 'approved' && ! $g->supervisorsPublished;
+                        @endphp
+                        <tr wire:key="group-{{ $g->id }}" class="border-t border-fite-divider align-top">
+                            <td class="p-4">
+                                <p class="font-semibold text-fite-text">{{ $g->name }}</p>
+                                <p class="text-xs text-fite-text-secondary">{{ $g->officialCode }}</p>
+                            </td>
+                            <td class="max-w-[320px] p-4 text-[13px]">
+                                @foreach ($g->members as $m)
+                                    <p class="text-fite-text">{{ $m->name }} <span class="text-fite-text-secondary">{{ $m->username }}</span></p>
+                                @endforeach
+                                <p class="mt-1 text-xs text-fite-text-secondary">{{ count($g->members) }}{{ $max ? '/'.$max : '' }} anggota</p>
+                            </td>
+                            <td class="p-4"><x-ui.badge-status status="dipublikasikan" dot /></td>
+                            <td class="p-4">
+                                @if ($p)
+                                    <x-ui.badge-status :tone="$usulan[$p->status][0] ?? 'neutral'" dot>{{ $usulan[$p->status][1] ?? $p->statusLabel }}</x-ui.badge-status>
+                                    @if ($p->status === 'approved')
+                                        <p @class(['mt-1 text-xs', 'text-[#15803D]' => $g->supervisorsPublished, 'text-fite-text-secondary' => ! $g->supervisorsPublished])>
+                                            {{ $g->supervisorsPublished ? 'Pembimbing dipublikasikan' : 'Pembimbing belum dipublikasikan' }}
+                                        </p>
+                                    @endif
+                                @else
+                                    <span class="text-xs text-fite-text-secondary">Belum ada</span>
+                                @endif
+                            </td>
+                            <td class="whitespace-nowrap p-4 text-right">
+                                <div class="inline-flex items-center gap-1">
+                                    @if ($canCreate && $siapPublikasi)
+                                        <x-ui.button size="sm" x-on:click="$dispatch('buka-modal', 'publikasi-{{ $g->id }}')">Publikasikan pembimbing</x-ui.button>
+                                    @endif
+                                    @if ($canCreate && $g->supervisorsPublished && Route::has('m1.groups.workspace'))
+                                        <x-ui.button size="sm" variant="link" :href="route('m1.groups.workspace', $g->id)" wire:navigate>Buka ruang</x-ui.button>
+                                    @else
+                                        <x-ui.button size="sm" variant="link" wire:click="pratinjau({{ $g->id }})">Pratinjau</x-ui.button>
+                                    @endif
+                                    @if ($canCreate)
+                                        <x-ui.button size="sm" variant="secondary" :disabled="$terkunci || $g->supervisorsPublished"
+                                            :title="$terkunci ? 'Anggota terkunci: usulan judul sudah Dipilih/Disetujui' : ''"
+                                            x-on:click="$dispatch('buka-form-kelompok', { id: {{ $g->id }} })">Ubah</x-ui.button>
+                                        <x-ui.button size="sm" variant="ghost-danger" :disabled="$p !== null && $p->status !== 'rejected'"
+                                            :title="$p !== null && $p->status !== 'rejected' ? 'Kelompok dengan usulan judul aktif tidak dapat dihapus' : ''"
+                                            x-on:click="$dispatch('buka-modal', 'hapus-{{ $g->id }}')">Hapus</x-ui.button>
+                                    @endif
+                                </div>
 
-    <x-ui.table
-        :headers="['Kelompok', 'Kode resmi', 'Anggota', 'Judul', 'Pembimbing', '']"
-        :empty="$groups->isEmpty()"
-        empty-title="Belum ada kelompok"
-        empty-description="Bentuk kelompok dari mahasiswa yang sudah berstatus Layak."
-    >
-        @foreach ($groups as $g)
-            <tr wire:key="group-{{ $g->id }}">
-                <td class="font-medium">{{ $g->name }}</td>
-                <td class="text-fite-text-secondary">{{ $g->officialCode }}</td>
-                <td>
-                    @foreach ($g->members as $m)
-                        <div>{{ $m->name }} <span class="text-fite-text-secondary">({{ $m->username }})</span></div>
-                    @endforeach
-                </td>
-                <td>{{ $g->currentTitle ?? '—' }}</td>
-                <td>
-                    @if ($g->supervisorsPublished)
-                        <x-ui.badge-status status="aktif">Dipublikasikan</x-ui.badge-status>
-                    @else
-                        <x-ui.badge-status status="draf">Belum dipublikasikan</x-ui.badge-status>
-                    @endif
-                </td>
-                <td class="text-end">
-                    {{-- Koordinator hanya melihat kelompok prodinya; hak dicek ulang di aksi delete. --}}
-                    <div class="flex flex-wrap justify-end gap-1">
-                        @if ($canCreate)
-                            @if (Route::has('m1.groups.workspace'))
-                                <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.workspace', $g->id) }}">Ruang</x-ui.button>
-                            @endif
-                            <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.title', $g->id) }}">Judul</x-ui.button>
-                        @endif
-                        @if ($canCreate && ! $g->supervisorsPublished)
-                            @if ($g->currentTitle)
-                                <x-ui.button size="sm" wire:click="publish({{ $g->id }})"
-                                    wire:confirm="Publikasikan pembimbing kelompok {{ $g->name }}?">Publikasikan pembimbing</x-ui.button>
-                            @endif
-                            <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $g->id }})"
-                                wire:confirm="Hapus kelompok {{ $g->name }}?">Hapus</x-ui.button>
+                                @if ($canCreate)
+                                    <div class="text-left whitespace-normal">
+                                        <x-ui.modal :name="'hapus-'.$g->id" :title="'Hapus kelompok '.$g->name.'?'">
+                                            Kelompok dan susunan anggotanya dihapus. Anggota kembali ke daftar mahasiswa Layak yang belum berkelompok.
+                                            <x-slot:footer>
+                                                <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Batal</x-ui.button>
+                                                <x-ui.button variant="danger" wire:click="delete({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Hapus</x-ui.button>
+                                            </x-slot:footer>
+                                        </x-ui.modal>
+                                        @if ($siapPublikasi)
+                                            <x-ui.modal :name="'publikasi-'.$g->id" :title="'Publikasikan pembimbing '.$g->name.'?'">
+                                                <p>Setelah dipublikasikan, pembimbing dan anggota menerima notifikasi, ruang kelompok tahap C terbuka, dan bimbingan dapat dimulai.</p>
+                                                <ul class="mt-3 divide-y divide-fite-divider rounded-lg border border-fite-border text-[13px]">
+                                                    <li class="px-3 py-2"><b>{{ $g->name }}</b> · {{ $g->currentTitle }}</li>
+                                                    @foreach ($g->lecturers as $l)
+                                                        @if (in_array($l->role->value, ['primary_supervisor', 'secondary_supervisor'], true))
+                                                            <li class="px-3 py-2">{{ $l->role->value === 'primary_supervisor' ? 'Pembimbing 1' : 'Pembimbing 2' }} · {{ $l->name }}</li>
+                                                        @endif
+                                                    @endforeach
+                                                </ul>
+                                                <x-slot:footer>
+                                                    <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'publikasi-{{ $g->id }}')">Batal</x-ui.button>
+                                                    <x-ui.button wire:click="publish({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'publikasi-{{ $g->id }}')">Publikasikan</x-ui.button>
+                                                </x-slot:footer>
+                                            </x-ui.modal>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="p-10 text-center">
+                                <p class="font-medium text-fite-text">{{ trim($search) !== '' ? 'Tidak ada kelompok yang cocok' : 'Belum ada kelompok' }}</p>
+                                @if ($canCreate && trim($search) === '')
+                                    <x-ui.button class="mt-3" x-on:click="$dispatch('buka-form-kelompok')">+ Buat kelompok</x-ui.button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {{-- K03_02 Pratinjau kelompok --}}
+    @if ($preview)
+        @php($g = $preview['g'])
+        @php($p = $preview['p'])
+        <div class="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="{{ $g->name }}" x-data x-on:keydown.escape.window="$wire.pratinjau(null)">
+            <div class="absolute inset-0 bg-[#0F172A]/45" wire:click="pratinjau(null)"></div>
+            <div class="relative w-full max-w-[512px] overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-[#111C2E]">
+                <div class="flex items-center justify-between gap-3 border-b border-fite-divider px-6 py-5">
+                    <h2 class="text-lg font-semibold text-fite-text">{{ $g->name }} · {{ $g->officialCode }}</h2>
+                    <button type="button" wire:click="pratinjau(null)" class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle" aria-label="Tutup"><flux:icon.x-mark class="size-5" /></button>
+                </div>
+                <div class="space-y-4 px-6 py-5 text-sm">
+                    <div class="flex flex-wrap gap-2">
+                        <x-ui.badge-status status="dipublikasikan" dot />
+                        <x-ui.badge-status tone="muted">{{ count($g->members) }}{{ $max ? '/'.$max : '' }} anggota</x-ui.badge-status>
+                    </div>
+                    <div>
+                        <p class="mb-2 font-medium text-fite-text">Anggota</p>
+                        <ul class="divide-y divide-fite-divider rounded-lg border border-fite-border">
+                            @foreach ($g->members as $m)
+                                <li class="flex justify-between px-3 py-2"><span>{{ $m->name }}</span><span class="text-xs text-fite-text-secondary">{{ $m->username }}</span></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="mb-2 font-medium text-fite-text">Usulan judul</p>
+                        @if ($p)
+                            <p class="font-medium text-fite-text">{{ $p->title }}</p>
+                            <x-ui.badge-status class="mt-1" :tone="$usulan[$p->status][0] ?? 'neutral'" dot>{{ $usulan[$p->status][1] ?? $p->statusLabel }}</x-ui.badge-status>
+                            @if ($p->selectedByName)<p class="mt-1 text-xs text-fite-text-secondary">Dipilih {{ $p->selectedByName }}</p>@endif
+                        @else
+                            <p class="text-fite-text-secondary">Belum ada usulan.</p>
                         @endif
                     </div>
-                </td>
-            </tr>
-        @endforeach
-    </x-ui.table>
+                </div>
+                <div class="flex justify-end border-t border-fite-divider px-6 py-3">
+                    <x-ui.button variant="secondary" wire:click="pratinjau(null)">Tutup</x-ui.button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if ($canCreate)
+        <livewire:modul1-grouping::create-group :modal="true" />
+    @endif
 </div>

@@ -112,6 +112,10 @@ final class DashboardBuilder
     /** @param array<string, mixed> $data */
     private function forStudent(array $data, User $user): array
     {
+        // HTML v6 M01: sebelum berkelompok, kartu mengikuti status pendaftaran (belum daftar / menunggu / perbaikan / Layak).
+        $period = $user->study_program_id !== null ? $this->periods->activePeriod($user->study_program_id) : null;
+        $data['registration'] = $period !== null ? $this->registrations->summaryOf($user->id, $period->id) : null;
+
         foreach ($this->gate->summariesFor($user->id) as $g) {
             if ($this->gate->isMember($g->id, $user->id)) {
                 $data['group'] = $this->groupCard($g);
@@ -169,10 +173,19 @@ final class DashboardBuilder
         $groupIds = $this->groups->groupIdsInProgram($user->study_program_id, $period->id);
         $readyToPublish = 0;
         $grouped = 0;
+        $readyNames = [];
+        $selectedNotes = []; // HTML v6: "TAIF-4 dipilih Samuel Pardede, S.T., M.Kom."
         foreach ($groupIds as $id) {
             $g = $this->gate->summary($id);
             $grouped += count($g->members);
-            $readyToPublish += ($g->currentTitle !== null && ! $g->supervisorsPublished) ? 1 : 0;
+            if ($g->currentTitle !== null && ! $g->supervisorsPublished) {
+                $readyToPublish++;
+                $readyNames[] = $g->name;
+            }
+            $p = $this->titles->activeForGroup($id);
+            if ($p !== null && $p->status === 'selected') {
+                $selectedNotes[] = $g->name.' dipilih '.($p->selectedByName ?? 'dosen');
+            }
         }
         $pendingRegistrations = $this->registrations->pendingCount($period->id);
         $ungrouped = max(0, $this->registrations->eligibleCount($period->id) - $grouped);
@@ -194,10 +207,10 @@ final class DashboardBuilder
             $act('Verifikasi kelayakan pendaftaran', $pendingRegistrations,
                 $names !== [] ? implode(', ', $names).($pendingRegistrations > count($names) ? ', dan lainnya' : '') : 'Tidak ada pendaftaran yang menunggu.', 'Buka Verifikasi', 'm1.registrations.queue'),
             $act('Validasi usulan judul & tetapkan pembimbing', $awaitingValidation,
-                $awaitingValidation > 0 ? "$awaitingValidation usulan sudah dipilih dosen." : 'Belum ada usulan yang dipilih dosen.', 'Validasi Judul', 'm1.supervisors.validation'),
+                $selectedNotes !== [] ? implode(' · ', array_slice($selectedNotes, 0, 3)).(count($selectedNotes) > 3 ? ' · dan lainnya' : '') : ($awaitingValidation > 0 ? "$awaitingValidation usulan sudah dipilih dosen." : 'Belum ada usulan yang dipilih dosen.'), 'Validasi Judul', 'm1.supervisors.validation'),
             $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
-                $readyToPublish > 0 ? "$readyToPublish kelompok siap dipublikasikan." : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
-            $act('Bentuk kelompok', $ungrouped, "$ungrouped mahasiswa Layak belum masuk kelompok", 'Buka Pemetaan', 'm1.groups.index'),
+                $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
+            $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
             $act('Validasi formulir bimbingan', 0, 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
             $act('Tetapkan dosen penguji', 0, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm2.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),

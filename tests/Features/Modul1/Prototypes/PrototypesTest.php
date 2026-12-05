@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 use App\Models\AccountType;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\Features\Modul1\Support\Seed;
 use Tests\TestCase;
 
@@ -21,6 +22,14 @@ beforeEach(function () {
         'koordinator' => Seed::user(AccountType::Coordinator, $if),
         'baaf' => Seed::user(AccountType::Baaf),
     ];
+
+    // Mahasiswa yang sudah Layak dan dipetakan ke kelompok: halaman Seminar & Sidang / Nilai & Kelulusan terbuka.
+    $period = Seed::period($if);
+    $mhs = Seed::user(AccountType::Student, $if);
+    $reg = Seed::registration($mhs->id, $period, [], 'eligible');
+    $group = Seed::group($if, $period, $this->users['koordinator']->id, ['version' => 1, 'parameters' => ['max_group_members' => 3]]);
+    DB::table('group_members')->insert(['ta_group_id' => $group, 'student_id' => $mhs->id, 'ta_registration_id' => $reg, 'is_active' => true, 'joined_at' => now()]);
+    $this->users['mhs_kelompok'] = $mhs;
 });
 
 it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', function (string $role, string $uri, string $judul) {
@@ -36,12 +45,12 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
     ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
     // Modul 2 (nama route m2.*, sesuai rancangan route)
-    ['mahasiswa', '/jadwal-sidang', 'Jadwal Seminar/Sidang'],
-    ['mahasiswa', '/ringkasan-asesmen', 'Dashboard Mahasiswa'],
-    ['mahasiswa', '/pengajuan-seminar', 'Pemeriksaan Otomatis Syarat Maju'],
-    ['mahasiswa', '/revisi-saya', 'Belum ada revisi'],
-    ['mahasiswa', '/artefak-akhir', 'Checklist artefak akhir · S1IF'],
-    ['mahasiswa', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
+    ['mhs_kelompok', '/jadwal-sidang', 'Jadwal Seminar/Sidang'],
+    ['mhs_kelompok', '/ringkasan-asesmen', 'Dashboard Mahasiswa'],
+    ['mhs_kelompok', '/pengajuan-seminar', 'Pemeriksaan Otomatis Syarat Maju'],
+    ['mhs_kelompok', '/revisi-saya', 'Belum ada revisi'],
+    ['mhs_kelompok', '/artefak-akhir', 'Checklist artefak akhir · S1IF'],
+    ['mhs_kelompok', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
     ['dosen', '/ringkasan-asesmen', 'Dashboard Dosen'],
     ['dosen', '/asesmen/anak-bimbingan', 'Kelompok bimbingan'],
     ['dosen', '/pengajuan-sidang?jenis=revisi', 'Menunggu persetujuan · Seminar Proposal'],
@@ -60,7 +69,7 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     ['koordinator', '/kunci-nilai', 'Belum ada nilai terkunci.'],
     ['koordinator', '/laporan', 'Monitoring & Statistik'],
     ['koordinator', '/ekspor', 'Ekspor Rekap & Nilai'],
-    ['mahasiswa', '/nilai-saya', 'Nilai & Kelulusan'],
+    ['mhs_kelompok', '/nilai-saya', 'Nilai & Kelulusan'],
     ['mahasiswa', '/repositori', 'Repositori TA'],
     ['koordinator', '/kelulusan', 'Kelulusan TA'],
     // BAAF (Figma "PERUBAHAN · HTML v6" B04–B11, B16–B21)
@@ -114,3 +123,9 @@ it('menu Koordinator mengikuti Figma K01–K42 dan header menampilkan prodi · p
 it('pratinjau nilai kelompok yang tidak ada menghasilkan 404', function () {
     $this->actingAs($this->users['koordinator'])->get('/nilai-akhir/TAIF-99')->assertNotFound();
 });
+
+it('mahasiswa belum berkelompok: halaman Seminar & Sidang dan Nilai & Kelulusan menampilkan "Menu terkunci" (HTML v6)', function (string $uri) {
+    $this->actingAs($this->users['mahasiswa'])->get($uri)->assertForbidden()
+        ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
+    $this->actingAs($this->users['mhs_kelompok'])->get($uri)->assertOk()->assertDontSee('Menu terkunci');
+})->with(['/ringkasan-asesmen', '/pengajuan-seminar', '/jadwal-sidang', '/revisi-saya', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);
