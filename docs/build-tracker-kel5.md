@@ -11,7 +11,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Bagian | Status | Catatan |
 |---|---|---|
 | Aset `app/Modules/Modul2/Features/` | ✅ | 7 folder aktif (folder `Signatures` perlu dihapus karena F00.9 dibuang di v2.0) |
-| Tahap A (setup Modul 2) | 🟡 | 3 / 11 selesai (K5-A2, K5-A3, K5-A4 ✅; K5-A9 🟡 migrasi v2.0 sudah di `main`, penyesuaian v2.1 belum) |
+| Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.9` sudah selaras; `F08.6` perlu dikerjakan ulang untuk v2.1) |
@@ -63,7 +63,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | K5-A6 | Verifikasi `AssessmentStatusProvider` terhadap Spesifikasi Kontrak §3.13 | 🟡 | ⬜ |
 | K5-A7 | Daftarkan `AssessmentStatusProvider` asli | ⛔ | ⛔ |
 | K5-A8 | Daftarkan `FileAccessResolver` Modul 2 | ⛔ | ⛔ |
-| K5-A9 | Serahkan ERD Modul 2 (`ERD-modul2.dbml`, kini v2.1: 28 tabel + 4 view) ke Kelompok 4 | 🟢 | 🟡 |
+| K5-A9 | Serahkan ERD Modul 2 (`ERD-modul2.dbml`, kini v2.1: 28 tabel + 4 view) ke Kelompok 4 | 🟢 | ✅ |
 | K5-A10 | Konfirmasi tidak memakai spatie *teams* | 🟢 | ⬜ |
 | K5-A11 | `CODEOWNERS` Modul 2 | ⛔ | ⛔ |
 
@@ -210,3 +210,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 5 Des 2026 | Migrasi `schema/` M06–M09 masuk `main` (PR #55, #57; disetujui K4). `F09.3` diselaraskan ke v2.0: status `in_progress`/`returned`/`completed`, keputusan hanya bila ada kiriman, 13 tes lolos (branch `fix/m2-revisions-status`) |
 | 5 Des 2026 | Migrasi `schema/` M10–M12 masuk `main` (PR #59, #60) |
 | 5 Des 2026 | PRD & ERD v2.1, build plan v1.1: mengikuti desain Figma (daftar hadir, berita acara, tenggat dan tanggapan revisi), F09.5 dihapus; 41 fitur, 144 SP |
+| 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
