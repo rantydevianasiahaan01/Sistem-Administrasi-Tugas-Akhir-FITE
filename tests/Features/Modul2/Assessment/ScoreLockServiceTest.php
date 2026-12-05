@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Contracts\Modul1\Common\RuleViolationException;
-use App\Modules\Modul2\Features\Assessment\Data\IntegrityStatus;
 use App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus;
 use App\Modules\Modul2\Features\Assessment\Http\Requests\UnlockScoreRequest;
 use App\Modules\Modul2\Features\Assessment\Services\ScoreLockService;
@@ -14,86 +13,36 @@ use Tests\TestCase;
 // ValidationException dan Validator membutuhkan container Laravel.
 uses(TestCase::class);
 
-function sampleScorePayload(): array
-{
-    return [
-        'student_id' => 1,
-        'assessor_id' => 101,
-        'assessor_role' => 'examiner_1',
-        'component' => 'defense',
-        'items' => [
-            ['component_id' => 10, 'score' => 85, 'fact' => 'Deliverables lengkap dan berjalan baik.'],
-            ['component_id' => 11, 'score' => 80, 'fact' => 'Penyampaian jelas dan terstruktur.'],
-            ['component_id' => 12, 'score' => 78.5, 'fact' => 'Menjawab sebagian besar pertanyaan teknis.'],
-        ],
-    ];
-}
-
-it('mengunci nilai dari draf dengan hash SHA-256 dan entri audit', function () {
+it('mengunci nilai dari draf saat dikirim beserta entri riwayat (AC-F08.9-01)', function () {
     $at = new DateTimeImmutable('2026-12-03T10:00:00+07:00');
-    $record = (new ScoreLockService)->lock(
-        ScoreLockStatus::Draft,
-        sampleScorePayload(),
-        actorId: 101,
-        at: $at,
-    );
+    $record = (new ScoreLockService)->lock(ScoreLockStatus::Draft, actorId: 101, at: $at);
 
     expect($record->from)->toBe(ScoreLockStatus::Draft)
-        ->and($record->to)->toBe(ScoreLockStatus::Submitted)
-        ->and($record->hashSha256)->toMatch('/^[a-f0-9]{64}$/')
+        ->and($record->to)->toBe(ScoreLockStatus::Locked)
         ->and($record->lockedAt)->toBe($at)
         ->and($record->actorId)->toBe(101)
         ->and($record->historyEntry)->toBe([
             'at' => '2026-12-03T10:00:00+07:00',
             'by' => 101,
-            'acting_as' => null,
-            'grant_id' => null,
             'action' => 'lock',
             'note' => null,
             'from' => 'draft',
-            'to' => 'submitted',
+            'to' => 'locked',
         ]);
 });
 
-it('menghasilkan hash SHA-256 yang sama meski urutan kunci array berbeda', function () {
-    $service = new ScoreLockService;
-
-    $a = [
-        'student_id' => 1,
-        'component' => 'defense',
-        'items' => [
-            ['fact' => 'Baik', 'score' => 85, 'component_id' => 10],
-        ],
-    ];
-
-    $b = [
-        'component' => 'defense',
-        'items' => [
-            ['component_id' => 10, 'score' => 85.0, 'fact' => 'Baik'],
-        ],
-        'student_id' => 1,
-    ];
-
-    expect($service->computeHash($a))->toBe($service->computeHash($b));
+it('memakai nilai status sesuai ERD Modul 2 v2.0', function () {
+    expect(array_map(fn (ScoreLockStatus $s) => $s->value, ScoreLockStatus::cases()))
+        ->toBe(['draft', 'locked', 'unlocked']);
 });
 
-it('menolak penguncian ulang bila nilai sudah terkunci (409)', function () {
+it('menolak pengiriman ulang bila nilai sudah terkunci (409)', function () {
     try {
-        (new ScoreLockService)->lock(ScoreLockStatus::Submitted, sampleScorePayload(), actorId: 101);
+        (new ScoreLockService)->lock(ScoreLockStatus::Locked, actorId: 101);
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
         expect($e->httpStatus())->toBe(409)
             ->and($e->reasons[0]->code)->toBe('score_already_locked');
-    }
-});
-
-it('menolak penguncian bila payload nilai kosong (409)', function () {
-    try {
-        (new ScoreLockService)->lock(ScoreLockStatus::Draft, [], actorId: 101);
-        $this->fail('Seharusnya melempar RuleViolationException.');
-    } catch (RuleViolationException $e) {
-        expect($e->httpStatus())->toBe(409)
-            ->and($e->reasons[0]->code)->toBe('empty_score_payload');
     }
 });
 
@@ -104,7 +53,7 @@ it('menolak perubahan saat nilai terkunci dan mengizinkan saat draf atau dibuka 
     $service->assertEditable(ScoreLockStatus::Unlocked);
 
     try {
-        $service->assertEditable(ScoreLockStatus::Submitted);
+        $service->assertEditable(ScoreLockStatus::Locked);
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
         expect($e->httpStatus())->toBe(409)
@@ -112,83 +61,32 @@ it('menolak perubahan saat nilai terkunci dan mengizinkan saat draf atau dibuka 
     }
 });
 
-it('memverifikasi integritas sah bila payload tidak berubah', function () {
-    $service = new ScoreLockService;
-    $payload = sampleScorePayload();
-    $record = $service->lock(ScoreLockStatus::Draft, $payload, actorId: 101);
-
-    $check = $service->verify($payload, $record->hashSha256);
-
-    expect($check->isValid())->toBeTrue()
-        ->and($check->status)->toBe(IntegrityStatus::Valid)
-        ->and($check->expectedHash)->toBe($record->hashSha256)
-        ->and($check->actualHash)->toBe($record->hashSha256);
-});
-
-it('mendeteksi perubahan diam-diam pada skor atau fakta (tamper)', function (callable $tamper) {
-    $service = new ScoreLockService;
-    $payload = sampleScorePayload();
-    $record = $service->lock(ScoreLockStatus::Draft, $payload, actorId: 101);
-
-    $tamperedPayload = $tamper($payload);
-    $check = $service->verify($tamperedPayload, $record->hashSha256);
-
-    expect($check->isValid())->toBeFalse()
-        ->and($check->status)->toBe(IntegrityStatus::Tampered)
-        ->and($check->expectedHash)->toBe($record->hashSha256)
-        ->and($check->actualHash)->not->toBe($record->hashSha256);
-})->with([
-    'skor diubah' => [function (array $p): array {
-        $p['items'][0]['score'] = 95;
-
-        return $p;
-    }],
-    'fakta diubah' => [function (array $p): array {
-        $p['items'][0]['fact'] = 'Deliverables diubah diam-diam.';
-
-        return $p;
-    }],
-]);
-
-it('mengembalikan status belum dikunci bila hash tersimpan kosong', function (?string $storedHash) {
-    $check = (new ScoreLockService)->verify(sampleScorePayload(), $storedHash);
-
-    expect($check->isValid())->toBeFalse()
-        ->and($check->status)->toBe(IntegrityStatus::Unlocked)
-        ->and($check->expectedHash)->toBeNull();
-})->with([null, '', '   ']);
-
-it('membuka kunci nilai terkunci dengan alasan dan mencatat hak akses Koordinator', function () {
+it('membuka kunci nilai dengan alasan yang tercatat di riwayat (AC-F08.9-03)', function () {
     $at = new DateTimeImmutable('2026-12-03T11:30:00+07:00');
     $record = (new ScoreLockService)->unlock(
-        ScoreLockStatus::Submitted,
+        ScoreLockStatus::Locked,
         '  Salah input skor pada butir C.  ',
         actorId: 201,
         at: $at,
-        actingAs: 'coordinator_grant',
-        grantId: 7,
     );
 
-    expect($record->from)->toBe(ScoreLockStatus::Submitted)
+    expect($record->from)->toBe(ScoreLockStatus::Locked)
         ->and($record->to)->toBe(ScoreLockStatus::Unlocked)
         ->and($record->reason)->toBe('Salah input skor pada butir C.')
+        ->and($record->unlockedAt)->toBe($at)
         ->and($record->actorId)->toBe(201)
-        ->and($record->actingAs)->toBe('coordinator_grant')
-        ->and($record->grantId)->toBe(7)
         ->and($record->historyEntry)->toBe([
             'at' => '2026-12-03T11:30:00+07:00',
             'by' => 201,
-            'acting_as' => 'coordinator_grant',
-            'grant_id' => 7,
             'action' => 'unlock',
             'note' => 'Salah input skor pada butir C.',
-            'from' => 'submitted',
+            'from' => 'locked',
             'to' => 'unlocked',
         ]);
 });
 
-it('mewajibkan alasan pembukaan kunci nilai (422)', function (?string $reason) {
-    (new ScoreLockService)->unlock(ScoreLockStatus::Submitted, $reason, actorId: 201);
+it('mewajibkan alasan pembukaan kunci nilai (422, AC-F08.9-02)', function (?string $reason) {
+    (new ScoreLockService)->unlock(ScoreLockStatus::Locked, $reason, actorId: 201);
 })->with([null, '', '   '])->throws(ValidationException::class, 'Alasan pembukaan kunci nilai wajib diisi.');
 
 it('menolak pembukaan kunci bila nilai tidak sedang terkunci (409)', function (ScoreLockStatus $status) {
@@ -201,22 +99,18 @@ it('menolak pembukaan kunci bila nilai tidak sedang terkunci (409)', function (S
     }
 })->with([ScoreLockStatus::Draft, ScoreLockStatus::Unlocked]);
 
-it('menghasilkan hash baru saat nilai yang dibuka dikunci kembali', function () {
+it('mengunci kembali nilai yang dikirim ulang setelah dibuka (AC-F08.9-04)', function () {
     $service = new ScoreLockService;
-    $initialPayload = sampleScorePayload();
-    $firstLock = $service->lock(ScoreLockStatus::Draft, $initialPayload, actorId: 101);
 
+    $firstLock = $service->lock(ScoreLockStatus::Draft, actorId: 101);
     $unlock = $service->unlock($firstLock->to, 'Koreksi butir tanya jawab', actorId: 201);
-
-    $revisedPayload = $initialPayload;
-    $revisedPayload['items'][2]['score'] = 84;
-    $secondLock = $service->lock($unlock->to, $revisedPayload, actorId: 101);
+    $service->assertEditable($unlock->to);
+    $secondLock = $service->lock($unlock->to, actorId: 101);
 
     expect($secondLock->from)->toBe(ScoreLockStatus::Unlocked)
-        ->and($secondLock->to)->toBe(ScoreLockStatus::Submitted)
-        ->and($secondLock->hashSha256)->not->toBe($firstLock->hashSha256)
-        ->and($service->verify($revisedPayload, $secondLock->hashSha256)->isValid())->toBeTrue()
-        ->and($service->verify($initialPayload, $secondLock->hashSha256)->status)->toBe(IntegrityStatus::Tampered);
+        ->and($secondLock->to)->toBe(ScoreLockStatus::Locked)
+        ->and($secondLock->historyEntry['from'])->toBe('unlocked')
+        ->and($secondLock->historyEntry['to'])->toBe('locked');
 });
 
 it('memvalidasi UnlockScoreRequest untuk alasan wajib', function () {

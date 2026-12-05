@@ -24,6 +24,7 @@ use Livewire\Livewire;
  *  - 'policies'    => [Model::class => Policy::class]      (Gate::policy)
  *  - 'listeners'   => [Event::class => [Listener::class]]  (Event::listen)
  *  - 'route_bindings' => ['param' => Binder::class]        (Route::bind, Binder::bind($value, $route))
+ *  - 'commands'    => [Command::class]                     (perintah Artisan fitur)
  */
 final class Modul1ServiceProvider extends ServiceProvider
 {
@@ -61,6 +62,9 @@ final class Modul1ServiceProvider extends ServiceProvider
             }
             if (! empty($b['file_access'])) {
                 $this->app->tag($b['file_access'], 'modul1.file_access');
+            }
+            if (! empty($b['commands'])) {
+                $this->commands($b['commands']);
             }
         }
     }

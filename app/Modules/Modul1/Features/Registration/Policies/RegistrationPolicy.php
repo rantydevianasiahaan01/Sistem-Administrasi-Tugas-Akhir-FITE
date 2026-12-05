@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Registration\Policies;
 
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Registration\Models\TaRegistration;
 use App\Modules\Modul1\Features\Registration\Services\RegistrationScope;
@@ -32,6 +33,24 @@ final class RegistrationPolicy
         $program = $this->scope->programOf($r);
 
         return $program !== null && $actor->isCoordinatorOf($program);
+    }
+
+    /** Mendaftar TA (FR-M02-01): mahasiswa aktif yang punya prodi. */
+    public function create(User $actor): bool
+    {
+        return $actor->is_active && $actor->account_type === AccountType::Student && $actor->study_program_id !== null;
+    }
+
+    /** Ubah draf/bukti: hanya pemilik (status diperiksa StudentRegistrationService → 409). */
+    public function update(User $actor, TaRegistration $r): bool
+    {
+        return $actor->is_active && $actor->id === $r->student_id;
+    }
+
+    /** Ajukan/ajukan ulang: hanya pemilik. */
+    public function submit(User $actor, TaRegistration $r): bool
+    {
+        return $this->update($actor, $r);
     }
 
     public function verify(User $actor, TaRegistration $r): bool

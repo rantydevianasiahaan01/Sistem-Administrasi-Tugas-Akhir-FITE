@@ -1,152 +1,258 @@
 # ERD Modul 2 — Sistem Administrasi TA Paperless FITE (Kelompok 5)
 
-> **Versi:** 1.1 (3 Desember 2026) · **DBMS:** PostgreSQL 17 · **Status:** draf untuk ditinjau Kelompok 4 (K5-A9)
-> **Sumber:** SRS Modul 2 rev7 v2.3, Prototipe Interaktif Terintegrasi Modul 1 + Modul 2 v7
-> **Cakupan:** 32 tabel, 93 relasi FK, merujuk 12 tabel Modul 1
+> **Versi:** 2.0 (4 Desember 2026) · **DBMS:** PostgreSQL 17 · **Status:** draf untuk ditinjau Kelompok 4
+> **Sumber:** Pembagian Modul TA — Modul 2 (baru), Product Backlog Modul 2 Kelompok 5 (baru), User Story v2.0, Use Case Diagram v2.0, Use Case Scenario v2.0, Class Diagram Modul 2 v2.0
+> **Cakupan:** 26 tabel, 4 view, 75 relasi FK, merujuk 11 tabel Modul 1
+> **Pasangan file:** `ERD-modul2.dbml` (dibuat dari spesifikasi yang sama; dapat dibuka di dbdiagram.io)
 
-## Perubahan v1.1 (prototipe v6 → v7)
+## Perubahan v2.0 (pembagian modul baru)
 
-| Perubahan | Tabel |
+Versi 1.1 disusun dari SRS rev7 dan prototipe v7 (32 tabel). Versi 2.0 diturunkan dari Class Diagram Modul 2 v2.0 dan mengikuti 42 fitur pembagian modul baru. Setiap tabel kini menyebut kelas asalnya (bagian 2.1) dan setiap atribut kelas punya kolom tujuan (diverifikasi otomatis, bagian 9).
+
+**Tabel yang dihapus**
+
+| Tabel v1.1 | Alasan |
 |---|---|
-| Riwayat sesi dan sesi ulang setelah Tidak Lulus (semua kegiatan asesmen) | baru `assessment_sessions`; `assessment_submissions` kini per sesi (`assessment_session_id`), status `follow_up` → `failed` |
-| Daftar hadir diisi di sistem (bukan unggah), berversi | `assessment_attendances` diganti `attendance_sheets` + `attendance_entries` |
-| Lembar feedback per kelompok dari 4 dosen (Penguji 1, Penguji 2, Pembimbing 1, Pembimbing 2), berversi | `feedback_sheets` direvisi (tanpa `student_id`, `assessor_role` 4 nilai, `version`, `is_current`, `general_note`) |
-| Berita acara diisi di sistem oleh Ketua Sidang (Pembimbing 1), berversi; hasil lulus dibawa ke sesi ulang | baru `assessment_minutes`; `assessment_results` kini per versi berita acara + `carried_over` |
-| Respon mahasiswa per lembar feedback | baru `revision_sheet_responses` |
-| Rantai approval tanpa langkah BAAF untuk S1IF (dapat diaktifkan per prodi) | catatan pada `assessment_submissions`, `submission_approvals` |
-| Hak akses Koordinator TA dapat diberikan ke Dosen/Admin SDI/BAA | usulan tabel Modul 1 `coordinator_access_grants` (perlu persetujuan K4); `decision_history` mencatat `acting_as`/`grant_id` |
-| Kalender F12.7 ditunda | tidak ada tabel |
+| `assessment_sessions` | Riwayat sesi dan sesi ulang (F06.8 v7) tidak ada di pembagian modul baru; pengajuan ulang setelah Tidak Lulus Dengan Seminar Ulang memakai baris baru assessment_submissions (attempt_no). |
+| `submission_file_marks` | Penandaan per berkas tidak ada di backlog dan scenario baru; penolakan cukup dengan catatan (F06.5). |
+| `schedule_participants` | Hanya dipakai untuk mencegah bentrok jadwal; deteksi bentrok dihapus. Peserta dibaca dari group_lecturers. |
+| `attendance_sheets, attendance_entries` | Diganti attendance_records (satu baris per peserta) sesuai kelas DaftarHadir; formulir berversi tidak ada di acuan baru. |
+| `feedback_points` | Masukan berbentuk isi dan file feedback per dosen per kelompok; poin wajib revisi tidak lagi dipakai. |
+| `assessment_minutes` | Digabung ke assessment_results (kelas HasilAsesmen): satu keputusan dan satu berita acara per jadwal oleh Ketua Sidang, tanpa konfirmasi empat dosen. |
+| `official_documents, document_endorsements, signing_keys` | Tanda tangan digital dan verifikasi QR (F00.9) dihapus. PDF bernomor dibuat generator Modul 1 (F00.8); nomor dan file disimpan di assessment_results dan graduation_letters. |
+| `revision_items, revision_sheet_responses` | Tanggapan tidak lagi per poin atau per lembar; cukup catatan dan tanggapan pada revision_submissions. |
+| `graduation_statuses` | Digabung ke graduation_letters (is_yudisium_ready pada SKL). |
+| `archive_handovers` | Arsip dan penyerahan ke Perpustakaan/BAA (F11.6 lama) dihapus. |
+| `coordinator_access_grants (usulan Modul 1)` | Hak akses Koordinator v7 tidak tercantum di pembagian modul baru; menjadi keputusan terbuka Kelompok 4 + 5. |
+
+**Kolom yang dihapus**
+
+| Kolom v1.1 | Alasan |
+|---|---|
+| `score_sheets.hash_sha256, administration_scores.hash_sha256, final_grades.hash_sha256` | Hash integritas nilai dihapus; kunci nilai memakai status locked dan riwayat score_unlocks. |
+| `final_grades.recap_document_id` | Rekap Nilai bertanda tangan digital dihapus. |
+| `score_items.fact` | Kolom Fakta tidak ada di backlog, scenario, maupun class diagram baru. |
+| `assessment_schedules.session_no, mode` | Sesi jadwal dari konfigurasi diganti jam (start_time); mode digantikan aturan ruangan atau tautan. |
+| `assessment_submissions.study_program_id, current_step, rejected_step` | Langkah BAAF dihapus dan pengajuan ulang kembali melalui alur approval dari awal; prodi dibaca dari ta_groups. |
+| `submission_approvals.is_effective` | Keputusan setuju lama tidak dibawa; alur approval diulang dari awal. |
+| `assessment_results.provisional_score, suggested_classification_id, carried_over` | Saran keputusan otomatis dan pembawaan hasil antarsesi tidak ada di acuan baru. |
+| `final_artifacts.baaf_note, baaf_decided_by, baaf_decided_at` | Verifikasi artefak oleh BAAF dihapus. |
+| `decision_history.acting_as, grant_id` | Hak akses Koordinator v7 tidak dipakai. |
+
+**Tabel baru**
+
+| Tabel | Kelas | Fitur | Keterangan |
+|---|---|---|---|
+| `submission_files` | PengajuanAsesmen (atribut berkas) | UC-01, UC-11 | Berkas yang diunggah mahasiswa pada pengajuan (normalisasi atribut berkas). |
+| `submission_gate_checks` | HasilGate | UC-02 | Hasil gate otomatis dari API kesiapan maju Modul 1 (F05.9), satu baris per pemeriksaan sehingga gate ulang tercatat. |
+| `attendance_records` | DaftarHadir | UC-12 | Kehadiran setiap peserta sidang (mahasiswa, pembimbing, penguji) yang dicatat Ketua Sidang (Pembimbing 1). |
+| `score_unlocks` | RiwayatBukaKunci | UC-19 | Pembukaan kunci nilai oleh Koordinator TA beserta alasan wajib. |
+| `online_sessions` | SidangDaring | UC-20 (Should) | Tautan rapat dan rekaman sidang daring yang dikelola BAAF (F08.10, Should). |
+| `revision_notifications` | NotifikasiTenggat | UC-24 | Pengingat tenggat ke mahasiswa dan eskalasi ke Ketua Sidang yang dikirim penjadwal waktu lewat layanan notifikasi Modul 1 (F00.7). |
+| `revision_extensions` | PerpanjanganTenggat | UC-25 (Should) | Pengajuan perpanjangan tenggat revisi oleh mahasiswa yang diputus Ketua Sidang (F09.5, Should). |
+| `grade_appeals` | SanggahanNilai | UC-31 (Should) | Sanggahan mahasiswa atas nilai yang dipublikasikan dan keputusan Koordinator (F10.6, Should). |
+| `graduation_letters` | SuratKelulusan | UC-34, UC-35 | STMS dan SKL per mahasiswa yang diterbitkan BAAF sebagai PDF bernomor (F00.8 Modul 1). |
+
+**Tabel yang tetap, dengan perubahan penting**
+
+| Tabel | Perubahan |
+|---|---|
+| `assessment_submissions` | Status mengikuti alur Gate → Pembimbing → Koordinator (tanpa BAAF); `attempt_no` untuk pengajuan ulang setelah Tidak Lulus Dengan Seminar Ulang; satu pengajuan hidup per kelompok per kegiatan |
+| `submission_approvals` | Langkah hanya `supervisor` dan `coordinator`; `step_order` dari kelas LangkahApproval |
+| `assessment_schedules` | Koordinator mengisi tanggal dan jam; BAAF mengisi ruangan atau tautan lalu mempublikasikan; status `drafted → venue_set → published`; constraint bentrok ruangan dihapus |
+| `schedule_changes` | Pelaku penjadwalan ulang adalah BAAF (Should) |
+| `feedback_sheets` | Satu lembar per dosen per kelompok dengan `feedback_file_id`; tanpa versi dan poin |
+| `score_sheets` | Komponen baru `examination` (penilaian proses pengujian, F08.8); kunci dengan status `locked`, tanpa hash |
+| `assessment_results` | Satu keputusan per jadwal oleh Ketua Sidang dengan tiga kategori; nomor dan file berita acara disimpan di sini |
+| `revisions` | Dibentuk dari `assessment_results` Lulus Dengan Perbaikan; tenggat dari timeline; eskalasi tercatat di `revision_notifications` |
+| `revision_submissions` | Catatan dan tanggapan wajib, berversi |
+| `administration_scores` | Per komponen rubrik administrasi dari konfigurasi; dapat diubah sampai finalisasi |
+| `final_grades` | Kolom rincian `examination_score` ditambah; tanpa hash dan rekap bertanda tangan |
+| `final_artifacts` | Per mahasiswa per item checklist; hanya persetujuan pembimbing |
+| `repository_entries` | Untuk pengguna yang login (bukan publik) |
+| `report_exports` | Jenis `ta_recap_sk` (BAAF, tanpa nilai) dan `final_grades` (Koordinator) |
+| `early_warnings` | Jenis `behind_timeline`, `low_guidance` (sesuai F12.5) |
 
 ## 1. Konvensi
 
 | Aspek | Ketentuan |
 |---|---|
-| DBMS | PostgreSQL 17 (keputusan repo, 30 November 2026). |
-| Penamaan | Tabel dan kolom bahasa Inggris, snake_case; nama tabel jamak. |
-| Kunci | id bigint GENERATED ALWAYS AS IDENTITY; FK biasa (tidak polimorfik). |
-| Status/enum | varchar(30) + CHECK, bukan tipe ENUM. |
-| Waktu | timestamptz disimpan UTC, ditampilkan WIB; created_at/updated_at di setiap tabel. |
-| Riwayat | Kolom decision_history jsonb pada entitas utama; tidak ada tabel audit terpusat. Entri memuat acting_as dan grant_id bila aksi Koordinator dilakukan lewat hak akses (v7). |
-| Versi isian (v7) | Formulir yang diisi di sistem (daftar hadir, lembar feedback, berita acara) disimpan sebagai baris berversi + is_current; versi lama tidak dihapus. PDF dibangkitkan dari data, bukan diunggah. |
-| Sesi (v7) | Setiap kegiatan asesmen per kelompok terdiri atas satu atau lebih sesi (assessment_sessions). Sesi gagal tetap tersimpan; sesi ulang dibuka Koordinator TA. |
-| Berkas | file_id merujuk tabel files milik Modul 1 (fitur Files); unduh lewat FileAccessResolver Modul 2. |
+| DBMS | PostgreSQL 17. |
+| Penamaan | Tabel dan kolom bahasa Inggris, snake_case; nama tabel jamak. Nama kelas dan atribut Class Diagram (bahasa Indonesia) dipetakan di bagian 2.1. |
+| Kunci | `id bigint GENERATED ALWAYS AS IDENTITY`; FK biasa (tidak polimorfik). |
+| Status/enum | `varchar` + CHECK, bukan tipe ENUM. Pemetaan ke enumerasi Class Diagram di bagian 2.2. |
+| Waktu | `timestamptz` disimpan UTC, ditampilkan WIB; `created_at` dan `updated_at` di setiap tabel. |
+| Riwayat | Riwayat utama memakai tabel eksplisit (`submission_approvals`, `submission_gate_checks`, `schedule_changes`, `score_unlocks`, `revision_approvals`, `revision_notifications`). Entitas utama juga punya `decision_history jsonb` untuk audit (BR-23). |
+| Berkas dan PDF | `file_id` merujuk tabel `files` Modul 1. PDF bernomor (berita acara, STMS, SKL) dibuat generator Modul 1 (F00.8); Modul 2 menyimpan nomor dan `file_id`. |
 | Satu yang aktif | Partial unique index dan CHECK; pelanggaran dipetakan ke HTTP 409 (23505) dan 422 (23514). |
-| Migrasi | Ditulis Kelompok 4 di proyek schema/ (Node.js + Sequelize). DDL di lampiran hanya referensi. |
-| Akses Modul 1 | Modul 2 tidak membaca/menulis tabel Modul 1 langsung; memakai kontrak App\Contracts\Modul1. FK ke tabel Modul 1 hanya menjaga integritas. |
+| Aturan lintas tabel | Aturan yang melibatkan lebih dari satu tabel (mis. STMS hanya untuk Sidang TA-II minimal Lulus Dengan Perbaikan) dijaga Service dan diuji Pest; ditandai "layanan" di bagian 5. |
+| Migrasi | Ditulis bersama Kelompok 4 di proyek skema bersama. DDL dan DBML hanya referensi. |
+| Akses Modul 1 | Modul 2 tidak membaca/menulis tabel Modul 1 langsung; memakai kontrak `App\Contracts\Modul1`. FK ke tabel Modul 1 hanya menjaga integritas. |
 
 ## 2. Tabel per fitur
 
-| Fitur | Sub-modul | Tabel |
-|---|---|---|
-| `Submissions` | M06 | `assessment_sessions`, `assessment_submissions`, `submission_approvals`, `submission_file_marks` |
-| `Scheduling` | M07 | `assessment_schedules`, `schedule_participants`, `schedule_changes` |
-| `Assessment` | M08 | `attendance_sheets`, `attendance_entries`, `feedback_sheets`, `feedback_points`, `score_sheets`, `score_items`, `assessment_minutes`, `assessment_results` |
-| `Signatures` | F00.9 | `official_documents`, `document_endorsements`, `signing_keys` |
-| `Revisions` | M09 | `revisions`, `revision_items`, `revision_sheet_responses`, `revision_submissions`, `revision_approvals` |
-| `FinalGrades` | M10 | `administration_scores`, `final_grades` |
-| `Graduation` | M11 | `final_artifacts`, `graduation_statuses`, `archive_handovers`, `repository_entries` |
-| `Progress` | M12 | `early_warnings`, `report_exports` |
-| `AccessGrants` | M01* | `coordinator_access_grants` |
+| Fitur | Sub-modul | Tabel | View |
+|---|---|---|---|
+| `Submissions` | M06 Pengajuan dan Approval Seminar/Sidang | `assessment_submissions`, `submission_files`, `submission_gate_checks`, `submission_approvals` | — |
+| `Scheduling` | M07 Penjadwalan dan Penetapan Penguji | `assessment_schedules`, `schedule_changes` | — |
+| `Assessment` | M08 Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen | `attendance_records`, `feedback_sheets`, `score_sheets`, `score_items`, `score_unlocks`, `assessment_results`, `online_sessions` | — |
+| `Revisions` | M09 Revisi Pasca Sidang | `revisions`, `revision_submissions`, `revision_approvals`, `revision_notifications`, `revision_extensions` | — |
+| `FinalGrades` | M10 Nilai Akhir | `administration_scores`, `final_grades`, `grade_appeals` | — |
+| `Graduation` | M11 Artefak Akhir dan Kelulusan | `final_artifacts`, `graduation_letters`, `repository_entries` | — |
+| `Progress` | M12 Dashboard, Monitoring, dan Laporan | `report_exports`, `early_warnings` | `v_student_dashboard`, `v_lecturer_dashboard`, `v_coordinator_progress`, `v_ta_statistics` |
+
+### 2.1 Pemetaan Class Diagram v2.0 ke tabel
+
+| Kelas | Sub-modul | Tabel/view | Use case |
+|---|---|---|---|
+| PengajuanAsesmen | M06 | `assessment_submissions` | UC-01, UC-05, UC-06 |
+| PengajuanAsesmen (atribut berkas) | M06 | `submission_files` | UC-01, UC-11 |
+| HasilGate | M06 | `submission_gate_checks` | UC-02 |
+| LangkahApproval | M06 | `submission_approvals` | UC-03, UC-04, UC-05 |
+| Jadwal | M07 | `assessment_schedules` | UC-07, UC-08, UC-09 |
+| RiwayatJadwal | M07 | `schedule_changes` | UC-10 (Should) |
+| DaftarHadir | M08 | `attendance_records` | UC-12 |
+| LembarMasukan | M08 | `feedback_sheets` | UC-13 |
+| Penilaian | M08 | `score_sheets` | UC-14, UC-15, UC-17, UC-18, UC-19 |
+| DetailNilai | M08 | `score_items` | UC-14, UC-17, UC-18 |
+| RiwayatBukaKunci | M08 | `score_unlocks` | UC-19 |
+| HasilAsesmen | M08 | `assessment_results` | UC-16 |
+| SidangDaring | M08 | `online_sessions` | UC-20 (Should) |
+| DaftarRevisi | M09 | `revisions` | UC-21, UC-24 |
+| DokumenRevisi | M09 | `revision_submissions` | UC-22 |
+| PersetujuanRevisi | M09 | `revision_approvals` | UC-23 |
+| NotifikasiTenggat | M09 | `revision_notifications` | UC-24 |
+| PerpanjanganTenggat | M09 | `revision_extensions` | UC-25 (Should) |
+| NilaiAdministrasi | M10 | `administration_scores` | UC-26 |
+| NilaiAkhir | M10 | `final_grades` | UC-27, UC-28, UC-29, UC-30 |
+| SanggahanNilai | M10 | `grade_appeals` | UC-31 (Should) |
+| ArtefakAkhir | M11 | `final_artifacts` | UC-32, UC-33 |
+| SuratKelulusan | M11 | `graduation_letters` | UC-34, UC-35 |
+| RepositoriTA | M11 | `repository_entries` | UC-36 (Should) |
+| EksporRekap | M12 | `report_exports` | UC-40, UC-30 |
+| PeringatanDini | M12 | `early_warnings` | UC-41 (Should) |
+| DashboardMahasiswa | M12 | `v_student_dashboard` (view) | UC-37 |
+| DashboardDosen | M12 | `v_lecturer_dashboard` (view) | UC-38 |
+| DashboardKoordinator | M12 | `v_coordinator_progress` (view) | UC-39 |
+| StatistikTA | M12 | `v_ta_statistics` (view) | UC-42 (Should) |
+
+**Kelas Modul 1 yang dirujuk**
+
+| Kelas | Tabel Modul 1 |
+|---|---|
+| Pengguna | `users` |
+| KelompokTA | `ta_groups` |
+| TahapAsesmen | `stages` |
+| PembimbingKelompok, DewanPenguji | `group_lecturers` |
+| KonfigurasiRubrik | `assessment_components` |
+| SkalaNilai | `grade_scales` |
+| ItemChecklistArtefak | `required_documents` |
+
+Tabel Modul 1 pendukung tanpa kelas: `study_programs`, `academic_periods`, `rooms`, `files`. Dewan penguji (kelas DewanPenguji, atribut `id_dewan` pada Jadwal) dibaca dari `group_lecturers` dengan peran `examiner_1`/`examiner_2`, sehingga `assessment_schedules` tidak menyimpan FK dewan.
+
+### 2.2 Pemetaan enumerasi
+
+| Enumerasi (Class Diagram) | Kolom | Nilai kelas → nilai kolom | Catatan |
+|---|---|---|---|
+| StatusPengajuan | `assessment_submissions.status` | DIAJUKAN → `submitted`; LOLOS_GATE → `gate_passed`; DISETUJUI_PEMBIMBING → `supervisor_approved`; SIAP_DIJADWALKAN → `ready_to_schedule`; DITOLAK → `rejected` | Status lanjutan ERD: gate_failed (gate tidak lolos, pengajuan tidak diteruskan), scheduled, completed, retake_required (Tidak Lulus Dengan Seminar Ulang). |
+| KeputusanApproval | `submission_approvals.decision, revision_approvals.decision` | DISETUJUI → `approved`; DITOLAK → `rejected` / returned (revisi dikembalikan) | — |
+| StatusJadwal | `assessment_schedules.status` | DISUSUN → `drafted`; RUANGAN_DITETAPKAN → `venue_set`; TERBIT → `published` | — |
+| JenisPenilaian | `score_sheets.component, assessment_components.type` | SIDANG → `defense`; PEMBIMBINGAN → `supervision`; PENGUJIAN → `examination`; ADMINISTRASI → `administration` (disimpan di administration_scores) | — |
+| KeputusanHasil | `assessment_results.outcome` | LULUS_TANPA_PERBAIKAN → `passed_without_revision`; LULUS_DENGAN_PERBAIKAN → `passed_with_revision`; TIDAK_LULUS_SEMINAR_ULANG → `failed_retake` | — |
+| StatusRevisi | `revisions.status` | BERJALAN → `in_progress`; DIKEMBALIKAN → `returned`; SELESAI → `completed` | — |
+| StatusArtefak | `final_artifacts.status` | DIUNGGAH → `uploaded`; DISETUJUI → `approved`; DIKEMBALIKAN → `returned` | — |
+| JenisSurat | `graduation_letters.type` | STMS → `stms`; SKL → `skl` | — |
 
 ## 3. Diagram per domain
 
-### M06 Pengajuan & Sesi
+Tabel Modul 1 hanya digambar sebagai ujung relasi. Diagram lengkap (dengan tabel Modul 1) ada di `ERD-modul2.dbml`.
+
+### M06 Pengajuan dan Approval Seminar/Sidang
 
 ```mermaid
 erDiagram
-    ta_groups ||--o{ assessment_sessions : "ta_group_id"
-    ta_groups ||--o{ assessment_sessions : "study_program_id"
-    stages ||--o{ assessment_sessions : "stage_id"
-    assessment_sessions ||--o{ assessment_sessions : "previous_session_id"
     ta_groups ||--o{ assessment_submissions : "ta_group_id"
-    ta_groups ||--o{ assessment_submissions : "study_program_id"
     stages ||--o{ assessment_submissions : "stage_id"
-    assessment_sessions ||--o{ assessment_submissions : "assessment_session_id"
+    users ||--o{ assessment_submissions : "submitted_by"
+    assessment_submissions ||--o{ submission_files : "assessment_submission_id"
+    files ||--o{ submission_files : "file_id"
+    users ||--o{ submission_files : "uploaded_by"
+    assessment_submissions ||--o{ submission_gate_checks : "assessment_submission_id"
     assessment_submissions ||--o{ submission_approvals : "assessment_submission_id"
-    submission_approvals ||--o{ submission_file_marks : "submission_approval_id"
-    files ||--o{ submission_file_marks : "file_id"
-    assessment_sessions {
-        bigint id PK
-        bigint ta_group_id FK
-        bigint study_program_id FK
-        bigint stage_id FK
-        smallint session_no
-        varchar status
-        bigint previous_session_id FK
-        bigint opened_by FK
-        timestamptz opened_at
-        text reopen_note
-        timestamptz closed_at
-        jsonb decision_history
-    }
+    users ||--o{ submission_approvals : "decided_by"
     assessment_submissions {
         bigint id PK
         bigint ta_group_id FK
-        bigint study_program_id FK
         bigint stage_id FK
-        bigint assessment_session_id FK
+        smallint attempt_no
         smallint cycle
         varchar status
-        varchar current_step
-        varchar rejected_step
         bigint submitted_by FK
         timestamptz submitted_at
-        timestamptz approved_at
         timestamptz completed_at
         jsonb decision_history
+    }
+    submission_files {
+        bigint id PK
+        bigint assessment_submission_id FK
+        smallint cycle
+        bigint file_id FK
+        varchar label
+        bigint uploaded_by FK
+        timestamptz uploaded_at
+    }
+    submission_gate_checks {
+        bigint id PK
+        bigint assessment_submission_id FK
+        smallint cycle
+        boolean documents_complete
+        boolean similarity_passed
+        boolean guidance_sufficient
+        boolean passed
+        varchar source
+        jsonb missing_requirements
+        timestamptz checked_at
     }
     submission_approvals {
         bigint id PK
         bigint assessment_submission_id FK
-        varchar step
         smallint cycle
+        varchar step
+        smallint step_order
         varchar decision
         text note
         bigint decided_by FK
         timestamptz decided_at
-        boolean is_effective
-    }
-    submission_file_marks {
-        bigint id PK
-        bigint submission_approval_id FK
-        bigint file_id FK
-        varchar mark
-        text note
     }
 ```
 
-### M07 Penjadwalan
+### M07 Penjadwalan dan Penetapan Penguji
 
 ```mermaid
 erDiagram
-    rooms ||--o{ assessment_schedules : "room_id"
-    assessment_schedules ||--o{ schedule_participants : "assessment_schedule_id"
+    assessment_submissions ||--o| assessment_schedules : "assessment_submission_id"
+    users ||--o{ assessment_schedules : "time_set_by"
+    rooms |o--o{ assessment_schedules : "room_id"
+    users |o--o{ assessment_schedules : "venue_set_by"
+    users |o--o{ assessment_schedules : "published_by"
     assessment_schedules ||--o{ schedule_changes : "assessment_schedule_id"
+    users ||--o{ schedule_changes : "changed_by"
     assessment_schedules {
         bigint id PK
         bigint assessment_submission_id FK
         date exam_date
-        smallint session_no
         time start_time
         time end_time
-        varchar mode
-        bigint room_id FK
-        varchar meeting_url
-        varchar status
         bigint time_set_by FK
         timestamptz time_set_at
+        bigint room_id FK
+        varchar meeting_url
         bigint venue_set_by FK
+        timestamptz venue_set_at
+        varchar status
+        bigint published_by FK
         timestamptz published_at
         jsonb decision_history
-    }
-    schedule_participants {
-        bigint id PK
-        bigint assessment_schedule_id FK
-        bigint user_id FK
-        varchar participant_role
-        date exam_date
-        smallint session_no
-        boolean is_active
     }
     schedule_changes {
         bigint id PK
@@ -159,55 +265,48 @@ erDiagram
     }
 ```
 
-### M08 Pelaksanaan & Penilaian
+### M08 Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen
 
 ```mermaid
 erDiagram
-    attendance_sheets ||--o{ attendance_entries : "attendance_sheet_id"
-    feedback_sheets ||--o{ feedback_points : "feedback_sheet_id"
+    assessment_schedules ||--o{ attendance_records : "assessment_schedule_id"
+    users ||--o{ attendance_records : "participant_id"
+    users ||--o{ attendance_records : "recorded_by"
+    assessment_schedules ||--o{ feedback_sheets : "assessment_schedule_id"
+    ta_groups ||--o{ feedback_sheets : "ta_group_id"
+    users ||--o{ feedback_sheets : "lecturer_id"
+    files |o--o{ feedback_sheets : "feedback_file_id"
+    assessment_schedules ||--o{ score_sheets : "assessment_schedule_id"
+    users ||--o{ score_sheets : "student_id"
+    users ||--o{ score_sheets : "assessor_id"
     score_sheets ||--o{ score_items : "score_sheet_id"
     assessment_components ||--o{ score_items : "assessment_component_id"
-    assessment_minutes ||--o{ assessment_results : "assessment_minutes_id"
-    result_classifications ||--o{ assessment_results : "suggested_classification_id"
-    result_classifications ||--o{ assessment_results : "result_classification_id"
-    assessment_results ||--o{ assessment_results : "carried_from_result_id"
-    attendance_sheets {
+    score_sheets ||--o{ score_unlocks : "score_sheet_id"
+    users ||--o{ score_unlocks : "unlocked_by"
+    assessment_schedules ||--o| assessment_results : "assessment_schedule_id"
+    files |o--o{ assessment_results : "minutes_file_id"
+    users ||--o{ assessment_results : "decided_by"
+    assessment_schedules ||--o| online_sessions : "assessment_schedule_id"
+    users ||--o{ online_sessions : "updated_by"
+    attendance_records {
         bigint id PK
         bigint assessment_schedule_id FK
-        smallint version
-        boolean is_current
-        time started_at
-        time ended_at
-        text note
+        bigint participant_id FK
+        varchar participant_role
+        boolean is_present
         bigint recorded_by FK
         timestamptz recorded_at
-        bigint official_document_id FK
-    }
-    attendance_entries {
-        bigint id PK
-        bigint attendance_sheet_id FK
-        bigint user_id FK
-        varchar participant_role
-        varchar status
     }
     feedback_sheets {
         bigint id PK
         bigint assessment_schedule_id FK
-        bigint assessor_id FK
-        varchar assessor_role
-        smallint version
-        boolean is_current
-        text general_note
+        bigint ta_group_id FK
+        bigint lecturer_id FK
+        varchar lecturer_role
+        text content
+        bigint feedback_file_id FK
         varchar status
         timestamptz submitted_at
-    }
-    feedback_points {
-        bigint id PK
-        bigint feedback_sheet_id FK
-        varchar section
-        text content
-        boolean is_mandatory_revision
-        smallint sort_order
     }
     score_sheets {
         bigint id PK
@@ -216,13 +315,9 @@ erDiagram
         bigint assessor_id FK
         varchar assessor_role
         varchar component
-        varchar status
         numeric total_score
-        char hash_sha256
+        varchar status
         timestamptz submitted_at
-        bigint unlocked_by FK
-        timestamptz unlocked_at
-        text unlock_reason
         jsonb decision_history
     }
     score_items {
@@ -230,123 +325,67 @@ erDiagram
         bigint score_sheet_id FK
         bigint assessment_component_id FK
         numeric score
-        text fact
     }
-    assessment_minutes {
+    score_unlocks {
         bigint id PK
-        bigint assessment_schedule_id FK
-        smallint version
-        boolean is_current
-        text notes
-        varchar status
-        varchar outcome
-        bigint decided_by FK
-        timestamptz decided_at
-        bigint official_document_id FK
-        jsonb decision_history
+        bigint score_sheet_id FK
+        bigint unlocked_by FK
+        text reason
+        timestamptz unlocked_at
     }
     assessment_results {
         bigint id PK
-        bigint assessment_minutes_id FK
-        bigint student_id FK
-        numeric provisional_score
-        bigint suggested_classification_id FK
-        bigint result_classification_id FK
-        boolean is_passed
-        boolean carried_over
-        bigint carried_from_result_id FK
-    }
-```
-
-### F00.9 Dokumen Resmi
-
-```mermaid
-erDiagram
-    ta_groups ||--o{ official_documents : "ta_group_id"
-    files ||--o{ official_documents : "file_id"
-    files ||--o{ official_documents : "scan_file_id"
-    official_documents ||--o{ document_endorsements : "official_document_id"
-    signing_keys ||--o{ document_endorsements : "signing_key_id"
-    official_documents {
-        bigint id PK
-        varchar type
-        varchar document_number
-        varchar verification_code
-        bigint ta_group_id FK
-        bigint student_id FK
         bigint assessment_schedule_id FK
-        varchar validation_mode
-        char content_hash
-        bigint file_id FK
-        bigint scan_file_id FK
-        varchar status
-        bigint issued_by FK
-        timestamptz issued_at
+        varchar outcome
+        varchar minutes_number
+        bigint minutes_file_id FK
+        bigint decided_by FK
+        timestamptz decided_at
+        timestamptz status_sent_at
     }
-    document_endorsements {
+    online_sessions {
         bigint id PK
-        bigint official_document_id FK
-        bigint signer_id FK
-        varchar signer_role
-        varchar method
-        text signature
-        bigint signing_key_id FK
-        timestamptz signed_at
-    }
-    signing_keys {
-        bigint id PK
-        bigint user_id FK
-        varchar algorithm
-        text public_key
-        text private_key_encrypted
-        char fingerprint
-        boolean is_active
-        timestamptz revoked_at
+        bigint assessment_schedule_id FK
+        varchar meeting_url
+        varchar recording_url
+        bigint updated_by FK
     }
 ```
 
-### M09 Revisi
+### M09 Revisi Pasca Sidang
 
 ```mermaid
 erDiagram
-    revisions ||--o{ revision_items : "revision_id"
-    revision_submissions ||--o{ revision_sheet_responses : "revision_submission_id"
+    assessment_results ||--o| revisions : "assessment_result_id"
+    ta_groups ||--o{ revisions : "ta_group_id"
     revisions ||--o{ revision_submissions : "revision_id"
     files ||--o{ revision_submissions : "file_id"
+    users ||--o{ revision_submissions : "submitted_by"
     revision_submissions ||--o{ revision_approvals : "revision_submission_id"
+    users ||--o{ revision_approvals : "lecturer_id"
+    revisions ||--o{ revision_notifications : "revision_id"
+    users ||--o{ revision_notifications : "recipient_id"
+    revisions ||--o{ revision_extensions : "revision_id"
+    users ||--o{ revision_extensions : "requested_by"
+    users |o--o{ revision_extensions : "decided_by"
     revisions {
         bigint id PK
-        bigint assessment_schedule_id FK
+        bigint assessment_result_id FK
+        bigint ta_group_id FK
+        date due_date
         varchar status
-        timestamptz due_at
-        smallint round
-        timestamptz reminded_at
-        timestamptz escalated_at
         timestamptz completed_at
         jsonb decision_history
-    }
-    revision_items {
-        bigint id PK
-        bigint revision_id FK
-        bigint feedback_point_id FK
-        text response
-        bigint responded_by FK
-        timestamptz responded_at
     }
     revision_submissions {
         bigint id PK
         bigint revision_id FK
-        smallint round
+        smallint version
         bigint file_id FK
+        text note
+        text response
         bigint submitted_by FK
         timestamptz submitted_at
-    }
-    revision_sheet_responses {
-        bigint id PK
-        bigint revision_submission_id FK
-        bigint feedback_sheet_id FK
-        text response
-        text note
     }
     revision_approvals {
         bigint id PK
@@ -357,6 +396,24 @@ erDiagram
         text note
         timestamptz decided_at
     }
+    revision_notifications {
+        bigint id PK
+        bigint revision_id FK
+        varchar type
+        bigint recipient_id FK
+        varchar status
+        timestamptz sent_at
+    }
+    revision_extensions {
+        bigint id PK
+        bigint revision_id FK
+        bigint requested_by FK
+        date proposed_due_date
+        text reason
+        varchar status
+        bigint decided_by FK
+        timestamptz decided_at
+    }
 ```
 
 ### M10 Nilai Akhir
@@ -364,21 +421,24 @@ erDiagram
 ```mermaid
 erDiagram
     ta_groups ||--o{ administration_scores : "ta_group_id"
+    users ||--o{ administration_scores : "student_id"
+    assessment_components ||--o{ administration_scores : "assessment_component_id"
+    users ||--o{ administration_scores : "entered_by"
     ta_groups ||--o{ final_grades : "ta_group_id"
+    users ||--o{ final_grades : "student_id"
     academic_periods ||--o{ final_grades : "academic_period_id"
+    users |o--o{ final_grades : "finalized_by"
+    final_grades ||--o{ grade_appeals : "final_grade_id"
+    users ||--o{ grade_appeals : "submitted_by"
+    users |o--o{ grade_appeals : "decided_by"
     administration_scores {
         bigint id PK
         bigint ta_group_id FK
         bigint student_id FK
         varchar phase
+        bigint assessment_component_id FK
         numeric score
-        text note
         bigint entered_by FK
-        char hash_sha256
-        timestamptz locked_at
-        timestamptz unlocked_at
-        text unlock_reason
-        jsonb decision_history
     }
     final_grades {
         bigint id PK
@@ -388,84 +448,101 @@ erDiagram
         varchar phase
         numeric defense_score
         numeric supervision_score
+        numeric examination_score
         numeric administration_score
         numeric final_score
         varchar letter
-        numeric grade_point
-        boolean is_passed
         varchar status
-        char hash_sha256
         bigint finalized_by FK
         timestamptz finalized_at
         timestamptz published_at
-        bigint recap_document_id FK
         jsonb decision_history
+    }
+    grade_appeals {
+        bigint id PK
+        bigint final_grade_id FK
+        bigint submitted_by FK
+        text reason
+        varchar status
+        text decision_note
+        bigint decided_by FK
+        timestamptz decided_at
     }
 ```
 
-### M11 Kelulusan
+### M11 Artefak Akhir dan Kelulusan
 
 ```mermaid
 erDiagram
     ta_groups ||--o{ final_artifacts : "ta_group_id"
+    users ||--o{ final_artifacts : "student_id"
     required_documents ||--o{ final_artifacts : "required_document_id"
-    files ||--o{ final_artifacts : "file_id"
-    ta_groups ||--o{ graduation_statuses : "ta_group_id"
-    ta_groups ||--o{ archive_handovers : "ta_group_id"
-    ta_groups ||--o{ repository_entries : "ta_group_id"
+    files |o--o{ final_artifacts : "file_id"
+    users |o--o{ final_artifacts : "reviewed_by"
+    ta_groups ||--o{ graduation_letters : "ta_group_id"
+    users ||--o{ graduation_letters : "student_id"
+    files ||--o{ graduation_letters : "file_id"
+    assessment_results |o--o{ graduation_letters : "assessment_result_id"
+    final_grades |o--o{ graduation_letters : "final_grade_id"
+    users ||--o{ graduation_letters : "issued_by"
+    ta_groups ||--o| repository_entries : "ta_group_id"
     final_artifacts {
         bigint id PK
         bigint ta_group_id FK
+        bigint student_id FK
         bigint required_document_id FK
         bigint file_id FK
         varchar link_url
         smallint round
         varchar status
-        text supervisor_note
-        bigint supervisor_decided_by FK
-        timestamptz supervisor_decided_at
-        text baaf_note
-        bigint baaf_decided_by FK
-        timestamptz baaf_decided_at
-        timestamptz submitted_at
+        text note
+        bigint reviewed_by FK
+        timestamptz reviewed_at
+        timestamptz uploaded_at
         jsonb decision_history
     }
-    graduation_statuses {
+    graduation_letters {
         bigint id PK
         bigint ta_group_id FK
         bigint student_id FK
-        bigint completion_letter_id FK
-        bigint graduation_letter_id FK
+        varchar type
+        varchar letter_number
+        bigint file_id FK
+        bigint assessment_result_id FK
+        bigint final_grade_id FK
         boolean is_yudisium_ready
-        timestamptz ready_at
-        bigint set_by FK
-    }
-    archive_handovers {
-        bigint id PK
-        bigint ta_group_id FK
-        varchar recipient
-        bigint handed_over_by FK
-        timestamptz handed_over_at
-        text note
+        bigint issued_by FK
+        date issued_on
     }
     repository_entries {
         bigint id PK
         bigint ta_group_id FK
         varchar title
-        text abstract_id
-        text abstract_en
-        varchar keywords
+        text abstract
+        smallint year
         boolean is_published
-        timestamptz published_at
     }
 ```
 
-### M12 Monitoring
+### M12 Dashboard, Monitoring, dan Laporan
 
 ```mermaid
 erDiagram
+    users ||--o{ report_exports : "requested_by"
+    academic_periods |o--o{ report_exports : "academic_period_id"
+    study_programs |o--o{ report_exports : "study_program_id"
+    files |o--o{ report_exports : "file_id"
     ta_groups ||--o{ early_warnings : "ta_group_id"
-    files ||--o{ report_exports : "file_id"
+    report_exports {
+        bigint id PK
+        bigint requested_by FK
+        varchar type
+        bigint academic_period_id FK
+        bigint study_program_id FK
+        bigint file_id FK
+        varchar status
+        timestamptz finished_at
+    }
     early_warnings {
         bigint id PK
         bigint ta_group_id FK
@@ -474,311 +551,209 @@ erDiagram
         timestamptz detected_at
         timestamptz resolved_at
     }
-    report_exports {
-        bigint id PK
-        bigint requested_by FK
-        varchar type
-        jsonb filters
-        varchar status
-        bigint file_id FK
-        timestamptz finished_at
-    }
-```
-
-### Usulan Modul 1 (v7)
-
-```mermaid
-erDiagram
-    study_programs ||--o{ coordinator_access_grants : "study_program_id"
-    coordinator_access_grants {
-        bigint id PK
-        bigint user_id FK
-        bigint study_program_id FK
-        date valid_from
-        date valid_until
-        text note
-        bigint granted_by FK
-        timestamptz granted_at
-        bigint revoked_by FK
-        timestamptz revoked_at
-        text revoke_reason
-    }
 ```
 
 ## 4. Kamus data
 
-### `assessment_sessions`
-
-Fitur `Submissions` (M06). v7: sesi satu kegiatan asesmen untuk satu kelompok. Sesi 1 dibuat saat pengajuan pertama; bila berita acara memuat keputusan Tidak Lulus, sesi ditutup berstatus failed dan Koordinator TA membuka sesi baru (session_no + 1). Sesi gagal tidak dihapus sehingga riwayat lengkap.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
-| `study_program_id` | bigint | tidak | FK komposit (ta_group_id, study_program_id)→ta_groups(id, study_program_id) |
-| `stage_id` | bigint | tidak | FK→stages(id); kegiatan asesmen |
-| `session_no` | smallint | tidak | Nomor sesi, mulai 1 |
-| `status` | varchar(30) | tidak | CHECK: active, passed, failed, cancelled |
-| `previous_session_id` | bigint | ya | FK→assessment_sessions(id); sesi gagal yang digantikan; UNIQUE |
-| `opened_by` | bigint | ya | FK→users(id); Koordinator TA (atau pemegang hak akses) yang membuka sesi ulang; null untuk sesi 1 |
-| `opened_at` | timestamptz | tidak | Default now() |
-| `reopen_note` | text | ya | Catatan Koordinator saat membuka sesi ulang; wajib bila session_no > 1 |
-| `closed_at` | timestamptz | ya | Waktu sesi selesai (passed/failed/cancelled) |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (ta_group_id, stage_id, session_no)`
-- `UNIQUE (previous_session_id)`
-- `CHECK (session_no >= 1)`
-- `CHECK (session_no = 1 OR (previous_session_id IS NOT NULL AND opened_by IS NOT NULL AND length(btrim(coalesce(reopen_note, ''))) > 0))`
-- `CHECK ((status = 'active') = (closed_at IS NULL))`
-- `UNIQUE (ta_group_id, stage_id) WHERE status = 'active'  -- satu sesi aktif per kelompok per kegiatan`
-- `(stage_id, status)`
-
 ### `assessment_submissions`
 
-Fitur `Submissions` (M06). Pengajuan seminar/sidang satu kelompok untuk satu sesi kegiatan asesmen. Satu baris per sesi; pengajuan ulang setelah ditolak memakai baris yang sama dengan siklus bertambah, sedangkan sesi ulang setelah Tidak Lulus membuat baris baru.
+Fitur `Submissions` (M06) · Kelas **PengajuanAsesmen** · UC-01, UC-05, UC-06. Pengajuan seminar/sidang satu kelompok untuk satu kegiatan asesmen tahap aktif. Pengajuan ulang setelah ditolak memakai baris yang sama (cycle bertambah); pengajuan ulang setelah keputusan Tidak Lulus Dengan Seminar Ulang membuat baris baru (attempt_no bertambah).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
-| `study_program_id` | bigint | tidak | FK komposit (ta_group_id, study_program_id)→ta_groups(id, study_program_id) |
-| `stage_id` | bigint | tidak | FK→stages(id); kegiatan asesmen (salinan dari sesi) |
-| `assessment_session_id` | bigint | tidak | FK→assessment_sessions(id); UNIQUE |
-| `cycle` | smallint | tidak | Siklus pengajuan dalam sesi, mulai 1; bertambah setiap pengajuan ulang setelah ditolak |
-| `status` | varchar(30) | tidak | CHECK: pending_supervisor, pending_baaf, pending_coordinator, rejected, awaiting_time, awaiting_venue, scheduled, in_revision, completed, failed; pending_baaf hanya bila konfigurasi prodi memuat langkah BAAF (S1IF v6/v7: tidak) |
-| `current_step` | varchar(30) | ya | CHECK: supervisor, baaf, coordinator; langkah yang sedang menunggu keputusan |
-| `rejected_step` | varchar(30) | ya | Langkah yang terakhir menolak; pengajuan ulang kembali ke langkah ini (BR-04) |
-| `submitted_by` | bigint | tidak | FK→users(id); anggota kelompok yang mengajukan |
-| `submitted_at` | timestamptz | tidak | Waktu pengajuan siklus terakhir |
-| `approved_at` | timestamptz | ya | Waktu approval Koordinator |
-| `completed_at` | timestamptz | ya | Waktu kegiatan selesai (revisi disetujui semua dosen) |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `stage_id` | bigint | tidak | FK→stages(id); kegiatan asesmen |
+| `attempt_no` | smallint | tidak | Percobaan ke-n untuk kegiatan yang sama; mulai 1 |
+| `cycle` | smallint | tidak | Siklus pengajuan; bertambah setiap pengajuan ulang setelah ditolak; mulai 1 |
+| `status` | varchar(30) | tidak | CHECK: submitted, gate_failed, gate_passed, supervisor_approved, ready_to_schedule, rejected, scheduled, completed, retake_required |
+| `submitted_by` | bigint | tidak | FK→users(id); mahasiswa pengaju |
+| `submitted_at` | timestamptz | tidak | Waktu kirim siklus terakhir |
+| `completed_at` | timestamptz | ya | Waktu kegiatan selesai |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (assessment_session_id)`
-- `CHECK (cycle >= 1)`
-- `CHECK ((status IN ('pending_supervisor','pending_baaf','pending_coordinator')) = (current_step IS NOT NULL))`
-- `CHECK (status <> 'rejected' OR rejected_step IS NOT NULL)`
-- `(status, current_step)`
+- `UNIQUE (ta_group_id, stage_id, attempt_no)`
+- `UNIQUE (ta_group_id, stage_id) WHERE status <> 'retake_required'  -- satu pengajuan hidup per kelompok per kegiatan (BR-02)`
+- `CHECK (attempt_no >= 1 AND cycle >= 1)`
+- `CHECK (status <> 'completed' OR completed_at IS NOT NULL)`
+- `(status)`
 - `(stage_id)`
 
-### `submission_approvals`
+### `submission_files`
 
-Fitur `Submissions` (M06). Keputusan setiap langkah rantai approval per siklus. S1IF (v6/v7): Pembimbing 1 → Koordinator TA; langkah BAAF dapat diaktifkan per prodi lewat konfigurasi.
+Fitur `Submissions` (M06) · Kelas **PengajuanAsesmen (atribut berkas)** · UC-01, UC-11. Berkas yang diunggah mahasiswa pada pengajuan (normalisasi atribut berkas). Berkas siklus lama tetap tersimpan; berkas ini yang dibuka pembimbing dan penguji (F08.1).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_submission_id` | bigint | tidak | FK→assessment_submissions(id) ON DELETE CASCADE |
-| `step` | varchar(30) | tidak | CHECK: supervisor, baaf, coordinator |
-| `cycle` | smallint | tidak | Siklus pengajuan saat keputusan dibuat |
-| `decision` | varchar(30) | tidak | CHECK: approved, rejected |
-| `note` | text | ya | Catatan; wajib bila rejected (BR-04) |
-| `decided_by` | bigint | tidak | FK→users(id) |
-| `decided_at` | timestamptz | tidak |  |
-| `is_effective` | boolean | tidak | true = keputusan setuju tetap berlaku saat pengajuan ulang; default true |
+| `cycle` | smallint | tidak | Siklus saat diunggah |
+| `file_id` | bigint | tidak | FK→files(id) |
+| `label` | varchar(150) | tidak | Jenis berkas (mis. proposal, laporan) |
+| `uploaded_by` | bigint | tidak | FK→users(id) |
+| `uploaded_at` | timestamptz | tidak |  |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (assessment_submission_id, step, cycle)`
-- `CHECK (decision = 'approved' OR length(btrim(coalesce(note, ''))) > 0)`
-- `(decided_by)`
+- `UNIQUE (assessment_submission_id, cycle, file_id)`
 
-### `submission_file_marks`
+### `submission_gate_checks`
 
-Fitur `Submissions` (M06). Penandaan per berkas pada keputusan langkah (sesuai/perlu diperbaiki), dasar unggah ulang berkas yang ditandai.
+Fitur `Submissions` (M06) · Kelas **HasilGate** · UC-02. Hasil gate otomatis dari API kesiapan maju Modul 1 (F05.9), satu baris per pemeriksaan sehingga gate ulang tercatat.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
-| `submission_approval_id` | bigint | tidak | FK→submission_approvals(id) ON DELETE CASCADE |
-| `file_id` | bigint | tidak | FK→files(id); berkas yang diperiksa |
-| `mark` | varchar(30) | tidak | CHECK: ok, needs_fix |
-| `note` | text | ya | Catatan untuk berkas; wajib bila needs_fix |
+| `assessment_submission_id` | bigint | tidak | FK→assessment_submissions(id) ON DELETE CASCADE |
+| `cycle` | smallint | tidak | Siklus yang diperiksa |
+| `documents_complete` | boolean | tidak | Dokumen lengkap |
+| `similarity_passed` | boolean | tidak | Hasil similarity lolos |
+| `guidance_sufficient` | boolean | tidak | Jumlah bimbingan cukup |
+| `passed` | boolean | tidak | Lolos bila ketiga syarat true |
+| `source` | varchar(10) | tidak | CHECK: api, mock |
+| `missing_requirements` | jsonb | tidak | Daftar syarat yang kurang; default '[]' |
+| `checked_at` | timestamptz | tidak |  |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (submission_approval_id, file_id)`
-- `CHECK (mark = 'ok' OR length(btrim(coalesce(note, ''))) > 0)`
+- `CHECK (passed = (documents_complete AND similarity_passed AND guidance_sufficient))`
+- `UNIQUE (assessment_submission_id, cycle)`
+
+### `submission_approvals`
+
+Fitur `Submissions` (M06) · Kelas **LangkahApproval** · UC-03, UC-04, UC-05. Keputusan setiap langkah alur approval asesmen TA (Dosen Pembimbing lalu Koordinator TA) per siklus. Tidak ada langkah BAAF.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `assessment_submission_id` | bigint | tidak | FK→assessment_submissions(id) ON DELETE CASCADE |
+| `cycle` | smallint | tidak | Siklus saat keputusan dibuat |
+| `step` | varchar(20) | tidak | CHECK: supervisor, coordinator |
+| `step_order` | smallint | tidak | 1 = pembimbing, 2 = Koordinator |
+| `decision` | varchar(20) | tidak | CHECK: approved, rejected |
+| `note` | text | ya | Wajib bila rejected (BR-05) |
+| `decided_by` | bigint | tidak | FK→users(id); pembimbing kelompok atau Koordinator prodi |
+| `decided_at` | timestamptz | tidak |  |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (assessment_submission_id, cycle, step)`
+- `CHECK ((step = 'supervisor' AND step_order = 1) OR (step = 'coordinator' AND step_order = 2))`
+- `CHECK (decision = 'approved' OR length(btrim(coalesce(note, ''))) > 0)`
+- `(decided_by)`
 
 ### `assessment_schedules`
 
-Fitur `Scheduling` (M07). Jadwal satu pengajuan: tanggal dan sesi ditetapkan Koordinator; ruang dan/atau tautan Zoom ditetapkan BAAF, lalu jadwal terbit.
+Fitur `Scheduling` (M07) · Kelas **Jadwal** · UC-07, UC-08, UC-09. Jadwal satu pengajuan: hari (tanggal) dan jam disusun Koordinator TA; ruangan atau tautan daring ditetapkan BAAF; lalu BAAF mempublikasikan. Dewan penguji dibaca dari group_lecturers (Modul 1).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_submission_id` | bigint | tidak | FK→assessment_submissions(id); UNIQUE |
-| `exam_date` | date | tidak | Tanggal pelaksanaan |
-| `session_no` | smallint | tidak | Nomor sesi dari konfigurasi prodi (S1IF: 1–4) |
-| `start_time` | time | tidak | Jam mulai sesi |
-| `end_time` | time | tidak | Jam selesai sesi |
-| `mode` | varchar(30) | ya | CHECK: offline, online, hybrid; diisi BAAF |
-| `room_id` | bigint | ya | FK→rooms(id); wajib bila offline/hybrid |
-| `meeting_url` | varchar(500) | ya | Tautan Zoom; wajib bila online/hybrid |
-| `status` | varchar(30) | tidak | CHECK: awaiting_venue, published |
-| `time_set_by` | bigint | tidak | FK→users(id); akun Koordinator |
+| `exam_date` | date | tidak | Tanggal pelaksanaan; nama hari diturunkan dari tanggal |
+| `start_time` | time | tidak | Jam mulai |
+| `end_time` | time | ya | Jam selesai (opsional) |
+| `time_set_by` | bigint | tidak | FK→users(id); Koordinator TA |
 | `time_set_at` | timestamptz | tidak |  |
-| `venue_set_by` | bigint | ya | FK→users(id); akun BAAF |
-| `published_at` | timestamptz | ya | Waktu terbit dan undangan terkirim |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `room_id` | bigint | ya | FK→rooms(id); ruangan |
+| `meeting_url` | varchar(500) | ya | Tautan daring |
+| `venue_set_by` | bigint | ya | FK→users(id); BAAF |
+| `venue_set_at` | timestamptz | ya |  |
+| `status` | varchar(30) | tidak | CHECK: drafted, venue_set, published |
+| `published_by` | bigint | ya | FK→users(id); BAAF |
+| `published_at` | timestamptz | ya | Waktu terbit dan undangan dikirim |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
 - `UNIQUE (assessment_submission_id)`
-- `CHECK (end_time > start_time)`
-- `CHECK (status = 'awaiting_venue' OR (mode IS NOT NULL AND published_at IS NOT NULL))`
-- `CHECK (mode IS NULL OR mode = 'online' OR room_id IS NOT NULL)`
-- `CHECK (mode IS NULL OR mode = 'offline' OR meeting_url IS NOT NULL)`
-- `UNIQUE (room_id, exam_date, session_no) WHERE room_id IS NOT NULL  -- satu ruang satu sesi`
-- `(exam_date, session_no)`
-
-### `schedule_participants`
-
-Fitur `Scheduling` (M07). Peserta jadwal (mahasiswa anggota, pembimbing, penguji). Tanggal dan sesi disalin agar bentrok dosen/mahasiswa dapat dicegah oleh constraint.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id) ON DELETE CASCADE |
-| `user_id` | bigint | tidak | FK→users(id) |
-| `participant_role` | varchar(30) | tidak | CHECK: student, supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `exam_date` | date | tidak | Salinan assessment_schedules.exam_date |
-| `session_no` | smallint | tidak | Salinan assessment_schedules.session_no |
-| `is_active` | boolean | tidak | false bila jadwal dipindah; default true |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (assessment_schedule_id, user_id)`
-- `UNIQUE (user_id, exam_date, session_no) WHERE is_active  -- bentrok dosen/mahasiswa (F07.2)`
+- `CHECK (end_time IS NULL OR end_time > start_time)`
+- `CHECK (status = 'drafted' OR (room_id IS NOT NULL OR meeting_url IS NOT NULL))  -- ruangan atau tautan wajib (BR-07)`
+- `CHECK (status = 'drafted' OR venue_set_by IS NOT NULL)`
+- `CHECK (status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL))`
+- `(exam_date)`
+- `(status)`
 
 ### `schedule_changes`
 
-Fitur `Scheduling` (M07). Riwayat penjadwalan ulang (Should, F07.4): nilai lama, nilai baru, alasan.
+Fitur `Scheduling` (M07) · Kelas **RiwayatJadwal** · UC-10 (Should). Riwayat penjadwalan ulang oleh BAAF: nilai lama, nilai baru, dan alasan (F07.4, Should).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id) ON DELETE CASCADE |
-| `previous_value` | jsonb | tidak | {exam_date, session_no, room_id, meeting_url} |
-| `new_value` | jsonb | tidak | {exam_date, session_no, room_id, meeting_url} |
+| `previous_value` | jsonb | tidak | {exam_date, start_time, end_time, room_id, meeting_url} |
+| `new_value` | jsonb | tidak | {exam_date, start_time, end_time, room_id, meeting_url} |
 | `reason` | text | tidak | Alasan wajib |
-| `changed_by` | bigint | tidak | FK→users(id) |
+| `changed_by` | bigint | tidak | FK→users(id); BAAF |
 | `changed_at` | timestamptz | tidak |  |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
 - `CHECK (length(btrim(reason)) > 0)`
 - `(assessment_schedule_id)`
 
-### `attendance_sheets`
+### `attendance_records`
 
-Fitur `Assessment` (M08). v7: formulir daftar hadir yang diisi Ketua Sidang (Pembimbing 1) di sistem. Setiap simpan membuat versi baru; versi terakhir is_current. PDF dibangkitkan dari data ke official_documents (type attendance).
+Fitur `Assessment` (M08) · Kelas **DaftarHadir** · UC-12. Kehadiran setiap peserta sidang (mahasiswa, pembimbing, penguji) yang dicatat Ketua Sidang (Pembimbing 1).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id) ON DELETE CASCADE |
-| `version` | smallint | tidak | Versi isian, mulai 1 |
-| `is_current` | boolean | tidak | Versi yang berlaku; default true |
-| `started_at` | time | tidak | Jam mulai aktual |
-| `ended_at` | time | tidak | Jam selesai aktual |
-| `note` | text | ya | Catatan (mis. penguji hadir via Zoom) |
-| `recorded_by` | bigint | tidak | FK→users(id); Ketua Sidang (Pembimbing 1) |
-| `recorded_at` | timestamptz | tidak |  |
-| `official_document_id` | bigint | ya | FK→official_documents(id); PDF daftar hadir dari data |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (assessment_schedule_id, version)`
-- `CHECK (ended_at > started_at)`
-- `CHECK (version >= 1)`
-- `UNIQUE (assessment_schedule_id) WHERE is_current  -- satu versi berlaku`
-
-### `attendance_entries`
-
-Fitur `Assessment` (M08). v7: baris kehadiran per peserta (mahasiswa dan empat dosen panitia) pada satu versi daftar hadir.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `attendance_sheet_id` | bigint | tidak | FK→attendance_sheets(id) ON DELETE CASCADE |
-| `user_id` | bigint | tidak | FK→users(id) |
+| `participant_id` | bigint | tidak | FK→users(id) |
 | `participant_role` | varchar(30) | tidak | CHECK: student, supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `status` | varchar(30) | tidak | CHECK: present, excused, absent |
+| `is_present` | boolean | tidak |  |
+| `recorded_by` | bigint | tidak | FK→users(id); Ketua Sidang (Pembimbing 1) |
+| `recorded_at` | timestamptz | tidak | Waktu kehadiran dicatat |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (attendance_sheet_id, user_id)`
+- `UNIQUE (assessment_schedule_id, participant_id)`
 
 ### `feedback_sheets`
 
-Fitur `Assessment` (M08). v7: lembar feedback satu dosen panitia (Penguji 1, Penguji 2, Pembimbing 1, Pembimbing 2) untuk kelompok pada satu jadwal, diisi di sistem. Setiap kirim ulang membuat versi baru; versi terakhir is_current. PDF dibangkitkan dari data.
+Fitur `Assessment` (M08) · Kelas **LembarMasukan** · UC-13. Lembar masukan satu dosen (pembimbing atau penguji) untuk kelompok pada satu jadwal, beserta file feedback yang menjadi sumber daftar revisi (F09.1).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id) |
-| `assessor_id` | bigint | tidak | FK→users(id) |
-| `assessor_role` | varchar(30) | tidak | CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `version` | smallint | tidak | Versi kiriman, mulai 1 |
-| `is_current` | boolean | tidak | Versi yang berlaku; default true |
-| `general_note` | text | ya | Catatan umum untuk kelompok |
-| `status` | varchar(30) | tidak | CHECK: draft, submitted |
+| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
+| `lecturer_id` | bigint | tidak | FK→users(id) |
+| `lecturer_role` | varchar(30) | tidak | CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2 |
+| `content` | text | ya | Isi masukan |
+| `feedback_file_id` | bigint | ya | FK→files(id); file feedback |
+| `status` | varchar(20) | tidak | CHECK: draft, submitted |
 | `submitted_at` | timestamptz | ya |  |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (assessment_schedule_id, assessor_role, version)`
+- `UNIQUE (assessment_schedule_id, lecturer_id)`
 - `CHECK (status = 'draft' OR submitted_at IS NOT NULL)`
-- `UNIQUE (assessment_schedule_id, assessor_role) WHERE is_current  -- satu versi berlaku per dosen`
-- `(assessor_id)`
-
-### `feedback_points`
-
-Fitur `Assessment` (M08). Poin masukan (bab/bagian, isi, wajib revisi) pada satu versi lembar feedback; poin wajib revisi versi berlaku menjadi item revisi (F09.1).
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `feedback_sheet_id` | bigint | tidak | FK→feedback_sheets(id) ON DELETE CASCADE |
-| `section` | varchar(150) | ya | Bagian dokumen (bab/halaman) |
-| `content` | text | tidak | Isi masukan |
-| `is_mandatory_revision` | boolean | tidak | default false |
-| `sort_order` | smallint | tidak | Urutan tampil |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `CHECK (length(btrim(content)) > 0)`
-- `(feedback_sheet_id, sort_order)`
+- `CHECK (status = 'draft' OR content IS NOT NULL OR feedback_file_id IS NOT NULL)`
 
 ### `score_sheets`
 
-Fitur `Assessment` (M08). Lembar nilai satu penilai untuk satu mahasiswa: rubrik sidang (NS) atau rubrik bimbingan (NB). Terkunci dengan hash SHA-256 saat dikirim (F08.8).
+Fitur `Assessment` (M08) · Kelas **Penilaian** · UC-14, UC-15, UC-17, UC-18, UC-19. Nilai satu penilai untuk satu mahasiswa: rubrik sidang (F08.4), proses pembimbingan (F08.7), atau proses pengujian (F08.8). Terkunci saat dikirim (F08.9); tanpa hash.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
@@ -787,243 +762,134 @@ Fitur `Assessment` (M08). Lembar nilai satu penilai untuk satu mahasiswa: rubrik
 | `student_id` | bigint | tidak | FK→users(id) |
 | `assessor_id` | bigint | tidak | FK→users(id) |
 | `assessor_role` | varchar(30) | tidak | CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `component` | varchar(30) | tidak | CHECK: defense (NS), supervision (NB) |
-| `status` | varchar(30) | tidak | CHECK: draft, submitted, unlocked |
-| `total_score` | numeric(6,3) | ya | Jumlah berbobot butir, dihitung sistem |
-| `hash_sha256` | char(64) | ya | Hash isi nilai + fakta saat dikunci |
-| `submitted_at` | timestamptz | ya |  |
-| `unlocked_by` | bigint | ya | FK→users(id); Koordinator |
-| `unlocked_at` | timestamptz | ya |  |
-| `unlock_reason` | text | ya | Wajib bila dibuka (BR-09) |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `component` | varchar(20) | tidak | CHECK: defense (SIDANG), supervision (PEMBIMBINGAN), examination (PENGUJIAN) |
+| `total_score` | numeric(6,3) | ya | Dihitung sistem dari score_items dan bobot konfigurasi (F08.5) |
+| `status` | varchar(20) | tidak | CHECK: draft, locked, unlocked |
+| `submitted_at` | timestamptz | ya | Waktu kirim terakhir |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (assessment_schedule_id, student_id, assessor_role, component)`
-- `CHECK (status <> 'submitted' OR (hash_sha256 IS NOT NULL AND submitted_at IS NOT NULL))`
-- `CHECK (status <> 'unlocked' OR length(btrim(coalesce(unlock_reason, ''))) > 0)`
-- `CHECK (component = 'defense' OR assessor_role IN ('supervisor_1','supervisor_2'))`
+- `UNIQUE (assessment_schedule_id, student_id, assessor_id, component)`
+- `CHECK (status = 'draft' OR submitted_at IS NOT NULL)`
+- `CHECK (component <> 'supervision' OR assessor_role IN ('supervisor_1','supervisor_2'))`
+- `CHECK (component <> 'examination' OR assessor_role IN ('examiner_1','examiner_2'))`
 - `(assessor_id, status)`
 
 ### `score_items`
 
-Fitur `Assessment` (M08). Nilai dan fakta per butir rubrik (butir dari assessment_components pada snapshot kelompok).
+Fitur `Assessment` (M08) · Kelas **DetailNilai** · UC-14, UC-17, UC-18. Skor per komponen rubrik dari konfigurasi prodi (assessment_components).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `score_sheet_id` | bigint | tidak | FK→score_sheets(id) ON DELETE CASCADE |
-| `assessment_component_id` | bigint | tidak | FK→assessment_components(id); butir rubrik |
-| `score` | numeric(5,2) | ya | 0–100; boleh kosong selama draf |
-| `fact` | text | ya | Fakta/bukti pengamatan; wajib saat dikirim |
+| `assessment_component_id` | bigint | tidak | FK→assessment_components(id) |
+| `score` | numeric(5,2) | ya | Boleh kosong selama draf; rentang divalidasi terhadap min_score–max_score rubrik |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
 - `UNIQUE (score_sheet_id, assessment_component_id)`
-- `CHECK (score IS NULL OR score BETWEEN 0 AND 100)`
+- `CHECK (score IS NULL OR score >= 0)`
 
-### `assessment_minutes`
+### `score_unlocks`
 
-Fitur `Assessment` (M08). v7: formulir berita acara yang diisi Ketua Sidang (Pembimbing 1) di sistem: keputusan per mahasiswa + catatan. Setiap kirim ulang membuat versi baru. PDF berita acara dibangkitkan dari data lalu dikonfirmasi empat dosen (document_endorsements).
+Fitur `Assessment` (M08) · Kelas **RiwayatBukaKunci** · UC-19. Pembukaan kunci nilai oleh Koordinator TA beserta alasan wajib.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
-| `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id) |
-| `version` | smallint | tidak | Versi isian, mulai 1 |
-| `is_current` | boolean | tidak | Versi yang berlaku; default true |
-| `notes` | text | ya | Catatan/perbaikan; wajib bila ada keputusan Tidak Lulus (dijaga layanan) |
-| `status` | varchar(30) | tidak | CHECK: draft, submitted, confirmed |
-| `outcome` | varchar(30) | ya | CHECK: passed, failed; failed bila ada anggota Tidak Lulus → sesi ditutup failed |
-| `decided_by` | bigint | tidak | FK→users(id); Ketua Sidang (Pembimbing 1) |
-| `decided_at` | timestamptz | ya |  |
-| `official_document_id` | bigint | ya | FK→official_documents(id); PDF berita acara |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `score_sheet_id` | bigint | tidak | FK→score_sheets(id) ON DELETE CASCADE |
+| `unlocked_by` | bigint | tidak | FK→users(id); Koordinator TA |
+| `reason` | text | tidak | Alasan wajib |
+| `unlocked_at` | timestamptz | tidak |  |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (assessment_schedule_id, version)`
-- `CHECK (status = 'draft' OR (decided_at IS NOT NULL AND outcome IS NOT NULL))`
-- `UNIQUE (assessment_schedule_id) WHERE is_current  -- satu versi berlaku`
+- `CHECK (length(btrim(reason)) > 0)`
+- `(score_sheet_id)`
 
 ### `assessment_results`
 
-Fitur `Assessment` (M08). Keputusan hasil per mahasiswa pada satu versi berita acara, beserta nilai sementara. Pada sesi ulang, anggota yang sudah lulus di sesi sebelumnya dibawa (carried_over) dan tidak dapat diubah.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `assessment_minutes_id` | bigint | tidak | FK→assessment_minutes(id) ON DELETE CASCADE |
-| `student_id` | bigint | tidak | FK→users(id) |
-| `provisional_score` | numeric(6,3) | ya | NS sementara; null untuk Seminar Proposal/Seminar Hasil |
-| `suggested_classification_id` | bigint | ya | FK→result_classifications(id); saran sistem |
-| `result_classification_id` | bigint | tidak | FK→result_classifications(id); keputusan Ketua Sidang |
-| `is_passed` | boolean | tidak | Turunan dari kategori keputusan (lulus/tidak) |
-| `carried_over` | boolean | tidak | true = hasil dibawa dari sesi sebelumnya; default false |
-| `carried_from_result_id` | bigint | ya | FK→assessment_results(id); hasil asal di sesi sebelumnya |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (assessment_minutes_id, student_id)`
-- `CHECK (NOT carried_over OR carried_from_result_id IS NOT NULL)`
-- `(student_id)`
-
-### `official_documents`
-
-Fitur `Signatures` (F00.9). Dokumen resmi Modul 2: berita acara, daftar hadir, lembar feedback, rekap nilai akhir, STMS, SKL. Bernomor (berita acara menyertakan nomor sesi, mis. /S2), berkode verifikasi, dengan hash isi. PDF dibangkitkan dari data isian.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `type` | varchar(30) | tidak | CHECK: minutes, attendance, feedback, grade_recap, completion_letter, graduation_letter |
-| `document_number` | varchar(80) | tidak | Nomor dokumen; UNIQUE |
-| `verification_code` | varchar(40) | tidak | Kode di QR; UNIQUE |
-| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
-| `student_id` | bigint | ya | FK→users(id); untuk dokumen per mahasiswa (STMS, SKL) |
-| `assessment_schedule_id` | bigint | ya | FK→assessment_schedules(id); untuk berita acara, daftar hadir, dan lembar feedback |
-| `validation_mode` | varchar(30) | tidak | CHECK: digital_signature, confirmation, scan, none |
-| `content_hash` | char(64) | tidak | SHA-256 isi dokumen |
-| `file_id` | bigint | ya | FK→files(id); PDF buatan sistem |
-| `scan_file_id` | bigint | ya | FK→files(id); pindaian SKL bertanda tangan Prodi |
-| `status` | varchar(30) | tidak | CHECK: draft, pending_endorsement, valid, revoked |
-| `issued_by` | bigint | ya | FK→users(id) |
-| `issued_at` | timestamptz | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (document_number)`
-- `UNIQUE (verification_code)`
-- `CHECK (type <> 'graduation_letter' OR status <> 'valid' OR scan_file_id IS NOT NULL)`
-- `CHECK (validation_mode <> 'scan' OR type = 'graduation_letter')`
-- `(ta_group_id, type)`
-
-### `document_endorsements`
-
-Fitur `Signatures` (F00.9). Pengesahan dokumen: tanda tangan digital (Rekap Nilai oleh Koordinator, STMS oleh BAAF) atau konfirmasi (berita acara oleh Pembimbing 2, Penguji 1, Penguji 2; Ketua Sidang otomatis saat mengirim).
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `official_document_id` | bigint | tidak | FK→official_documents(id) ON DELETE CASCADE |
-| `signer_id` | bigint | tidak | FK→users(id) |
-| `signer_role` | varchar(30) | tidak | CHECK: coordinator, baaf, supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `method` | varchar(30) | tidak | CHECK: digital_signature, confirmation |
-| `signature` | text | ya | Tanda tangan (base64) atas content_hash |
-| `signing_key_id` | bigint | ya | FK→signing_keys(id) |
-| `signed_at` | timestamptz | tidak |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (official_document_id, signer_id)`
-- `CHECK (method = 'confirmation' OR (signature IS NOT NULL AND signing_key_id IS NOT NULL))`
-
-### `signing_keys`
-
-Fitur `Signatures` (F00.9). Pasangan kunci penanda tangan (akun Koordinator per prodi, akun BAAF). Kunci privat disimpan terenkripsi AES-256 (encrypted cast).
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `user_id` | bigint | tidak | FK→users(id) |
-| `algorithm` | varchar(30) | tidak | Misalnya RSA-2048-SHA256 atau Ed25519 |
-| `public_key` | text | tidak | PEM |
-| `private_key_encrypted` | text | tidak | PEM terenkripsi (encrypted cast); keputusan T7 masih terbuka |
-| `fingerprint` | char(64) | tidak | SHA-256 kunci publik; UNIQUE |
-| `is_active` | boolean | tidak | default true |
-| `revoked_at` | timestamptz | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (fingerprint)`
-- `UNIQUE (user_id) WHERE is_active  -- satu kunci aktif per akun`
-
-### `revisions`
-
-Fitur `Revisions` (M09). Revisi pasca seminar/sidang untuk satu jadwal (satu dokumen revisi per kelompok).
+Fitur `Assessment` (M08) · Kelas **HasilAsesmen** · UC-16. Keputusan hasil dan berita acara satu jadwal yang ditetapkan Ketua Sidang (Pembimbing 1). Berita acara PDF bernomor dibuat generator Modul 1 (F00.8). Status hasil dibaca Modul 1 tanpa nilai (PB-B55).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id); UNIQUE |
-| `status` | varchar(30) | tidak | CHECK: open, submitted, returned, completed |
-| `due_at` | timestamptz | tidak | Tenggat dari Ketua Sidang (Pembimbing 1) |
-| `round` | smallint | tidak | Putaran pengiriman; default 0 |
-| `reminded_at` | timestamptz | ya | Pengingat H-1 terkirim |
-| `escalated_at` | timestamptz | ya | Eskalasi ke Koordinator saat lewat tenggat |
-| `completed_at` | timestamptz | ya |  |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `outcome` | varchar(40) | tidak | CHECK: passed_without_revision, passed_with_revision, failed_retake |
+| `minutes_number` | varchar(80) | ya | Nomor berita acara; UNIQUE |
+| `minutes_file_id` | bigint | ya | FK→files(id); PDF berita acara |
+| `decided_by` | bigint | tidak | FK→users(id); Ketua Sidang (Pembimbing 1) |
+| `decided_at` | timestamptz | tidak |  |
+| `status_sent_at` | timestamptz | ya | Waktu status hasil dikirim ke Modul 1 |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
 - `UNIQUE (assessment_schedule_id)`
+- `UNIQUE (minutes_number)`
+- `(outcome)`
+
+### `online_sessions`
+
+Fitur `Assessment` (M08) · Kelas **SidangDaring** · UC-20 (Should). Tautan rapat dan rekaman sidang daring yang dikelola BAAF (F08.10, Should).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `assessment_schedule_id` | bigint | tidak | FK→assessment_schedules(id); UNIQUE |
+| `meeting_url` | varchar(500) | tidak | Tautan rapat |
+| `recording_url` | varchar(500) | ya | Tautan rekaman, diisi setelah sidang |
+| `updated_by` | bigint | tidak | FK→users(id); BAAF |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (assessment_schedule_id)`
+
+### `revisions`
+
+Fitur `Revisions` (M09) · Kelas **DaftarRevisi** · UC-21, UC-24. Daftar revisi wajib kelompok setelah keputusan Lulus Dengan Perbaikan. Isinya adalah file feedback pada feedback_sheets jadwal yang sama. Tenggat diambil dari timeline Modul 1.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `assessment_result_id` | bigint | tidak | FK→assessment_results(id); UNIQUE |
+| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
+| `due_date` | date | tidak | Tenggat dari timeline Modul 1; dapat diperpanjang (F09.5) |
+| `status` | varchar(20) | tidak | CHECK: in_progress, returned, completed |
+| `completed_at` | timestamptz | ya |  |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (assessment_result_id)`
 - `CHECK (status <> 'completed' OR completed_at IS NOT NULL)`
-- `(status, due_at)`
-
-### `revision_items`
-
-Fitur `Revisions` (M09). Item revisi yang dibentuk otomatis dari poin masukan bertanda revisi wajib, beserta tanggapan mahasiswa.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `revision_id` | bigint | tidak | FK→revisions(id) ON DELETE CASCADE |
-| `feedback_point_id` | bigint | tidak | FK→feedback_points(id); UNIQUE |
-| `response` | text | ya | Tanggapan mahasiswa; wajib sebelum kirim |
-| `responded_by` | bigint | ya | FK→users(id) |
-| `responded_at` | timestamptz | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (feedback_point_id)`
-- `(revision_id)`
-
-### `revision_sheet_responses`
-
-Fitur `Revisions` (M09). v6/v7: respon dan catatan mahasiswa untuk setiap lembar feedback dosen (empat lembar) pada satu putaran revisi.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `revision_submission_id` | bigint | tidak | FK→revision_submissions(id) ON DELETE CASCADE |
-| `feedback_sheet_id` | bigint | tidak | FK→feedback_sheets(id); versi lembar yang direspons |
-| `response` | text | tidak | Respon mahasiswa |
-| `note` | text | ya | Catatan tambahan |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (revision_submission_id, feedback_sheet_id)`
-- `CHECK (length(btrim(response)) > 0)`
+- `(status, due_date)`
 
 ### `revision_submissions`
 
-Fitur `Revisions` (M09). Versi dokumen revisi yang dikirim mahasiswa per putaran.
+Fitur `Revisions` (M09) · Kelas **DokumenRevisi** · UC-22. Dokumen revisi berversi beserta catatan dan tanggapan (tidak per poin). Versi lama tetap tersimpan.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `revision_id` | bigint | tidak | FK→revisions(id) ON DELETE CASCADE |
-| `round` | smallint | tidak | Putaran ke-n |
+| `version` | smallint | tidak | Versi ke-n, mulai 1 |
 | `file_id` | bigint | tidak | FK→files(id) |
+| `note` | text | tidak | Catatan mahasiswa |
+| `response` | text | tidak | Tanggapan atas feedback |
 | `submitted_by` | bigint | tidak | FK→users(id) |
 | `submitted_at` | timestamptz | tidak |  |
 | `created_at` | timestamptz | tidak | Default now() |
@@ -1031,11 +897,12 @@ Fitur `Revisions` (M09). Versi dokumen revisi yang dikirim mahasiswa per putaran
 
 Constraint dan indeks:
 
-- `UNIQUE (revision_id, round)`
+- `UNIQUE (revision_id, version)`
+- `CHECK (length(btrim(note)) > 0 AND length(btrim(response)) > 0)`
 
 ### `revision_approvals`
 
-Fitur `Revisions` (M09). Keputusan Penguji 1, Penguji 2, Pembimbing 1, Pembimbing 2 atas satu versi revisi.
+Fitur `Revisions` (M09) · Kelas **PersetujuanRevisi** · UC-23. Keputusan setiap penguji dan pembimbing atas satu versi dokumen revisi (pengganti Formulir Revisi/Perbaikan).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
@@ -1043,7 +910,7 @@ Fitur `Revisions` (M09). Keputusan Penguji 1, Penguji 2, Pembimbing 1, Pembimbin
 | `revision_submission_id` | bigint | tidak | FK→revision_submissions(id) ON DELETE CASCADE |
 | `lecturer_id` | bigint | tidak | FK→users(id) |
 | `lecturer_role` | varchar(30) | tidak | CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2 |
-| `decision` | varchar(30) | tidak | CHECK: approved, returned |
+| `decision` | varchar(20) | tidak | CHECK: approved, returned |
 | `note` | text | ya | Wajib bila returned |
 | `decided_at` | timestamptz | tidak |  |
 | `created_at` | timestamptz | tidak | Default now() |
@@ -1051,38 +918,76 @@ Fitur `Revisions` (M09). Keputusan Penguji 1, Penguji 2, Pembimbing 1, Pembimbin
 
 Constraint dan indeks:
 
-- `UNIQUE (revision_submission_id, lecturer_role)`
+- `UNIQUE (revision_submission_id, lecturer_id)`
 - `CHECK (decision = 'approved' OR length(btrim(coalesce(note, ''))) > 0)`
+
+### `revision_notifications`
+
+Fitur `Revisions` (M09) · Kelas **NotifikasiTenggat** · UC-24. Pengingat tenggat ke mahasiswa dan eskalasi ke Ketua Sidang yang dikirim penjadwal waktu lewat layanan notifikasi Modul 1 (F00.7).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `revision_id` | bigint | tidak | FK→revisions(id) ON DELETE CASCADE |
+| `type` | varchar(20) | tidak | CHECK: reminder, escalation |
+| `recipient_id` | bigint | tidak | FK→users(id); mahasiswa (reminder) atau Ketua Sidang (escalation) |
+| `status` | varchar(20) | tidak | CHECK: sent, failed; failed dicoba lagi pada pemeriksaan berikutnya |
+| `sent_at` | timestamptz | tidak |  |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (revision_id, type, recipient_id) WHERE status = 'sent'  -- tidak mengirim ganda`
+- `(status)`
+
+### `revision_extensions`
+
+Fitur `Revisions` (M09) · Kelas **PerpanjanganTenggat** · UC-25 (Should). Pengajuan perpanjangan tenggat revisi oleh mahasiswa yang diputus Ketua Sidang (F09.5, Should).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `revision_id` | bigint | tidak | FK→revisions(id) ON DELETE CASCADE |
+| `requested_by` | bigint | tidak | FK→users(id); mahasiswa |
+| `proposed_due_date` | date | tidak | Tanggal yang diusulkan |
+| `reason` | text | tidak | Alasan wajib |
+| `status` | varchar(20) | tidak | CHECK: pending, approved, rejected |
+| `decided_by` | bigint | ya | FK→users(id); Ketua Sidang (Pembimbing 1) |
+| `decided_at` | timestamptz | ya |  |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `CHECK (length(btrim(reason)) > 0)`
+- `CHECK (status = 'pending' OR (decided_by IS NOT NULL AND decided_at IS NOT NULL))`
+- `UNIQUE (revision_id) WHERE status = 'pending'  -- satu pengajuan menunggu`
 
 ### `administration_scores`
 
-Fitur `FinalGrades` (M10). Nilai administrasi (NAD) 0–100 per mahasiswa per fase, diinput Koordinator dan dikunci dengan hash.
+Fitur `FinalGrades` (M10) · Kelas **NilaiAdministrasi** · UC-26. Nilai administrasi per mahasiswa per fase per komponen rubrik administrasi, diinput Koordinator TA. Dapat diubah sampai nilai akhir difinalisasi.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
 | `student_id` | bigint | tidak | FK→users(id) |
-| `phase` | varchar(30) | tidak | CHECK: ta_1, ta_2 |
-| `score` | numeric(5,2) | tidak | 0–100 |
-| `note` | text | ya |  |
-| `entered_by` | bigint | tidak | FK→users(id); Koordinator |
-| `hash_sha256` | char(64) | tidak | Hash saat disimpan dan dikunci |
-| `locked_at` | timestamptz | tidak |  |
-| `unlocked_at` | timestamptz | ya |  |
-| `unlock_reason` | text | ya |  |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `phase` | varchar(10) | tidak | CHECK: ta_1, ta_2 |
+| `assessment_component_id` | bigint | tidak | FK→assessment_components(id); komponen rubrik administrasi |
+| `score` | numeric(5,2) | tidak | Divalidasi terhadap rentang rubrik |
+| `entered_by` | bigint | tidak | FK→users(id); Koordinator TA |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (ta_group_id, student_id, phase)`
-- `CHECK (score BETWEEN 0 AND 100)`
+- `UNIQUE (student_id, phase, assessment_component_id)`
+- `CHECK (score >= 0)`
 
 ### `final_grades`
 
-Fitur `FinalGrades` (M10). Nilai akhir fase: NA = 0,40·NS + 0,45·NB + 0,15·NAD tanpa pembulatan antara, huruf dari grade_scales.
+Fitur `FinalGrades` (M10) · Kelas **NilaiAkhir** · UC-27, UC-28, UC-29, UC-30. Rekap nilai akhir fase TA-I atau TA-II sesuai bobot konfigurasi prodi, huruf dari grade_scales, finalisasi dan publikasi oleh Koordinator. Tanpa hash.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
@@ -1090,162 +995,158 @@ Fitur `FinalGrades` (M10). Nilai akhir fase: NA = 0,40·NS + 0,45·NB + 0,15·NA
 | `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
 | `student_id` | bigint | tidak | FK→users(id) |
 | `academic_period_id` | bigint | tidak | FK→academic_periods(id) |
-| `phase` | varchar(30) | tidak | CHECK: ta_1, ta_2 |
-| `defense_score` | numeric(6,3) | ya | NS |
-| `supervision_score` | numeric(6,3) | ya | NB |
-| `administration_score` | numeric(6,3) | ya | NAD |
-| `final_score` | numeric(6,3) | ya | NA |
-| `letter` | varchar(2) | ya | A, AB, B, BC, C, D, E |
-| `grade_point` | numeric(3,2) | ya |  |
-| `is_passed` | boolean | ya | true bila huruf ≥ batas lulus (S1IF: BC/57) |
-| `status` | varchar(30) | tidak | CHECK: draft, finalized, published |
-| `hash_sha256` | char(64) | ya | Hash saat difinalisasi |
-| `finalized_by` | bigint | ya | FK→users(id); Koordinator |
+| `phase` | varchar(10) | tidak | CHECK: ta_1, ta_2 |
+| `defense_score` | numeric(6,3) | ya | Rincian: komponen sidang |
+| `supervision_score` | numeric(6,3) | ya | Rincian: komponen pembimbingan |
+| `examination_score` | numeric(6,3) | ya | Rincian: komponen pengujian (baru, F08.8) |
+| `administration_score` | numeric(6,3) | ya | Rincian: komponen administrasi |
+| `final_score` | numeric(6,3) | ya | Nilai akhir angka |
+| `letter` | varchar(2) | ya | Huruf dari grade_scales prodi |
+| `status` | varchar(20) | tidak | CHECK: draft, finalized, published |
+| `finalized_by` | bigint | ya | FK→users(id); Koordinator TA |
 | `finalized_at` | timestamptz | ya |  |
 | `published_at` | timestamptz | ya |  |
-| `recap_document_id` | bigint | ya | FK→official_documents(id); Rekap Nilai Akhir bertanda tangan |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (ta_group_id, student_id, phase)`
-- `CHECK (status = 'draft' OR (final_score IS NOT NULL AND letter IS NOT NULL AND hash_sha256 IS NOT NULL))`
+- `UNIQUE (student_id, phase)`
+- `CHECK (status = 'draft' OR (final_score IS NOT NULL AND letter IS NOT NULL AND finalized_at IS NOT NULL))`
 - `CHECK (status <> 'published' OR published_at IS NOT NULL)`
 - `(academic_period_id, status)`
 
-### `final_artifacts`
+### `grade_appeals`
 
-Fitur `Graduation` (M11). Artefak akhir per item checklist (dari required_documents tahap artefak): disetujui Pembimbing 1 lalu diverifikasi BAAF.
+Fitur `FinalGrades` (M10) · Kelas **SanggahanNilai** · UC-31 (Should). Sanggahan mahasiswa atas nilai yang dipublikasikan dan keputusan Koordinator (F10.6, Should).
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
-| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
-| `required_document_id` | bigint | tidak | FK→required_documents(id); item checklist |
-| `file_id` | bigint | ya | FK→files(id) |
-| `link_url` | varchar(500) | ya | Untuk item berupa tautan (video demo) |
-| `round` | smallint | tidak | Putaran unggah; default 1 |
-| `status` | varchar(30) | tidak | CHECK: draft, submitted, supervisor_returned, supervisor_approved, baaf_returned, accepted |
-| `supervisor_note` | text | ya |  |
-| `supervisor_decided_by` | bigint | ya | FK→users(id) |
-| `supervisor_decided_at` | timestamptz | ya |  |
-| `baaf_note` | text | ya |  |
-| `baaf_decided_by` | bigint | ya | FK→users(id) |
-| `baaf_decided_at` | timestamptz | ya |  |
-| `submitted_at` | timestamptz | ya |  |
-| `decision_history` | jsonb | tidak | Riwayat keputusan [{at, by, acting_as, grant_id, action, note, from, to}]; acting_as/grant_id terisi bila aksi Koordinator dilakukan lewat hak akses; default '[]' |
+| `final_grade_id` | bigint | tidak | FK→final_grades(id) |
+| `submitted_by` | bigint | tidak | FK→users(id); mahasiswa |
+| `reason` | text | tidak | Alasan wajib |
+| `status` | varchar(20) | tidak | CHECK: pending, accepted, rejected |
+| `decision_note` | text | ya | Catatan Koordinator |
+| `decided_by` | bigint | ya | FK→users(id); Koordinator TA |
+| `decided_at` | timestamptz | ya |  |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (ta_group_id, required_document_id)`
-- `CHECK (file_id IS NOT NULL OR link_url IS NOT NULL OR status = 'draft')`
-- `CHECK (status <> 'supervisor_returned' OR length(btrim(coalesce(supervisor_note, ''))) > 0)`
-- `CHECK (status <> 'baaf_returned' OR length(btrim(coalesce(baaf_note, ''))) > 0)`
-- `(status)`
+- `CHECK (length(btrim(reason)) > 0)`
+- `CHECK (status = 'pending' OR (decided_by IS NOT NULL AND length(btrim(coalesce(decision_note, ''))) > 0))`
 
-### `graduation_statuses`
+### `final_artifacts`
 
-Fitur `Graduation` (M11). Status kelulusan per mahasiswa: STMS, SKL, dan tanda siap yudisium.
+Fitur `Graduation` (M11) · Kelas **ArtefakAkhir** · UC-32, UC-33. Artefak akhir per item checklist prodi yang diunggah mahasiswa dan disetujui atau dikembalikan pembimbing. Tidak ada verifikasi BAAF.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
 | `student_id` | bigint | tidak | FK→users(id) |
-| `completion_letter_id` | bigint | ya | FK→official_documents(id); STMS |
-| `graduation_letter_id` | bigint | ya | FK→official_documents(id); SKL |
-| `is_yudisium_ready` | boolean | tidak | default false |
-| `ready_at` | timestamptz | ya |  |
-| `set_by` | bigint | ya | FK→users(id); BAAF |
+| `required_document_id` | bigint | tidak | FK→required_documents(id); item checklist |
+| `file_id` | bigint | ya | FK→files(id) |
+| `link_url` | varchar(500) | ya | Untuk item berupa tautan |
+| `round` | smallint | tidak | Putaran unggah; mulai 1 |
+| `status` | varchar(20) | tidak | CHECK: uploaded, approved, returned |
+| `note` | text | ya | Catatan pembimbing; wajib bila returned |
+| `reviewed_by` | bigint | ya | FK→users(id); pembimbing |
+| `reviewed_at` | timestamptz | ya |  |
+| `uploaded_at` | timestamptz | tidak |  |
+| `decision_history` | jsonb | tidak | Riwayat aksi [{at, by, action, note, from, to}]; default '[]' (BR-23) |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |
 
 Constraint dan indeks:
 
-- `UNIQUE (ta_group_id, student_id)`
-- `CHECK (NOT is_yudisium_ready OR (graduation_letter_id IS NOT NULL AND ready_at IS NOT NULL))`
+- `UNIQUE (student_id, required_document_id)`
+- `CHECK (file_id IS NOT NULL OR link_url IS NOT NULL)`
+- `CHECK (status <> 'returned' OR length(btrim(coalesce(note, ''))) > 0)`
+- `CHECK (status = 'uploaded' OR reviewed_by IS NOT NULL)`
+- `(status)`
 
-### `archive_handovers`
+### `graduation_letters`
 
-Fitur `Graduation` (M11). Penyerahan arsip digital kelompok ke Perpustakaan/BAA (Should, F11.6).
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `ta_group_id` | bigint | tidak | FK→ta_groups(id); UNIQUE |
-| `recipient` | varchar(30) | tidak | CHECK: library, baa |
-| `handed_over_by` | bigint | tidak | FK→users(id); BAAF |
-| `handed_over_at` | timestamptz | tidak |  |
-| `note` | text | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (ta_group_id)`
-
-### `repository_entries`
-
-Fitur `Graduation` (M11). Repositori judul dan abstrak TA yang dapat dibuka publik (Should, F11.7).
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `ta_group_id` | bigint | tidak | FK→ta_groups(id); UNIQUE |
-| `title` | varchar(300) | tidak | Judul akhir |
-| `abstract_id` | text | tidak | Abstrak Bahasa Indonesia |
-| `abstract_en` | text | ya | Abstrak Bahasa Inggris |
-| `keywords` | varchar(300) | ya |  |
-| `is_published` | boolean | tidak | default false |
-| `published_at` | timestamptz | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `UNIQUE (ta_group_id)`
-- `GIN (to_tsvector('simple', title || ' ' || abstract_id))  -- pencarian`
-
-### `coordinator_access_grants`
-
-Fitur `AccessGrants` (M01*). USULAN v7 untuk Modul 1 (perlu persetujuan Kelompok 4): BAAF memberikan hak akses Koordinator TA satu prodi kepada akun Dosen, Admin SDI, atau BAA untuk rentang tanggal tertentu. Peran global akun tidak berubah; middleware menambahkan kemampuan modul2:coordinator selama hak akses aktif.
-
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `user_id` | bigint | tidak | FK→users(id); penerima (peran Dosen/Admin SDI/BAA) |
-| `study_program_id` | bigint | tidak | FK→study_programs(id); lingkup prodi |
-| `valid_from` | date | tidak | Mulai berlaku |
-| `valid_until` | date | tidak | Akhir berlaku |
-| `note` | text | ya | Dasar pemberian (mis. SK Dekan) |
-| `granted_by` | bigint | tidak | FK→users(id); akun BAAF |
-| `granted_at` | timestamptz | tidak |  |
-| `revoked_by` | bigint | ya | FK→users(id) |
-| `revoked_at` | timestamptz | ya |  |
-| `revoke_reason` | text | ya | Wajib bila dicabut |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `CHECK (valid_until >= valid_from)`
-- `CHECK (revoked_at IS NULL OR length(btrim(coalesce(revoke_reason, ''))) > 0)`
-- `UNIQUE (user_id, study_program_id) WHERE revoked_at IS NULL  -- satu hak akses aktif per akun per prodi`
-- `(study_program_id, valid_from, valid_until)`
-
-### `early_warnings`
-
-Fitur `Progress` (M12). Peringatan dini kelompok tertinggal (Should, F12.5), dihitung scheduler.
+Fitur `Graduation` (M11) · Kelas **SuratKelulusan** · UC-34, UC-35. STMS dan SKL per mahasiswa yang diterbitkan BAAF sebagai PDF bernomor (F00.8 Modul 1). SKL sekaligus menandai siap yudisium.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
 | `id` | bigint | tidak | PK |
 | `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
-| `type` | varchar(30) | tidak | CHECK: behind_timeline, low_guidance, revision_overdue |
+| `student_id` | bigint | tidak | FK→users(id) |
+| `type` | varchar(10) | tidak | CHECK: stms, skl |
+| `letter_number` | varchar(80) | tidak | Nomor surat; UNIQUE |
+| `file_id` | bigint | tidak | FK→files(id); PDF surat |
+| `assessment_result_id` | bigint | ya | FK→assessment_results(id); syarat STMS (Sidang TA-II minimal Lulus Dengan Perbaikan) |
+| `final_grade_id` | bigint | ya | FK→final_grades(id); syarat SKL (nilai final dipublikasikan) |
+| `is_yudisium_ready` | boolean | tidak | Default false; true hanya untuk SKL |
+| `issued_by` | bigint | tidak | FK→users(id); BAAF |
+| `issued_on` | date | tidak | Tanggal terbit |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (student_id, type)`
+- `UNIQUE (letter_number)`
+- `CHECK (type <> 'stms' OR assessment_result_id IS NOT NULL)`
+- `CHECK (type <> 'skl' OR final_grade_id IS NOT NULL)`
+- `CHECK (NOT is_yudisium_ready OR type = 'skl')`
+
+### `repository_entries`
+
+Fitur `Graduation` (M11) · Kelas **RepositoriTA** · UC-36 (Should). Judul dan abstrak TA yang dapat dicari pengguna yang login (F11.5, Should); tanpa data nilai.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `ta_group_id` | bigint | tidak | FK→ta_groups(id); UNIQUE |
+| `title` | varchar(300) | tidak |  |
+| `abstract` | text | tidak |  |
+| `year` | smallint | tidak |  |
+| `is_published` | boolean | tidak | Default false |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `UNIQUE (ta_group_id)`
+- `GIN (to_tsvector('simple', title || ' ' || abstract))  -- pencarian`
+
+### `report_exports`
+
+Fitur `Progress` (M12) · Kelas **EksporRekap** · UC-40, UC-30. Log ekspor Excel: rekap TA dan SK oleh BAAF tanpa kolom nilai (F12.4) dan ekspor nilai oleh Koordinator (F10.5). Hak per jenis dijaga Policy.
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `requested_by` | bigint | tidak | FK→users(id) |
+| `type` | varchar(20) | tidak | CHECK: ta_recap_sk (BAAF), final_grades (Koordinator) |
+| `academic_period_id` | bigint | ya | FK→academic_periods(id); filter periode |
+| `study_program_id` | bigint | ya | FK→study_programs(id); filter prodi |
+| `file_id` | bigint | ya | FK→files(id); hasil .xlsx |
+| `status` | varchar(20) | tidak | CHECK: queued, done, failed |
+| `finished_at` | timestamptz | ya |  |
+| `created_at` | timestamptz | tidak | Default now() |
+| `updated_at` | timestamptz | tidak | Default now() |
+
+Constraint dan indeks:
+
+- `(requested_by, created_at)`
+
+### `early_warnings`
+
+Fitur `Progress` (M12) · Kelas **PeringatanDini** · UC-41 (Should). Peringatan dini kelompok tertinggal timeline atau kurang bimbingan, dihitung penjadwal waktu (F12.5, Should).
+
+| Kolom | Tipe | Null | Keterangan |
+|---|---|---|---|
+| `id` | bigint | tidak | PK |
+| `ta_group_id` | bigint | tidak | FK→ta_groups(id) |
+| `type` | varchar(30) | tidak | CHECK: behind_timeline, low_guidance |
 | `message` | text | tidak |  |
 | `detected_at` | timestamptz | tidak |  |
 | `resolved_at` | timestamptz | ya |  |
@@ -1256,89 +1157,110 @@ Constraint dan indeks:
 
 - `UNIQUE (ta_group_id, type) WHERE resolved_at IS NULL  -- satu peringatan aktif per jenis`
 
-### `report_exports`
+### View dashboard dan statistik (M12)
 
-Fitur `Progress` (M12). Antrean ekspor Excel (rekap TA, jadwal, nilai). Ekspor besar diproses antrean (HTTP 202).
+Kelas «view» pada Class Diagram tidak menyimpan data sendiri; diwujudkan sebagai view basis data (atau query Service) di atas tabel Modul 2 dan data Modul 1 lewat kontrak.
 
-| Kolom | Tipe | Null | Keterangan |
-|---|---|---|---|
-| `id` | bigint | tidak | PK |
-| `requested_by` | bigint | tidak | FK→users(id) |
-| `type` | varchar(30) | tidak | CHECK: ta_recap, schedules, final_grades |
-| `filters` | jsonb | tidak | {study_program_id, academic_period_id, stage_id} |
-| `status` | varchar(30) | tidak | CHECK: queued, processing, done, failed |
-| `file_id` | bigint | ya | FK→files(id); hasil .xlsx |
-| `finished_at` | timestamptz | ya |  |
-| `created_at` | timestamptz | tidak | Default now() |
-| `updated_at` | timestamptz | tidak | Default now() |
-
-Constraint dan indeks:
-
-- `(requested_by, created_at)`
+| View | Kelas | Use case | Isi | Sumber |
+|---|---|---|---|---|
+| `v_student_dashboard` | DashboardMahasiswa | UC-37 | Per mahasiswa: kegiatan dan status pengajuan, jadwal terbit, langkah berikutnya, dan nilai hanya bila final_grades.status = 'published'. | assessment_submissions, assessment_schedules, assessment_results, revisions, final_grades, graduation_letters |
+| `v_lecturer_dashboard` | DashboardDosen | UC-38 | Per dosen: kelompok bimbingan dan kelompok yang diuji (terpisah per peran dari group_lecturers), approval menunggu, jadwal terdekat. | group_lecturers, assessment_submissions, submission_approvals, assessment_schedules, revision_submissions |
+| `v_coordinator_progress` | DashboardKoordinator | UC-39 | Per kelompok dan tahap untuk prodi Koordinator: status terakhir dan penanda terlambat (data timeline dan bimbingan dari API Modul 1). | ta_groups, assessment_submissions, assessment_schedules, revisions, early_warnings |
+| `v_ta_statistics` | StatistikTA | UC-42 (Should) | Agregat jumlah kelompok, kelulusan, dan keterlambatan per prodi dan periode. | ta_groups, assessment_results, graduation_letters, early_warnings |
 
 ## 5. Aturan integritas
 
 | Aturan | Implementasi | Rujukan |
 |---|---|---|
-| Satu sesi aktif per kelompok per kegiatan | assessment_sessions UNIQUE (ta_group_id, stage_id) WHERE status = 'active'; nomor sesi unik per kelompok per kegiatan | F06.8 |
-| Sesi ulang bercatatan dan berantai | CHECK: session_no > 1 butuh previous_session_id, opened_by, reopen_note; UNIQUE previous_session_id | F06.8, BR-04 |
-| Satu pengajuan per sesi | assessment_submissions UNIQUE (assessment_session_id); pengajuan ulang setelah ditolak menaikkan cycle | BR-01, BR-04 |
-| Kelompok dan prodi konsisten | FK komposit (ta_group_id, study_program_id) → ta_groups (id, study_program_id); Koordinator hanya prodinya | BR-07 |
-| Penolakan wajib bercatatan | CHECK pada submission_approvals, submission_file_marks, revision_approvals, final_artifacts | BR-04 |
-| Pengajuan ulang kembali ke langkah yang menolak | assessment_submissions.rejected_step; keputusan setuju lama tetap berlaku (is_effective) | BR-04 |
-| Jadwal satu per pengajuan | assessment_schedules UNIQUE (assessment_submission_id) | BR-05 |
-| Tidak ada bentrok ruang | UNIQUE (room_id, exam_date, session_no) WHERE room_id IS NOT NULL | F07.2 |
-| Tidak ada bentrok dosen/mahasiswa | schedule_participants UNIQUE (user_id, exam_date, session_no) WHERE is_active | F07.2 |
-| Jadwal terbit lengkap | CHECK: published butuh mode; offline/hybrid butuh room_id; online/hybrid butuh meeting_url | F07.3 |
-| Penguji tidak mengisi rubrik bimbingan | CHECK score_sheets: component = 'supervision' hanya supervisor_1/2 | BR-08 |
-| Nilai terkunci dengan hash | CHECK: status submitted butuh hash_sha256; unlocked butuh unlock_reason | BR-09, F08.8 |
-| Skor 0–100 | CHECK pada score_items dan administration_scores | F08.4, F10.1 |
-| Satu versi berlaku per formulir | UNIQUE ... WHERE is_current pada attendance_sheets, feedback_sheets (per assessor_role), assessment_minutes | F08.1, F08.2, F08.6 |
-| Satu keputusan per mahasiswa per versi berita acara | assessment_results UNIQUE (assessment_minutes_id, student_id) | BR-16 |
-| Hasil lulus dibawa ke sesi ulang | assessment_results.carried_over butuh carried_from_result_id; layanan menolak perubahan baris carried_over | F06.8 |
-| Hak akses Koordinator terbatas waktu (usulan) | coordinator_access_grants: valid_until >= valid_from; satu hak aktif per akun per prodi; pencabutan wajib beralasan | v7, BR-07 |
-| Item revisi dari poin wajib | revision_items UNIQUE (feedback_point_id) | F09.1 |
-| Persetujuan revisi empat dosen | revision_approvals UNIQUE (revision_submission_id, lecturer_role); selesai bila empat approved (layanan) | BR-11 |
-| Nilai akhir satu per fase | final_grades UNIQUE (ta_group_id, student_id, phase); finalized butuh NA, huruf, hash | BR-12 |
-| Dokumen resmi unik dan dapat diverifikasi | official_documents UNIQUE document_number, verification_code; content_hash SHA-256 | BR-10, F00.9 |
-| Tanda tangan digital lengkap | document_endorsements: digital_signature butuh signature + signing_key_id | F00.9 |
-| SKL dari pindaian | official_documents: graduation_letter berstatus valid butuh scan_file_id | BR-14 |
-| Satu kunci aktif per penanda tangan | signing_keys UNIQUE (user_id) WHERE is_active | T7 |
-| Siap yudisium | graduation_statuses: is_yudisium_ready butuh graduation_letter_id | BR-14 |
+| Satu pengajuan hidup per kelompok per kegiatan | `assessment_submissions` UNIQUE (ta_group_id, stage_id) WHERE status <> 'retake_required' | BR-02, F06.1 |
+| Pengajuan ulang setelah Tidak Lulus Dengan Seminar Ulang | Baris baru dengan `attempt_no` + 1; baris lama berstatus `retake_required` (layanan) | BR-13, F08.6 |
+| Gate tiga syarat | `submission_gate_checks` CHECK passed = dokumen ∧ similarity ∧ bimbingan; satu hasil per siklus | BR-03, F06.2 |
+| Alur approval tanpa BAAF | `submission_approvals.step` CHECK hanya supervisor, coordinator; urutan tetap | BR-04, F06.3, F06.4 |
+| Penolakan wajib bercatatan | CHECK pada `submission_approvals`, `revision_approvals`, `final_artifacts` | BR-05, F06.5, F09.3, F11.2 |
+| Jadwal satu per pengajuan | `assessment_schedules` UNIQUE (assessment_submission_id) | BR-06 |
+| Ruangan atau tautan wajib sebelum publikasi | CHECK status <> 'drafted' → room_id atau meeting_url terisi; published butuh published_by dan published_at | BR-07, F07.2, F07.3 |
+| Jadwal hanya setelah approval Koordinator dan dewan penguji tersedia | Layanan memeriksa status `ready_to_schedule` dan data dewan dari Modul 1 | BR-06, F07.1 |
+| Penjadwalan ulang beralasan | `schedule_changes` CHECK reason tidak kosong | F07.4 |
+| Daftar hadir dan berita acara hanya Ketua Sidang | `recorded_by`/`decided_by` harus Pembimbing 1 kelompok (Policy, layanan) | BR-09, F08.2, F08.6 |
+| Lembar masukan per dosen per kelompok | `feedback_sheets` UNIQUE (assessment_schedule_id, lecturer_id) | BR-10, F08.3 |
+| Rubrik pembimbingan hanya pembimbing; rubrik pengujian hanya penguji | CHECK pada `score_sheets.component` dan `assessor_role` | F08.7, F08.8 |
+| Skor sesuai rentang rubrik | CHECK score ≥ 0; batas atas dari `assessment_components.max_score` (layanan) | BR-11, F08.4, F10.1 |
+| Nilai terkunci setelah dikirim | `score_sheets.status` locked; pembukaan hanya lewat `score_unlocks` dengan alasan tidak kosong oleh Koordinator (Policy) | BR-14, F08.9 |
+| Tiga kategori keputusan | `assessment_results.outcome` CHECK tiga nilai | BR-13, F08.6 |
+| Nomor berita acara unik | `assessment_results` UNIQUE (minutes_number) | BR-22 |
+| Daftar revisi hanya untuk Lulus Dengan Perbaikan | `revisions` UNIQUE (assessment_result_id); layanan menolak bila outcome bukan passed_with_revision | BR-13, F09.1 |
+| Revisi berversi dengan catatan dan tanggapan | `revision_submissions` UNIQUE (revision_id, version); CHECK note dan response tidak kosong | BR-15, F09.2 |
+| Revisi selesai bila semua penguji dan pembimbing setuju | `revision_approvals` UNIQUE (revision_submission_id, lecturer_id); layanan memeriksa semua dosen kelompok approved | BR-15, F09.3 |
+| Pengingat dan eskalasi tidak ganda | `revision_notifications` UNIQUE (revision_id, type, recipient_id) WHERE status = 'sent' | BR-16, F09.4 |
+| Satu perpanjangan menunggu | `revision_extensions` UNIQUE (revision_id) WHERE status = 'pending'; diputus Ketua Sidang | BR-16, F09.5 |
+| Nilai akhir satu per fase | `final_grades` UNIQUE (student_id, phase); finalized butuh nilai, huruf, waktu | BR-17, F10.2, F10.4 |
+| Finalisasi hanya bila semua nilai terkunci dan nilai administrasi terisi | Layanan memeriksa `score_sheets.status` dan `administration_scores` | BR-17, F10.4 |
+| BAAF tidak melihat nilai | Policy menolak akses BAAF ke `score_sheets`, `administration_scores`, `final_grades`, dan `report_exports` jenis final_grades | BR-18, F10.5, F12.4 |
+| Artefak hanya disetujui pembimbing | `final_artifacts.status` tanpa langkah BAAF; reviewed_by wajib setelah ditinjau | BR-19, F11.2 |
+| Syarat STMS | `graduation_letters` CHECK stms butuh assessment_result_id; layanan memeriksa Sidang TA-II dan outcome ≠ failed_retake | BR-20, F11.3 |
+| Syarat SKL dan siap yudisium | CHECK skl butuh final_grade_id; is_yudisium_ready hanya untuk skl; layanan memeriksa artefak disetujui dan nilai published | BR-21, F11.4 |
+| Satu surat per jenis per mahasiswa | `graduation_letters` UNIQUE (student_id, type), UNIQUE (letter_number) | F11.3, F11.4 |
+| Satu peringatan aktif per jenis | `early_warnings` UNIQUE (ta_group_id, type) WHERE resolved_at IS NULL | F12.5 |
 
 ## 6. Status
 
 | Kolom | Transisi |
 |---|---|
-| `assessment_sessions.status` | active → passed, failed (berita acara memuat Tidak Lulus), atau cancelled; failed → sesi baru active (Koordinator) |
-| `assessment_submissions.status` | pending_supervisor → (pending_baaf bila dikonfigurasi) → pending_coordinator → awaiting_time → awaiting_venue → scheduled → in_revision → completed; rejected (kembali ke rejected_step); failed bila berita acara memuat Tidak Lulus |
-| `assessment_schedules.status` | awaiting_venue → published |
-| `score_sheets.status` | draft → submitted (terkunci, hash) → unlocked → submitted |
-| `assessment_minutes.status` | draft → submitted (Ketua Sidang/Pembimbing 1) → confirmed (dikonfirmasi Pembimbing 2, Penguji 1, Penguji 2); kirim ulang = versi baru |
-| `revisions.status` | open → submitted → returned/submitted … → completed |
-| `final_grades.status` | draft → finalized (hash + Rekap Nilai bertanda tangan) → published |
-| `final_artifacts.status` | draft → submitted → supervisor_returned/supervisor_approved → baaf_returned/accepted |
-| `official_documents.status` | draft → pending_endorsement → valid; revoked |
+| `assessment_submissions.status` | submitted → gate_failed (kirim ulang → submitted) atau gate_passed → supervisor_approved → ready_to_schedule → scheduled → completed; rejected dari langkah pembimbing atau Koordinator (pengajuan ulang → submitted, cycle + 1); scheduled → retake_required bila keputusan Tidak Lulus Dengan Seminar Ulang |
+| `assessment_schedules.status` | drafted (Koordinator) → venue_set (BAAF) → published (BAAF) |
+| `score_sheets.status` | draft → locked (dikirim) → unlocked (Koordinator, beralasan) → locked |
+| `revisions.status` | in_progress → returned (ada dosen mengembalikan) → in_progress (versi baru) … → completed |
+| `revision_extensions.status` | pending → approved/rejected (Ketua Sidang) |
+| `final_grades.status` | draft → finalized → published |
+| `grade_appeals.status` | pending → accepted/rejected (Koordinator) |
+| `final_artifacts.status` | uploaded → approved/returned (pembimbing); returned → uploaded (round + 1) |
+| `report_exports.status` | queued → done/failed |
 
 ## 7. Integrasi dengan Modul 1
 
-| Kontrak | Sumber data Modul 2 |
+| Kontrak | Data |
 |---|---|
-| AssessmentStatusProvider (dibaca Dashboard & Workspace Modul 1) | assessment_sessions (sesi aktif, riwayat) + assessment_submissions (status, completed_at) + assessment_results |
-| FileAccessResolver Modul 2 (tag modul1.file_access) | submission_file_marks, revision_submissions, final_artifacts, official_documents, report_exports |
-| CoordinatorAccessResolver (usulan v7, Modul 1) | coordinator_access_grants: daftar prodi yang dapat dikelola akun selain peran Koordinator; dipakai middleware ability modul2:coordinator |
-| ExaminerAssignmentService (ditulis Modul 1) | Penguji tetap di group_lecturers; Modul 2 menyalin peserta ke schedule_participants saat jadwal dibuat |
+| `ReadinessService` (API F05.9) | Mengisi `submission_gate_checks` (source api atau mock) |
+| `ConfigurationReader` | `assessment_components` (rubrik sidang, pembimbingan, pengujian, administrasi), `grade_scales`, `required_documents` |
+| `GroupAccessGate`, `ExaminerAssignmentReader` | `group_lecturers`: Pembimbing 1 (Ketua Sidang), Pembimbing 2, penguji; dipakai Policy dan jadwal |
+| `TimelineReader` (API F01.3) | Tahap aktif dan tenggat revisi (`revisions.due_date`) |
+| `RoomReader` | `rooms` untuk `assessment_schedules.room_id` |
+| `FileStorageService`, `PdfGenerator` (F00.8) | `files` untuk berkas pengajuan, file feedback, revisi, artefak, berita acara, STMS, SKL, ekspor |
+| `NotificationService` (F00.7) | Undangan jadwal, pengingat dan eskalasi revisi, notifikasi BAAF setelah artefak disetujui |
+| `AssessmentStatusProvider` (disediakan Kelompok 5) | `assessment_submissions.status` + `assessment_results.outcome` per kegiatan, tanpa data nilai (PB-B55) |
 
-## 8. Yang perlu disepakati dengan Kelompok 4
+## 8. Yang perlu disepakati
 
-- Persetujuan nama tabel dan kepemilikan per fitur Modul 2 (bagian 2), lalu dicatat di Keputusan Struktur Repo dan `docs/ERD.md`.
-- Indeks UNIQUE `ta_groups (id, study_program_id)` untuk FK komposit (sudah dipakai ERD v1.8 pada tabel lain).
-- **v7:** tabel `coordinator_access_grants` milik Modul 1 (fitur Accounts) atau cukup dicatat di Modul 2; usulan kami: Modul 1, karena BAAF mengelola akun di sana dan middleware Sanctum membaca kemampuan dari sana.
-- **v7:** peran global baru `Admin SDI` dan `BAA` pada seeder akun Modul 1 (spatie, tanpa teams).
-- **v7:** kegiatan yang gagal tetap memakai `stages` yang sama; nomor sesi tidak memengaruhi konfigurasi prodi.
-- Penetapan penguji: prototipe menaruh halaman di Modul 1 (UC-M03-21), Route API v3 menaruhnya di Modul 2. Penyimpanan tetap `group_lecturers`.
-- Dokumen resmi buatan sistem (STMS, Rekap Nilai, PDF daftar hadir/feedback/berita acara) dan tanda tangan digital (Q-03) perlu keputusan bersama dosen Kriptografi.
-- Kategori keputusan (`result_classifications`) perlu atribut penanda lulus dan urutan agar saran keputusan, status sesi gagal, dan syarat STMS tidak bergantung pada teks label (T2).
-- Konfigurasi sesi jadwal (S1IF: 4 sesi) dan ada/tidaknya langkah BAAF pada rantai approval disimpan di `program_configurations.parameters`.
+| Hal | Usulan ERD v2.0 | Pemutus |
+|---|---|---|
+| Nama dan struktur tabel Modul 1 yang dirujuk | Mengikuti nama ERD v1.1 (`users`, `ta_groups`, `stages`, `group_lecturers`, `assessment_components`, `grade_scales`, `required_documents`, `rooms`, `files`, `study_programs`, `academic_periods`) | Kelompok 4 |
+| Jenis rubrik `examination` di konfigurasi | `assessment_components.type` perlu nilai baru untuk penilaian proses pengujian (F08.8) beserta bobotnya | Kelompok 4 + Koordinator TA |
+| Keputusan hasil per kelompok atau per mahasiswa | Mengikuti Class Diagram: satu keputusan per jadwal (kelompok). Bila keputusan berbeda per anggota, tambah tabel anak per mahasiswa | Klien + Koordinator |
+| Artefak per mahasiswa atau per kelompok | Mengikuti Class Diagram: per mahasiswa (`student_id`). Bila artefak dikumpulkan per kelompok, ganti UNIQUE menjadi (ta_group_id, required_document_id) | Koordinator TA |
+| Penjadwalan ulang oleh BAAF | `schedule_changes` menyimpan tanggal, jam, ruangan, dan tautan; perlu dipastikan apakah BAAF boleh mengubah tanggal dan jam | Klien + Koordinator |
+| Arti "SK" pada ekspor F12.4 | `report_exports.type = 'ta_recap_sk'`; isi kolom menunggu kepastian arti SK | Klien |
+| Hak akses Koordinator (v7) | Tidak dibuat di Modul 2; bila diperlukan, tabel berada di Modul 1 | Kelompok 4 + 5 |
+| Kolom terenkripsi | Usulan encrypted cast untuk kolom berisi data pribadi bila ada (cakupan Kripto perlu dikonfirmasi) | Dosen Kriptografi |
 
-> DDL referensi: `ERD-modul2-referensi.sql` (bukan migrasi; migrasi ditulis di `schema/`).
+## 9. Verifikasi
+
+Hasil pemeriksaan otomatis saat ERD dibuat:
+
+- 29 kelas Modul 2 pada Class Diagram v2.0 punya tabel atau view
+- 159 atribut kelas terpetakan ke kolom yang ada
+- 8 enumerasi, semua nilai terpetakan ke nilai CHECK
+- 75 FK merujuk tabel dan kolom yang ada
+- semua kolom di constraint/indeks ada pada tabelnya
+- tidak ada tabel/kolom dari fitur yang dihapus (hash, tanda tangan, sesi, verifikasi BAAF, arsip, hak akses)
+- UC-01 s.d. UC-42 tertelusur ke tabel atau view
+- 32 tabel v1.1: 17 dipertahankan, 15 dihapus/digabung; 9 tabel baru; total 26
+- DBML: 37 tabel (26 Modul 2 + 11 Modul 1), 82 Ref valid, kurung seimbang
+- Markdown: 7 diagram mermaid per sub-modul, kamus data untuk semua tabel
+
+## 10. Riwayat Perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 1.0 | 3 Des 2026 | Versi awal dari SRS rev6 dan ERD v1.8 repo |
+| 1.1 | 3 Des 2026 | Prototipe v7: sesi ulang, formulir isian berversi, berita acara, respon per lembar, hak akses Koordinator (32 tabel) |
+| 2.0 | 4 Des 2026 | Disesuaikan dengan pembagian modul baru dan Class Diagram v2.0: 26 tabel + 4 view; 15 tabel lama dihapus atau digabung, 9 tabel baru; tanda tangan digital, hash, sesi ulang, bentrok jadwal, verifikasi BAAF, dan arsip dikeluarkan; komponen penilaian proses pengujian ditambahkan; disertai file DBML |

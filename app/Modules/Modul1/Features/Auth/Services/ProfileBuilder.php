@@ -21,7 +21,7 @@ use App\Models\User;
  */
 final class ProfileBuilder
 {
-    private const EXAMINED_GROUPS_ROUTE = 'm1.anak-penguji.index';
+    private const EXAMINED_GROUPS_ROUTE = 'm1.lecturer.examined';
 
     public function __construct(
         private readonly PeriodReader $periods,

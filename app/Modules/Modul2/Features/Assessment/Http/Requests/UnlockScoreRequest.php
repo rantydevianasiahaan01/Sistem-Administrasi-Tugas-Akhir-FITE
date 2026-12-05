@@ -7,8 +7,8 @@ namespace App\Modules\Modul2\Features\Assessment\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * POST /score-sheets/{scoreSheet}/unlock (F08.8).
- * Otorisasi menunggu Policy Koordinator TA (GroupAccessGate / CoordinatorAccessResolver).
+ * POST /score-sheets/{scoreSheet}/unlock (F08.9).
+ * Otorisasi "hanya Koordinator TA" menunggu Policy setelah tabel Modul 2 tersedia.
  */
 final class UnlockScoreRequest extends FormRequest
 {

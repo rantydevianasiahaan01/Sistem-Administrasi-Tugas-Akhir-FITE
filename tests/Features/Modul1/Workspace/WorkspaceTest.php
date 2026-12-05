@@ -1,0 +1,231 @@
+<?php
+
+declare(strict_types=1);
+
+// Workspace — FR-M03-11 tahap a–b (S4): ruang kelompok terbuka bertahap, fitur terbuka/terkunci
+// dengan alasan, isi untuk penguji dibatasi (AC5), GET /me/group, halaman /kelompok/{group}.
+// Acuan: Route API v3 §4.1, §7.1, halaman web M03.
+
+use App\Models\AccountType;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Sanctum;
+use Tests\Features\Modul1\Support\Seed;
+use Tests\TestCase;
+
+// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
+uses(TestCase::class, DatabaseTransactions::class);
+
+beforeEach(function () {
+    Seed::bindRealReaders();
+    $this->if = Seed::program('IF');
+    $this->te = Seed::program('TE');
+    $this->period = Seed::period($this->if);
+    Seed::profile($this->if, $this->period);
+    $this->sempro = Seed::stage($this->if, $this->period, 'Seminar Proposal', 1, 'ta_1');
+
+    $this->koor = Seed::user(AccountType::Coordinator, $this->if);
+    $this->koorTe = Seed::user(AccountType::Coordinator, $this->te);
+    $this->baaf = Seed::user(AccountType::Baaf);
+    $this->d1 = Seed::user(AccountType::Lecturer, $this->if);
+    $this->d2 = Seed::user(AccountType::Lecturer, $this->if);
+    $this->d3 = Seed::user(AccountType::Lecturer, $this->if);
+
+    $this->mhs = collect(range(1, 3))->map(function () {
+        $s = Seed::user(AccountType::Student, $this->if);
+        Seed::registration($s->id, $this->period, [], 'eligible');
+
+        return $s;
+    })->all();
+
+    Sanctum::actingAs($this->koor, ['modul1:*']);
+    $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$this->mhs[0]->id, $this->mhs[1]->id]])
+        ->assertCreated()->json('data.id');
+});
+
+function workspaceAs($test, $user)
+{
+    Sanctum::actingAs($user, ['modul1:*']);
+
+    return $test->getJson("/api/v1/groups/{$test->group}/workspace");
+}
+
+/** Ajukan → ambil (D1) → setujui (P2 = D2). Kelompok naik ke tahap b. */
+function approveTitle($test): int
+{
+    Sanctum::actingAs($test->mhs[0], ['modul1:*']);
+    $id = (int) $test->postJson("/api/v1/groups/{$test->group}/title-proposals", [
+        'title' => 'Sistem Deteksi Penyakit Daun Kopi',
+        'description' => 'Klasifikasi citra daun kopi memakai CNN untuk petani.',
+        'field' => 'Kecerdasan Buatan',
+    ])->assertCreated()->json('data.id');
+    Sanctum::actingAs($test->d1, ['modul1:*']);
+    $test->postJson("/api/v1/title-proposals/$id/claim")->assertOk();
+    Sanctum::actingAs($test->koor, ['modul1:*']);
+    $test->postJson("/api/v1/title-proposals/$id/approve-supervisor", ['secondary_supervisor_id' => $test->d2->id])->assertOk();
+
+    return $id;
+}
+
+function publishGroup($test): void
+{
+    Sanctum::actingAs($test->koor, ['modul1:*']);
+    $test->postJson("/api/v1/groups/{$test->group}/supervisors/publish")->assertOk();
+}
+
+/** @return array<string, array<string, mixed>> fitur dikunci key */
+function featuresOf($response): array
+{
+    return collect($response->json('data.features'))->keyBy('key')->all();
+}
+
+describe('tahap ruang kelompok (AC1–AC2)', function () {
+    it('tahap a: judul terbuka, fitur bimbingan terkunci karena judul belum disetujui', function () {
+        $res = workspaceAs($this, $this->mhs[0])->assertOk()
+            ->assertJsonPath('data.group.name', 'TAIF-1')
+            ->assertJsonPath('data.group.official_code', 'TAIF-2026/2027-01')
+            ->assertJsonPath('data.room_stage.code', 'a')
+            ->assertJsonPath('data.room_stage.steps.0.current', true)
+            ->assertJsonPath('data.viewer.roles', ['member'])
+            ->assertJsonPath('data.title_proposal', null)
+            ->assertJsonCount(2, 'data.members')
+            ->assertJsonPath('data.lecturers', []);
+
+        $f = featuresOf($res);
+        expect($f['title']['open'])->toBeTrue()
+            ->and($f['title']['url'])->toBe(route('m1.groups.title', ['group' => $this->group]))
+            ->and($f['guidance_schedules']['open'])->toBeFalse()
+            ->and($f['guidance_schedules']['locked_reason']['code'])->toBe('title_not_approved')
+            ->and($f['documents']['opens_at_stage'])->toBe('c');
+
+        // Kemajuan penilaian: NullAssessmentStatusProvider → semua tahap belum dimulai
+        expect($res->json('data.assessments'))->toBe([[
+            'stage_id' => $this->sempro, 'name' => 'Seminar Proposal', 'order' => 1,
+            'phase' => 'not_started', 'scheduled_at' => null, 'result_label' => null,
+        ]]);
+    });
+
+    it('usulan judul tampil bagi anggota dan Koordinator (status dan dosen pengambil)', function () {
+        Sanctum::actingAs($this->mhs[0], ['modul1:*']);
+        $id = (int) $this->postJson("/api/v1/groups/{$this->group}/title-proposals", [
+            'title' => 'Aplikasi Presensi Berbasis QR Code', 'description' => 'Presensi kuliah memakai kode QR dinamis.', 'field' => 'Rekayasa Perangkat Lunak',
+        ])->assertCreated()->json('data.id');
+        Sanctum::actingAs($this->d1, ['modul1:*']);
+        $this->postJson("/api/v1/title-proposals/$id/claim")->assertOk();
+
+        workspaceAs($this, $this->koor)->assertOk()
+            ->assertJsonPath('data.title_proposal.status', 'selected')
+            ->assertJsonPath('data.title_proposal.selected_by', $this->d1->name)
+            ->assertJsonPath('data.room_stage.code', 'a');
+    });
+
+    it('tahap b: judul disetujui, fitur bimbingan menunggu publikasi pembimbing', function () {
+        approveTitle($this);
+
+        $res = workspaceAs($this, $this->mhs[1])->assertOk()
+            ->assertJsonPath('data.room_stage.code', 'b')
+            ->assertJsonPath('data.group.current_title', 'Sistem Deteksi Penyakit Daun Kopi')
+            ->assertJsonPath('data.title_proposal.status', 'approved')
+            ->assertJsonPath('data.lecturers', []); // belum dipublikasikan
+
+        expect(featuresOf($res)['meeting_minutes']['locked_reason']['code'])->toBe('supervisors_not_published');
+    });
+
+    it('tahap c: pembimbing tampil; fitur S5 terkunci "sedang dikembangkan" dan terbuka begitu route-nya ada', function () {
+        approveTitle($this);
+        publishGroup($this);
+
+        $res = workspaceAs($this, $this->mhs[0])->assertOk()
+            ->assertJsonPath('data.room_stage.code', 'c')
+            ->assertJsonPath('data.room_stage.steps.2.current', true)
+            ->assertJsonPath('data.lecturers.0.role_label', 'Pembimbing 1')
+            ->assertJsonPath('data.lecturers.1.name', $this->d2->name);
+        expect(featuresOf($res)['guidance_schedules']['locked_reason']['code'])->toBe('feature_unavailable');
+
+        // Fitur Guidance kelak mendaftarkan m1.groups.sessions → otomatis terbuka
+        Route::get('kelompok/{group}/jadwal', fn () => 'ok')->name('m1.groups.sessions');
+        app('router')->getRoutes()->refreshNameLookups();
+
+        $f = featuresOf(workspaceAs($this, $this->mhs[0])->assertOk());
+        expect($f['guidance_schedules']['open'])->toBeTrue()
+            ->and($f['guidance_schedules']['url'])->toEndWith("/kelompok/{$this->group}/jadwal")
+            ->and($f['guidance_schedules']['locked_reason'])->toBeNull();
+    });
+});
+
+describe('akses dan isi per peran (AC4–AC5)', function () {
+    it('mahasiswa lain, Koordinator prodi lain, BAAF, dosen yang belum dipublikasikan → 403; kelompok tidak ada → 404', function () {
+        approveTitle($this);
+
+        foreach ([$this->mhs[2], $this->koorTe, $this->baaf, $this->d1] as $user) {
+            workspaceAs($this, $user)->assertForbidden();
+        }
+        Sanctum::actingAs($this->koor, ['modul1:*']);
+        $this->getJson('/api/v1/groups/999999/workspace')->assertNotFound();
+
+        publishGroup($this);
+        workspaceAs($this, $this->d1)->assertOk()->assertJsonPath('data.viewer.roles', ['primary_supervisor']);
+    });
+
+    it('pembimbing melihat fitur bimbingan tetapi tidak melihat usulan judul (bukan anggota/Koordinator)', function () {
+        approveTitle($this);
+        publishGroup($this);
+
+        $res = workspaceAs($this, $this->d2)->assertOk()->assertJsonPath('data.title_proposal', null);
+        $f = featuresOf($res);
+        expect($f)->toHaveKeys(['title', 'meeting_minutes', 'documents'])
+            ->and($f['title']['url'])->toBeNull(); // halaman judul hanya untuk anggota dan Koordinator
+    });
+
+    it('penguji tanpa peran lain hanya melihat judul, dokumen, dan jadwal sidang (AC5)', function () {
+        approveTitle($this);
+        publishGroup($this);
+        DB::table('group_lecturers')->insert([
+            'ta_group_id' => $this->group, 'lecturer_id' => $this->d3->id, 'role' => 'examiner_1', 'assigned_by' => $this->koor->id,
+            'assigned_at' => now(), 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $res = workspaceAs($this, $this->d3)->assertOk()
+            ->assertJsonPath('data.viewer.limited', true)
+            ->assertJsonPath('data.title_proposal', null);
+        expect(array_keys(featuresOf($res)))->toBe(['title', 'documents', 'assessment_schedule']);
+    });
+});
+
+describe('GET /me/group dan halaman web', function () {
+    it('/me/group: kelompok mahasiswa, null bila belum berkelompok, dosen 403', function () {
+        Sanctum::actingAs($this->mhs[0], ['modul1:*']);
+        $this->getJson('/api/v1/me/group')->assertOk()->assertJsonPath('data.group.id', $this->group);
+
+        Sanctum::actingAs($this->mhs[2], ['modul1:*']);
+        $this->getJson('/api/v1/me/group')->assertOk()->assertJsonPath('data', null);
+
+        Sanctum::actingAs($this->d1, ['modul1:*']);
+        $this->getJson('/api/v1/me/group')->assertForbidden();
+    });
+
+    it('/kelompok/{group}: anggota dan Koordinator boleh, lainnya 403', function () {
+        approveTitle($this);
+
+        $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()
+            ->assertSee('Ruang TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
+            ->assertSee('Terbuka setelah pembimbing dipublikasikan Koordinator.');
+        $this->actingAs($this->koor)->get("/kelompok/{$this->group}")->assertOk();
+        $this->actingAs($this->mhs[2])->get("/kelompok/{$this->group}")->assertForbidden();
+        $this->actingAs($this->baaf)->get("/kelompok/{$this->group}")->assertForbidden();
+    });
+
+    it('/kelompok-saya: mahasiswa diarahkan ke ruangnya; belum berkelompok tampil keadaan kosong; dosen 403', function () {
+        $this->actingAs($this->mhs[1])->get('/kelompok-saya')->assertRedirect(route('m1.groups.workspace', ['group' => $this->group]));
+        $this->actingAs($this->mhs[2])->get('/kelompok-saya')->assertOk()->assertSee('Anda belum punya kelompok');
+        $this->actingAs($this->d1)->get('/kelompok-saya')->assertForbidden();
+    });
+
+    it('menu "Kelompok Saya" mahasiswa kini tersedia di /me', function () {
+        Sanctum::actingAs($this->mhs[0], ['modul1:*']);
+        $menu = collect($this->getJson('/api/v1/me')->assertOk()->json('data.menus'))->firstWhere('route', 'm1.kelompok.index');
+
+        expect($menu['available'])->toBeTrue();
+    });
+});

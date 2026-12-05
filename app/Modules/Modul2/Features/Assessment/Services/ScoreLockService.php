@@ -6,8 +6,6 @@ namespace App\Modules\Modul2\Features\Assessment\Services;
 
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
-use App\Modules\Modul2\Features\Assessment\Data\IntegrityCheckResult;
-use App\Modules\Modul2\Features\Assessment\Data\IntegrityStatus;
 use App\Modules\Modul2\Features\Assessment\Data\ScoreLockRecord;
 use App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus;
 use App\Modules\Modul2\Features\Assessment\Data\ScoreUnlockRecord;
@@ -16,83 +14,44 @@ use DateTimeZone;
 use Illuminate\Validation\ValidationException;
 
 /**
- * F08.8: penguncian nilai dengan hash SHA-256, verifikasi integritas, dan pembukaan kunci (BR-09, R6).
+ * F08.9: nilai terkunci begitu dikirim penilai; hanya Koordinator TA yang dapat membuka
+ * kunci, wajib dengan alasan yang tercatat di riwayat (BR-14). Tanpa hash (spesifikasi v2.0).
  *
- * Logika murni tanpa database; dipakai untuk lembar nilai rubrik (score_sheets),
- * nilai administrasi (administration_scores), dan finalisasi nilai akhir (final_grades).
- * Otorisasi (Koordinator TA / pemegang hak akses aktif) dipasang di Policy setelah
- * GroupAccessGate dan tabel Modul 2 tersedia.
+ * Logika murni tanpa database; dipakai untuk lembar nilai score_sheets (F08.4, F08.7, F08.8).
+ * Otorisasi "hanya Koordinator TA" (AC-F08.9-05) dipasang di Policy setelah tabel Modul 2
+ * dan GroupAccessGate nyata tersedia.
  */
 final class ScoreLockService
 {
     /**
-     * Hitung hash SHA-256 deterministik atas payload nilai.
-     * Urutan kunci asosiatif dinormalkan secara rekursif agar tidak bergantung pada urutan array.
+     * Kunci nilai saat dikirim penilai (draft/unlocked → locked).
      *
-     * @param  array<string|int, mixed>  $payload
-     */
-    public function computeHash(array $payload): string
-    {
-        $canonical = $this->canonicalize($payload);
-        $json = json_encode($canonical, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        return hash('sha256', $json);
-    }
-
-    /**
-     * Kunci nilai (draft/unlocked → submitted) dan hasilkan hash SHA-256 beserta entri audit.
-     *
-     * @param  array<string|int, mixed>  $payload
-     *
-     * @throws RuleViolationException 409 bila nilai sudah terkunci atau payload kosong
+     * @throws RuleViolationException 409 bila nilai sudah terkunci
      */
     public function lock(
         ScoreLockStatus $currentStatus,
-        array $payload,
         int $actorId,
         ?DateTimeImmutable $at = null,
-        ?string $actingAs = null,
-        ?int $grantId = null,
     ): ScoreLockRecord {
         if ($currentStatus->isLocked()) {
             throw RuleViolationException::because([
-                new Reason('score_already_locked', 'Nilai sudah terkunci dan tidak dapat dikunci ulang sebelum dibuka kembali.'),
+                new Reason('score_already_locked', 'Nilai sudah terkunci dan tidak dapat dikirim ulang sebelum dibuka kembali.'),
             ]);
         }
 
-        if ($payload === []) {
-            throw RuleViolationException::because([
-                new Reason('empty_score_payload', 'Data nilai tidak boleh kosong saat dikunci.'),
-            ]);
-        }
-
-        $timestamp = $at ?? new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
-        $hash = $this->computeHash($payload);
-        $historyEntry = $this->buildHistoryEntry(
-            at: $timestamp,
-            by: $actorId,
-            actingAs: $actingAs,
-            grantId: $grantId,
-            action: 'lock',
-            note: null,
-            from: $currentStatus,
-            to: ScoreLockStatus::Submitted,
-        );
+        $timestamp = $at ?? $this->now();
 
         return new ScoreLockRecord(
             from: $currentStatus,
-            to: ScoreLockStatus::Submitted,
-            hashSha256: $hash,
+            to: ScoreLockStatus::Locked,
             lockedAt: $timestamp,
             actorId: $actorId,
-            actingAs: $actingAs,
-            grantId: $grantId,
-            historyEntry: $historyEntry,
+            historyEntry: $this->buildHistoryEntry($timestamp, $actorId, 'lock', null, $currentStatus, ScoreLockStatus::Locked),
         );
     }
 
     /**
-     * Pastikan nilai masih boleh diubah (belum terkunci).
+     * Pastikan nilai masih boleh diubah penilai (belum terkunci).
      *
      * @throws RuleViolationException 409 bila nilai sedang terkunci
      */
@@ -106,7 +65,7 @@ final class ScoreLockService
     }
 
     /**
-     * Buka kunci nilai (submitted → unlocked) dengan alasan wajib (BR-09, R6).
+     * Buka kunci nilai (locked → unlocked) dengan alasan wajib.
      *
      * @throws ValidationException 422 bila alasan pembukaan kunci kosong
      * @throws RuleViolationException 409 bila nilai tidak dalam status terkunci
@@ -116,8 +75,6 @@ final class ScoreLockService
         ?string $reason,
         int $actorId,
         ?DateTimeImmutable $at = null,
-        ?string $actingAs = null,
-        ?int $grantId = null,
     ): ScoreUnlockRecord {
         $reason = trim((string) $reason);
 
@@ -133,17 +90,7 @@ final class ScoreLockService
             ]);
         }
 
-        $timestamp = $at ?? new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
-        $historyEntry = $this->buildHistoryEntry(
-            at: $timestamp,
-            by: $actorId,
-            actingAs: $actingAs,
-            grantId: $grantId,
-            action: 'unlock',
-            note: $reason,
-            from: $currentStatus,
-            to: ScoreLockStatus::Unlocked,
-        );
+        $timestamp = $at ?? $this->now();
 
         return new ScoreUnlockRecord(
             from: $currentStatus,
@@ -151,75 +98,24 @@ final class ScoreLockService
             reason: $reason,
             unlockedAt: $timestamp,
             actorId: $actorId,
-            actingAs: $actingAs,
-            grantId: $grantId,
-            historyEntry: $historyEntry,
+            historyEntry: $this->buildHistoryEntry($timestamp, $actorId, 'unlock', $reason, $currentStatus, ScoreLockStatus::Unlocked),
         );
     }
 
-    /**
-     * Verifikasi integritas payload nilai terhadap hash SHA-256 yang tersimpan.
-     *
-     * @param  array<string|int, mixed>  $payload
-     */
-    public function verify(array $payload, ?string $storedHash): IntegrityCheckResult
+    private function now(): DateTimeImmutable
     {
-        $actualHash = $this->computeHash($payload);
-        $expected = $storedHash !== null ? strtolower(trim($storedHash)) : '';
-
-        if ($expected === '') {
-            return new IntegrityCheckResult(
-                status: IntegrityStatus::Unlocked,
-                expectedHash: null,
-                actualHash: $actualHash,
-            );
-        }
-
-        $status = hash_equals($expected, $actualHash)
-            ? IntegrityStatus::Valid
-            : IntegrityStatus::Tampered;
-
-        return new IntegrityCheckResult(
-            status: $status,
-            expectedHash: $expected,
-            actualHash: $actualHash,
-        );
+        return new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
     }
 
     /**
-     * @param  array<string|int, mixed>  $data
-     * @return array<string|int, mixed>
-     */
-    private function canonicalize(array $data): array
-    {
-        if (array_is_list($data)) {
-            return array_map(
-                fn (mixed $value): mixed => is_array($value) ? $this->canonicalize($value) : $value,
-                $data,
-            );
-        }
-
-        ksort($data);
-
-        foreach ($data as $key => $value) {
-            if (is_array($value)) {
-                $data[$key] = $this->canonicalize($value);
-            }
-        }
-
-        return $data;
-    }
-
-    /**
-     * Format entri audit sesuai kolom decision_history (jsonb) di ERD Modul 2.
+     * Entri sesuai kolom score_sheets.decision_history di ERD Modul 2 v2.0:
+     * [{at, by, action, note, from, to}].
      *
      * @return array<string, mixed>
      */
     private function buildHistoryEntry(
         DateTimeImmutable $at,
         int $by,
-        ?string $actingAs,
-        ?int $grantId,
         string $action,
         ?string $note,
         ScoreLockStatus $from,
@@ -228,8 +124,6 @@ final class ScoreLockService
         return [
             'at' => $at->format(DateTimeImmutable::ATOM),
             'by' => $by,
-            'acting_as' => $actingAs,
-            'grant_id' => $grantId,
             'action' => $action,
             'note' => $note,
             'from' => $from->value,

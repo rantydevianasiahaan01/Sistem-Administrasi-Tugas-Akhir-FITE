@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Grouping\Policies;
 
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
+use App\Modules\Modul1\Features\Grouping\Models\GroupLecturer;
 
 /**
  * Kelompok TA (FR-M03-02, -10; Route API v3 §7.1, R2, R3). Hubungan pengguna-kelompok
@@ -20,6 +22,19 @@ use App\Modules\Modul1\Features\Grouping\Models\Group;
 final class GroupPolicy
 {
     public function __construct(private readonly GroupAccessGate $gate) {}
+
+    /**
+     * Menu Anak penguji (FR-M03-13; Route API §7.3): hanya Dosen dengan penugasan penguji aktif
+     * pada kelompok yang sudah dipublikasikan.
+     */
+    public function viewExaminedGroups(User $user): bool
+    {
+        return $user->is_active && $user->account_type === AccountType::Lecturer
+            && GroupLecturer::query()->where('lecturer_id', $user->id)->where('is_active', true)
+                ->whereIn('role', ['examiner_1', 'examiner_2'])
+                ->whereIn('ta_group_id', Group::query()->select('id')->where('is_published', true))
+                ->exists();
+    }
 
     public function viewAny(User $user): bool
     {

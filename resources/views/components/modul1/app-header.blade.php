@@ -97,19 +97,6 @@
                 </span>
             </a>
 
-            <button
-                type="button"
-                x-data
-                x-on:click="window.innerWidth >= 1024 ? $dispatch('fite-toggle-sidebar') : $dispatch('fite-toggle-mobile-sidebar')"
-                class="ms-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white sm:ms-6"
-                aria-label="Ciutkan atau buka menu navigasi"
-            >
-                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-            </button>
-        </div>
-
         {{-- Kanan: Lonceng Notifikasi + Identitas Mahasiswa & Dropdown Akun --}}
         <div class="ms-auto flex min-w-0 items-center gap-2 sm:gap-5 md:gap-7">
             <flux:dropdown position="bottom" align="end">

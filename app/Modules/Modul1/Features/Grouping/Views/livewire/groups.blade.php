@@ -61,6 +61,9 @@
                     {{-- Koordinator hanya melihat kelompok prodinya; hak dicek ulang di aksi delete. --}}
                     <div class="flex flex-wrap justify-end gap-1">
                         @if ($canCreate)
+                            @if (Route::has('m1.groups.workspace'))
+                                <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.workspace', $g->id) }}">Ruang</x-ui.button>
+                            @endif
                             <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.title', $g->id) }}">Judul</x-ui.button>
                         @endif
                         @if ($canCreate && ! $g->supervisorsPublished)
