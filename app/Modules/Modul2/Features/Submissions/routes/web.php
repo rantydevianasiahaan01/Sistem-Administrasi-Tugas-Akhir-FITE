@@ -12,6 +12,10 @@ Route::middleware('auth')->group(function () {
     Route::view('pengajuan-seminar-sidang', 'modul2-submissions::pages.student-submission')
         ->name('submissions.index');
 
+    // Halaman Persetujuan Pembimbing 1 (F06.3 Layak/Siap Maju, F06.5 Penolakan Bercatatan, F06.6 Riwayat).
+    Route::view('persetujuan-pembimbing', 'modul2-submissions::pages.supervisor-approval')
+        ->name('submissions.approvals');
+
     // Halaman spesifik kelompok sesuai Rancangan Route API Modul 2 §10 (Anggota, Pembimbing, Koordinator).
     Route::get('kelompok/{group}/pengajuan-sidang', GroupSubmissionPageController::class)
         ->whereNumber('group')
