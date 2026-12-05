@@ -79,6 +79,19 @@ SELECT t('M09 pengingat terkirim ganda', $q$INSERT INTO revision_notifications (
 SELECT t('M09 pengingat gagal boleh dicoba ulang', $q$INSERT INTO revision_notifications (revision_id,type,recipient_id,status,sent_at) VALUES (100,'reminder',5,'failed',now()),(100,'reminder',5,'failed',now())$q$, 'ok');
 SELECT t('M09 dua perpanjangan menunggu', $q$INSERT INTO revision_extensions (revision_id,requested_by,proposed_due_date,reason) VALUES (100,5,'2026-12-30','sakit'),(100,5,'2026-12-31','sakit')$q$, '23505');
 SELECT t('M09 perpanjangan diputus tanpa pemutus', $q$INSERT INTO revision_extensions (revision_id,requested_by,proposed_due_date,reason,status) VALUES (100,5,'2026-12-30','sakit','approved')$q$, '23514');
+-- Modul 2 · M10
+INSERT INTO administration_scores (ta_group_id, student_id, phase, assessment_component_id, score, entered_by) VALUES (1,5,'ta_1',100,80,2);
+INSERT INTO final_grades (id, ta_group_id, student_id, academic_period_id, phase) VALUES (100,1,5,1,'ta_1');
+SELECT t('M10 nilai administrasi ganda', $q$INSERT INTO administration_scores (ta_group_id,student_id,phase,assessment_component_id,score,entered_by) VALUES (1,5,'ta_1',100,90,2)$q$, '23505');
+SELECT t('M10 nilai administrasi negatif', $q$INSERT INTO administration_scores (ta_group_id,student_id,phase,assessment_component_id,score,entered_by) VALUES (1,5,'ta_2',100,-5,2)$q$, '23514');
+SELECT t('M10 fase tidak dikenal', $q$INSERT INTO final_grades (ta_group_id,student_id,academic_period_id,phase) VALUES (1,5,1,'ta_3')$q$, '23514');
+SELECT t('M10 dua nilai akhir satu fase', $q$INSERT INTO final_grades (ta_group_id,student_id,academic_period_id,phase) VALUES (1,5,1,'ta_1')$q$, '23505');
+SELECT t('M10 finalisasi tanpa nilai dan huruf', $q$UPDATE final_grades SET status='finalized', finalized_at=now() WHERE id=100$q$, '23514');
+SELECT t('M10 publikasi tanpa waktu terbit', $q$UPDATE final_grades SET status='published', final_score=85, letter='A', finalized_at=now() WHERE id=100$q$, '23514');
+SELECT t('M10 finalisasi lengkap boleh', $q$UPDATE final_grades SET status='finalized', final_score=85, letter='A', finalized_by=2, finalized_at=now() WHERE id=100$q$, 'ok');
+SELECT t('M10 sanggahan tanpa alasan', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason) VALUES (100,5,'  ')$q$, '23514');
+SELECT t('M10 sanggahan diputus tanpa catatan', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason,status,decided_by,decided_at) VALUES (100,5,'salah hitung','rejected',2,now())$q$, '23514');
+SELECT t('M10 sanggahan diputus lengkap boleh', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason,status,decision_note,decided_by,decided_at) VALUES (100,5,'salah hitung','accepted','diperbaiki',2,now())$q$, 'ok');
 
 SELECT t('account_type tidak dikenal', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x1','X','admin','x')$q$, '23514');
 SELECT t('akun koordinator tanpa prodi', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x2','X','coordinator','x')$q$, '23514');
