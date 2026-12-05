@@ -67,7 +67,7 @@ final class CurrentRole
         if ($role === 'mahasiswa' && filled($user->username ?? null)) {
             $periode = ! empty($user->study_program_id) ? app(PeriodReader::class)->activePeriod((int) $user->study_program_id) : null;
 
-            return 'NIM '.$user->username.($periode ? ' · Peserta TA '.$periode->name : '');
+            return 'NIM '.strtoupper((string) $user->username).($periode ? ' · Peserta TA '.$periode->name : '');
         }
 
         // Figma B01–B21: akun BAAF bersubjudul nama unit.

@@ -89,7 +89,8 @@ return [
             ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'requires' => 'kelompok'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview', 'requires' => 'kelompok'],
-                ['label' => 'Pengajuan Seminar/Sidang', 'route' => 'm2.submissions.mine', 'requires' => 'kelompok'],
+                // Halaman asli Kelompok 5 (PR #56, F06.1): /pengajuan-seminar-sidang.
+                ['label' => 'Pengajuan Seminar/Sidang', 'route' => 'm2.submissions.index', 'requires' => 'kelompok', 'badge' => 'ajuan'],
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index', 'requires' => 'kelompok'],
                 ['label' => 'Revisi', 'route' => 'm2.revisions.mine', 'requires' => 'kelompok'],
             ]],

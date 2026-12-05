@@ -51,7 +51,7 @@ app()->booted(function () {
         // Mahasiswa & Dosen: HTML v6 (#/m2/mhs-*, #/m2/dsn-*).
         'overview' => ['ringkasan-asesmen', ['mahasiswa' => 'm2-mhs-dash', 'dosen' => 'm2-dsn-dash', 'koordinator' => 'm2-koor-ringkasan', 'baaf' => 'm2-baaf-ringkasan'], $semua],
         'submissions.queue' => ['pengajuan-sidang', ['koordinator' => 'm2-koor-approval', 'dosen' => 'm2-dsn-persetujuan'], 'dosen|koordinator'],
-        'submissions.mine' => ['pengajuan-seminar', 'm2-mhs-ajuan', 'mahasiswa'], // usulan
+        'submissions.index' => ['pengajuan-seminar-sidang', 'm2-mhs-ajuan', 'mahasiswa'], // dipakai hanya bila halaman asli F06.1 belum ada
         'supervision.index' => ['asesmen/anak-bimbingan', 'm2-dsn-bimbingan', 'dosen'], // usulan
         'revisions.mine' => ['revisi-saya', 'm2-mhs-revisi', 'mahasiswa'], // usulan
         'artifacts.mine' => ['artefak-akhir', 'm2-mhs-artefak', 'mahasiswa'], // usulan

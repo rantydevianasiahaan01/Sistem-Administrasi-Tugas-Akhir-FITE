@@ -14,10 +14,11 @@ use DateTimeZone;
 use Illuminate\Validation\ValidationException;
 
 /**
- * F09.3: persetujuan revisi oleh Penguji 1, Penguji 2, Pembimbing 1, dan Pembimbing 2 (BR-11).
+ * F09.3: persetujuan revisi oleh Penguji 1, Penguji 2, Pembimbing 1, dan Pembimbing 2 (BR-15).
  *
  * - Setuju: catatan opsional; revisi selesai (completed) hanya bila keempat dosen menyetujui (AC-F09.3-01, AC-F09.3-03).
  * - Kembalikan: catatan wajib (422); status revisi menjadi returned dan membuka putaran baru (AC-F09.3-01, AC-F09.3-02).
+ * - Keputusan hanya diterima bila status in_progress dan sudah ada kiriman (baris revision_submissions).
  * - Otorisasi (peran dosen pada kelompok) dipasang di Policy setelah GroupAccessGate dan tabel Modul 2 tersedia.
  */
 final class RevisionApprovalService
@@ -33,13 +34,15 @@ final class RevisionApprovalService
     /**
      * Setujui kiriman revisi pada putaran berjalan.
      *
+     * @param  bool  $hasSubmission  sudah ada versi dokumen revisi yang diunggah mahasiswa
      * @param  array<string, RevisionApprovalDecision>  $existingDecisionsByRole  keputusan dosen lain pada putaran ini
      * @param  list<string>  $requiredRoles
      *
-     * @throws RuleViolationException 409 bila revisi tidak berstatus submitted, peran tidak valid, atau sudah memutuskan
+     * @throws RuleViolationException 409 bila tidak ada kiriman yang menunggu keputusan, peran tidak valid, atau sudah memutuskan
      */
     public function approve(
         RevisionStatus $currentStatus,
+        bool $hasSubmission,
         string $lecturerRole,
         int $lecturerId,
         array $existingDecisionsByRole = [],
@@ -47,7 +50,7 @@ final class RevisionApprovalService
         array $requiredRoles = self::DEFAULT_REQUIRED_ROLES,
         ?DateTimeImmutable $at = null,
     ): RevisionApprovalResult {
-        $this->assertCanDecide($currentStatus, $lecturerRole, $existingDecisionsByRole, $requiredRoles);
+        $this->assertCanDecide($currentStatus, $hasSubmission, $lecturerRole, $existingDecisionsByRole, $requiredRoles);
 
         $trimmedNote = $note !== null ? trim($note) : null;
         $normalizedNote = $trimmedNote === '' ? null : $trimmedNote;
@@ -64,7 +67,7 @@ final class RevisionApprovalService
 
         $pendingRoles = array_values(array_diff($requiredRoles, $approvedRoles));
         $isCompleted = $pendingRoles === [];
-        $nextStatus = $isCompleted ? RevisionStatus::Completed : RevisionStatus::Submitted;
+        $nextStatus = $isCompleted ? RevisionStatus::Completed : RevisionStatus::InProgress;
         $timestamp = $at ?? new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
 
         return new RevisionApprovalResult(
@@ -94,14 +97,16 @@ final class RevisionApprovalService
     /**
      * Kembalikan revisi untuk perbaikan dengan catatan wajib (membuka putaran baru).
      *
+     * @param  bool  $hasSubmission  sudah ada versi dokumen revisi yang diunggah mahasiswa
      * @param  array<string, RevisionApprovalDecision>  $existingDecisionsByRole  keputusan dosen lain pada putaran ini
      * @param  list<string>  $requiredRoles
      *
      * @throws ValidationException 422 bila catatan pengembalian kosong
-     * @throws RuleViolationException 409 bila revisi tidak berstatus submitted, peran tidak valid, atau sudah memutuskan
+     * @throws RuleViolationException 409 bila tidak ada kiriman yang menunggu keputusan, peran tidak valid, atau sudah memutuskan
      */
     public function requestChanges(
         RevisionStatus $currentStatus,
+        bool $hasSubmission,
         string $lecturerRole,
         int $lecturerId,
         ?string $note,
@@ -117,7 +122,7 @@ final class RevisionApprovalService
             ]);
         }
 
-        $this->assertCanDecide($currentStatus, $lecturerRole, $existingDecisionsByRole, $requiredRoles);
+        $this->assertCanDecide($currentStatus, $hasSubmission, $lecturerRole, $existingDecisionsByRole, $requiredRoles);
 
         $approvedRoles = [];
         foreach ($requiredRoles as $role) {
@@ -159,13 +164,20 @@ final class RevisionApprovalService
      */
     private function assertCanDecide(
         RevisionStatus $currentStatus,
+        bool $hasSubmission,
         string $lecturerRole,
         array $existingDecisionsByRole,
         array $requiredRoles,
     ): void {
-        if ($currentStatus !== RevisionStatus::Submitted) {
+        if ($currentStatus !== RevisionStatus::InProgress) {
             throw RuleViolationException::because([
                 new Reason('revision_not_submitted', "Revisi berstatus {$currentStatus->label()} tidak dapat diputuskan."),
+            ]);
+        }
+
+        if (! $hasSubmission) {
+            throw RuleViolationException::because([
+                new Reason('revision_not_submitted', 'Mahasiswa belum mengunggah dokumen revisi.'),
             ]);
         }
 
@@ -196,8 +208,6 @@ final class RevisionApprovalService
         return [
             'at' => $at->format(DateTimeImmutable::ATOM),
             'by' => $by,
-            'acting_as' => null,
-            'grant_id' => null,
             'action' => $action,
             'note' => $note,
             'from' => $from->value,

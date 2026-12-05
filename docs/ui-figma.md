@@ -230,7 +230,7 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
 - **Halaman prototipe Modul 2 baru** (`Features/Prototypes/Views/pages`):
   `m2-mhs-dash`, `m2-mhs-ajuan`, `m2-mhs-jadwal`, `m2-mhs-revisi`, `m2-mhs-artefak`, `m2-mhs-lulus`, `m2-nilai-saya` (diperbarui),
   `m2-dsn-dash`, `m2-dsn-persetujuan` (tab tahap + sub-tab Layak/Siap Maju · Revisi · Artefak Akhir), `m2-dsn-bimbingan`, `m2-dsn-jadwal`.
-- **Rute usulan** (didaftarkan hanya bila Kelompok 5 belum membuatnya): `m2.submissions.mine` `/pengajuan-seminar`,
+- **Rute usulan** (didaftarkan hanya bila Kelompok 5 belum membuatnya): `m2.submissions.index` `/pengajuan-seminar-sidang` (kini halaman asli F06.1 Kelompok 5),
   `m2.revisions.mine` `/revisi-saya`, `m2.artifacts.mine` `/artefak-akhir`, `m2.graduation.mine` `/kelulusan-saya`,
   `m2.supervision.index` `/asesmen/anak-bimbingan`. `m2.overview` dan `m2.schedules.index` kini punya tampilan per peran untuk
   Mahasiswa dan Dosen.

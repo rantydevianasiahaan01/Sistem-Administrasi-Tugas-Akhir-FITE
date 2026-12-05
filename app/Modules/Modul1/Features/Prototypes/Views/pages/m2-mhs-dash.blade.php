@@ -19,7 +19,7 @@
             <p class="mt-1 font-semibold text-fite-text">Sudah memenuhi syarat Seminar Proposal.</p>
             <p class="mt-1 text-sm text-fite-text-secondary">Dosen penguji sudah ditetapkan Koordinator TA (Penguji 1: Samuel Pardede, S.T., M.Kom. · Penguji 2: Jaya Santoso, S.Si., M.Si.). Silakan ajukan Seminar Proposal.</p>
         </div>
-        <x-ui.button icon="paper-airplane" :href="Route::has('m2.submissions.mine') ? route('m2.submissions.mine') : null" wire:navigate>Ajukan Seminar Proposal</x-ui.button>
+        <x-ui.button icon="paper-airplane" :href="Route::has('m2.submissions.index') ? route('m2.submissions.index') : null" wire:navigate>Ajukan Seminar Proposal</x-ui.button>
     </div>
 
     <x-ui.card class="p-6">

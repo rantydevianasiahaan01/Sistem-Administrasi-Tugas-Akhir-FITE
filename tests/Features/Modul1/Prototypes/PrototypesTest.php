@@ -47,7 +47,6 @@ it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', fu
     // Modul 2 (nama route m2.*, sesuai rancangan route)
     ['mhs_kelompok', '/jadwal-sidang', 'Jadwal Seminar/Sidang'],
     ['mhs_kelompok', '/ringkasan-asesmen', 'Dashboard Mahasiswa'],
-    ['mhs_kelompok', '/pengajuan-seminar', 'Pemeriksaan Otomatis Syarat Maju'],
     ['mhs_kelompok', '/revisi-saya', 'Belum ada revisi'],
     ['mhs_kelompok', '/artefak-akhir', 'Checklist artefak akhir · S1IF'],
     ['mhs_kelompok', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
@@ -128,4 +127,4 @@ it('mahasiswa belum berkelompok: halaman Seminar & Sidang dan Nilai & Kelulusan 
     $this->actingAs($this->users['mahasiswa'])->get($uri)->assertForbidden()
         ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
     $this->actingAs($this->users['mhs_kelompok'])->get($uri)->assertOk()->assertDontSee('Menu terkunci');
-})->with(['/ringkasan-asesmen', '/pengajuan-seminar', '/jadwal-sidang', '/revisi-saya', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);
+})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi-saya', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);

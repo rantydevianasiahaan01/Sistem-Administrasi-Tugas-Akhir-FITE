@@ -1,4 +1,4 @@
-{{-- PROTOTIPE Modul 2 · Pengajuan Seminar/Sidang mahasiswa (HTML v6 #/m2/mhs-ajuan), usulan m2.submissions.mine. --}}
+{{-- PROTOTIPE Modul 2 · Pengajuan Seminar/Sidang mahasiswa (HTML v6 #/m2/mhs-ajuan), cadangan m2.submissions.index bila halaman asli F06.1 belum ada. --}}
 @php
     $tahapList = ['sempro' => 'Seminar Proposal · aktif', 'ta1' => 'Sidang TA-I', 'semhas' => 'Seminar Hasil', 'ta2' => 'Sidang TA-II'];
     $tahap = array_key_exists((string) request('tahap'), $tahapList) ? (string) request('tahap') : 'sempro';

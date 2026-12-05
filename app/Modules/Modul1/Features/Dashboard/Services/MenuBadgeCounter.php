@@ -21,6 +21,8 @@ use Throwable;
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
  * - dosen.usulan            : usulan judul prodi yang menunggu dosen
  * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
+ * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
+ *                             (layanan Modul 2 F06.1, Kelompok 5; dihitung hanya bila layanannya tersedia)
  */
 final class MenuBadgeCounter implements MenuBadgeSource
 {
@@ -73,6 +75,31 @@ final class MenuBadgeCounter implements MenuBadgeSource
     {
         $period = $user->study_program_id === null ? null : $this->periods->activePeriod($user->study_program_id);
 
-        return $period === null ? [] : ['pendaftaran' => $this->registrations->statusOf($user->id, $period->id) === 'needs_fix' ? 1 : 0];
+        return ($period === null ? [] : ['pendaftaran' => $this->registrations->statusOf($user->id, $period->id) === 'needs_fix' ? 1 : 0])
+            + ['ajuan' => $this->ajuan($user)];
+    }
+
+    /** Logika lencana "Pengajuan Seminar/Sidang" sama dengan sidebar Kelompok 5 (PR #56). */
+    private function ajuan(User $user): int
+    {
+        $svc = \App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class;
+        if (! class_exists($svc)) {
+            return 0;
+        }
+        try {
+            $s = app($svc);
+            $group = $s->resolveStudentGroup($user);
+            if ($group === null) {
+                return 0;
+            }
+            $stage = $s->activeStageForGroup($group);
+            $existing = $stage->isBackedByContract ? $s->findSubmission($group->id, $stage->id) : null;
+            $gate = ($stage->isActive() && $stage->isBackedByContract) ? $s->evaluateGate($group->id, $stage->id) : null;
+
+            return (($existing === null && $gate !== null && $gate->passed)
+                || $existing?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected) ? 1 : 0;
+        } catch (Throwable) {
+            return 0;
+        }
     }
 }

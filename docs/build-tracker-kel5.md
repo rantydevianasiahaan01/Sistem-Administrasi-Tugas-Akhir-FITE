@@ -15,7 +15,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.5`, `F08.6`, `F08.9` (dulu F08.8) 🟡 (logika + tes; `F08.6` & `F08.9` sudah diselaraskan v2.0) |
-| M09 `Revisions` | 🟡 | 0 / 5 selesai; `F09.3` 🟡 (logika + 12 tes) |
+| M09 `Revisions` | 🟡 | 0 / 5 selesai; `F09.3` 🟡 (logika + 13 tes; `F09.3` sudah diselaraskan v2.0) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
@@ -35,7 +35,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | `F06.5` *(dulu F06.6)* | `Submissions/Services/SubmissionWorkflow.php`, `ApprovalStep.php` | Langkah verifikasi BAAF dihapus; alur M06 tetap `Pembimbing → Koordinator` | Hapus kasus `Baaf` dari `ApprovalStep` & `defaultChain()` |
 | `F08.6` | `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Data/*` | Disederhanakan menjadi 3 kategori (`passed_without_revision`, `passed_with_revision`, `failed_retake`) oleh Ketua Sidang saja (tanpa saran otomatis & tanpa konfirmasi 4 dosen) | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-berita-acara`) |
 | `F08.9` *(dulu F08.8)* | `Assessment/Services/ScoreLockService.php`, `ScoreLockStatus.php` | Hash SHA-256 dihapus; ERD v2.0 memakai status `locked` + tabel `score_unlocks` | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-kunci-nilai`) |
-| `F09.3` | `Revisions/Data/RevisionStatus.php` | Logika inti tetap sesuai; ERD v2.0 memakai enum `in_progress`, `returned`, `completed` | Penyesuaian minor nama enum saat menyambung Model |
+| `F09.3` | `Revisions/Data/RevisionStatus.php`, `RevisionApprovalService.php` | ERD v2.0 memakai enum `in_progress`, `returned`, `completed` | ✅ Selesai 5 Des 2026 (branch `fix/m2-revisions-status`) |
 | `F08.5`, `F10.2`, `F10.3` | `ScoreCalculatorService`, `FinalGradeCalculator`, `GradeConverterService` | Selaras penuh dengan v2.0 (`F10.2` sudah fleksibel untuk komponen baru `examination` F08.8) | Tidak perlu ubah logika inti |
 | Folder `Signatures` | `app/Modules/Modul2/Features/Signatures`, `tests/Features/Modul2/Signatures` | F00.9 dihapus dari cakupan | Hapus folder kerangka kosong |
 
@@ -148,8 +148,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 12 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
-| Model `revisions` & `revision_approvals` (selaraskan enum `in_progress`), route, Policy | — | ⛔ menunggu migrasi `schema/` K4 |
+| Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
+| Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -206,3 +206,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 4 Des 2026 | Tracker diselaraskan ke spesifikasi Modul 2 v2.0 / SRS v3.0: **42 fitur** (35 Must, 7 Should; 147 SP), 10 fitur dihapus termasuk `F00.9 Signatures`, 2 fitur baru (`F07.1`, `F08.8`), ID lama dipetakan ulang (`F06.6→F06.5`, `F08.8→F08.9`), dan dampak terhadap kode yang sudah ada dicatat |
 | 4 Des 2026 | `F08.9` diselaraskan ke v2.0: tanpa hash, status `locked`, 14 tes lolos (branch `fix/m2-assessment-kunci-nilai`) |
 | 4 Des 2026 | `F08.6` diselaraskan ke v2.0: 3 kategori keputusan oleh Ketua Sidang, satu keputusan per jadwal, 14 tes lolos (branch `fix/m2-assessment-berita-acara`) |
+| 5 Des 2026 | Migrasi `schema/` M06–M09 masuk `main` (PR #55, #57; disetujui K4). `F09.3` diselaraskan ke v2.0: status `in_progress`/`returned`/`completed`, keputusan hanya bila ada kiriman, 13 tes lolos (branch `fix/m2-revisions-status`) |
