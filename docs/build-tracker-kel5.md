@@ -15,11 +15,11 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`, `F08.3`, `F08.5`, `F08.6`, `F08.9` 🟡 (logika + tes v2.1 lolos) |
-| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`, `F09.3` 🟡 (logika + tes v2.1 lolos) |
+| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`, `F09.3`, `F09.4` 🟡 (logika + tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 10 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.3, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 11 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.3, F09.4, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -156,9 +156,9 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | F09.1 | Daftar revisi wajib otomatis dari file feedback | M | 3 | 🟡 | 🟡 |
 | F09.2 | Unggah dokumen revisi disertai tanggapan per lembar | M | 3 | 🟡 | ⬜ |
 | F09.3 | Approval revisi oleh penguji dan pembimbing | M | 5 | 🟢 | 🟡 |
-| F09.4 | Tenggat oleh Ketua Sidang, pengingat, & eskalasi | M | 5 | 🟡 | ⬜ |
+| F09.4 | Tenggat oleh Ketua Sidang, pengingat, & eskalasi | M | 5 | 🟡 | 🟡 |
 
-**F09.1 (5 Des 2026, branch `feat/m2-revisions-daftar-otomatis`) — 🟡 logika v2.1 selesai:**
+**F09.1 (5 Des 2026, PR #67 masuk `main`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
@@ -171,6 +171,13 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 |---|---|---|
 | Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
 | Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
+
+**F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
+| Model `revisions` & `revision_notifications`, penjadwal pengingat/eskalasi (F00.7), Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -231,4 +238,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 5 Des 2026 | Migrasi `schema/` M10–M12 masuk `main` (PR #59, #60) |
 | 5 Des 2026 | PRD & ERD v2.1, build plan v1.1: mengikuti desain Figma (daftar hadir, berita acara, tenggat dan tanggapan revisi), F09.5 dihapus; 41 fitur, 144 SP |
 | 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
-| 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), dan `F09.1` daftar revisi wajib otomatis (4 tes) |
+| 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |

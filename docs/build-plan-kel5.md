@@ -344,4 +344,4 @@ Sebuah fitur dianggap selesai bila:
 | 3 Des 2026 | K5-A3, K5-A4 selesai (`Modul2ServiceProvider` aktif); logika + tes F08.8 (lama), F10.3, F10.2, F08.5, F08.6, F09.3 selesai 🟡 |
 | 4 Des 2026 | **Versi 1.0:** diselaraskan penuh dengan paket spesifikasi Modul 2 v2.0 / SRS v3.0 (42 fitur: 35 Must, 7 Should; 147 SP; 7 folder fitur tanpa `Signatures`; 10 fitur dihapus, 2 fitur baru `F07.1` & `F08.8`; pembagian kerja Manuel 74 SP vs Jose 73 SP; penanda 🟢/🟡/⛔ diperbarui mengikuti ketersediaan kontrak & 14 Fake di `main`) |
 | 5 Des 2026 | **Versi 1.1:** mengikuti PRD & ERD v2.1: F09.5 dihapus (41 fitur, 144 SP); F08.2, F08.3, F08.6, F09.2, F09.4 disesuaikan dengan desain; pertanyaan K5-Q4 dan K5-Q5 ditambahkan |
-| 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`017`, PR #62) & uji constraint (PR #63) masuk `main`; logika v2.1 `F08.6` (PR #64), `F08.2` (PR #65), `F08.3` (PR #66), dan `F09.1` selesai 🟡 |
+| 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`017`, PR #62) & uji constraint (PR #63) masuk `main`; logika v2.1 `F08.6` (PR #64), `F08.2` (PR #65), `F08.3` (PR #66), `F09.1` (PR #67), dan `F09.4` selesai 🟡 |
