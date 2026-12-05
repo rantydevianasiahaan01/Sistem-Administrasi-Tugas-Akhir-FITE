@@ -92,6 +92,23 @@ SELECT t('M10 finalisasi lengkap boleh', $q$UPDATE final_grades SET status='fina
 SELECT t('M10 sanggahan tanpa alasan', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason) VALUES (100,5,'  ')$q$, '23514');
 SELECT t('M10 sanggahan diputus tanpa catatan', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason,status,decided_by,decided_at) VALUES (100,5,'salah hitung','rejected',2,now())$q$, '23514');
 SELECT t('M10 sanggahan diputus lengkap boleh', $q$INSERT INTO grade_appeals (final_grade_id,submitted_by,reason,status,decision_note,decided_by,decided_at) VALUES (100,5,'salah hitung','accepted','diperbaiki',2,now())$q$, 'ok');
+-- Modul 2 · M11
+SELECT t('M11 artefak tanpa file maupun tautan', $q$INSERT INTO final_artifacts (ta_group_id,student_id,required_document_id,file_id,link_url,status,note,reviewed_by,uploaded_at) VALUES (1,5,1,NULL,NULL,'uploaded',NULL,NULL,now())$q$, '23514');
+SELECT t('M11 artefak dikembalikan tanpa catatan', $q$INSERT INTO final_artifacts (ta_group_id,student_id,required_document_id,file_id,link_url,status,note,reviewed_by,uploaded_at) VALUES (1,5,1,1,NULL,'returned',' ',4,now())$q$, '23514');
+SELECT t('M11 artefak disetujui tanpa peninjau', $q$INSERT INTO final_artifacts (ta_group_id,student_id,required_document_id,file_id,link_url,status,note,reviewed_by,uploaded_at) VALUES (1,5,1,1,NULL,'approved',NULL,NULL,now())$q$, '23514');
+SELECT t('M11 artefak tautan disetujui boleh', $q$INSERT INTO final_artifacts (ta_group_id,student_id,required_document_id,file_id,link_url,status,note,reviewed_by,uploaded_at) VALUES (1,5,1,NULL,'https://repo','approved',NULL,4,now())$q$, 'ok');
+SELECT t('M11 artefak ganda per item', $q$INSERT INTO final_artifacts (ta_group_id,student_id,required_document_id,file_id,link_url,status,note,reviewed_by,uploaded_at) VALUES (1,5,1,1,NULL,'uploaded',NULL,NULL,now())$q$, '23505');
+SELECT t('M11 STMS tanpa hasil sidang', $q$INSERT INTO graduation_letters (ta_group_id,student_id,type,letter_number,file_id,assessment_result_id,final_grade_id,is_yudisium_ready,issued_by,issued_on) VALUES (1,5,'stms','STMS-1',1,NULL,NULL,false,1,current_date)$q$, '23514');
+SELECT t('M11 SKL tanpa nilai akhir', $q$INSERT INTO graduation_letters (ta_group_id,student_id,type,letter_number,file_id,assessment_result_id,final_grade_id,is_yudisium_ready,issued_by,issued_on) VALUES (1,5,'skl','SKL-1',1,NULL,NULL,false,1,current_date)$q$, '23514');
+SELECT t('M11 STMS ditandai siap yudisium', $q$INSERT INTO graduation_letters (ta_group_id,student_id,type,letter_number,file_id,assessment_result_id,final_grade_id,is_yudisium_ready,issued_by,issued_on) VALUES (1,5,'stms','STMS-1',1,100,NULL,true,1,current_date)$q$, '23514');
+SELECT t('M11 SKL siap yudisium boleh', $q$INSERT INTO graduation_letters (ta_group_id,student_id,type,letter_number,file_id,assessment_result_id,final_grade_id,is_yudisium_ready,issued_by,issued_on) VALUES (1,5,'skl','SKL-1',1,NULL,100,true,1,current_date)$q$, 'ok');
+SELECT t('M11 nomor surat ganda', $q$INSERT INTO graduation_letters (ta_group_id,student_id,type,letter_number,file_id,assessment_result_id,final_grade_id,is_yudisium_ready,issued_by,issued_on) VALUES (1,5,'stms','SKL-1',1,100,NULL,false,1,current_date)$q$, '23505');
+SELECT t('M11 repositori ganda per kelompok', $q$INSERT INTO repository_entries (ta_group_id,title,abstract,year) VALUES (1,'A','a',2026),(1,'B','b',2026)$q$, '23505');
+-- Modul 2 · M12
+SELECT t('M12 jenis ekspor tidak dikenal', $q$INSERT INTO report_exports (requested_by,type) VALUES (1,'scores')$q$, '23514');
+SELECT t('M12 ekspor nilai oleh Koordinator boleh', $q$INSERT INTO report_exports (requested_by,type,academic_period_id,study_program_id) VALUES (2,'final_grades',1,1)$q$, 'ok');
+SELECT t('M12 dua peringatan aktif sejenis', $q$INSERT INTO early_warnings (ta_group_id,type,message,detected_at) VALUES (1,'low_guidance','m',now()),(1,'low_guidance','m',now())$q$, '23505');
+SELECT t('M12 peringatan baru setelah selesai boleh', $q$INSERT INTO early_warnings (ta_group_id,type,message,detected_at,resolved_at) VALUES (1,'behind_timeline','m',now(),now()),(1,'behind_timeline','m',now(),NULL)$q$, 'ok');
 
 SELECT t('account_type tidak dikenal', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x1','X','admin','x')$q$, '23514');
 SELECT t('akun koordinator tanpa prodi', $q$INSERT INTO users (username,name,account_type,password) VALUES ('x2','X','coordinator','x')$q$, '23514');
