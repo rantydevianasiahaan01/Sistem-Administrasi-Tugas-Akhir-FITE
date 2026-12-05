@@ -7,13 +7,14 @@ namespace App\Modules\Modul2\Features\Assessment\Data;
 use DateTimeImmutable;
 
 /**
- * Keputusan hasil satu jadwal sidang oleh Ketua Sidang (baris assessment_results, F08.6).
- * Nomor dan file berita acara diisi terpisah setelah PDF dibuat generator F00.8, sehingga
- * kegagalan PDF tidak menghapus keputusan (AC-F08.6-06).
+ * Keputusan resmi satu jadwal sidang (baris assessment_results, F08.6 v2.1).
+ * Baru terbentuk setelah versi terbaru berita acara dikonfirmasi lengkap oleh seluruh dosen wajib.
  */
 final readonly class AssessmentDecision
 {
     public function __construct(
+        public int $minutesVersion,
+        public string $minutesNumber,
         public AssessmentOutcome $outcome,
         public int $decidedBy,
         public DateTimeImmutable $decidedAt,
