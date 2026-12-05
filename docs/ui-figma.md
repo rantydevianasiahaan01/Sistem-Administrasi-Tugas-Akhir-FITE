@@ -267,3 +267,19 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
   pemetaan) + kartu "Seminar & Sidang · Terkunci".
 - Lain-lain: waktu usulan judul kini WIB, label tahap penilaian berbahasa Indonesia, identitas header mahasiswa demo
   "NIM … · Peserta TA <periode>".
+
+## Tahap 14 — Kontrak Modul 1 asli untuk gerbang pengajuan (finalisasi)
+
+- **Masalah:** halaman *Pengajuan Seminar/Sidang* (Modul 2) error 500 "Kelompok dengan id N tidak ditemukan"
+  untuk kelompok yang dibentuk lewat alur asli, karena `ReadinessService`, `DocumentReader`, dan `ProgressReader`
+  masih memakai Fake (hanya mengenal kelompok contoh id 1–4).
+- **Perbaikan:** implementasi asli berbasis database, diikat di `bindings.php` fitur masing-masing:
+  - `Documents/Services/DatabaseDocumentReader` — checklist dokumen wajib tahap (dokumen `per_student` dipecah per anggota),
+    status dari `document_submissions`, hasil Turnitin/GenAI dari `similarity_checks`.
+  - `Readiness/Services/DatabaseReadinessService` — syarat maju: pembimbing dipublikasikan, MoM disetujui ≥ `min_guidance`,
+    dokumen tahap disetujui, similarity lulus validasi Koordinator; alasan belum siap dikembalikan sebagai `Reason`.
+  - `Monitoring/Services/DatabaseProgressReader` — kemajuan kelompok untuk mahasiswa/dosen/koordinator + kalender
+    (jadwal bimbingan terkonfirmasi dan jendela timeline).
+- Label "Prototipe tampilan · data contoh…" dihilangkan; halaman prototipe tampil polos.
+- Tes: `tests/Features/Modul1/Readiness/KesiapanMajuTest.php`. Seluruh suite: 537 lulus.
+- Penelusuran semua tautan menu dan isi halaman untuk tiap peran (mahasiswa, dosen, koordinator, BAAF): tanpa 404/500.

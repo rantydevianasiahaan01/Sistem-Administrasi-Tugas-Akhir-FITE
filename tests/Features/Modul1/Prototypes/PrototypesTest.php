@@ -32,9 +32,9 @@ beforeEach(function () {
     $this->users['mhs_kelompok'] = $mhs;
 });
 
-it('setiap halaman prototipe tampil untuk perannya dan ditandai "Prototipe"', function (string $role, string $uri, string $judul) {
+it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampilan" (tampilan polos)', function (string $role, string $uri, string $judul) {
     $this->actingAs($this->users[$role])->get($uri)
-        ->assertOk()->assertSee($judul)->assertSee('Prototipe');
+        ->assertOk()->assertSee($judul)->assertDontSee('Prototipe tampilan');
 })->with([
     ['mahasiswa', '/timeline', 'Timeline Periode'],
     ['dosen', '/topik-saya', 'Topik TA Saya'],
