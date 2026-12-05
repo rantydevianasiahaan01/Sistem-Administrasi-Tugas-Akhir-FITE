@@ -2,7 +2,7 @@
 
 > **Sistem Administrasi Tugas Akhir FITE (Paperless)** · Kelompok 5 (Tim B), APPL 2026
 > **Versi:** 2.1 (5 Desember 2026, penyelarasan dengan desain Figma) · **Status:** draf, ditinjau PM Kelompok 5
-> **Acuan:** Pembagian Modul TA — Modul 2 (baru), Product Backlog Modul 2 Kelompok 5 (baru, PB-B01–PB-B67), User Story Modul 2 M06–M12 v2.0, Use Case Diagram Modul 2 M06–M12 v2.0, Use Case Scenario Modul 2 M06–M12 v2.0. Dokumen turunan yang masih mengikuti versi lama: [ERD Modul 2 v1.1](ERD-modul2.md), [Build Plan](build-plan-kel5.md), [Build Tracker](build-tracker-kel5.md) (diperbarui lewat PB-B30).
+> **Acuan:** Pembagian Modul TA — Modul 2 (baru), Product Backlog Modul 2 Kelompok 5 (baru, PB-B01–PB-B67), User Story Modul 2 M06–M12 v2.0, Use Case Diagram Modul 2 M06–M12 v2.0, Use Case Scenario Modul 2 M06–M12 v2.0. Dokumen turunan: [ERD Modul 2 v2.1](ERD-modul2.md), [Build Plan](build-plan-kel5.md), [Build Tracker](build-tracker-kel5.md). SRS, Use Case, User Story, dan Class Diagram belum memuat perubahan versi 2.1 (diperbarui lewat PB-B30).
 
 ## Daftar Isi
 
