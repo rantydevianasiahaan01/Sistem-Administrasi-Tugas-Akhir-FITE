@@ -1,7 +1,7 @@
 # PRD — Modul 2: Asesmen, Penilaian, dan Kelulusan
 
 > **Sistem Administrasi Tugas Akhir FITE (Paperless)** · Kelompok 5 (Tim B), APPL 2026
-> **Versi:** 2.0 (4 Desember 2026, pembagian modul baru) · **Status:** draf, ditinjau PM Kelompok 5
+> **Versi:** 2.1 (5 Desember 2026, penyelarasan dengan desain Figma) · **Status:** draf, ditinjau PM Kelompok 5
 > **Acuan:** Pembagian Modul TA — Modul 2 (baru), Product Backlog Modul 2 Kelompok 5 (baru, PB-B01–PB-B67), User Story Modul 2 M06–M12 v2.0, Use Case Diagram Modul 2 M06–M12 v2.0, Use Case Scenario Modul 2 M06–M12 v2.0. Dokumen turunan yang masih mengikuti versi lama: [ERD Modul 2 v1.1](ERD-modul2.md), [Build Plan](build-plan-kel5.md), [Build Tracker](build-tracker-kel5.md) (diperbarui lewat PB-B30).
 
 ## Daftar Isi
@@ -40,7 +40,9 @@ Modul 2 mendigitalkan proses Tugas Akhir setelah bimbingan di Modul 1: pengajuan
 
 Versi 1.1 disusun dari prototipe v7 dan SRS rev7. Setelah validasi ulang pembagian modul (PB-B17), lingkup Modul 2 berubah dari 43 fitur (37 Must, 6 Should, 167 SP) menjadi 42 fitur (35 Must, 7 Should, 147 SP). Nomor fitur mengikuti dokumen Pembagian Modul baru dan nomor use case mengikuti User Story v2.0 (UC-01–UC-42).
 
-| Area | Versi 1.1 | Versi 2.0 |
+Versi 2.1 menyelaraskan daftar hadir (F08.2), lembar masukan (F08.3), berita acara (F08.6), serta tenggat dan tanggapan revisi (M09) dengan desain Figma yang disepakati tim, dan menghapus F09.5; lingkup menjadi 41 fitur (35 Must, 6 Should, 144 SP). Tabel di bawah membandingkan versi 1.1 dengan versi yang berlaku sekarang.
+
+| Area | Versi 1.1 | Versi 2.x |
 |---|---|---|
 | Tanda tangan digital (F00.9) | Rekap Nilai dan STMS bertanda tangan digital, verifikasi QR publik | Dihapus dari lingkup Modul 2 |
 | Kunci nilai | Kunci dengan hash SHA-256 (F08.8 lama) | F08.9: nilai terkunci setelah dikirim, buka kunci hanya oleh Koordinator dengan alasan; tanpa hash |
@@ -49,11 +51,11 @@ Versi 1.1 disusun dari prototipe v7 dan SRS rev7. Setelah validasi ulang pembagi
 | Alur approval | Rantai dari konfigurasi; langkah BAAF dapat diaktifkan per prodi | Gate → Dosen Pembimbing → Koordinator TA (F06.4); tidak ada verifikasi BAAF |
 | Penjadwalan | Koordinator menetapkan tanggal dan sesi; deteksi bentrok (F07.2 lama) | Koordinator menyusun hari dan jam (F07.1); BAAF menetapkan ruangan atau tautan daring (F07.2) dan mempublikasikan (F07.3); deteksi bentrok dihapus |
 | Penjadwalan ulang (F07.4) | Koordinator dan BAAF | BAAF (Should) |
-| Daftar hadir (F08.2) | Ketua Sidang (Pembimbing 1), formulir berversi | Pembimbing 1 (Ketua Sidang) |
+| Daftar hadir (F08.2) | Ketua Sidang (Pembimbing 1), formulir berversi | Pembimbing 1 (Ketua Sidang) mengunggah pindaian templat yang sudah diisi (2.1) |
 | Lembar masukan (F08.3) | Lembar feedback per poin, poin wajib revisi | Lembar masukan per kelompok beserta file feedback yang menjadi sumber daftar revisi |
 | Penilaian proses pengujian | Tidak ada | F08.8 baru: penguji menilai proses pengujian dengan rubrik konfigurasi |
-| Berita acara (F08.6) | Empat kategori keputusan, saran sistem, konfirmasi empat dosen | Tiga kategori (Lulus Tanpa Perbaikan, Lulus Dengan Perbaikan, Tidak Lulus Dengan Seminar Ulang) ditetapkan Pembimbing 1 (Ketua Sidang) |
-| Revisi (M09) | Tanggapan per poin; tenggat dari Ketua Sidang; eskalasi ke Koordinator | Catatan dan tanggapan (tidak per poin); tenggat dari timeline; eskalasi ke Ketua Sidang |
+| Berita acara (F08.6) | Empat kategori keputusan, saran sistem, konfirmasi empat dosen | Tiga kategori (Lulus Tanpa Perbaikan, Lulus Dengan Perbaikan, Tidak Lulus Dengan Seminar Ulang) ditetapkan Pembimbing 1 (Ketua Sidang); berita acara diunggah dari templat dan dikonfirmasi Pembimbing 2 serta penguji (2.1) |
+| Revisi (M09) | Tanggapan per poin; tenggat dari Ketua Sidang; eskalasi ke Koordinator | Tanggapan per lembar masukan dan catatan umum opsional; tenggat ditetapkan dan dapat diubah Ketua Sidang; eskalasi ke Ketua Sidang; tanpa alur perpanjangan (2.1) |
 | Nilai akhir (M10) | Finalisasi dengan hash dan Rekap Nilai bertanda tangan | Finalisasi dan publikasi oleh Koordinator; ekspor nilai hanya Koordinator; sanggahan nilai (F10.6, Should) kembali masuk lingkup |
 | Artefak dan surat (M11) | Pembimbing → verifikasi BAAF → STMS/SKL; arsip ke Perpustakaan/BAA | Pembimbing menyetujui, lalu BAAF menerbitkan STMS (F11.3) dan SKL (F11.4); verifikasi BAAF dan arsip perpustakaan dihapus |
 | Laporan (F12.4) | Koordinator dan BAAF, termasuk jadwal dan nilai | BAAF mengekspor rekap TA dan SK tanpa nilai |
@@ -72,7 +74,7 @@ Versi 1.1 disusun dari prototipe v7 dan SRS rev7. Setelah validasi ulang pembagi
 
 | Tujuan | Cara | Ukuran |
 |---|---|---|
-| Tanpa kertas | Persetujuan Layak/Siap Maju, approval Koordinator, daftar hadir, lembar masukan, berita acara, dan approval revisi dilakukan di sistem; berita acara, STMS, dan SKL dibuat sebagai PDF bernomor dari data (F00.8 Modul 1). | 0 formulir kertas pada satu siklus TA penuh (uji end-to-end PB-B58). |
+| Tanpa kertas | Persetujuan Layak/Siap Maju, approval Koordinator, lembar masukan, konfirmasi berita acara, dan approval revisi dilakukan di sistem; daftar hadir dan berita acara diisi dari templat lalu diarsipkan sebagai unggahan; STMS dan SKL dibuat sebagai PDF bernomor dari data (F00.8 Modul 1). | 0 formulir kertas pada satu siklus TA penuh (uji end-to-end PB-B58). |
 | Hanya kelompok layak yang maju | Gate otomatis membaca API kesiapan maju Modul 1 (F05.9) sebelum pengajuan masuk antrean. | 100% pengajuan yang gagal satu syarat ditolak di gate dengan daftar syarat yang kurang (uji skenario F06.2). |
 | Jadwal jelas bagi semua pihak | Koordinator menyusun hari dan jam, BAAF menetapkan ruangan atau tautan lalu mempublikasikan undangan. | Setiap jadwal terbit memuat hari, jam, dan ruangan atau tautan; undangan diterima mahasiswa, pembimbing, dan penguji (uji F07.3). |
 | Penilaian objektif dan dapat ditelusuri | Rubrik dari konfigurasi, hitung otomatis sesuai bobot penilai, rincian asal angka tersimpan. | Selisih 0 antara hitungan sistem dan lembar Excel Koordinator untuk data uji. |
@@ -1065,22 +1067,24 @@ Kriteria penerimaan (draf, ditulis lengkap saat masuk sprint):
 | BR-06 | Dewan penguji ditetapkan di Modul 1. Koordinator TA menyusun hari dan jam hanya untuk pengajuan yang sudah disetujui Koordinator dan dewan pengujinya sudah tersedia. | F07.1 |
 | BR-07 | BAAF menetapkan ruangan atau tautan daring (salah satu wajib) setelah hari dan jam disusun Koordinator, lalu mempublikasikan jadwal. Jadwal yang belum lengkap tidak dapat dipublikasikan. | F07.2, F07.3 |
 | BR-08 | Berkas sidang, lembar masukan, dan form penilaian hanya dapat diakses pembimbing dan penguji yang ditugaskan pada kelompok itu; berkas terbuka setelah jadwal terbit. | F08.1, F08.3, F08.4 |
-| BR-09 | Ketua Sidang adalah Dosen Pembimbing 1. Hanya Ketua Sidang yang mengisi daftar hadir dan menetapkan keputusan hasil serta berita acara. | F08.2, F08.6 |
+| BR-09 | Ketua Sidang adalah Dosen Pembimbing 1. Hanya Ketua Sidang yang mengunggah daftar hadir dan berita acara, menetapkan keputusan hasil, serta menetapkan tenggat revisi. | F08.2, F08.6, F09.4 |
 | BR-10 | Lembar masukan diisi per dosen per kelompok (bukan per mahasiswa). File feedback dari penguji dan pembimbing menjadi sumber daftar revisi. | F08.3, F09.1 |
 | BR-11 | Komponen, bobot penilai, rubrik (sidang, pembimbingan, pengujian, administrasi), skala huruf, dan checklist artefak selalu dibaca dari konfigurasi prodi (Modul 1); perubahan konfigurasi tidak memerlukan perubahan kode. Skor di luar rentang rubrik ditolak. | F08.4, F08.5, F08.7, F08.8, F10.1–F10.3, F11.1 |
 | BR-12 | Nilai belum final selama masih ada penilai yang belum mengirim; sistem menyebutkan penilai yang belum mengirim. | F08.5 |
-| BR-13 | Keputusan hasil hanya tiga: Lulus Tanpa Perbaikan (kegiatan selesai, tanpa revisi), Lulus Dengan Perbaikan (tahap revisi terbuka), dan Tidak Lulus Dengan Seminar Ulang (mahasiswa mengajukan ulang kegiatan yang sama). | F08.6, F09.1 |
+| BR-13 | Keputusan hasil hanya tiga, berlaku setelah berita acara dikonfirmasi lengkap: Lulus Tanpa Perbaikan (kegiatan selesai, tanpa revisi), Lulus Dengan Perbaikan (tahap revisi terbuka), dan Tidak Lulus Dengan Seminar Ulang (mahasiswa mengajukan ulang kegiatan yang sama). | F08.6, F09.1 |
 | BR-14 | Nilai terkunci begitu dikirim penilai. Hanya Koordinator TA yang dapat membuka kunci, wajib dengan alasan, dan alasan tercatat di riwayat. | F08.9 |
-| BR-15 | Revisi wajib disertai dokumen, catatan, dan tanggapan; versi lama tetap tersimpan. Revisi selesai bila semua penguji dan pembimbing menyetujui. | F09.2, F09.3 |
-| BR-16 | Tenggat revisi berasal dari timeline (Modul 1). Pengingat dikirim saat tenggat mendekat (tidak dikirim bila revisi sudah diunggah); revisi lewat tenggat dieskalasi ke Ketua Sidang. | F09.4 |
+| BR-15 | Revisi wajib disertai dokumen dan tanggapan untuk setiap lembar masukan; catatan umum opsional; versi lama tetap tersimpan. Revisi selesai bila semua penguji dan pembimbing menyetujui. | F09.2, F09.3 |
+| BR-16 | Tenggat revisi ditetapkan dan dapat diubah Ketua Sidang, tidak lebih awal dari tanggal pelaksanaan, dengan riwayat perubahan. Pengingat dikirim saat tenggat mendekat (tidak dikirim bila revisi sudah diunggah); revisi lewat tenggat dieskalasi ke Ketua Sidang. | F09.4 |
 | BR-17 | Finalisasi nilai hanya bila semua nilai terkunci dan nilai administrasi terisi. Mahasiswa melihat nilai hanya setelah dipublikasikan Koordinator. | F10.4, F12.1 |
 | BR-18 | BAAF tidak berhak melihat atau mengekspor nilai. Ekspor nilai hanya oleh Koordinator; ekspor BAAF (rekap TA dan SK) tidak memuat kolom nilai. | F10.5, F12.4 |
 | BR-19 | Artefak akhir cukup disetujui pembimbing; setelah semua artefak disetujui, BAAF menerima notifikasi untuk menerbitkan surat. Item yang dikembalikan hanya diunggah ulang item itu. | F11.1, F11.2 |
 | BR-20 | STMS hanya terbit untuk hasil Sidang TA-II minimal Lulus Dengan Perbaikan. | F11.3 |
 | BR-21 | SKL hanya terbit bila artefak disetujui pembimbing dan nilai final sudah dipublikasikan; saat terbit, mahasiswa ditandai siap yudisium. | F11.4 |
-| BR-22 | Berita acara, STMS, dan SKL dibuat sebagai PDF bernomor melalui generator Modul 1 (F00.8); notifikasi memakai layanan Modul 1 (F00.7). | F07.3, F08.6, F11.3, F11.4 |
+| BR-22 | STMS dan SKL dibuat sebagai PDF bernomor melalui generator Modul 1 (F00.8); notifikasi memakai layanan Modul 1 (F00.7). | F07.3, F11.3, F11.4 |
 | BR-23 | Setiap persetujuan, penolakan, perubahan status, publikasi, dan pembukaan kunci tercatat pelaku dan waktunya. | Semua |
-| BR-24 | Status hasil asesmen per tahap (keputusan berita acara) dikirim ke Modul 1 tanpa data nilai. | F08.6, PB-B55 |
+| BR-24 | Status hasil asesmen per tahap (keputusan berita acara yang sudah dikonfirmasi lengkap) dikirim ke Modul 1 tanpa data nilai. | F08.6, PB-B55 |
+| BR-25 | Templat daftar hadir, lembar masukan (Seminar Proposal dan Seminar Hasil), dan berita acara adalah berkas Word dari tim yang dipasang lewat seeder; sistem hanya menyimpan dan menyajikannya. Unggahan maksimal 10 MB: daftar hadir PDF/JPG/PNG, file feedback PDF/DOCX, berita acara dan dokumen revisi PDF. | F08.2, F08.3, F08.6, F09.2 |
+| BR-26 | Berita acara dikonfirmasi Pembimbing 2, Penguji 1, dan Penguji 2. Nomor berita acara diisi manual dan unik. Unggah ulang hanya sebelum konfirmasi lengkap dan membatalkan konfirmasi sebelumnya. Tidak ada penolakan di sistem. | F08.6 |
 
 
 ### 6.1 Model Nilai
@@ -1116,7 +1120,7 @@ Semua angka di bawah adalah **konfigurasi bawaan S1IF** yang dibaca dari Modul 1
 | SRS-NFR-04 | Integritas | Nilai terkunci setelah dikirim; perubahan hanya setelah Koordinator membuka kunci dengan alasan yang tercatat. |
 | SRS-NFR-05 | Auditabilitas | Persetujuan, penolakan, perubahan status, publikasi, dan pembukaan kunci tercatat siapa, kapan, dan apa pada entitas terkait. |
 | SRS-NFR-06 | Privasi | Berkas dan nilai hanya dapat diakses pihak berwenang (pembimbing dan penguji kelompok, mahasiswa kelompok setelah publikasi, Koordinator prodi); BAAF tidak mengakses nilai. |
-| SRS-NFR-07 | Paperless | Tidak ada formulir kertas; berita acara, STMS, dan SKL dihasilkan sistem dalam PDF bernomor. |
+| SRS-NFR-07 | Paperless | Arsip kegiatan asesmen tersimpan di sistem: daftar hadir dan berita acara sebagai unggahan dari templat; STMS dan SKL dihasilkan sistem dalam PDF bernomor. |
 | SRS-NFR-08 | Konfigurabilitas | Aturan yang berbeda antarprodi (rubrik, bobot, skala, checklist artefak) tidak ditanam di kode. |
 | SRS-NFR-09 | Kinerja (usulan) | Halaman utama dan dashboard tampil dalam 3 detik pada kondisi normal; pembuatan satu PDF dalam 10 detik. |
 | SRS-NFR-10 | Usabilitas | Dashboard menampilkan langkah berikutnya; pesan penolakan menyebut apa yang harus diperbaiki; tampilan responsif dan konsisten dengan Modul 1. |
@@ -1158,8 +1162,8 @@ Semua angka di bawah adalah **konfigurasi bawaan S1IF** yang dibaca dari Modul 1
 | `ExaminerAssignmentReader` | Grouping | Dewan penguji hasil penetapan di Modul 1 | F07.1, F08.1, F08.3, F08.4, F08.8 |
 | `RoomReader` | MasterData | Master ruangan untuk BAAF | F07.2 |
 | `DocumentReader` | Documents | Berkas pengajuan dan berkas sidang | F06.1, F08.1 |
-| `FileStorageService` | Files | Unggah berkas, file feedback, revisi, artefak; penyimpanan PDF | F08.3, F09.2, F11.1 |
-| `PdfGenerator` (F00.8) | Documents | PDF bernomor: berita acara, STMS, SKL | F08.6, F11.3, F11.4 |
+| `FileStorageService` | Files | Unggah berkas, templat, daftar hadir, berita acara, file feedback, revisi, artefak; penyimpanan PDF | F08.2, F08.3, F08.6, F09.2, F11.1 |
+| `PdfGenerator` (F00.8) | Documents | PDF bernomor: STMS, SKL | F11.3, F11.4 |
 | `NotificationService` (F00.7) | Notifications | Notifikasi in-app untuk perubahan status, undangan, pengingat, eskalasi | F07.3, F07.4, F09.4, F11.2 |
 | `PeriodReader` | MasterData | Filter periode dan prodi | F10.5, F12.4, F12.6 |
 | `AssessmentStatusProvider` (disediakan Kelompok 5) | Modul 2 → Modul 1 | Status hasil per kegiatan tanpa data nilai | F08.6, PB-B55 |
@@ -1175,14 +1179,14 @@ Entitas Modul 2 mengikuti Class Diagram Modul 2 v2.0. Nama tabel difinalkan saat
 |---|---|
 | `Submissions` (M06) | `PengajuanAsesmen`, `HasilGate`, `LangkahApproval` |
 | `Scheduling` (M07) | `Jadwal`, `RiwayatJadwal` |
-| `Assessment` (M08) | `DaftarHadir`, `LembarMasukan`, `Penilaian`, `DetailNilai`, `RiwayatBukaKunci`, `HasilAsesmen`, `SidangDaring` |
-| `Revisions` (M09) | `DaftarRevisi`, `DokumenRevisi`, `PersetujuanRevisi`, `NotifikasiTenggat` |
+| `Assessment` (M08) | `DaftarHadir`, `BeritaAcara`, `KonfirmasiBeritaAcara`, `LembarMasukan`, `Penilaian`, `DetailNilai`, `RiwayatBukaKunci`, `HasilAsesmen`, `SidangDaring` |
+| `Revisions` (M09) | `DaftarRevisi`, `DokumenRevisi`, `TanggapanRevisi`, `PersetujuanRevisi`, `NotifikasiTenggat` |
 | `FinalGrades` (M10) | `NilaiAdministrasi`, `NilaiAkhir`, `SanggahanNilai` |
 | `Graduation` (M11) | `ArtefakAkhir`, `SuratKelulusan`, `RepositoriTA` |
 | `Progress` (M12) | `DashboardMahasiswa`, `DashboardDosen`, `DashboardKoordinator` («view»), `EksporRekap`, `PeringatanDini`, `StatistikTA` |
 | Enumerasi | `StatusPengajuan`, `KeputusanApproval`, `StatusJadwal`, `JenisPenilaian` (SIDANG, PEMBIMBINGAN, PENGUJIAN, ADMINISTRASI), `KeputusanHasil` (tiga kategori), `StatusRevisi`, `StatusArtefak`, `JenisSurat` (STMS, SKL) |
 
-Dampak pada ERD v1.1 yang perlu ditindaklanjuti: tabel `official_documents`, `document_endorsements`, dan `signing_keys` (tanda tangan digital), `assessment_sessions` (sesi ulang), `archive_handovers` (arsip perpustakaan), serta kolom hash nilai dikeluarkan. `feedback_points`, `revision_items`, dan `revision_sheet_responses` ditinjau ulang karena masukan berbentuk file feedback dan tanggapan tidak lagi per poin. Perlu ditambah penyimpanan penilaian proses pengujian, riwayat buka kunci, dan sanggahan nilai. `coordinator_access_grants` menunggu keputusan di Bab 10.
+Penyesuaian tabel dituangkan di [ERD Modul 2 v2.1](ERD-modul2.md): daftar hadir menjadi unggahan berversi, berita acara dan konfirmasinya disimpan tersendiri, tanggapan revisi per lembar masukan, tenggat dicatat beserta penetapnya, dan tabel perpanjangan tenggat dihapus.
 
 
 ## 9. Rencana Rilis
@@ -1218,6 +1222,9 @@ Dampak pada ERD v1.1 yang perlu ditindaklanjuti: tabel `official_documents`, `do
 | Konfigurasi S1SI dan S1TE | Sementara memakai struktur S1IF. | Klien |
 | Batas pengajuan ulang setelah Tidak Lulus | Belum ada aturan jumlah maksimum seminar ulang. | Klien |
 | Nama atribut dan tipe data | Masih rancangan Class Diagram v2.0; diselaraskan dengan ERD dan kontrak integrasi. | Kelompok 4 + 5 |
+| Lembar masukan dan revisi pada TA-I/TA-II | Templat feedback hanya untuk Seminar Proposal dan Seminar Hasil, tetapi desain Sidang TA-I masih menampilkan unggah lembar feedback pembimbing. Perlu dipastikan apakah lembar masukan dan tahap revisi berlaku pada TA-I dan TA-II. | Tim Kelompok 5 |
+| Tempat penyimpanan templat | Usulan: menambah jenis templat pada `form_templates` milik Modul 1 (saat ini hanya `mom`, `la`, `spm_sempro`, wajib per prodi dan periode). Alternatif: tabel milik Modul 2. | Kelompok 4 + 5 |
+| Berkas templat | Berkas Word daftar hadir, lembar masukan, dan berita acara belum diserahkan. | Tim Kelompok 5 |
 
 
 - **Risiko:**
@@ -1257,3 +1264,4 @@ Dampak pada ERD v1.1 yang perlu ditindaklanjuti: tabel `official_documents`, `do
 | 1.1 | 3 Des 2026 | Prototipe v6 → v7: F06.4 dihapus, F06.8 baru, F12.7 ditunda, Ketua Sidang = Pembimbing 1, formulir isian (hadir, feedback, berita acara), hak akses Koordinator; jumlah 43 fitur (37 Must, 6 Should), 167 SP. SRS diperbarui ke rev7 v2.3. |
 
 | 2.0 | 4 Des 2026 | Disesuaikan dengan Pembagian Modul baru, Product Backlog baru, User Story v2.0, Use Case Diagram v2.0, dan Use Case Scenario v2.0: 42 fitur (35 Must, 7 Should), 147 SP; penomoran fitur dan UC baru; F00.9, hash nilai, sesi ulang, deteksi bentrok, verifikasi BAAF, arsip, dan pengguna publik dikeluarkan; F07.1 (jadwal oleh Koordinator) dan F08.8 (penilaian proses pengujian) ditambahkan; aktor diperbarui (Ketua Sidang, BAAF, Koordinator); kriteria penerimaan dari Product Backlog dan Use Case Scenario; aturan bisnis, NFR, kontrak, data, rencana rilis, dan keputusan terbuka diperbarui. |
+| 2.1 | 5 Des 2026 | Mengikuti desain Figma atas kesepakatan tim: daftar hadir diunggah dari templat (F08.2); berita acara diunggah, bernomor manual, dan dikonfirmasi Pembimbing 2 serta penguji (F08.6); templat feedback untuk Seminar Proposal dan Seminar Hasil (F08.3); tanggapan revisi per lembar masukan (F09.2); tenggat revisi ditetapkan Ketua Sidang (F09.4); F09.5 dihapus; BR-25 dan BR-26 baru; 41 fitur, 144 SP. Hash pada kunci nilai dan kolom "Fakta" pada rubrik di desain tidak diikuti. |
