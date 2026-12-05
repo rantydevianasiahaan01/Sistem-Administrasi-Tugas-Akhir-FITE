@@ -6,7 +6,10 @@
     Item grup membuka sub-menu (chevron 16 px). State ciut (`ciut`) dipegang x-data di <body>.
 --}}
 @php
-    $role = \App\Shared\Navigation\CurrentRole::for(auth()->user());
+    use Illuminate\Support\Facades\Route;
+
+    $user = auth()->user();
+    $role = \App\Shared\Navigation\CurrentRole::for($user);
     $roleLabel = config("modul1.roles.$role", ucfirst($role));
     $items = \App\Shared\Navigation\Menu::for($role);
 

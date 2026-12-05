@@ -16,10 +16,11 @@ use Tests\TestCase;
 // ValidationException dan Validator membutuhkan container Laravel.
 uses(TestCase::class);
 
-it('mencatat persetujuan sebagian dan menjaga status submitted sampai keempat dosen setuju', function () {
+it('mencatat persetujuan sebagian dan menjaga status in_progress sampai keempat dosen setuju', function () {
     $at = new DateTimeImmutable('2026-12-03T15:00:00+07:00');
     $result = (new RevisionApprovalService)->approve(
-        currentStatus: RevisionStatus::Submitted,
+        currentStatus: RevisionStatus::InProgress,
+        hasSubmission: true,
         lecturerRole: 'examiner_1',
         lecturerId: SampleData::D1,
         existingDecisionsByRole: [
@@ -29,8 +30,8 @@ it('mencatat persetujuan sebagian dan menjaga status submitted sampai keempat do
         at: $at,
     );
 
-    expect($result->from)->toBe(RevisionStatus::Submitted)
-        ->and($result->to)->toBe(RevisionStatus::Submitted)
+    expect($result->from)->toBe(RevisionStatus::InProgress)
+        ->and($result->to)->toBe(RevisionStatus::InProgress)
         ->and($result->decision)->toBe(RevisionApprovalDecision::Approved)
         ->and($result->note)->toBe('Bab 4 sudah sesuai masukan.')
         ->and($result->isCompleted)->toBeFalse()
@@ -44,7 +45,8 @@ it('mencatat persetujuan sebagian dan menjaga status submitted sampai keempat do
 it('menyelesaikan revisi (completed) saat dosen keempat menyetujui', function () {
     $at = new DateTimeImmutable('2026-12-03T16:00:00+07:00');
     $result = (new RevisionApprovalService)->approve(
-        currentStatus: RevisionStatus::Submitted,
+        currentStatus: RevisionStatus::InProgress,
+        hasSubmission: true,
         lecturerRole: 'examiner_2',
         lecturerId: SampleData::D2,
         existingDecisionsByRole: [
@@ -68,7 +70,8 @@ it('menyelesaikan revisi (completed) saat dosen keempat menyetujui', function ()
 it('mengembalikan revisi dengan catatan wajib dan membuka putaran baru', function () {
     $at = new DateTimeImmutable('2026-12-03T15:30:00+07:00');
     $result = (new RevisionApprovalService)->requestChanges(
-        currentStatus: RevisionStatus::Submitted,
+        currentStatus: RevisionStatus::InProgress,
+        hasSubmission: true,
         lecturerRole: 'examiner_1',
         lecturerId: SampleData::D1,
         note: '  Tabel hasil pengujian masih kurang skenario negatif.  ',
@@ -78,7 +81,7 @@ it('mengembalikan revisi dengan catatan wajib dan membuka putaran baru', functio
         at: $at,
     );
 
-    expect($result->from)->toBe(RevisionStatus::Submitted)
+    expect($result->from)->toBe(RevisionStatus::InProgress)
         ->and($result->to)->toBe(RevisionStatus::Returned)
         ->and($result->decision)->toBe(RevisionApprovalDecision::Returned)
         ->and($result->note)->toBe('Tabel hasil pengujian masih kurang skenario negatif.')
@@ -91,26 +94,42 @@ it('mengembalikan revisi dengan catatan wajib dan membuka putaran baru', functio
 
 it('mewajibkan catatan saat mengembalikan revisi (422)', function (?string $note) {
     (new RevisionApprovalService)->requestChanges(
-        currentStatus: RevisionStatus::Submitted,
+        currentStatus: RevisionStatus::InProgress,
+        hasSubmission: true,
         lecturerRole: 'examiner_1',
         lecturerId: SampleData::D1,
         note: $note,
     );
 })->with([null, '', '   '])->throws(ValidationException::class, 'Catatan pengembalian revisi wajib diisi.');
 
-it('menolak keputusan bila revisi tidak berstatus submitted (409)', function (RevisionStatus $status) {
+it('menolak keputusan bila revisi dikembalikan atau sudah selesai (409)', function (RevisionStatus $status) {
     try {
-        (new RevisionApprovalService)->approve($status, 'examiner_1', SampleData::D1);
+        (new RevisionApprovalService)->approve($status, true, 'examiner_1', SampleData::D1);
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
         expect($e->httpStatus())->toBe(409)
             ->and($e->reasons[0]->code)->toBe('revision_not_submitted');
     }
-})->with([RevisionStatus::Open, RevisionStatus::Returned, RevisionStatus::Completed]);
+})->with([RevisionStatus::Returned, RevisionStatus::Completed]);
+
+it('menolak keputusan bila mahasiswa belum mengunggah dokumen revisi (409)', function () {
+    try {
+        (new RevisionApprovalService)->approve(RevisionStatus::InProgress, false, 'examiner_1', SampleData::D1);
+        $this->fail('Seharusnya melempar RuleViolationException.');
+    } catch (RuleViolationException $e) {
+        expect($e->httpStatus())->toBe(409)
+            ->and($e->reasons[0]->code)->toBe('revision_not_submitted');
+    }
+});
+
+it('memakai tiga status revisi sesuai ERD Modul 2', function () {
+    expect(array_map(fn (RevisionStatus $s) => $s->value, RevisionStatus::cases()))
+        ->toBe(['in_progress', 'returned', 'completed']);
+});
 
 it('menolak peran dosen yang bukan penyetuju revisi (409)', function () {
     try {
-        (new RevisionApprovalService)->approve(RevisionStatus::Submitted, 'coordinator', SampleData::D1);
+        (new RevisionApprovalService)->approve(RevisionStatus::InProgress, true, 'coordinator', SampleData::D1);
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
         expect($e->httpStatus())->toBe(409)
@@ -121,7 +140,8 @@ it('menolak peran dosen yang bukan penyetuju revisi (409)', function () {
 it('menolak keputusan ganda oleh peran yang sama pada putaran berjalan (409)', function () {
     try {
         (new RevisionApprovalService)->approve(
-            currentStatus: RevisionStatus::Submitted,
+            currentStatus: RevisionStatus::InProgress,
+            hasSubmission: true,
             lecturerRole: 'supervisor_1',
             lecturerId: SampleData::D1,
             existingDecisionsByRole: [

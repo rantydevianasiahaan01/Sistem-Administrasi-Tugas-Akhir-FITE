@@ -3,13 +3,12 @@
     Figma "figma-proyek" > Header (M01/B02/K01/D01).
     Logo, nama sistem, notifikasi, nama pengguna + identitas. Dropdown akun: Profil dan Logout.
 --}}
-@props(['unread' => 0])
+@props(['unread' => null])
 
 @php
     $user = auth()->user();
     $role = \App\Shared\Navigation\CurrentRole::for($user);
     $identitas = \App\Shared\Navigation\CurrentRole::identitas($user);
-    // Profil dari fitur Auth (m1.profile.show); logout sesi web dari Fortify (POST /logout).
     $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profile.show') ? route('m1.profile.show') : '#';
     $logoutUrl = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : null;
     $initials = \App\Shared\Navigation\Menu::initials($user->name);
