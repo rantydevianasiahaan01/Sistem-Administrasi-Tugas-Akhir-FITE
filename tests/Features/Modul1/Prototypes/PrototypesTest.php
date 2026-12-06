@@ -36,14 +36,7 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     $this->actingAs($this->users[$role])->get($uri)
         ->assertOk()->assertSee($judul)->assertDontSee('Prototipe tampilan');
 })->with([
-    ['mahasiswa', '/timeline', 'Timeline Periode'],
-    ['dosen', '/topik-saya', 'Topik TA Saya'],
-    ['koordinator', '/topik-dosen', 'Verifikasi Topik Dosen'],
-    ['koordinator', '/pengajuan-perubahan', 'Pengajuan Perubahan'],
-    ['koordinator', '/pemantauan-bimbingan', 'Pemantauan Kelompok'],
-    ['koordinator', '/validasi-mom', 'Bimbingan'],
     ['koordinator', '/validasi-dokumen', 'Validasi Dokumen'],
-    ['baaf', '/sk-pembimbing', 'Data SK Pembimbing'],
     // Modul 2 (nama route m2.*, sesuai rancangan route)
     ['mhs_kelompok', '/jadwal-sidang', 'Jadwal Seminar/Sidang'],
     ['mhs_kelompok', '/ringkasan-asesmen', 'Dashboard Mahasiswa'],

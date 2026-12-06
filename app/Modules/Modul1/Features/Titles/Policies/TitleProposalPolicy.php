@@ -28,7 +28,8 @@ final class TitleProposalPolicy
     /** GET /groups/{group}/title-proposals — anggota dan Koordinator prodi. */
     public function viewForGroup(User $user, GroupSummary $group): bool
     {
-        return $this->gate->isMember($group->id, $user->id) || $user->isCoordinatorOf($group->studyProgramId);
+        return $this->gate->isMember($group->id, $user->id) || $user->isCoordinatorOf($group->studyProgramId)
+            || $this->gate->isPrimarySupervisor($group->id, $user->id) || $this->gate->isSecondarySupervisor($group->id, $user->id);
     }
 
     /** POST /groups/{group}/title-proposals — anggota kelompok. */

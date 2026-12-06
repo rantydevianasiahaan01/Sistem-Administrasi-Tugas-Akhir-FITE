@@ -26,6 +26,9 @@ final class SupervisorValidations extends Component
     /** @var array<int|string, int|string|null> proposalId => id Pembimbing 2 */
     public array $secondary = [];
 
+    /** @var array<int|string, string> proposalId => alasan melebihi kuota (FR-M03-06) */
+    public array $quotaReason = [];
+
     public ?int $rejectingId = null;
 
     public string $note = '';
@@ -47,7 +50,7 @@ final class SupervisorValidations extends Component
         $secondaryId = ($this->secondary[$id] ?? null) ? (int) $this->secondary[$id] : null;
 
         try {
-            $proposals->approveSupervisor($proposal, auth()->user(), $secondaryId);
+            $proposals->approveSupervisor($proposal, auth()->user(), $secondaryId, trim($this->quotaReason[$id] ?? '') ?: null);
             $this->notice = "Judul \"{$proposal->title}\" disetujui. Publikasikan pembimbing di halaman Kelompok.";
             unset($this->secondary[$id]);
         } catch (RuleViolationException $e) {

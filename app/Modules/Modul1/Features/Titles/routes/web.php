@@ -15,3 +15,7 @@ Route::middleware('auth')->group(function () {
     Route::view('penetapan-pembimbing', 'modul1-titles::pages.supervisor-validations')
         ->can('viewValidations', TitleProposal::class)->name('supervisors.validation');
 });
+
+// Topik dosen (FR-M03-01): Dosen "Topik TA", Koordinator "Verifikasi Topik Dosen".
+Route::middleware(['auth', 'role:dosen'])->group(fn () => Route::view('topik-saya', 'modul1-titles::pages.lecturer-topics')->name('topik.index'));
+Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('topik-dosen', 'modul1-titles::pages.coordinator-topics')->name('topik-dosen.index'));

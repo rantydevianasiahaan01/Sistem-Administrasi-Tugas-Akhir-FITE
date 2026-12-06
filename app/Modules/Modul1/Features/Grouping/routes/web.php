@@ -26,3 +26,6 @@ Route::middleware(['auth', 'role:koordinator|baaf'])->group(function () {
     Route::view('sk-pembimbing', 'modul1-grouping::pages.supervisor-sk')->name('dokumen-resmi.index');
     Route::get('exports/supervisor-sk', SupervisorSkExportController::class)->name('exports.supervisor-sk');
 });
+
+// Pengajuan perubahan kelompok (FR-M03-09): keputusan Koordinator. Menggantikan prototipe m1.perubahan.index.
+Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('pengajuan-perubahan', 'modul1-grouping::pages.change-requests')->name('perubahan.index'));
