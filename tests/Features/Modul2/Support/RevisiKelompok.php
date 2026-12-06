@@ -46,7 +46,7 @@ final class RevisiKelompok
      * Data contoh (id eksplisit) membuat urutan id PostgreSQL tertinggal, jadi sinkronkan sebelum menyisipkan baris uji.
      * setval tidak ikut dibatalkan transaksi, tetapi hanya memajukan urutan sehingga tidak berbahaya.
      */
-    private static function sinkronkanUrutanId(): void
+    public static function sinkronkanUrutanId(): void
     {
         foreach (DB::select("select table_name from information_schema.columns where table_schema = current_schema() and column_name = 'id'") as $row) {
             $tabel = $row->table_name;

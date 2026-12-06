@@ -29,6 +29,7 @@ class DatabaseSeeder extends Seeder
             ContractSampleSeeder::class,
             DemoUserSeeder::class,
             Modul2RevisionDemoSeeder::class,
+            Modul2ExamRoomDemoSeeder::class,
         ]);
     }
 }
