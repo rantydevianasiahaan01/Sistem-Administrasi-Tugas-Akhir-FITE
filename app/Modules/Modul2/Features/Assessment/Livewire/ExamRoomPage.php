@@ -455,11 +455,11 @@ final class ExamRoomPage extends Component
         $this->berhasil = null;
         $room = $this->room($workspace);
         $role = (string) $this->role($workspace);
-        $rubrik = $scores->rubric($room, $role);
-        abort_if($rubrik === null, 403, 'Anda tidak menilai rubrik pada tahap ini.');
+        $bagian = $scores->sections($room, $role);
+        abort_if($bagian === [], 403, 'Anda tidak menilai rubrik pada tahap ini.');
 
         try {
-            $scores->submit($room, $rubrik, $role, (int) auth()->id(), $scores->students($room['groupId']), $this->nilai, $this->fakta);
+            $scores->submit($room, $bagian, $role, (int) auth()->id(), $scores->students($room['groupId']), $this->nilai, $this->fakta);
         } catch (RuleViolationException $e) {
             $this->galatNilai = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
 
@@ -475,13 +475,15 @@ final class ExamRoomPage extends Component
     {
         abort_unless($this->demoAllowed(), 403);
         $room = $this->room($workspace);
-        $rubrik = $scores->rubric($room, (string) $this->role($workspace));
-        abort_if($rubrik === null, 403);
+        $bagian = $scores->sections($room, (string) $this->role($workspace));
+        abort_if($bagian === [], 403);
 
         foreach ($scores->students($room['groupId']) as $i => $student) {
-            foreach ($rubrik['items'] as $j => $butir) {
-                $this->nilai[$student['id']][$butir['id']] = 82 - ($i * 4) - ($j % 2 === 0 ? 0 : 2);
-                $this->fakta[$student['id']][$butir['id']] = 'Sesuai pengamatan saat sidang: '.$butir['name'].'.';
+            foreach ($bagian as $section) {
+                foreach ($section['items'] as $j => $butir) {
+                    $this->nilai[$student['id']][$butir['id']] = 86 - ($i * 4) - ($j % 2 === 0 ? 0 : 2);
+                    $this->fakta[$student['id']][$butir['id']] = 'Sesuai pengamatan: '.$butir['name'].'.';
+                }
             }
         }
     }
@@ -490,8 +492,8 @@ final class ExamRoomPage extends Component
     {
         $room = $this->room($workspace);
         $role = (string) $this->role($workspace);
-        $rubrik = $scores->rubric($room, $role);
-        $mahasiswa = $rubrik === null ? [] : $scores->students($room['groupId']);
+        $bagian = $scores->sections($room, $role);
+        $mahasiswa = $bagian === [] ? [] : $scores->students($room['groupId']);
         $attendance = $workspace->latestAttendance($this->scheduleId);
         $revision = $workspace->revisionStatus($this->scheduleId);
         $group = $gate->summary($room['groupId']);
@@ -568,10 +570,11 @@ final class ExamRoomPage extends Component
             'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),
             'namaBaContoh' => $this->namaBaContoh($room['stageShort'], $group->officialCode),
             'hasilOpsi' => AssessmentOutcome::cases(),
-            'rubrik' => $rubrik,
+            'bagianRubrik' => $bagian,
             'mahasiswa' => $mahasiswa,
-            'lembarNilai' => $rubrik === null ? [] : $scores->sheets($this->scheduleId, (int) auth()->id()),
-            'totalNilai' => $rubrik === null ? [] : $scores->previewTotals($rubrik, $mahasiswa, $this->nilai),
+            'lembarNilai' => $bagian === [] ? [] : $scores->sheets($this->scheduleId, (int) auth()->id()),
+            'totalNilai' => $bagian === [] ? [] : $scores->previewTotals($bagian, $mahasiswa, $this->nilai),
+            'dataBimbingan' => $bagian !== [] && str_starts_with($role, 'supervisor') ? $scores->guidance($room['groupId'], $room['stageId'], $mahasiswa) : null,
             'kurangBa' => $isKetua ? $this->syaratBeritaAcara($workspace, $room) : null,
         ]);
     }

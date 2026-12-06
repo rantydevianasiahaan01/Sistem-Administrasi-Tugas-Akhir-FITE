@@ -38,49 +38,62 @@ class Modul2ExamRoomDemoSeeder extends Seeder
                 'published_by' => $leader, 'published_at' => now()->subDays(2),
             ]);
 
-        $this->rubrikPenguji($stageId);
+        $this->rubrikSidang($stageId);
 
-        // Nilai pembimbing (F08.7) belum punya halaman, jadi lembar terkunci contoh dibuat langsung.
-        // Nilai penguji diisi lewat form rubrik di Ruang Ujian (F08.4/F08.8); lembar contoh lama dihapus.
-        $penguji = DB::table('group_lecturers')->where('ta_group_id', $groupId)->whereIn('role', ['examiner_1', 'examiner_2'])->pluck('lecturer_id');
-        DB::table('score_sheets')->where('assessment_schedule_id', $scheduleId)->whereIn('assessor_id', $penguji)
+        // Nilai pembimbing dan penguji kini diisi lewat form rubrik di Ruang Ujian (F08.4, F08.7, F08.8);
+        // lembar contoh lama tanpa butir dihapus agar alurnya nyata.
+        DB::table('score_sheets')->where('assessment_schedule_id', $scheduleId)
             ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('score_items')->whereColumn('score_items.score_sheet_id', 'score_sheets.id'))
             ->delete();
-
-        foreach (DB::table('group_lecturers')->where('ta_group_id', $groupId)->where('is_active', true)->where('role', 'like', 'supervisor%')->get(['lecturer_id', 'role']) as $dosen) {
-            $ada = DB::table('score_sheets')->where('assessment_schedule_id', $scheduleId)->where('assessor_id', $dosen->lecturer_id)->exists();
-
-            if (! $ada && $studentId > 0) {
-                DB::table('score_sheets')->insert([
-                    'assessment_schedule_id' => $scheduleId, 'student_id' => $studentId, 'assessor_id' => $dosen->lecturer_id,
-                    'assessor_role' => $dosen->role, 'component' => 'supervision',
-                    'total_score' => 80, 'status' => 'locked', 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-                ]);
-            }
-        }
 
         $this->command?->info("Ruang Ujian contoh: /ruang-ujian/{$scheduleId} (masuk sebagai Ketua Sidang, mis. dosen 101)");
     }
 
-    /** Butir rubrik sidang penguji (A 40, B1 5, B2 5, C 50) di bawah komponen "Nilai Penguji" tahap tersebut, bila belum ada. */
-    private function rubrikPenguji(int $stageId): void
+    /**
+     * Butir rubrik sidang tahap tersebut bila belum ada: NS (komponen penguji; A 40, B1 5, B2 5, C 50, porsi pembimbing 15)
+     * dan NB (komponen pembimbing; A 20, B1 20, B2 30, C1 20, C2 10).
+     */
+    private function rubrikSidang(int $stageId): void
     {
         $phase = DB::table('stages')->where('id', $stageId)->value('phase');
-        $induk = DB::table('assessment_components')->where('phase', $phase)->whereNull('parent_id')->where('responsible_role', 'examiner_1')->orderBy('id')->first();
+        $ns = DB::table('assessment_components')->where('phase', $phase)->whereNull('parent_id')->where('responsible_role', 'examiner_1')->orderBy('id')->first();
+        $nb = DB::table('assessment_components')->where('phase', $phase)->whereNull('parent_id')->where('responsible_role', 'supervisor')->orderBy('id')->first();
 
-        if ($induk === null || DB::table('assessment_components')->where('parent_id', $induk->id)->exists()) {
+        if ($ns !== null) {
+            $this->butir($ns, [
+                ['A · Deliverables', 40, 'Laporan akhir: kualitas isi dan kemampuan menulis'],
+                ['B1 · Presentasi: Delivery', 5, 'Kontak mata, antusiasme, berbicara jelas'],
+                ['B2 · Presentasi: Organization', 5, 'Koordinasi kelompok, pembukaan–isi–penutup, transisi mulus'],
+                ['C · Tanya jawab', 50, 'Kemampuan menjawab: definisi masalah, studi literatur'],
+            ]);
+
+            if (! DB::table('component_assessor_shares')->where('assessment_component_id', $ns->id)->where('assessor_role', 'supervisor')->exists()) {
+                DB::table('component_assessor_shares')->insert(['assessment_component_id' => $ns->id, 'assessor_role' => 'supervisor', 'share' => 15]);
+            }
+        }
+
+        if ($nb !== null) {
+            $this->butir($nb, [
+                ['A · Personality & nilai diri', 20, 'Antusiasme, motivasi, inisiatif, kemandirian, ketekunan'],
+                ['B1 · Proses bimbingan', 20, 'Berinteraksi dan berdiskusi dengan pembimbing'],
+                ['B2 · Proses bimbingan', 30, 'Proses pembimbingan TA'],
+                ['C1 · Penguasaan materi', 20, 'Penguasaan konsep dalam lingkup yang ditargetkan'],
+                ['C2 · Penguasaan materi', 10, 'Skill penunjang'],
+            ]);
+        }
+    }
+
+    /** @param  list<array{0: string, 1: int, 2: string}>  $butir */
+    private function butir(object $induk, array $butir): void
+    {
+        if (DB::table('assessment_components')->where('parent_id', $induk->id)->exists()) {
             return;
         }
 
-        foreach ([
-            ['A · Deliverables', 40, 'Laporan akhir: kualitas isi dan kemampuan menulis'],
-            ['B1 · Presentasi: Delivery', 5, 'Kontak mata, antusiasme, berbicara jelas'],
-            ['B2 · Presentasi: Organization', 5, 'Koordinasi kelompok, pembukaan–isi–penutup, transisi mulus'],
-            ['C · Tanya jawab', 50, 'Kemampuan menjawab: definisi masalah, studi literatur'],
-        ] as [$nama, $bobot, $deskripsi]) {
+        foreach ($butir as [$nama, $bobot, $deskripsi]) {
             DB::table('assessment_components')->insert([
-                'study_program_id' => $induk->study_program_id, 'academic_period_id' => $induk->academic_period_id, 'phase' => $phase,
-                'parent_id' => $induk->id, 'name' => $nama, 'weight' => $bobot, 'responsible_role' => 'examiner_1',
+                'study_program_id' => $induk->study_program_id, 'academic_period_id' => $induk->academic_period_id, 'phase' => $induk->phase,
+                'parent_id' => $induk->id, 'name' => $nama, 'weight' => $bobot, 'responsible_role' => $induk->responsible_role,
                 'rubric' => json_encode([['label' => $nama, 'description' => $deskripsi, 'max_score' => 100]]),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
