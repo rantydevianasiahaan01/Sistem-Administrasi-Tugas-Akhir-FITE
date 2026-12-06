@@ -22,19 +22,9 @@ function halamanRekap(array $ruang, string $peran, string $tab = 'keputusan'): T
     return Livewire::test(ExamRoomPage::class, ['scheduleId' => $ruang['r']['scheduleId']])->call('pilihTab', $tab);
 }
 
-/** Satu dosen mengirim nilai seragam untuk semua butir dan mahasiswa. */
 function kirimNilaiRekap(array $ruang, string $peran, float $nilai): void
 {
-    $halaman = halamanRekap($ruang, $peran, 'pelaksanaan');
-    $butir = str_starts_with($peran, 'supervisor') ? [...$ruang['items'], ...$ruang['itemsNb']] : $ruang['items'];
-
-    foreach ($ruang['students'] as $mahasiswa) {
-        foreach ($butir as $id) {
-            $halaman->set("nilai.{$mahasiswa}.{$id}", $nilai)->set("fakta.{$mahasiswa}.{$id}", 'Bukti pengamatan.');
-        }
-    }
-
-    $halaman->call('kirimNilai')->assertHasNoErrors();
+    RuangRubrik::kirimNilai($ruang, $peran, $nilai);
 }
 
 beforeEach(function (): void {
