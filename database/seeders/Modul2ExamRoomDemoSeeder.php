@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Jadwal terbit contoh (tahap Sidang TA-II, hari ini) untuk mencoba Ruang Ujian dosen (hanya local/testing).
+ * Jadwal terbit contoh (tahap Sidang TA-II, hari ini) beserta lembar nilai terkunci untuk mencoba Ruang Ujian dosen (hanya local/testing).
  * Jadwal tahap itu dibuat Modul 7 (Penjadwalan) yang belum punya halaman, jadi barisnya dibuat langsung.
  * Jalankan: php artisan db:seed --class=Modul2ExamRoomDemoSeeder
  */
@@ -37,6 +37,19 @@ class Modul2ExamRoomDemoSeeder extends Seeder
                 'venue_set_by' => $leader, 'venue_set_at' => now()->subDays(3), 'status' => 'published',
                 'published_by' => $leader, 'published_at' => now()->subDays(2),
             ]);
+
+        // Tahap bernilai: berita acara hanya dapat dikirim bila penilaian terkunci (form nilai F08.4 belum punya halaman).
+        foreach (DB::table('group_lecturers')->where('ta_group_id', $groupId)->where('is_active', true)->get(['lecturer_id', 'role']) as $dosen) {
+            $ada = DB::table('score_sheets')->where('assessment_schedule_id', $scheduleId)->where('assessor_id', $dosen->lecturer_id)->exists();
+
+            if (! $ada && $studentId > 0) {
+                DB::table('score_sheets')->insert([
+                    'assessment_schedule_id' => $scheduleId, 'student_id' => $studentId, 'assessor_id' => $dosen->lecturer_id,
+                    'assessor_role' => $dosen->role, 'component' => str_starts_with($dosen->role, 'supervisor') ? 'supervision' : 'examination',
+                    'total_score' => 80, 'status' => 'locked', 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
+        }
 
         $this->command?->info("Ruang Ujian contoh: /ruang-ujian/{$scheduleId} (masuk sebagai Ketua Sidang, mis. dosen 101)");
     }

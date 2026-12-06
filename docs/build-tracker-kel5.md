@@ -124,7 +124,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `AssessmentOutcome`, `MinutesConfirmerRole`, DTO `MinutesSubmission`, `MinutesConfirmation`, `MinutesConfirmationOutcome`, `AssessmentDecision`, `AssessmentMinutesService::submit()/confirm()`, `SubmitAssessmentMinutesRequest`, 9 tes Pest (41 assertion) | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
-| Model `minutes_submissions`/`minutes_confirmations`/`assessment_results`, Policy Pembimbing 1 & dosen, route | — | ⬜ menunggu sambung Model/Route |
+| Model terpasang; tab Keputusan & berita acara pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=keputusan` (prasyarat daftar hadir + 4 lembar feedback, unduh templat, unggah PDF/JPG/PNG + pilih hasil dengan nomor otomatis, unggah ulang = versi baru, tabel konfirmasi, tombol konfirmasi; konfirmasi terakhir menetapkan `assessment_results`) sesuai Figma 107:461, 108:533, 118:993, 118:2957, 120:2377; resolver `MinutesFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/MinutesFileAccess.php`, `Assessment/Views/livewire/partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomMinutesTest.php` | ✅ |
+| Efek lanjutan keputusan: buka revisi (F09.1), status ke Modul 1, notifikasi, templat Word resmi | — | ⬜ F09.1 berikutnya; templat `Template_Berita_Acara.pdf` masih placeholder (BR-25) |
 
 **F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -260,3 +261,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |

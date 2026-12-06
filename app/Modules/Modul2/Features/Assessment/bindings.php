@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceFileAccess;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackFileAccess;
+use App\Modules\Modul2\Features\Assessment\Services\MinutesFileAccess;
 
 // Implementasi kontrak yang disediakan fitur ini.
 // 'bind'        => [Kontrak::class => Implementasi::class]
@@ -13,5 +14,6 @@ return [
     'file_access' => [
         AttendanceFileAccess::class, // pindaian daftar hadir (F08.2)
         FeedbackFileAccess::class, // berkas lembar masukan (F08.3)
+        MinutesFileAccess::class, // berkas berita acara (F08.6)
     ],
 ];
