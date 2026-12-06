@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul2\Features\Revisions\Services;
 
 use App\Models\User;
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
 use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet as FeedbackSheetData;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus;
@@ -48,6 +49,44 @@ final class RevisionWorkspace
         'passed_with_revision' => 'Lulus Dengan Perbaikan',
         'failed_retake' => 'Tidak Lulus, Seminar Ulang',
     ];
+
+    /**
+     * F09.1: buka revisi wajib untuk keputusan "Lulus Dengan Perbaikan". Aturan ada di RevisionListService;
+     * revisi yang sudah ada untuk keputusan yang sama dikembalikan apa adanya (idempoten).
+     */
+    public function openFromDecision(AssessmentResult $result, AssessmentDecision $decision, int $groupId, RevisionListService $rules): ?Revision
+    {
+        if (! $decision->opensRevision()) {
+            return null;
+        }
+
+        $existing = Revision::query()->where('assessment_result_id', $result->id)->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $sheets = FeedbackSheet::query()
+            ->where('assessment_schedule_id', $result->assessment_schedule_id)->where('status', FeedbackSheetStatus::Submitted)->get()
+            ->map(fn (FeedbackSheet $m): FeedbackSheetData => new FeedbackSheetData(
+                lecturerId: $m->lecturer_id,
+                lecturerRole: $m->lecturer_role,
+                content: $m->content,
+                feedbackFileId: $m->feedback_file_id,
+                version: $m->version,
+                status: $m->status,
+                submittedAt: $m->submitted_at === null ? null : CarbonImmutable::instance($m->submitted_at)->toDateTimeImmutable(),
+            ))->all();
+
+        $record = $rules->openFromDecision($result->id, $groupId, $decision, $sheets);
+
+        return Revision::query()->create([
+            'assessment_result_id' => $record->assessmentResultId,
+            'ta_group_id' => $record->taGroupId,
+            'status' => $record->status,
+            'due_date' => null,
+        ]);
+    }
 
     /** Revisi terbaru milik kelompok, atau null bila belum ada keputusan yang membuka revisi. */
     public function find(int $groupId): ?Revision

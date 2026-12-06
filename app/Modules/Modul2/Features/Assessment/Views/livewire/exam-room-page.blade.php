@@ -192,6 +192,8 @@
         </div>
     @elseif ($tab === 'keputusan')
         @include('modul2-assessment::livewire.partials.tab-keputusan')
+    @elseif ($tab === 'revisi')
+        @include('modul2-assessment::livewire.partials.tab-revisi')
     @else
         <section class="{{ $kartu }} p-6">
             <h2 class="text-lg font-semibold leading-7 text-fite-text">{{ $tabs[$tab] }}</h2>
