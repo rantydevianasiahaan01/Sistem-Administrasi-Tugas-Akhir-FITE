@@ -18,6 +18,7 @@ use App\Modules\Modul1\Features\Grouping\Models\GroupLecturer;
  * - Lihat: siapa pun yang punya peran di kelompok (anggota, pembimbing/penguji yang
  *   dipublikasikan, Koordinator prodinya, BAAF). Lintas kelompok = 403 (NFR-26).
  * - Ubah/hapus, tetapkan dan publikasikan pembimbing: Koordinator prodi kelompok.
+ * - Ekspor data SK Pembimbing: Koordinator (periode prodinya) dan BAAF (FR-M03-07).
  */
 final class GroupPolicy
 {
@@ -39,6 +40,12 @@ final class GroupPolicy
     public function viewAny(User $user): bool
     {
         return $user->is_active && ($user->isBaaf() || ($user->isCoordinator() && $user->study_program_id !== null));
+    }
+
+    /** GET /exports/supervisor-sk (FR-M03-07): Koordinator TA (prodinya) dan BAAF (semua prodi). */
+    public function exportSk(User $user): bool
+    {
+        return $this->viewAny($user);
     }
 
     public function create(User $user): bool

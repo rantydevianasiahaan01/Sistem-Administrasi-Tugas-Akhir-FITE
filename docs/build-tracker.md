@@ -1,6 +1,6 @@
 # Build Tracker — Modul 1
 
-Acuan: [build-plan.md](build-plan.md). Diperbarui: 4 Desember 2026.
+Acuan: [build-plan.md](build-plan.md). Diperbarui: 5 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -10,8 +10,8 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 |---|---|---|
 | Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files M00-05, M05-05 ✅ (PR #44). Notifications M00-07 ✅ (PR #45). Announcements M00-08, -13 ✅ (PR #46; migrasi baru `09`). Configuration M01-04, M04-10 ✅ (PR #47). Registration M01-05, M02-01…04 ✅ (`feat/m1-registration`, menunggu PR). Grouping M03-12 + kontrak penguji ✅ (`feat/m1-grouping-examiners`, belum di-commit/PR). Sisa S5: Grading M01-06, Guidance, WeeklyReports, Workspace tahap c |
-| 4.4 Sprint 6 | ⬜ | — |
+| 4.3 Sprint 5 | 🟡 | Files ✅ (PR #44), Notifications ✅ (PR #45), Announcements ✅ (PR #46; migrasi `09`), Configuration M01-04/M04-10 ✅ (PR #47), Registration ✅ (PR #50), Grouping M03-12 + kontrak penguji ✅ (PR #51), Grading M01-06 ✅ (`feat/m1-grading`, di-commit `f90cd3e` dan di-push, PR belum tercatat). Sisa S5: Guidance, WeeklyReports, Workspace tahap c |
+| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅ (`feat/m1-documents`, di-commit `4ccff03` dan di-push, PR belum tercatat): `DocumentReader` asli. Grading M01-07 ✅ (`feat/m1-grade-scale`, di-commit `a9f91d5` dan di-push, PR belum tercatat): `ConfigurationReader` kini asli penuh. Grouping M03-07 ✅ (`feat/m1-supervisor-sk`, belum di-commit/PR): ekspor data SK Pembimbing. Fitur S6 lain belum |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
 
@@ -152,7 +152,7 @@ Branch `feat/m1-fase10-database-seeder`, digabung ke `main` lewat PR #30. Databa
 
 **Catatan / sisa:**
 - Tanggal jendela timeline ditulis relatif terhadap hari seeding. Seed ulang (kosongkan DB lewat `cd schema && npm run db:migrate:undo:all && npm run db:migrate`, lalu `php artisan db:seed`) bila fase sudah bergeser.
-- Snapshot grading diisi seeder dari tabel yang sama selama `GradingConfigReader` (Grading, S5) belum ada.
+- Snapshot grading diisi seeder dari tabel yang sama selama `GradingConfigReader` (Grading, S5) belum ada. Sejak `feat/m1-grading` reader asli terikat, jadi `SnapshotBuilder` mengisinya sendiri dan cabang cadangan seeder tidak terpakai.
 - Laporan mingguan (LA) belum di-seed; `missing_reports`/`isInactive` di `FakeProgressReader` belum punya padanan data.
 - `koordinator.demo` dilewati karena prodi 1 sudah punya Koordinator K1 (`koordinator.if`); pakai akun itu untuk demo Koordinator.
 - `DemoUserSeeder` membaca `env('SEED_BAAF_PASSWORD')` langsung; bila config di-cache di server, set variabel sebelum `config:cache` atau jalankan tanpa cache.
@@ -568,7 +568,7 @@ Berkas template disimpan lewat `FileStorageService` (nama `<username>_Umum_templ
 
 ## 4.3 Sprint 5 — Registration M01-05, M02-01…04 ✅
 
-Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Di-commit dan di-push, PR belum dibuka. Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
+Branch `feat/m1-registration`, bercabang dari `feat/m1-configuration-docs-templates` (Announcements dan Configuration S5 kini di `main`, PR #46, #47). Digabung ke `main` (PR #50). Melengkapi verifikasi Koordinator (T4-37, M02-03) yang sudah ada. Acuan: Route API v3 §5 (`CP/eligibility-requirements`), §6 (pendaftaran + halaman web M02); R7/BR-38 (jendela timeline), R10 (satu pendaftaran per periode); `project-overview.md` M01 (alternatif TOEFL/IELTS). Tidak ada perubahan skema.
 
 **Syarat kelayakan (FR-M01-05):**
 
@@ -623,7 +623,7 @@ Jendela pendaftaran (`RegistrationWindow`, R7): kegiatan timeline periode yang n
 
 ## 4.3 Sprint 5 — Grouping M03-12 + kontrak penguji (+ M03-13 Should) ✅
 
-Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (Registration belum digabung; dokumen bersambung). Belum di-commit/PR. Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
+Branch `feat/m1-grouping-examiners`, bercabang dari `feat/m1-registration` (dokumen bersambung). Digabung ke `main` (PR #51). Acuan: Route API v3 §7.3 (Anak bimbingan, Anak penguji, R13), §11 (alur penguji langkah 3–7), halaman web M03 (`/anak-bimbingan`, `/anak-penguji`); Spesifikasi Kontrak §3.3 (`ExaminerCandidateProvider`, `ExaminerAssignmentService`); BR-33, R12, A7. Tidak ada perubahan skema.
 
 **Kontrak publik untuk Modul 2 (wajib S5):**
 
@@ -655,6 +655,119 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 - Penetapan penguji ditolak sebelum pembimbing dipublikasikan (409). Fake tidak memeriksa ini; perlu disampaikan ke K5.
 - `activeExaminingCount` menghitung semua periode; bila K5 ingin per periode, tambah parameter di versi kontrak berikutnya.
 - Menu Dosen "Topik Saya" (M03-01) masih redup.
+
+## 4.3 Sprint 5 — Grading M01-06 ✅
+
+Branch `feat/m1-grading`, bercabang dari `feat/m1-documents` (Documents di-commit `4ccff03` dan di-push, PR belum tercatat; dokumen bersambung). Di-commit (`f90cd3e`) dan di-push ke `origin/feat/m1-grading`; PR belum tercatat. Acuan: Route API v3 §5 (`CP/stages/{stage}/assessment-components`, halaman `/konfigurasi/{studyProgram}/{period}/penilaian`), Spesifikasi Kontrak v1.0 §3.5 (bentuk rubrik `{label, description?, max_score}`, DTO `AssessmentComponent`/`AssessorShare`/`RubricCriterion`), ERD v1.8.1 `assessment_components` (berpohon lewat `parent_id`, per fase, tanpa `stage_id`) dan `component_assessor_shares`, PRD Modul 2 AC-F08.4-02 dan AC-F10.2-01 (contoh pohon S1IF), R-16/BR-36 (versi + snapshot). Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/config/study-programs/{studyProgram}/periods/{period}/stages/{stage}/assessment-components` | `api.v1.m1.config.assessment-components.index` | Koordinator prodi, BAAF | Pohon komponen fase tahap itu: `id`, `name`, `weight`, `responsible_role`, `shares` [{`assessor_role`, `share`}], `rubric`, `children`; `phase`, `phase_stages` (tahap yang berbagi pohon), `total_weight`, `roles`, `can_edit`. Koordinator prodi lain/MHS/DSN 403; tahap atau periode prodi lain 404 |
+| `PUT` (URL sama) | `.config.assessment-components.update` | Koordinator prodi | Body `components` (pohon, maks. 3 tingkat, maks. 100 node). Simpan sekaligus: node ber-`id` diperbarui (boleh pindah induk), tanpa `id` dibuat, yang tidak dikirim dihapus; `id` fase lain 422. Total bobot tiap tingkat ≠ 100% → 422 dengan pesan selisih ("Total bobot komponen utama 95%, kurang 5% dari 100%.") + `mismatches` [{`kind`, `path`, `parent`, `total`, `difference`}] (AC2). Porsi penilai (bila diisi) harus 100%, peran unik; daun tanpa porsi = 100% penanggung jawab. Rubrik: label wajib dan unik, deskripsi ≤ 500, `max_score` > 0 s.d. 100. Nama unik per tingkat. Profil prodi belum ada 409 `config_profile_missing`. Hapus komponen saat periode sudah punya kelompok atau sudah dinilai (FK `score_items`) 409 `assessment_component_in_use`. BAAF/Koordinator prodi lain 403 sebelum validasi |
+| `/konfigurasi/penilaian` | `m1.config.assessment.home` | Koordinator | Mengarahkan ke prodi + periode aktif |
+| `/konfigurasi/{studyProgram}/{period}/penilaian` | `m1.config.assessment` | Koordinator prodi (ubah), BAAF (lihat) | Livewire: pilih tahap, pohon komponen (rekursif) dengan bobot, penanggung jawab, porsi per peran, rubrik; total + selisih per tingkat tampil langsung; simpan semua / batalkan perubahan |
+
+**Versi konfigurasi:** setiap simpan yang mengubah sesuatu memicu event `GradingConfigChanged` di dalam transaksi; listener sinkron Configuration (`BumpVersionOnGradingChange`) menaikkan `program_configurations.version`. Kiriman yang sama persis tidak menaikkan versi. Grading (L1) tidak memanggil Configuration (L2) langsung: tahap dibaca lewat kontrak internal `StageDirectory`, kelompok lewat `GroupConfigSource`.
+
+**Kontrak internal `GradingConfigReader` (asli):** `DatabaseGradingConfigReader::forPeriod` mengembalikan `assessment_components` (urut fase lalu id, induk selalu sebelum anak, berisi `assessor_shares` dan `rubric`), `grade_scales` (urut skor turun) dan `result_classifications` (urut `order`) apa adanya dari tabel. `SnapshotBuilder` kini memakainya, jadi snapshot kelompok baru berisi komponen, porsi, dan rubrik; `ConfigurationReader::snapshotForGroup` menyajikannya per tahap (komponen sefase). Bobot/rubrik untuk Modul 2 kini asli.
+
+**Berkas utama:** `Features/Grading/` — `Models/{AssessmentComponent, ComponentAssessorShare}`, `Services/{AssessmentComponentService, GradingScope, DatabaseGradingConfigReader, WeightTotalException}`, `Http/Controllers/{AssessmentComponentController, GradingPageController}`, `Http/Requests/UpdateAssessmentComponentsRequest`, `Livewire/AssessmentComponents` + `Views/livewire/{assessment-components, partials/component-node}.blade.php`, `Views/pages/assessment.blade.php`, `routes/{api,web}.php`, `bindings.php`.
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Grading/KomponenPenilaianTest.php` 11 tes lolos (146 assertion): simpan pohon S1IF (NS 40 → A 40, B1 5, B2 5, C 50 + rubrik; NB 45; NAD 15) + porsi default daun + versi naik + tahap sefase berbagi pohon, fase TA-2 terpisah; perbarui per `id`, hapus yang tidak dikirim, kiriman sama tidak menaikkan versi; daftar kosong menghapus semua, `id` fase lain 422; selisih bobot 422 (kurang 5% di tingkat utama, lebih 10% di subkomponen, `mismatches`, tidak ada yang tersimpan); porsi ≠ 100%, rubrik, peran, nama ganda, bobot bukan angka, kedalaman > 3, tanpa `components` (422); profil belum ada 409; akses (Koordinator prodi lain/BAAF/DSN/MHS ubah 403, BAAF lihat `can_edit:false`, tahap/periode prodi lain 404); setelah ada kelompok ubah bobot boleh, hapus 409; snapshot memuat komponen + porsi + rubrik dan tidak berubah setelah konfigurasi diubah (`ConfigurationReader` asli); halaman per peran + pintu masuk; alur Livewire (tambah komponen/subkomponen/rubrik, selisih tampil, simpan gagal lalu berhasil, hapus subkomponen, ganti tahap, BAAF baca saja). Seluruh suite 448 tes lolos (non-`slow`); Pint lolos untuk berkas baru.
+
+**Catatan / sisa:**
+- Komponen diikat per fase (skema tanpa `stage_id`), jadi Seminar Proposal dan Sidang TA-I berbagi satu pohon; halaman dan respons menyebut tahap yang berbagi. Perlu konfirmasi Kelompok 5 (Q-27 di build plan).
+- Tidak ada kolom urutan: komponen urut `id` (komponen baru di akhir).
+- Jumlah `max_score` rubrik tidak dipaksa 100 (PRD Modul 2 tidak menetapkan); tambahkan bila K5 membutuhkannya.
+- Skala nilai dan klasifikasi hasil (FR-M01-07) dikerjakan di `feat/m1-grade-scale` (lihat bagian Grading M01-07).
+- Menu Koordinator belum punya item "Penilaian" (sama seperti Dokumen Wajib; menu "Konfigurasi" `m1.konfigurasi.index` masih redup). Pintu masuk: `/konfigurasi/penilaian`.
+- Halaman memakai komponen dasar Flux; penyesuaian ke desain Figma (Amos/Kifran) belum.
+
+## 4.4 Sprint 6 — Documents M05-01, -03, -04 ✅
+
+Branch `feat/m1-documents` dari `main` `e3ac913` (semua PR S5 sebelumnya sudah digabung, terakhir PR #51). Di-commit (`4ccff03`) dan di-push ke `origin/feat/m1-documents`; PR belum tercatat. Acuan: Route API v3 §9 (endpoint + halaman web M05), R7 (jendela timeline), Spesifikasi Kontrak §3.10 (`DocumentReader`), ERD v1.8.1 `document_submissions` (UNIQUE NULLS NOT DISTINCT), `document_reviews` (komentar wajib untuk revisi), `similarity_checks` (satu hasil per dokumen, FK komposit validator Koordinator). Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/groups/{group}/stages/{stage}/documents` | `api.v1.m1.groups.documents.index` | Semua peran kelompok (anggota, PBB, penguji, KOOR, BAAF) | Checklist tahap: satu item `per_group` + satu per anggota untuk `per_student`, status, berkas, review terakhir, batas Turnitin/GenAI, similarity; `window` (jendela timeline tahap atau `null`); `can_upload`. Lainnya 403; tahap bukan milik periode kelompok 404 (AC1–AC2) |
+| `POST /api/v1/groups/{group}/stages/{stage}/documents` | `.groups.documents.store` | Anggota, `throttle:uploads` | Multipart `required_document_id`, `file`. Format/ukuran/MIME asli dari dokumen wajib (`FileRule::fromAllowedFormats`) → 422; dokumen bukan tahap itu 422; jendela tutup 409 (R7; tahap tanpa kegiatan timeline = terbuka); pembimbing belum dipublikasikan 409 `room_locked`; sudah disetujui 409 `document_approved`. Unggah ulang menggantikan berkas (versi baru di Files) dan status → `pending_review`; Pembimbing 1/2 diberi notifikasi |
+| `GET /api/v1/document-submissions/{documentSubmission}` | `.document-submissions.show` | Semua peran kelompok | Metadata + `file_id` + riwayat review + similarity |
+| `GET /api/v1/document-submissions/{documentSubmission}/reviews` | `.reviews.index` | Anggota, PBB, KOOR | Riwayat komentar dan keputusan (penguji/BAAF 403) |
+| `POST /api/v1/document-submissions/{documentSubmission}/reviews` | `.reviews.store` | Pembimbing 1/2 kelompok | `decision` (`approved`/`revision_needed`), `comment` wajib untuk revisi (422); hanya saat `pending_review` (409). Status ikut berubah; anggota diberi notifikasi (M05-03 AC1–AC4) |
+| `GET /api/v1/groups/{group}/similarity-checks` | `.groups.similarity-checks.index` | Anggota, PBB (lihat), KOOR | Hasil per dokumen: persentase, batas, `turnitin_passed`/`genai_passed`, `exceeds_limit`, bukti, status validasi, catatan, riwayat |
+| `POST /api/v1/groups/{group}/similarity-checks` | `.groups.similarity-checks.store` | Anggota, `throttle:uploads` | Multipart `document_submission_id`, `turnitin_percent`, `turnitin_proof`, `genai_percent`, `genai_proof` (0–100; bukti PDF/PNG/JPG ≤ 5 MB). Dokumen tanpa batas 422; belum diunggah 409; sudah ada hasil 409 `similarity_exists` (kecuali hasil sebelumnya ditolak → kirim ulang). Di atas batas tetap tersimpan + `exceeds_limit` (AC3), pembimbing diberi notifikasi (`supervisor_notified_at`); Koordinator selalu diberi notifikasi |
+| `POST /api/v1/similarity-checks/{similarityCheck}/validate` | `.similarity-checks.validate` | Koordinator TA prodi kelompok | `result` (`pass`/`fail`), `note` wajib untuk `fail` (422); hanya saat `pending` (409); PBB/BAAF/prodi lain 403 (juga FK komposit `validator_account_type`). Anggota diberi notifikasi (AC1, AC4) |
+| `/kelompok/{group}/dokumen` | `m1.groups.documents` | Semua peran kelompok | Livewire: pilih tahap, jendela, checklist + status + catatan pembimbing, unggah/unggah ulang (anggota; item `per_student` hanya milik sendiri), pratinjau |
+| `/kelompok/{group}/dokumen/{documentSubmission}` | `m1.groups.documents.show` | Semua peran kelompok | Livewire: berkas (pratinjau/unduh), formulir review (pembimbing, saat menunggu review), riwayat review (anggota/PBB/KOOR) |
+| `/kelompok/{group}/similarity` | `m1.groups.similarity` | Anggota, PBB, KOOR | Livewire: kirim hasil + bukti (anggota), daftar hasil dengan peringatan, Terima/Tolak + catatan (KOOR) |
+
+Fitur "Dokumen" dan "Similarity (Turnitin & GenAI)" di ruang kelompok (Workspace tahap c) kini terbuka otomatis karena rutenya terdaftar.
+
+**Kontrak publik `DocumentReader` (asli):** `DatabaseDocumentReader::forStage` mengembalikan seluruh item checklist tahap (termasuk yang belum diunggah; satu per anggota untuk `per_student`) dengan status dan `SimilarityResult` (`validation` = `pending`/`pass`/`fail`). Kelompok/tahap tidak dikenal → `[]`. Siap dipakai Readiness (M05-08) dan Modul 2.
+
+**Berkas dan hak unduh:** dokumen disimpan lewat `FileStorageService` (nama `NIM_Tahap_<nama dokumen>_vN`, `ta_group_id` + `stage_id` terisi); bukti similarity sebagai `bukti_turnitin`/`bukti_genai`. Resolver `DocumentFileAccess`: berkas dokumen aktif untuk semua peran kelompok (termasuk penguji, AC5 Workspace, dan BAAF); bukti similarity untuk anggota, pembimbing, Koordinator.
+
+**Data dokumen wajib** dibaca hanya lewat `ConfigurationReader` (R2): `requiredDocumentsForStage` (konfigurasi berjalan, hanya yang aktif) dan tahap dari `snapshotForGroup` (`RequiredDocumentLookup`).
+
+**Berkas utama:** `Features/Documents/` — `Models/{DocumentSubmission, DocumentReview, SimilarityCheck}`, `Services/{DocumentSubmissionService, SimilarityService, DocumentsGate, RequiredDocumentLookup, DocumentPresenter, DatabaseDocumentReader, DocumentFileAccess}`, `Http/Controllers/{DocumentController, DocumentPageController}`, `Livewire/{GroupDocuments, SubmissionShow, SimilarityChecks}` + views, `routes/{api,web}.php`, `bindings.php` (kontrak + resolver).
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Documents/DocumentsTest.php` 13 tes lolos (179 assertion): checklist per kelompok/per mahasiswa + akses per peran (orang luar, KOOR prodi lain, dosen lain 403); unggah per_group oleh anggota mana pun + unggah ulang mengganti berkas + per_student milik pengunggah + notifikasi pembimbing; MIME palsu/ukuran/dokumen bukan tahap 422, non-anggota 403; jendela tutup 409, belum dipublikasikan 409; tahap lain 404, detail per peran, hak unduh berkas (penguji boleh, orang luar tidak); review (komentar wajib 422, revisi → notifikasi, 409 saat tidak menunggu, unggah ulang → setujui, riwayat 2 entri, dokumen disetujui terkunci 409); hanya pembimbing mereview (KOOR/penguji/dosen lain/MHS 403) + riwayat untuk anggota/PBB/KOOR saja; similarity (pending + notifikasi Koordinator, 409 ganda, dokumen tanpa batas 422, persentase di luar 0–100 422; di atas batas + notifikasi pembimbing; validasi: PBB/KOOR lain/MHS/BAAF 403, catatan wajib, ditolak → kirim ulang memakai baris yang sama → diterima, riwayat 4 entri, penguji 403); `DocumentReader` asli; halaman per peran + tautan fitur di ruang kelompok; alur Livewire lengkap (unggah → revisi → unggah ulang → setujui → similarity di atas batas → ditolak Koordinator). Seluruh suite 437 tes lolos (non-`slow`); Pint lolos untuk berkas baru.
+
+**Catatan / sisa:**
+- Kontrak internal `DocumentStatusReader` dan `SimilarityResultReader` (Route API §17.2, untuk Readiness/Workspace) belum dibuat; `DocumentReader` publik sudah cukup untuk Readiness. Tambahkan saat Readiness (M05-08) bila perlu ringkasan lintas tahap.
+- Dokumen yang sudah disetujui terkunci; bila pembimbing perlu membuka ulang, perlu aksi "batalkan persetujuan" (belum ada di Route API).
+- Hasil similarity yang ditolak Koordinator boleh dikirim ulang (baris yang sama diperbarui, riwayat di `validation_history`); Route API hanya menyebut "satu hasil per dokumen → 409". Perlu dikonfirmasi.
+- Dokumen wajib yang dinonaktifkan setelah ada pengumpulan tidak muncul lagi di checklist; barisnya tetap ada.
+- Checklist membuat baris `not_uploaded` saat pertama dibaca (agar id stabil untuk kontrak dan tautan).
+
+## 4.4 Sprint 6 — Grading M01-07 ✅
+
+Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 di-commit `f90cd3e` dan di-push, PR belum tercatat; dokumen bersambung). Di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale`; PR belum tercatat. Acuan: Route API v3 §5 (`CP/grade-scale`, halaman `/konfigurasi/{studyProgram}/{period}/skala-nilai`), Spesifikasi Kontrak v1.0 §3.5 (`GradeBand`, `ResultClassification`, `GroupConfigSnapshot::gradeFor` dengan batas inklusif), ERD v1.8.1 `grade_scales` (huruf unik per prodi-periode, `min_score ≤ max_score`, `is_min_pass`, `is_max_extra_window`) dan `result_classifications` (nama unik, `order`), PRD Modul 2 AC-F10.3-01 (skala S1IF, batas bawah inklusif) dan AC-F08.6-02 (kategori keputusan S1IF), R-16/BR-36. Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/config/study-programs/{studyProgram}/periods/{period}/grade-scale` | `api.v1.m1.config.grade-scale.show` | Koordinator prodi, BAAF | `bands` (urut nilai tertinggi: `letter`, `grade_point`, `min_score`, `max_score`, `is_min_pass`, `is_max_extra_window`), `classifications` (`id`, `name`, `description`, `order`), `min_pass_letter`, `extra_window_max_letter`, `can_edit`. Koordinator prodi lain/MHS/DSN 403; periode prodi lain 404 |
+| `PUT` (URL sama) | `.config.grade-scale.update` | Koordinator prodi | Body `bands` + `classifications` (keduanya wajib dikirim; klasifikasi boleh kosong). Huruf unik (maks. 2, disimpan huruf besar), bobot 0–4, batas 0–100 dengan `min ≤ max`. Rentang harus menutup 0–100 tanpa celah/tumpang tindih: rentang berikutnya mulai tepat 0,01 di atas batas atas sebelumnya, kalau tidak 422 dengan pesan ("Ada celah antara B (s.d. 71,97) dan AB (mulai 72): nilai 71,98–71,99 belum punya huruf.", "Rentang C (49,5–56,99) tumpang tindih dengan D (34–50).") + `issues` [{`type` start/end/gap/overlap, `letters`, `from`, `to`}] (AC2). Bobot huruf tidak boleh turun saat rentang naik. Tepat satu `is_min_pass`, paling banyak satu `is_max_extra_window`. Klasifikasi: nama unik (≤ 100), deskripsi ≤ 1000, urutan = urutan daftar; per `id` diperbarui (tukar nama aman), tanpa `id` dibuat, tidak dikirim dihapus; `id` periode lain 422; hapus 409 `result_classification_in_use` bila periode sudah punya kelompok atau dipakai keputusan sidang (FK `assessment_results`). Profil belum ada 409. BAAF/Koordinator prodi lain 403 sebelum validasi |
+| `/konfigurasi/skala-nilai` | `m1.config.grade-scale.home` | Koordinator | Mengarahkan ke prodi + periode aktif |
+| `/konfigurasi/{studyProgram}/{period}/skala-nilai` | `m1.config.grade-scale` | Koordinator prodi (ubah), BAAF (lihat) | Livewire: tabel rentang huruf (tambah/hapus), pilihan huruf minimum lulus dan huruf maks. jendela Tambahan, daftar klasifikasi (tambah/hapus/naik/turun), tombol "Pakai skala S1IF" (mengisi formulir dengan skala + 4 kategori S1IF, id klasifikasi bernama sama dipertahankan), simpan semua / batalkan |
+
+**Versi dan snapshot:** skala disimpan ulang seluruhnya (tidak ada tabel yang merujuk id `grade_scales`); klasifikasi diperbarui per `id` karena dirujuk snapshot dan Modul 2. Perubahan memicu `GradingConfigChanged` (versi naik); kiriman sama tidak menaikkan versi. `DatabaseGradingConfigReader` (dari M01-06) sudah membaca kedua tabel, jadi snapshot kelompok baru berisi skala dan klasifikasi, dan `ConfigurationReader::snapshotForGroup(...)->gradeFor()` kini memakai skala asli. Dengan ini `ConfigurationReader` asli penuh.
+
+**Templat S1IF** (`GradeScaleService::TEMPLATE_S1IF`): A 79,5–100 (4), AB 72–79,49 (3,5), B 64,5–71,99 (3), BC 57–64,49 (2,5), C 49,5–56,99 (2; minimum lulus dan maks. jendela Tambahan), D 34–49,49 (1), E 0–33,99 (0); klasifikasi Lulus Tanpa Perbaikan, Lulus Dengan Perbaikan, Tidak Lulus dengan Seminar/Sidang Ulang, Tidak Lulus. Hanya mengisi formulir; tersimpan setelah "Simpan semua".
+
+**Berkas utama:** `Features/Grading/` — `Models/{GradeScale, ResultClassification}`, `Services/{GradeScaleService, GradeScaleException}`, `Http/Controllers/GradeScaleController`, `Http/Requests/UpdateGradeScaleRequest`, `Livewire/GradeScale` + `Views/livewire/grade-scale.blade.php`, `Views/pages/grade-scale.blade.php`; `GradingPageController` (pintu masuk bersama), `routes/{api,web}.php` (rute Grading digabung di bawah satu prefix `CP`).
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Grading/SkalaNilaiTest.php` 9 tes lolos (121 assertion): simpan skala S1IF teracak + huruf kecil (urut tertinggi, huruf besar, `min_pass_letter`/`extra_window_max_letter`, versi naik, kiriman sama tidak menaikkan versi, BAAF lihat `can_edit:false`); klasifikasi per `id` (tukar nama, deskripsi, urutan, tambah, hapus), `id` prodi lain 422; celah + tumpang tindih dan tidak mulai 0/tidak berakhir 100 (pesan + `issues`, tidak ada yang tersimpan); huruf ganda, bobot > 4, min > max, dua minimum lulus, dua maks. Tambahan, nama klasifikasi ganda/kosong, bobot turun, tanpa minimum lulus, skala kosong, `classifications` tidak dikirim (422); akses (Koordinator prodi lain/BAAF/DSN/MHS ubah 403, lihat 403 untuk non-BAAF, periode prodi lain 404, profil belum ada 409); setelah ada kelompok ubah boleh, hapus klasifikasi 409; snapshot + `gradeFor` (79,5 → A, 79,49 → AB, 57 → BC, 0 → E, 100 → A) dan urutan klasifikasi; halaman per peran + pintu masuk; alur Livewire (templat, celah → error, perbaiki, urutkan klasifikasi, simpan, minimum lulus kosong → error, BAAF baca saja). Seluruh `tests/Features/Modul1/Grading` 20 tes lolos; seluruh suite 457 tes lolos (non-`slow`); Pint lolos untuk berkas baru.
+
+**Catatan / sisa:**
+- Konvensi batas +0,01 mengikuti data contoh; `gradeFor` membandingkan nilai mentah, jadi nilai di antara dua batas (mis. 79,495) tidak punya huruf. Modul 2 membulatkan nilai tampil (AC-F10.3-02), tapi perlu dikonfirmasi (Q-28 di build plan).
+- Templat S1IF menandai C sebagai minimum lulus dan maks. jendela Tambahan (mengikuti seeder); AC-F08.6-02 menyarankan Tidak Lulus di bawah 57 (BC). Perlu dikonfirmasi (Q-28).
+- `result_classifications` tidak punya penanda lulus (catatan T2 di `ERD-modul2.md`); Modul 2 masih bergantung pada urutan/nama.
+- Data contoh `ContractSampleSeeder` tetap memakai skala lamanya (A 81–100, …); tidak diubah agar tes perbandingan Fake tetap sama.
+- Menu Koordinator belum punya item "Skala Nilai"; pintu masuk `/konfigurasi/skala-nilai`.
+- Halaman memakai komponen dasar Flux; penyesuaian ke Figma belum.
+
+## 4.4 Sprint 6 — Grouping M03-07 (data SK Pembimbing) ✅
+
+Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M01-07 di-commit `a9f91d5` dan di-push, PR belum tercatat; hanya dokumen yang bersambung, kode M03-07 tidak bergantung pada Grading/Documents). Belum di-commit/PR. Acuan: Route API v3 §7.3 (`GET /exports/supervisor-sk`, `exportSk,Group`, `?period_id=`, header `X-Skipped-Groups`; "Penerbitan SK Pembimbing memakai `POST /announcements` + lampiran PDF"), `project-overview.md` (SK ditandatangani Dekan di luar sistem; BAAF menerbitkan SK). Tidak ada perubahan skema.
+
+| HTTP / URL | Nama route | Aktor | Hasil |
+|---|---|---|---|
+| `GET /api/v1/exports/supervisor-sk?period_id=` | `api.v1.m1.exports.supervisor-sk` | Koordinator (prodinya), BAAF (semua prodi) | .xlsx `Data_SK_Pembimbing_<PRODI>_<periode>_<Ganjil/Genap>.xlsx`, sheet "SK Pembimbing", kolom: No, Kode Kelompok, Nama Kelompok, NIM, Nama Mahasiswa, Kelas, Judul TA, NIP/Kode Pembimbing 1, Pembimbing 1, NIP/Kode Pembimbing 2, Pembimbing 2 (semua sel teks). Satu baris per anggota aktif, urut nomor kelompok. Kelompok yang pembimbingnya belum dipublikasikan, tanpa Pembimbing 1 aktif, atau tanpa anggota aktif dilewati: kodenya di header `X-Skipped-Groups` (dipisah koma), jumlah kelompok yang diekspor di `X-Exported-Groups` (AC1–AC2). Koordinator tanpa `period_id` = periode aktif prodinya; periode prodi lain 403. BAAF tanpa `period_id` 422. Periode tidak ada 404. Tidak ada kelompok siap 409 `no_published_groups`. Dosen/Mahasiswa 403 |
+| `/sk-pembimbing` | `m1.supervisors.sk` | Koordinator, BAAF | Livewire: pilih periode (BAAF juga prodi), ringkasan "n kelompok · m mahasiswa siap diekspor", daftar kelompok yang dilewati + alasan, tabel pratinjau, tombol "Unduh .xlsx", tautan ke Kelola Pengumuman untuk menerbitkan SK bertanda tangan (PDF) |
+| `/sk-pembimbing/unduh?period_id=` | `m1.supervisors.sk.download` | Koordinator, BAAF | Unduhan web (sesi) dengan logika dan header yang sama |
+
+**Penerbitan SK:** tidak ada endpoint baru; SK yang sudah ditandatangani Dekan diterbitkan lewat pengumuman berlampiran PDF (FR-M00-08, PR #46). Halaman SK hanya menautkan ke `/kelola/pengumuman` (Grouping tidak mengimpor kelas fitur Announcements, R1).
+
+**Berkas utama:** `Features/Grouping/` — `Services/SupervisorSkExport` (hak periode, pratinjau, berkas, nama berkas, header), `Http/Controllers/SupervisorSkController` (API + halaman + unduhan web), `Livewire/SupervisorSk` + `Views/livewire/supervisor-sk.blade.php`, `Views/pages/supervisor-sk.blade.php`, `Policies/GroupPolicy::exportSk`, `routes/{api,web}.php`. Memakai `App\Shared\Spreadsheet\SpreadsheetWriter`.
+
+**Verifikasi (5 Des 2026):** `tests/Features/Modul1/Grouping/SkPembimbingTest.php` 5 tes lolos (78 assertion): Koordinator tanpa `period_id` → periode aktif, isi .xlsx dibaca ulang dengan `SpreadsheetReader` (3 baris, kolom lengkap, P2 kosong bila tidak ada), nama berkas, `X-Skipped-Groups` = `TAIF-3,TAIF-4` (belum dipublikasikan, tanpa anggota), `X-Exported-Groups` = 2; BAAF wajib `period_id` (422) dan boleh prodi mana pun, periode tidak ada 404, Koordinator prodi lain/Dosen/Mahasiswa 403; periode tanpa kelompok 409, P2 dicabut → kolom kosong, P1 dicabut → kelompok dilewati; halaman + unduhan web per peran; Livewire (pratinjau, alasan dilewati, tautan unduh, ganti periode → kosong tanpa tombol unduh, Koordinator tidak bisa pindah prodi/periode prodi lain (403), BAAF pindah prodi → periode aktif prodi itu). Seluruh `tests/Features/Modul1/Grouping` 40 tes lolos; seluruh suite 462 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
+
+**Catatan / sisa:**
+- Format kolom mengikuti tafsiran tim (belum ada contoh SK dari BAAF/Dekan); perlu konfirmasi (Q-29 di build plan). Kelompok tanpa judul tetap ikut dengan judul kosong.
+- Menu belum punya item "SK Pembimbing" (Koordinator: "Kelompok & Pembimbing"; BAAF: "Dokumen Resmi" `m1.dokumen-resmi.index` masih redup). Pintu masuk: `/sk-pembimbing`.
+- Header `X-Skipped-Groups` belum masuk `Access-Control-Expose-Headers`; perlu bila klien lintas origin membacanya.
+- Halaman memakai komponen dasar Flux; penyesuaian ke Figma belum.
 
 ## 4.5 Backlog Should
 
@@ -716,3 +829,11 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 | 4 Des 2026 | Registration M01-05, M02-01…04 selesai di `feat/m1-registration` (cabang dari `feat/m1-configuration-docs-templates`, belum di-commit/PR): syarat kelayakan beralternatif (`CP/eligibility-requirements`), pendaftaran mahasiswa (draf, isian, bukti, ajukan, ajukan ulang dengan cek item bertanda, riwayat), jendela pendaftaran dari timeline (R7), notifikasi Koordinator, halaman `/pendaftaran`, `/pendaftaran/riwayat`, `/verifikasi-kelayakan`, `/verifikasi-kelayakan/{registration}`, `/konfigurasi/{prodi}/{periode}/syarat-kelayakan`. 16 tes baru lolos; seluruh suite 399 lolos |
 | 4 Des 2026 | Announcements (PR #46) dan Configuration S5 (PR #47) digabung ke `main`. Registration di-commit dan di-push ke `origin/feat/m1-registration` (PR belum dibuka) |
 | 4 Des 2026 | Grouping M03-12 + kontrak penguji selesai di `feat/m1-grouping-examiners` (cabang dari `feat/m1-registration`, belum di-commit/PR): `DatabaseExaminerCandidateProvider`, `DatabaseExaminerAssignmentService` (BR-33, aktor Koordinator, penugasan lama dinonaktifkan, notifikasi), `GET /lecturer/supervised-groups` + `/anak-bimbingan`, M03-13 `GET /lecturer/examined-groups` + `/anak-penguji` (baca saja), menu Anak penguji bersyarat (`Menu` kunci `can`). 13 tes lolos; seluruh suite 412 lolos |
+| 5 Des 2026 | Registration (PR #50) dan Grouping M03-12 + kontrak penguji (PR #51) digabung ke `main` |
+| 5 Des 2026 | Documents M05-01, -03, -04 selesai di `feat/m1-documents` (dari `main`, belum di-commit/PR): checklist per tahap (per kelompok/per mahasiswa), unggah/unggah ulang dengan validasi dokumen wajib + jendela timeline, review pembimbing + riwayat, Turnitin/GenAI + bukti + peringatan di atas batas + validasi Koordinator, `DocumentReader` asli, resolver berkas, halaman `/kelompok/{group}/dokumen`, `/dokumen/{id}`, `/similarity`. 13 tes lolos; seluruh suite 437 lolos |
+| 5 Des 2026 | Documents di-commit (`4ccff03`) dan di-push ke `origin/feat/m1-documents` (PR belum tercatat) |
+| 5 Des 2026 | Grading M01-06 selesai di `feat/m1-grading` (cabang dari `feat/m1-documents`, belum di-commit/PR): komponen penilaian berpohon per fase (maks. 3 tingkat), simpan sekaligus, bobot tiap tingkat = 100% (422 + selisih), porsi penilai = 100%, rubrik `{label, description?, max_score}`, versi naik lewat `GradingConfigChanged`, hapus 409 bila periode punya kelompok/nilai, `GET/PUT CP/stages/{stage}/assessment-components`, `GradingConfigReader` asli (snapshot kelompok memuat komponen/porsi/rubrik), halaman `/konfigurasi/{prodi}/{periode}/penilaian` + `/konfigurasi/penilaian`. 11 tes lolos; seluruh suite 448 lolos |
+| 5 Des 2026 | Grading M01-06 di-commit (`f90cd3e`) dan di-push ke `origin/feat/m1-grading` (PR belum tercatat) |
+| 5 Des 2026 | Grading M01-07 selesai di `feat/m1-grade-scale` (cabang dari `feat/m1-grading`, belum di-commit/PR): skala nilai tanpa celah/tumpang tindih 0–100 (422 + `issues`), bobot huruf tidak turun, tepat satu minimum lulus, maks. satu huruf jendela Tambahan, klasifikasi hasil (per `id`, urutan, hapus 409 bila dipakai), versi naik lewat `GradingConfigChanged`, `GET/PUT CP/grade-scale`, halaman `/konfigurasi/{prodi}/{periode}/skala-nilai` (templat S1IF) + `/konfigurasi/skala-nilai`; snapshot memuat skala + klasifikasi, `ConfigurationReader` asli penuh. 9 tes lolos; seluruh suite 457 lolos |
+| 5 Des 2026 | Grading M01-07 di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale` (PR belum tercatat) |
+| 5 Des 2026 | Grouping M03-07 selesai di `feat/m1-supervisor-sk` (cabang dari `feat/m1-grade-scale`, belum di-commit/PR): `GET /exports/supervisor-sk` (.xlsx satu baris per mahasiswa, kelompok yang belum dipublikasikan/tanpa P1/tanpa anggota dilewati + header `X-Skipped-Groups`, Koordinator periode prodinya, BAAF `period_id` wajib, 409 bila tidak ada kelompok siap), halaman `/sk-pembimbing` (pratinjau + unduh + tautan Kelola Pengumuman untuk terbit SK PDF). 5 tes lolos; seluruh suite 462 lolos |
