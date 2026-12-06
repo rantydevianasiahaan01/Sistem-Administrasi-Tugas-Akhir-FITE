@@ -12,6 +12,7 @@ namespace App\Modules\Modul1\Features\UserManagement\Services;
 final class PasswordGenerator
 {
     private const LETTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+
     private const DIGITS = '23456789';
 
     public function generate(int $length = 10): string

@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\Registration\Livewire;
 use App\Modules\Modul1\Features\Registration\Models\TaRegistration;
 use App\Modules\Modul1\Features\Registration\Services\RegistrationPresenter;
 use App\Modules\Modul1\Features\Registration\Services\RegistrationVerificationService;
+use App\Shared\Navigation\CurrentRole;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -47,7 +48,7 @@ final class VerificationQueue extends Component
             'page' => $service->queue(Auth::user(), ['status' => $status, 'search' => $this->search, 'per_page' => 20]),
             'labels' => array_diff_key(RegistrationPresenter::STATUS_LABELS, ['draft' => 1]),
             'status' => $status,
-            'prodi' => explode(' · ', \App\Shared\Navigation\CurrentRole::periodeKoordinator(Auth::user())['label'] ?? '')[0] ?: null,
+            'prodi' => explode(' · ', CurrentRole::periodeKoordinator(Auth::user())['label'] ?? '')[0] ?: null,
         ]);
     }
 }

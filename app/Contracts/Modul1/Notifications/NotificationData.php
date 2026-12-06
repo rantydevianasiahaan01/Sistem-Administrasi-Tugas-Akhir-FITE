@@ -10,8 +10,8 @@ namespace App\Contracts\Modul1\Notifications;
 final readonly class NotificationData
 {
     /**
-     * @param array<string,scalar|null> $routeParams
-     * @param array<string,mixed>       $context     data tambahan, disimpan di kolom `data`
+     * @param  array<string,scalar|null>  $routeParams
+     * @param  array<string,mixed>  $context  data tambahan, disimpan di kolom `data`
      */
     public function __construct(
         public string $type,

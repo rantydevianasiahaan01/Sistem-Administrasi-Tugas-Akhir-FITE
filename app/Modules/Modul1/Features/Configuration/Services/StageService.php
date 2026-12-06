@@ -38,7 +38,7 @@ final class StageService
     }
 
     /**
-     * @param array{name:string, phase:string, mode:string, approval_steps?:list<string>} $data
+     * @param  array{name:string, phase:string, mode:string, approval_steps?:list<string>}  $data
      */
     public function create(int $studyProgramId, int $periodId, array $data): Stage
     {
@@ -150,7 +150,7 @@ final class StageService
      * Mengurutkan ulang tahap. stage_ids harus berisi tepat semua tahap prodi-periode.
      * Constraint urutan unik bersifat DEFERRABLE, jadi ditunda sampai commit.
      *
-     * @param list<int> $stageIds
+     * @param  list<int>  $stageIds
      */
     public function reorder(int $studyProgramId, int $periodId, array $stageIds): void
     {

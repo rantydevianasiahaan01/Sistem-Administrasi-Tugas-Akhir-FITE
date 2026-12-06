@@ -14,8 +14,8 @@ use ZipArchive;
 final class SpreadsheetWriter
 {
     /**
-     * @param list<string>       $headers
-     * @param list<list<string>> $rows
+     * @param  list<string>  $headers
+     * @param  list<list<string>>  $rows
      * @return string path file .xlsx sementara (pemanggil menghapusnya setelah dikirim)
      */
     public function write(array $headers, array $rows, string $sheetName = 'Data'): string
@@ -25,7 +25,7 @@ final class SpreadsheetWriter
             throw new RuntimeException('Tidak dapat membuat file sementara.');
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Tidak dapat menulis file .xlsx.');
         }

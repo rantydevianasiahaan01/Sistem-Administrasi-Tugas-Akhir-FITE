@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Timeline\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -16,10 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $activity_type ta_activity|info
  * @property string $name
  * @property int $week_number
- * @property \Carbon\CarbonImmutable|null $normal_open_at
- * @property \Carbon\CarbonImmutable|null $normal_close_at
- * @property \Carbon\CarbonImmutable|null $extra_open_at
- * @property \Carbon\CarbonImmutable|null $extra_close_at
+ * @property CarbonImmutable|null $normal_open_at
+ * @property CarbonImmutable|null $normal_close_at
+ * @property CarbonImmutable|null $extra_open_at
+ * @property CarbonImmutable|null $extra_close_at
  */
 final class TimelineActivity extends Model
 {

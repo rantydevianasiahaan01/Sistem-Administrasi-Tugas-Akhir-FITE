@@ -10,8 +10,8 @@ namespace App\Contracts\Modul1\Configuration;
 final readonly class AssessmentComponent
 {
     /**
-     * @param list<AssessorShare>   $shares
-     * @param list<RubricCriterion> $rubric
+     * @param  list<AssessorShare>  $shares
+     * @param  list<RubricCriterion>  $rubric
      */
     public function __construct(
         public int $id,

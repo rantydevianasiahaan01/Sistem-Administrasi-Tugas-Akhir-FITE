@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,8 +14,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $coordinator_user_id
  * @property int $lecturer_id
- * @property \Carbon\CarbonImmutable $started_at
- * @property \Carbon\CarbonImmutable|null $ended_at
+ * @property CarbonImmutable $started_at
+ * @property CarbonImmutable|null $ended_at
  * @property int $assigned_by
  */
 final class CoordinatorAccountHolder extends Model

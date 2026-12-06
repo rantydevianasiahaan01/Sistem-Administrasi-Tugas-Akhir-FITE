@@ -50,7 +50,7 @@ final class ParameterRules
     /**
      * Menyisakan kunci yang dikenal saja, dengan tipe yang rapi.
      *
-     * @param array<string, mixed> $p
+     * @param  array<string, mixed>  $p
      * @return array<string, mixed>
      */
     public static function normalize(array $p): array
