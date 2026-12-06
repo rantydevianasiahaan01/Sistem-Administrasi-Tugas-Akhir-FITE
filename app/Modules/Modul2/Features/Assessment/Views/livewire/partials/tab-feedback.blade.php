@@ -105,6 +105,10 @@
     </section>
 @endif
 
+@if ($rubrik !== null)
+    @include('modul2-assessment::livewire.partials.form-rubrik')
+@endif
+
 <section class="{{ $kartu }} p-6" aria-labelledby="judul-feedback-lain">
     <h2 id="judul-feedback-lain" class="text-lg font-semibold leading-7 text-fite-text">Lembar feedback dosen lain</h2>
     <p class="mt-0.5 text-xs text-fite-text-secondary">Kiriman terakhir setiap dosen panitia untuk kelompok ini.</p>

@@ -23,6 +23,7 @@ use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
 use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
+use App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
@@ -74,11 +75,19 @@ final class ExamRoomPage extends Component
     /** Nilai AssessmentOutcome yang dipilih Ketua Sidang sesuai berita acara. */
     public string $hasil = 'passed_with_revision';
 
+    /** Nilai rubrik penguji: [id mahasiswa][id butir] => angka 0–100 (F08.4/F08.8). @var array<int|string, array<int|string, mixed>> */
+    public array $nilai = [];
+
+    /** Fakta (bukti pengamatan) rubrik: [id mahasiswa][id butir] => teks. @var array<int|string, array<int|string, mixed>> */
+    public array $fakta = [];
+
+    public ?string $galatNilai = null;
+
     public ?string $galat = null;
 
     public ?string $berhasil = null;
 
-    public function mount(int $scheduleId, ExamRoomWorkspace $workspace): void
+    public function mount(int $scheduleId, ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
     {
         $this->scheduleId = $scheduleId;
         $this->room($workspace);
@@ -95,6 +104,7 @@ final class ExamRoomPage extends Component
 
         if ($scenario === 'reset' && $this->demoAllowed()) {
             $workspace->resetFeedback($this->scheduleId, (int) auth()->id());
+            $scores->reset($this->scheduleId, (int) auth()->id());
         }
 
         if ($scenario === 'reset' && $this->demoAllowed() && $this->role($workspace) === 'supervisor_1') {
@@ -438,10 +448,50 @@ final class ExamRoomPage extends Component
         }
     }
 
-    public function render(ExamRoomWorkspace $workspace, GroupAccessGate $gate): View
+    /** Kirim dan kunci nilai rubrik seluruh mahasiswa kelompok (F08.4/F08.8). */
+    public function kirimNilai(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
+    {
+        $this->galatNilai = null;
+        $this->berhasil = null;
+        $room = $this->room($workspace);
+        $role = (string) $this->role($workspace);
+        $rubrik = $scores->rubric($room, $role);
+        abort_if($rubrik === null, 403, 'Anda tidak menilai rubrik pada tahap ini.');
+
+        try {
+            $scores->submit($room, $rubrik, $role, (int) auth()->id(), $scores->students($room['groupId']), $this->nilai, $this->fakta);
+        } catch (RuleViolationException $e) {
+            $this->galatNilai = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
+
+            return;
+        }
+
+        $this->resetValidation();
+        $this->berhasil = 'Nilai dan fakta terkirim dan terkunci.';
+    }
+
+    /** Isi contoh nilai dan fakta (hanya demo lokal). */
+    public function isiContohNilai(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
+    {
+        abort_unless($this->demoAllowed(), 403);
+        $room = $this->room($workspace);
+        $rubrik = $scores->rubric($room, (string) $this->role($workspace));
+        abort_if($rubrik === null, 403);
+
+        foreach ($scores->students($room['groupId']) as $i => $student) {
+            foreach ($rubrik['items'] as $j => $butir) {
+                $this->nilai[$student['id']][$butir['id']] = 82 - ($i * 4) - ($j % 2 === 0 ? 0 : 2);
+                $this->fakta[$student['id']][$butir['id']] = 'Sesuai pengamatan saat sidang: '.$butir['name'].'.';
+            }
+        }
+    }
+
+    public function render(ExamRoomWorkspace $workspace, GroupAccessGate $gate, ExamScoreWorkspace $scores): View
     {
         $room = $this->room($workspace);
         $role = (string) $this->role($workspace);
+        $rubrik = $scores->rubric($room, $role);
+        $mahasiswa = $rubrik === null ? [] : $scores->students($room['groupId']);
         $attendance = $workspace->latestAttendance($this->scheduleId);
         $revision = $workspace->revisionStatus($this->scheduleId);
         $group = $gate->summary($room['groupId']);
@@ -518,6 +568,10 @@ final class ExamRoomPage extends Component
             'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),
             'namaBaContoh' => $this->namaBaContoh($room['stageShort'], $group->officialCode),
             'hasilOpsi' => AssessmentOutcome::cases(),
+            'rubrik' => $rubrik,
+            'mahasiswa' => $mahasiswa,
+            'lembarNilai' => $rubrik === null ? [] : $scores->sheets($this->scheduleId, (int) auth()->id()),
+            'totalNilai' => $rubrik === null ? [] : $scores->previewTotals($rubrik, $mahasiswa, $this->nilai),
             'kurangBa' => $isKetua ? $this->syaratBeritaAcara($workspace, $room) : null,
         ]);
     }
