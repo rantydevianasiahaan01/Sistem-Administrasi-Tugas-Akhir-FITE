@@ -12,10 +12,28 @@
     --}}
     <body
         class="min-h-screen bg-fite-bg font-sans text-fite-text antialiased"
-        x-data="{ ciut: (() => { try { return localStorage.getItem('fite-sidebar-ciut') === '1' } catch (e) { return false } })() }"
+        x-data="{ mobileSidebarOpen: false, ciut: (() => { try { return localStorage.getItem('fite-sidebar-ciut') === '1' } catch (e) { return false } })() }"
         x-init="$watch('ciut', v => { try { localStorage.setItem('fite-sidebar-ciut', v ? '1' : '0') } catch (e) {} })"
+        x-on:fite-toggle-mobile-sidebar.window="mobileSidebarOpen = !mobileSidebarOpen"
+        x-on:keydown.escape.window="mobileSidebarOpen = false"
     >
         <x-modul1.app-header />
+
+        {{-- Drawer sidebar untuk layar kecil (< 1024px) saat tombol menu ditekan (dari layout Kelompok 5, PR #56).
+             Di dalam drawer sidebar selalu lebar penuh (tidak ikut state `ciut`). --}}
+        <div
+            x-show="mobileSidebarOpen"
+            style="display: none;"
+            class="fixed inset-0 top-16 z-40 flex lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu navigasi"
+        >
+            <div class="fixed inset-0 top-16 bg-black/35" x-on:click="mobileSidebarOpen = false"></div>
+            <aside x-data="{ ciut: false }" class="relative z-10 h-full w-[260px] max-w-[82vw] overflow-y-auto border-e border-fite-border bg-white shadow-xl">
+                <x-modul1.sidebar-nav class="min-h-full" />
+            </aside>
+        </div>
 
         <div class="flex">
             <aside class="sticky top-[72px] hidden h-[calc(100dvh-72px)] shrink-0 overflow-y-auto border-e border-fite-border bg-white lg:block">

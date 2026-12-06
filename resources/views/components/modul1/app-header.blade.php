@@ -27,13 +27,14 @@
             </span>
         </a>
 
-        {{-- Ciutkan / lebarkan sidebar (desktop). State dipegang x-data di <body> layout. --}}
+        {{-- Desktop (>= 1024px): ciutkan / lebarkan sidebar. Layar kecil: buka drawer menu (dari layout Kelompok 5, PR #56).
+             State `ciut` dan `mobileSidebarOpen` dipegang x-data di <body> layout. --}}
         <button
             type="button"
-            x-on:click="ciut = !ciut"
-            class="hidden size-9 items-center justify-center rounded hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:flex"
-            :aria-label="ciut ? 'Lebarkan menu' : 'Ciutkan menu'"
-            aria-label="Ciutkan menu"
+            x-on:click="window.innerWidth >= 1024 ? (ciut = !ciut) : (mobileSidebarOpen = !mobileSidebarOpen)"
+            class="flex size-9 items-center justify-center rounded hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            :aria-label="window.innerWidth >= 1024 ? (ciut ? 'Lebarkan menu' : 'Ciutkan menu') : 'Buka menu'"
+            aria-label="Menu"
         >
             <flux:icon.bars-3 variant="outline" class="size-5" />
         </button>
