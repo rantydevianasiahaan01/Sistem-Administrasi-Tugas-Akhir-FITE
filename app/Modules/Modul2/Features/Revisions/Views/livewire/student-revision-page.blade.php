@@ -1,15 +1,23 @@
 {{-- F09.2. Figma: frame 126:45, 126:302, 126:579, 127:196, 127:458, 127:771. --}}
+@if ($revision === null)
+    <div class="mx-auto w-full max-w-[1056px]">
+        <h1 class="text-2xl font-semibold text-fite-text">Revisi Pasca Seminar Proposal</h1>
+        <x-ui.empty-state
+            class="mt-4"
+            icon="document-text"
+            title="Belum ada revisi"
+            description="Daftar revisi dibuka setelah berita acara dikonfirmasi dengan keputusan Lulus Dengan Perbaikan."
+        />
+    </div>
+@else
 @php
-    use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
-    use App\Shared\Support\TanggalWib;
-
-    $waktu = fn ($nilai) => str_replace(', ', ' · ', TanggalWib::tanggalWaktu($nilai));
+    $waktu = fn ($nilai) => str_replace(', ', ' · ', \App\Shared\Support\TanggalWib::tanggalWaktu($nilai));
     $ikon = fn (string $nama) => asset("images/modul2/revisi/{$nama}.svg");
 
     $total = count($lecturers);
-    $selesai = $status === RevisionStatus::Completed;
-    $dikembalikan = $status === RevisionStatus::Returned;
-    $diperiksa = $status === RevisionStatus::InProgress && $submissions !== [];
+    $selesai = $status === \App\Modules\Modul2\Features\Revisions\Data\RevisionStatus::Completed;
+    $dikembalikan = $status === \App\Modules\Modul2\Features\Revisions\Data\RevisionStatus::Returned;
+    $diperiksa = $status === \App\Modules\Modul2\Features\Revisions\Data\RevisionStatus::InProgress && $submissions !== [];
     $disetujui = collect($decisions)->where('decision', 'approved')->count();
     $ditulis = collect($lecturers)->filter(fn ($d) => trim($tanggapan[$d['id']] ?? '') !== '')->count();
     $kirimanTerakhir = $submissions === [] ? null : $submissions[count($submissions) - 1];
@@ -161,18 +169,18 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="{{ $judulKartu }}">Berita acara Seminar Proposal</h2>
-                <p class="mt-0.5 text-xs text-fite-text-secondary">Diunggah Ketua Sidang (Pembimbing 1) Dr. Rosni Panjaitan, M.T. · {{ $waktu($openedAt->subDay()->setTime(11, 18)) }}</p>
+                <p class="mt-0.5 text-xs text-fite-text-secondary">Diunggah Ketua Sidang (Pembimbing 1) {{ $minutes['uploadedBy'] }} · {{ $waktu($minutes['submittedAt']) }}</p>
             </div>
-            <span class="{{ $chip }} {{ $nada['hijau'] }}">Dikonfirmasi seluruh dosen</span>
+            <span class="{{ $chip }} {{ $minutes['confirmed'] ? $nada['hijau'] : $nada['kuning'] }}">{{ $minutes['confirmed'] ? 'Dikonfirmasi seluruh dosen' : 'Menunggu konfirmasi dosen' }}</span>
         </div>
         <div class="mt-3 flex items-center gap-3 text-xs text-fite-text-secondary">
             <span>Hasil:</span>
-            <span class="{{ $chip }} {{ $nada['biru'] }}">Lulus Dengan Perbaikan</span>
+            <span class="{{ $chip }} {{ $nada['biru'] }}">{{ $minutes['outcome'] }}</span>
         </div>
         <div class="mt-3 flex min-h-[62px] items-center gap-3 rounded-lg border border-fite-border px-3.5 py-2">
             <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
             <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-fite-text">Berita_Acara_Sempro_TAIF-1_terisi.pdf</p>
+                <p class="truncate text-sm font-medium text-fite-text">{{ $minutes['fileName'] }}</p>
                 <p class="text-xs text-fite-text-secondary">Berita acara · kiriman terbaru</p>
             </div>
             <button type="button" wire:click="bukaLembar(0)" class="{{ $tautan }} px-3 py-2">
@@ -353,9 +361,9 @@
         <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" wire:keydown.escape.window="tutupLembar">
             <div role="dialog" aria-modal="true" aria-labelledby="judul-lembar" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
                 <h2 id="judul-lembar" class="{{ $judulKartu }}">{{ $dibuka ? 'Lembar feedback '.$dibuka['title'] : 'Berita acara Seminar Proposal' }}</h2>
-                <p class="mt-1 break-all text-xs text-fite-text-secondary">{{ $dibuka['file'] ?? 'Berita_Acara_Sempro_TAIF-1_terisi.pdf' }}</p>
-                <p class="mt-3 text-sm text-fite-text">{{ $dibuka ? $dibuka['sheet']->content : 'Hasil: Lulus Dengan Perbaikan.' }}</p>
-                <p class="mt-3 text-xs text-fite-text-secondary">Pratinjau data contoh; berkas asli belum tersimpan.</p>
+                <p class="mt-1 break-all text-xs text-fite-text-secondary">{{ $dibuka['file'] ?? $minutes['fileName'] }}</p>
+                <p class="mt-3 text-sm text-fite-text">{{ $dibuka ? $dibuka['sheet']->content : $minutes['content'].' Hasil: '.$minutes['outcome'].'.' }}</p>
+                <p class="mt-3 text-xs text-fite-text-secondary">Pratinjau isi; pembukaan berkas PDF menunggu akses berkas (K5-A8).</p>
                 <div class="mt-5 flex justify-end">
                     <x-ui.button variant="secondary" wire:click="tutupLembar">Tutup</x-ui.button>
                 </div>
@@ -363,3 +371,4 @@
         </div>
     @endif
 </div>
+@endif
