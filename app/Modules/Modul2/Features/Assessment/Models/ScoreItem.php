@@ -12,7 +12,7 @@ final class ScoreItem extends Model
 {
     protected $table = 'score_items';
 
-    protected $fillable = ['score_sheet_id', 'assessment_component_id', 'score'];
+    protected $fillable = ['score_sheet_id', 'assessment_component_id', 'score', 'evidence'];
 
     protected function casts(): array
     {
