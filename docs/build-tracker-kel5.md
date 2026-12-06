@@ -139,7 +139,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `FeedbackSheetStatus`, DTO `FeedbackSheet`, `FeedbackSheetService::saveDraft()/submit()/latestSubmittedPerLecturer()`, `SubmitFeedbackSheetRequest` (PDF/DOCX maks 10 MB), 6 tes Pest (20 assertion) | `Assessment/Data/FeedbackSheet*.php`, `Assessment/Services/FeedbackSheetService.php`, `Assessment/Http/Requests/SubmitFeedbackSheetRequest.php`, `tests/Features/Modul2/Assessment/FeedbackSheetServiceTest.php` | ✅ |
-| Model `feedback_sheets`, Policy dosen, route | — | ⬜ menunggu sambung Model/Route |
+| Model `feedback_sheets` terpasang; tab Pelaksanaan & masukan pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=pelaksanaan` (unduh templat, unggah PDF/DOCX, unggah ulang = versi baru, tabel kiriman dosen lain) sesuai Figma 106:736, 117:941, 118:2712, 120:2171; resolver hak berkas `FeedbackFileAccess` (dosen, mahasiswa kelompok, BAAF); 9 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/FeedbackFileAccess.php`, `Assessment/Views/livewire/partials/tab-feedback.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomFeedbackTest.php` | ✅ |
+| Templat lembar feedback resmi (Word dari tim) | `public/templates/modul2/Template_Lembar_Feedback_{Pembimbing,Penguji}.pdf` masih placeholder | ⬜ menunggu berkas tim (BR-25); isi masukan berupa teks belum ada di halaman (hanya berkas, sesuai Figma) |
 
 **F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
@@ -258,3 +259,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |

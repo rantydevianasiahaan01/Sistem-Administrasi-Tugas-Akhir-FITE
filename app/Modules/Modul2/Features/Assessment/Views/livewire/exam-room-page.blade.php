@@ -84,7 +84,7 @@
         <x-ui.alert variant="success">{{ $berhasil }}</x-ui.alert>
     @endif
     @if ($galat)
-        <x-ui.alert variant="danger" heading="Daftar hadir tidak dapat dikirim">{{ $galat }}</x-ui.alert>
+        <x-ui.alert variant="danger" heading="Tidak dapat dikirim">{{ $galat }}</x-ui.alert>
     @endif
 
     @if ($tab === 'daftar-hadir')
@@ -183,11 +183,34 @@
             <p class="text-base font-semibold">Menunggu daftar hadir dari Ketua Sidang</p>
             <p class="mt-1 text-sm">Lembar feedback dan penilaian dibuka setelah Ketua Sidang{{ $ketuaName ? " ({$ketuaName})" : '' }} mengunggah daftar hadir.</p>
         </div>
+    @elseif ($tab === 'pelaksanaan')
+        @include('modul2-assessment::livewire.partials.tab-feedback')
     @else
         <section class="{{ $kartu }} p-6">
             <h2 class="text-lg font-semibold leading-7 text-fite-text">{{ $tabs[$tab] }}</h2>
             <p class="mt-1 text-sm text-fite-text-secondary">Bagian ini belum tersedia pada versi ini.</p>
         </section>
+    @endif
+
+    {{-- Konfirmasi kirim lembar feedback --}}
+    @if ($konfirmasiFeedback && $namaFeedback)
+        <div class="fixed inset-x-0 bottom-0 top-16 z-30 flex items-start justify-center bg-black/40 p-4 pt-24 md:top-[72px] lg:left-[260px]" wire:keydown.escape.window="batalKonfirmasiFeedback">
+            <div role="dialog" aria-modal="true" aria-labelledby="judul-kirim-feedback" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
+                <h2 id="judul-kirim-feedback" class="text-lg font-semibold leading-7 text-fite-text">Kirim lembar feedback</h2>
+                <div class="mt-3 flex items-center gap-3 rounded-lg border border-fite-border bg-white px-3.5 py-3">
+                    <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-fite-text">{{ $feedbackContoh ? $namaFeedbackContoh : $namaFeedback }}</p>
+                        <p class="text-xs text-fite-text-secondary">{{ $feedbackContoh ? 'Berkas contoh (demo) · hasil pengisian template di luar sistem' : 'Berkas pilihan Anda · hasil pengisian template di luar sistem' }}</p>
+                    </div>
+                </div>
+                <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, dosen lain dan mahasiswa kelompok dapat melihat berkas ini.</p>
+                <div class="mt-4 flex justify-end gap-3 border-t border-fite-border pt-3.5">
+                    <x-ui.button variant="secondary" wire:click="batalKonfirmasiFeedback">Batal</x-ui.button>
+                    <x-ui.button wire:click="kirimFeedback" wire:loading.attr="disabled" wire:target="kirimFeedback">Kirim</x-ui.button>
+                </div>
+            </div>
+        </div>
     @endif
 
     {{-- Konfirmasi kirim --}}

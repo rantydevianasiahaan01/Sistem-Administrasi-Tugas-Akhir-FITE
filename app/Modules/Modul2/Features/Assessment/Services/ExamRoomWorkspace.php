@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Modul2\Features\Assessment\Services;
 
 use App\Modules\Modul2\Features\Assessment\Data\AttendanceSheet as AttendanceSheetData;
+use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet as FeedbackSheetData;
+use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus;
 use App\Modules\Modul2\Features\Assessment\Models\AttendanceSheet;
+use App\Modules\Modul2\Features\Assessment\Models\FeedbackSheet;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +24,14 @@ final class ExamRoomWorkspace
         'supervisor_2' => 'Pembimbing 2',
         'examiner_1' => 'Penguji 1 · Ketua Penguji',
         'examiner_2' => 'Penguji 2 · Anggota Penguji',
+    ];
+
+    /** Nama peran pada tabel lembar feedback dosen lain. */
+    public const FEEDBACK_LABELS = [
+        'supervisor_1' => 'Pembimbing 1 (Ketua Sidang)',
+        'supervisor_2' => 'Pembimbing 2',
+        'examiner_1' => 'Penguji 1 (Ketua Penguji)',
+        'examiner_2' => 'Penguji 2 (Anggota Penguji)',
     ];
 
     /** Singkatan tahap untuk nama berkas templat. */
@@ -145,6 +156,72 @@ final class ExamRoomWorkspace
         ]);
     }
 
+    /** Versi terkirim terbaru milik satu dosen pada jadwal ini (untuk aturan versi dan tampilan). */
+    public function latestFeedbackData(int $scheduleId, int $lecturerId): ?FeedbackSheetData
+    {
+        $model = FeedbackSheet::query()
+            ->where('assessment_schedule_id', $scheduleId)->where('lecturer_id', $lecturerId)->where('status', FeedbackSheetStatus::Submitted)
+            ->orderByDesc('version')->first();
+
+        return $model === null ? null : $this->feedbackToData($model);
+    }
+
+    /**
+     * Kiriman terakhir setiap dosen kelompok pada jadwal ini, diurutkan penguji 1, penguji 2, pembimbing 1, pembimbing 2.
+     *
+     * @return list<array{role: string, label: string, lecturerId: int, name: string, record: FeedbackSheetData|null, fileName: string|null, sheetId: int|null}>
+     */
+    public function feedbackOverview(int $groupId, int $scheduleId): array
+    {
+        $rows = [];
+
+        foreach (['examiner_1', 'examiner_2', 'supervisor_1', 'supervisor_2'] as $role) {
+            $lecturerId = DB::table('group_lecturers')->where('ta_group_id', $groupId)->where('role', $role)->where('is_active', true)->value('lecturer_id');
+
+            if ($lecturerId === null) {
+                continue;
+            }
+
+            $model = FeedbackSheet::query()
+                ->where('assessment_schedule_id', $scheduleId)->where('lecturer_id', $lecturerId)->where('status', FeedbackSheetStatus::Submitted)
+                ->orderByDesc('version')->first();
+
+            $rows[] = [
+                'role' => $role,
+                'label' => self::FEEDBACK_LABELS[$role],
+                'lecturerId' => (int) $lecturerId,
+                'name' => (string) DB::table('users')->where('id', $lecturerId)->value('name'),
+                'record' => $model === null ? null : $this->feedbackToData($model),
+                'fileName' => $model?->feedback_file_id === null ? null : (string) DB::table('files')->where('id', $model->feedback_file_id)->value('original_name'),
+                'sheetId' => $model?->id,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** Menyimpan versi terkirim hasil FeedbackSheetService::submit. */
+    public function saveFeedback(int $scheduleId, int $groupId, FeedbackSheetData $sheet): FeedbackSheet
+    {
+        return FeedbackSheet::query()->create([
+            'assessment_schedule_id' => $scheduleId,
+            'ta_group_id' => $groupId,
+            'lecturer_id' => $sheet->lecturerId,
+            'lecturer_role' => $sheet->lecturerRole,
+            'content' => $sheet->content,
+            'feedback_file_id' => $sheet->feedbackFileId,
+            'status' => $sheet->status,
+            'submitted_at' => $sheet->submittedAt,
+            'version' => $sheet->version,
+        ]);
+    }
+
+    /** Hanya lingkungan lokal/pengujian: hapus kiriman agar demo dapat diulang. */
+    public function resetFeedback(int $scheduleId, int $lecturerId): void
+    {
+        FeedbackSheet::query()->where('assessment_schedule_id', $scheduleId)->where('lecturer_id', $lecturerId)->delete();
+    }
+
     /** Hanya lingkungan lokal/pengujian: hapus kiriman agar demo dapat diulang. */
     public function resetAttendance(int $scheduleId): void
     {
@@ -158,6 +235,19 @@ final class ExamRoomWorkspace
             fileId: $model->file_id,
             uploadedBy: $model->uploaded_by,
             uploadedAt: CarbonImmutable::instance($model->uploaded_at)->toDateTimeImmutable(),
+        );
+    }
+
+    private function feedbackToData(FeedbackSheet $model): FeedbackSheetData
+    {
+        return new FeedbackSheetData(
+            lecturerId: $model->lecturer_id,
+            lecturerRole: $model->lecturer_role,
+            content: $model->content,
+            feedbackFileId: $model->feedback_file_id,
+            version: $model->version,
+            status: $model->status,
+            submittedAt: $model->submitted_at === null ? null : CarbonImmutable::instance($model->submitted_at)->toDateTimeImmutable(),
         );
     }
 }
