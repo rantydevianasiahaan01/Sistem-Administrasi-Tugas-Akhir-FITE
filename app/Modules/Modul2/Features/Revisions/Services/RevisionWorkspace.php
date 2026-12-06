@@ -13,6 +13,7 @@ use App\Modules\Modul2\Features\Assessment\Models\FeedbackSheet;
 use App\Modules\Modul2\Features\Assessment\Models\MinutesSubmission;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalResult;
+use App\Modules\Modul2\Features\Revisions\Data\RevisionDueDateResult;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionResponse;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionSubmissionRecord;
@@ -324,6 +325,27 @@ final class RevisionWorkspace
                 'decision_history' => [...($revision->decision_history ?? []), $result->historyEntry],
             ])->save();
         });
+    }
+
+    /** Tanggal pelaksanaan sidang yang menjadi batas bawah tenggat revisi. */
+    public function examDate(Revision $revision): CarbonImmutable
+    {
+        $date = DB::table('assessment_schedules')
+            ->where('id', $revision->assessmentResult->assessment_schedule_id)
+            ->value('exam_date');
+
+        return CarbonImmutable::parse((string) $date, 'Asia/Jakarta');
+    }
+
+    /** Simpan tenggat yang ditetapkan Ketua Sidang beserta riwayatnya (F09.4). */
+    public function saveDueDate(Revision $revision, RevisionDueDateResult $result): void
+    {
+        $revision->forceFill([
+            'due_date' => $result->dueDate->format('Y-m-d'),
+            'due_set_by' => $result->dueSetBy,
+            'due_set_at' => $result->dueSetAt,
+            'decision_history' => [...($revision->decision_history ?? []), $result->historyEntry],
+        ])->save();
     }
 
     /** Demo lokal: kosongkan kiriman dan keputusan, buka lagi dengan tenggat 3 hari. */

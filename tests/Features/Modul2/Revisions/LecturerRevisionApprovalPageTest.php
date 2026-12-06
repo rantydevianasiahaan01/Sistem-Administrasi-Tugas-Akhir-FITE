@@ -136,3 +136,58 @@ it('merender halaman penuh bagi dosen penilai', function (): void {
 
     $this->get('/persetujuan-revisi')->assertOk()->assertSee('Persetujuan Revisi')->assertSee('Menunggu keputusan (1)');
 });
+
+it('membiarkan Ketua Sidang menetapkan tenggat dan memberi tahu mahasiswa', function (): void {
+    $k = RevisiKelompok::buat();
+    $k['revision']->forceFill(['due_date' => null, 'due_set_by' => null, 'due_set_at' => null])->save();
+    sebagaiDosen($k, 'supervisor_1');
+    $tenggat = now()->addDays(5)->format('Y-m-d');
+
+    Livewire::test(LecturerRevisionApprovalPage::class)
+        ->call('pilihTab', 'riwayat')
+        ->assertSee('Belum ditetapkan')
+        ->call('bukaDetail', $k['revision']->id)
+        ->assertSee('Tetapkan tenggat')
+        ->set('tenggat', $tenggat)
+        ->set('catatanTenggat', 'Sesuai kesepakatan sidang.')
+        ->call('simpanTenggat')
+        ->assertHasNoErrors()
+        ->assertSee('Tenggat revisi ditetapkan:');
+
+    $revision = $k['revision']->refresh();
+
+    expect($revision->due_date->format('Y-m-d'))->toBe($tenggat)
+        ->and($revision->due_set_by)->toBe($k['lecturers']['supervisor_1'])
+        ->and($revision->decision_history)->toHaveCount(1)
+        ->and($revision->decision_history[0]['action'])->toBe('set_due_date');
+
+    $this->actingAs($k['student']);
+    Livewire::test(StudentRevisionPage::class)->assertSee('Sisa 5 hari');
+});
+
+it('menolak tenggat sebelum tanggal sidang dan tanggal kosong', function (): void {
+    $k = RevisiKelompok::buat();
+    sebagaiDosen($k, 'supervisor_1');
+
+    Livewire::test(LecturerRevisionApprovalPage::class)
+        ->call('bukaDetail', $k['revision']->id)
+        ->call('simpanTenggat')
+        ->assertHasErrors(['tenggat' => 'required'])
+        ->set('tenggat', now()->subDays(10)->format('Y-m-d'))
+        ->call('simpanTenggat')
+        ->assertHasErrors('tenggat');
+});
+
+it('hanya Ketua Sidang yang dapat mengubah tenggat', function (): void {
+    $k = RevisiKelompok::buat();
+    sebagaiDosen($k, 'examiner_1');
+
+    $page = Livewire::test(LecturerRevisionApprovalPage::class)
+        ->call('bukaDetail', $k['revision']->id)
+        ->assertDontSee('Ubah tenggat')
+        ->set('tenggat', now()->addDays(9)->format('Y-m-d'))
+        ->call('simpanTenggat')
+        ->assertSee('Hanya Ketua Sidang');
+
+    expect($k['revision']->refresh()->due_date->format('Y-m-d'))->toBe(now()->addDays(3)->format('Y-m-d'));
+});
