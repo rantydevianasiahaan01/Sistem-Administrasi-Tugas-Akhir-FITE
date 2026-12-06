@@ -136,6 +136,7 @@ return [
                 ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation', 'badge' => 'pembimbing'],
                 ['label' => 'Penguji', 'route' => 'm2.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
+                ['label' => 'SK Pembimbing', 'route' => 'm1.dokumen-resmi.index'],
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
