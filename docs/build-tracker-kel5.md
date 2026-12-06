@@ -14,12 +14,12 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`, `F08.3`, `F08.5`, `F08.6`, `F08.9` 🟡 (logika + tes v2.1 lolos) |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`–`F08.9` 🟡 (logika, halaman Ruang Ujian & Kunci Nilai, tes v2.1 lolos); `F08.1` dan `F08.10` belum |
 | M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika + tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 12 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.2, F09.3, F09.4, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 15 fitur 🟡 (F06.5, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -104,11 +104,11 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | F08.1 | Akses berkas sidang | M | 2 | 🟡 | ⬜ |
 | F08.2 | Daftar hadir (unggah dari templat) | M | 3 | 🟢 | 🟡 |
 | F08.3 | Lembar masukan per kelompok + file feedback | M | 3 | 🟢 | 🟡 |
-| F08.4 | Form penilaian berbasis rubrik | M | 5 | 🟡 | ⬜ |
+| F08.4 | Form penilaian berbasis rubrik | M | 5 | 🟡 | 🟡 |
 | F08.5 | Hitung nilai otomatis | M | 5 | 🟢 | 🟡 |
 | F08.6 | Berita acara dan keputusan hasil (unggah + konfirmasi dosen) | M | 5 | 🟢 | 🟡 |
-| F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | ⬜ |
-| F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | ⬜ |
+| F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | 🟡 |
+| F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | 🟡 |
 | F08.9 | Kunci nilai & buka kunci oleh Koordinator *(dulu F08.8)* | M | 3 | 🟢 | 🟡 |
 | F08.10 | Dukungan sidang daring (tautan rapat & rekaman) *(dulu F08.9)* | S | 3 | 🟢 | ⬜ |
 
@@ -164,8 +164,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 |---|---|---|
 | DTO & `ScoreLockService`, `UnlockScoreRequest`, 14 tes Pest (AC-F08.9-01 s.d. -04) | `Assessment/Data/ScoreLock*.php`, `Assessment/Data/ScoreUnlockRecord.php`, `Assessment/Services/ScoreLockService.php`, `Assessment/Http/Requests/UnlockScoreRequest.php`, `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
 | Penyesuaian v2.0 (4 Des 2026): hash SHA-256 & `Integrity*` dihapus, status `submitted` → `locked`, parameter payload/`acting_as`/`grant_id` dihapus, entri riwayat `{at, by, action, note, from, to}` sesuai ERD | `ScoreLockService.php`, `ScoreLockStatus.php`, `ScoreLockRecord.php`, `ScoreUnlockRecord.php` | ✅ |
-| Policy "hanya Koordinator TA" (AC-F08.9-05) | — | ⛔ menunggu migrasi `schema/` K4 |
-| Model `score_sheets`/`score_unlocks`, route, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
+| Pembatasan "hanya Koordinator TA" (AC-F08.9-05) | `Assessment/Services/ScoreUnlockWorkspace.php`, `Assessment/Livewire/ScoreLockPage.php` | 🟡 dicek langsung lewat `isCoordinatorOf`; kelas Policy terpisah belum dibuat |
+| Model `score_sheets`/`score_unlocks`, route `/kunci-nilai`, halaman Kunci Nilai Koordinator (6 Des 2026, PR #84) | `Assessment/Models/*`, `Assessment/routes/web.php`, `Assessment/Livewire/ScoreLockPage.php` | ✅ lihat rincian pada bagian F08.8 + F08.4 |
 
 ### M09 — `Revisions` (4 Must, 0 Should, 16 SP)
 
