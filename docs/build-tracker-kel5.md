@@ -187,7 +187,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
-| Model `revisions` & `revision_notifications`, penjadwal pengingat/eskalasi (F00.7), Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
+| Penetapan dan perubahan tenggat oleh Ketua Sidang pada halaman dosen `/persetujuan-revisi` (kartu Tenggat revisi, kolom Tenggat di daftar), tersimpan ke `revisions` beserta riwayat, notifikasi ke mahasiswa lewat `NotificationService`, 3 tes Pest pada PostgreSQL (branch `feat/m2-revisions-tenggat-ketua-sidang`) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Pengingat dan eskalasi terjadwal (F00.7), persistensi `revision_notifications`, Policy Ketua Sidang | — | ⬜ |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -254,3 +255,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |

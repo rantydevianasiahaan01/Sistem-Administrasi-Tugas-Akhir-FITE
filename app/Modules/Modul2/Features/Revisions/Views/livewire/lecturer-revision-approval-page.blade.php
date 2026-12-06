@@ -36,7 +36,7 @@
 
     @if ($detail === null)
         <div class="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-fite-border bg-white p-[3px]" role="tablist">
-            @foreach (['menunggu' => 'Menunggu keputusan ('.$menunggu->count().')', 'riwayat' => 'Riwayat'] as $kode => $label)
+            @foreach (['menunggu' => 'Menunggu keputusan ('.$menunggu->count().')', 'riwayat' => 'Semua revisi'] as $kode => $label)
                 <button type="button" role="tab" aria-selected="{{ $tab === $kode ? 'true' : 'false' }}" wire:click="pilihTab('{{ $kode }}')" @class([
                     'flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm',
                     'bg-[#E6F0FB] font-semibold text-[#0066CC]' => $tab === $kode,
@@ -53,17 +53,18 @@
         @if ($daftar->isEmpty())
             <x-ui.empty-state
                 icon="document-text"
-                :title="$tab === 'menunggu' ? 'Tidak ada revisi yang menunggu keputusan' : 'Belum ada riwayat keputusan'"
-                :description="$tab === 'menunggu' ? 'Revisi muncul di sini setelah mahasiswa mengirim berkas revisi.' : 'Revisi yang sudah Anda putuskan akan tercantum di sini.'"
+                :title="$tab === 'menunggu' ? 'Tidak ada revisi yang menunggu keputusan' : 'Belum ada revisi'"
+                :description="$tab === 'menunggu' ? 'Revisi muncul di sini setelah mahasiswa mengirim berkas revisi.' : 'Revisi pada kelompok yang Anda nilai akan tercantum di sini setelah dibuka.'"
             />
         @else
             <section class="{{ $kartu }} overflow-x-auto">
-                <table class="w-full min-w-[720px] text-left text-sm">
+                <table class="w-full min-w-[820px] text-left text-sm">
                     <thead class="bg-[#F8FAFC] text-xs text-fite-text-secondary">
                         <tr class="h-10">
                             <th scope="col" class="px-4 font-medium">Kelompok</th>
                             <th scope="col" class="px-4 font-medium">Peran Anda</th>
                             <th scope="col" class="px-4 font-medium">Kiriman terakhir</th>
+                            <th scope="col" class="px-4 font-medium">Tenggat</th>
                             <th scope="col" class="px-4 font-medium">Status revisi</th>
                             <th scope="col" class="px-4"><span class="sr-only">Aksi</span></th>
                         </tr>
@@ -85,6 +86,13 @@
                                         <span class="block text-xs text-fite-text-secondary">{{ $waktu($baris['latest']->submittedAt) }}</span>
                                     @else
                                         <span class="text-fite-text-secondary">Belum ada kiriman</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if ($baris['revision']->due_date)
+                                        {{ $baris['revision']->due_date->locale('id')->translatedFormat('j F Y') }}
+                                    @else
+                                        <span class="{{ $chip }} {{ $nada['kuning'] }}">Belum ditetapkan</span>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3"><span class="{{ $chip }} {{ $nada[$nadaStatus] }}">{{ $labelStatus }}</span></td>
@@ -137,6 +145,47 @@
                 @endif
             @else
                 <p class="mt-4 text-sm text-fite-text-secondary">Mahasiswa belum mengirim berkas revisi.</p>
+            @endif
+        </section>
+
+        <section class="{{ $kartu }} p-6">
+            <h2 class="{{ $judulKartu }}">Tenggat revisi</h2>
+            <p class="mt-0.5 text-xs text-fite-text-secondary">Ditetapkan Ketua Sidang (Pembimbing 1); mahasiswa diberi tahu saat tenggat ditetapkan atau diubah.</p>
+            <p class="mt-3 text-sm text-fite-text">
+                @if ($revisi->due_date)
+                    <span class="font-semibold">{{ $revisi->due_date->locale('id')->translatedFormat('l, j F Y') }}</span>
+                    · ditetapkan {{ $waktu($revisi->due_set_at) }}
+                @else
+                    <span class="{{ $chip }} {{ $nada['kuning'] }}">Belum ditetapkan</span>
+                @endif
+            </p>
+
+            @if ($berhasilTenggat)
+                <p role="status" class="mt-3 rounded-lg bg-[#F0FDF4] px-3.5 py-2.5 text-[13px] text-[#166534]">{{ $berhasilTenggat }}</p>
+            @endif
+
+            @if ($detail['role'] === 'supervisor_1' && $revisi->status !== \App\Modules\Modul2\Features\Revisions\Data\RevisionStatus::Completed)
+                <form wire:submit="simpanTenggat" class="mt-4 grid gap-3 md:grid-cols-[220px_1fr_auto] md:items-start">
+                    <div>
+                        <label for="tenggat" class="block text-sm font-medium text-fite-text">{{ $revisi->due_date ? 'Ubah tenggat' : 'Tetapkan tenggat' }}</label>
+                        <input id="tenggat" type="date" wire:model="tenggat" class="mt-1.5 block h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus:border-fite-primary focus:outline-none focus:ring-1 focus:ring-fite-primary">
+                        @error('tenggat')
+                            <p role="alert" class="mt-1.5 text-xs text-[#B02A37]">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="catatan-tenggat" class="block text-sm font-medium text-fite-text">Catatan (opsional)</label>
+                        <input id="catatan-tenggat" type="text" wire:model="catatanTenggat" class="mt-1.5 block h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus:border-fite-primary focus:outline-none focus:ring-1 focus:ring-fite-primary">
+                        @error('catatanTenggat')
+                            <p role="alert" class="mt-1.5 text-xs text-[#B02A37]">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <x-ui.button type="submit" class="md:mt-[26px]">Simpan tenggat</x-ui.button>
+                </form>
+            @endif
+
+            @if ($galat && $dialog === null)
+                <p role="alert" class="mt-2 text-xs text-[#B02A37]">{{ $galat }}</p>
             @endif
         </section>
 
