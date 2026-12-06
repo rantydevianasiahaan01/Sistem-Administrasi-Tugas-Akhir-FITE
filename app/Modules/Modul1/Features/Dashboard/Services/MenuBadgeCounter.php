@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
-use App\Modules\Modul2\Features\Revisions\Services\RevisionDemoStore;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
@@ -28,6 +28,7 @@ use Throwable;
  *                             (layanan Modul 2 F06.1, Kelompok 5; dihitung hanya bila layanannya tersedia)
  * - mahasiswa.revisi        : 1 bila kelompok masih harus mengunggah revisi (Modul 2 F09.2, PR #71)
  * - dosen.persetujuan       : pengajuan seminar/sidang yang menunggu persetujuan pembimbing (Modul 2 F06.3, PR #69)
+ * - dosen.revisi_dosen      : revisi yang menunggu keputusan dosen (Modul 2 F09.3, RevisionWorkspace::pendingCountFor)
  */
 final class MenuBadgeCounter implements MenuBadgeSource
 {
@@ -46,7 +47,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
                 'koordinator' => $this->coordinator($user),
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer'),
-                ]) + ['persetujuan' => $this->persetujuan($user)],
+                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
                 'mahasiswa' => $this->student($user),
                 default => [],
             };
@@ -95,18 +96,18 @@ final class MenuBadgeCounter implements MenuBadgeSource
         }
     }
 
-    /** Sama dengan sidebar Kelompok 5 (PR #71): RevisionDemoStore::needsUpload untuk kelompok mahasiswa. */
+    /** Sama dengan sidebar Kelompok 5: RevisionWorkspace::needsUploadForGroup (revisi tersimpan di PostgreSQL). */
     private function revisi(User $user): int
     {
         $svc = SubmissionService::class;
-        $store = RevisionDemoStore::class;
+        $store = RevisionWorkspace::class;
         if (! class_exists($svc) || ! class_exists($store)) {
             return 0;
         }
         try {
             $group = app($svc)->resolveStudentGroup($user);
 
-            return $group !== null && app($store)->needsUpload($group->id) ? 1 : 0;
+            return $group !== null && app($store)->needsUploadForGroup($group->id) ? 1 : 0;
         } catch (Throwable) {
             return 0;
         }
@@ -131,6 +132,17 @@ final class MenuBadgeCounter implements MenuBadgeSource
 
             return (($existing === null && $gate !== null && $gate->passed)
                 || $existing?->status === SubmissionStatus::Rejected) ? 1 : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan sidebar Kelompok 5 (F09.3): revisi menunggu keputusan dosen yang login. */
+    private function revisiDosen(User $user): int
+    {
+        $store = RevisionWorkspace::class;
+        try {
+            return class_exists($store) ? (int) app($store)->pendingCountFor($user->id) : 0;
         } catch (Throwable) {
             return 0;
         }

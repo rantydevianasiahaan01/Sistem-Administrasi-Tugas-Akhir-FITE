@@ -113,6 +113,8 @@ return [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
                 // Halaman asli Kelompok 5 (PR #69, F06.3/F06.5/F06.6): /persetujuan-pembimbing.
                 ['label' => 'Persetujuan Pembimbing', 'route' => 'm2.submissions.approvals', 'badge' => 'persetujuan'],
+                // Halaman asli Kelompok 5 (PR #80-an, F09.3): /persetujuan-revisi.
+                ['label' => 'Persetujuan Revisi', 'route' => 'm2.revisions.approvals', 'badge' => 'revisi_dosen'],
                 // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
                 ['label' => 'Anak Penguji', 'route' => 'm1.lecturer.examined',
                     'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],

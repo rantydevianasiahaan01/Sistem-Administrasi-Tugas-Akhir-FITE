@@ -181,8 +181,8 @@ Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah terse
 | ID | UC / PB | Fitur | Tkt | SP | Sprint | Mulai | Yang bisa dikerjakan sekarang | Menunggu |
 |---|---|---|---|---|---|---|---|---|
 | F09.1 | UC-21 / PB-B40 | Daftar revisi wajib otomatis dari file feedback (Sistem) | M | 3 | S5 | 🟡 | Pembentukan `revisions` dari hasil F08.6 yang sudah dikonfirmasi (`passed_with_revision`) & file feedback F08.3 | Migrasi `revisions`, `TimelineWindowService` nyata |
-| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai tanggapan per lembar masukan (MHS) | M | 3 | S5 | 🟡 | **Logika + 12 tes, halaman `/revisi` sesuai Figma (data contoh) + 9 tes selesai** | Model Eloquent, Policy, Files nyata (K4 S5) |
-| F09.3 | UC-23 / PB-B43 | Approval revisi oleh penguji dan pembimbing (PGJ, PBB) | M | 5 | S6 | 🟢 | **Logika + 13 tes selesai** (`RevisionApprovalService`), sudah selaras dengan ERD | Migrasi `revisions`/`revision_approvals` |
+| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai tanggapan per lembar masukan (MHS) | M | 3 | S5 | 🟡 | **Logika + halaman `/revisi` sesuai Figma tersimpan ke PostgreSQL + 22 tes selesai** | Policy, `FileAccessResolver` (K5-A8) |
+| F09.3 | UC-23 / PB-B43 | Approval revisi oleh penguji dan pembimbing (PGJ, PBB) | M | 5 | S6 | 🟢 | **Logika + 13 tes, halaman dosen `/persetujuan-revisi` + 7 tes selesai** | Policy, notifikasi ke mahasiswa |
 | F09.4 | UC-24 / PB-B44 | Tenggat ditetapkan Ketua Sidang, pengingat, dan eskalasi (Sistem, PBB) | M | 5 | S6 | 🟡 | Penetapan tenggat beriwayat, cek keterlambatan, pengingat, eskalasi memakai `NotificationService` Fake | Migrasi penyesuaian `revisions`, Notifications nyata (K4 S5–S6) |
 
 ### 5.5 `FinalGrades` — M10 Nilai akhir (5 M, 1 S, 19 SP)

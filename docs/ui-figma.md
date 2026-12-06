@@ -294,3 +294,13 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
 - Halaman asli Modul 2 di menu mahasiswa ber-`requires=kelompok` ikut digembok `EnsureStudentGrouped`
   (dipasang pada objek rute dari Prototypes/routes, tanpa mengubah file Modul 2).
 - Seluruh suite: 586 lulus.
+
+## Tahap 16 — Sinkron main (PR #73–#82) dan siap PR
+
+- Menu dosen **Persetujuan Revisi** (`/persetujuan-revisi`, F09.3) + lencana `revisi_dosen`
+  (`RevisionWorkspace::pendingCountFor`); lencana Revisi mahasiswa kini dari `RevisionWorkspace::needsUploadForGroup` (PostgreSQL).
+- `DatabaseSeeder` memuat seeder demo Modul 2 (revisi, ruang ujian) setelah seeder Modul 1.
+- `ContractSampleSeederTest`: penguji yang ditambahkan `Modul2RevisionDemoSeeder` ke kelompok contoh dikeluarkan sebelum
+  dibandingkan dengan Fake.
+- Commit lama di remote (0dc2c13, versi awal UI) dicatat sebagai sudah digabung; isinya tercakup versi ini.
+- Seluruh suite: 655 lulus.

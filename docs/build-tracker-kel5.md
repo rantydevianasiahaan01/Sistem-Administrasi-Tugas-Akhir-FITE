@@ -124,21 +124,38 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `AssessmentOutcome`, `MinutesConfirmerRole`, DTO `MinutesSubmission`, `MinutesConfirmation`, `MinutesConfirmationOutcome`, `AssessmentDecision`, `AssessmentMinutesService::submit()/confirm()`, `SubmitAssessmentMinutesRequest`, 9 tes Pest (41 assertion) | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
-| Model `minutes_submissions`/`minutes_confirmations`/`assessment_results`, Policy Pembimbing 1 & dosen, route | — | ⬜ menunggu sambung Model/Route |
+| Model terpasang; tab Keputusan & berita acara pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=keputusan` (prasyarat daftar hadir + 4 lembar feedback, unduh templat, unggah PDF/JPG/PNG + pilih hasil dengan nomor otomatis, unggah ulang = versi baru, tabel konfirmasi, tombol konfirmasi; konfirmasi terakhir menetapkan `assessment_results`) sesuai Figma 107:461, 108:533, 118:993, 118:2957, 120:2377; resolver `MinutesFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/MinutesFileAccess.php`, `Assessment/Views/livewire/partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomMinutesTest.php` | ✅ |
+| Efek lanjutan keputusan: status ke Modul 1, templat Word resmi | — | ⬜ buka revisi (F09.1) & notifikasi sudah;  templat `Template_Berita_Acara.pdf` masih placeholder (BR-25) |
+
+**F08.8 + F08.4 (6 Des 2026) — 🟡 form rubrik penguji (fullstack):**
+
+Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab Pelaksanaan & penilaian untuk Sidang TA-I/TA-II (M08 › `119:1331`, `120:1862`, `120:2583`). Form pembimbing (F08.7) menyusul pada PR berikutnya.
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Kolom `score_items.evidence` (Fakta/bukti pengamatan) | `schema/migrations/20261206000018-m08-fakta-butir-nilai.js` | ✅ (migrasi dev + test dijalankan) |
+| `ExamScoreWorkspace`: rubrik dari komponen anak konfigurasi prodi, nilai 0–100 + fakta wajib per butir per mahasiswa, hitung lewat `ScoreCalculatorService`, kirim = kunci (`ScoreLockService`, tanpa hash sesuai PRD v2.1), satu transaksi, lembar terkunci ditolak | `Assessment/Services/ExamScoreWorkspace.php` | ✅ |
+| Kartu form rubrik (`form-rubrik.blade.php`), total nilai sidang langsung, "Isi contoh (demo)", `?demo=reset` | `Assessment/Views/livewire/partials/form-rubrik.blade.php`, `Assessment/Livewire/ExamRoomPage.php` | 🟡 teks hash SHA-256 di Figma diganti sesuai PRD |
+| 9 tes Pest (`ExamRoomScoreTest`), seeder demo butir A/B1/B2/C | `tests/Features/Modul2/Assessment/ExamRoomScoreTest.php`, `database/seeders/Modul2ExamRoomDemoSeeder.php` | ✅ |
+| **F08.7 (6 Des 2026):** pembimbing mengisi dua bagian pada kartu yang sama, NS (porsi pembimbing) dan NB (Nilai Bimbingan: komponen penanggung jawab pembimbing), satu kirim mengunci keduanya (`score_sheets.component` = `defense` dan `supervision`); kartu "Data proses pembimbingan dari Modul 1" (bimbingan valid dari MoM disetujui yang dihadiri, LA MoM dari `guidance_forms`); 5 tes tambahan | `Assessment/Services/ExamScoreWorkspace.php`, `Assessment/Views/livewire/partials/data-bimbingan.blade.php`, `form-rubrik.blade.php` | 🟡 data bimbingan dibaca langsung dari tabel M04 (pembaca kontrak Modul 1 belum ada) |
+| **F08.5 (6 Des 2026):** kartu "Rekap nilai sementara (informasi bagi panitia)" pada tab Keputusan & berita acara (Figma `114:639`, `114:868`): status nilai terkunci tiap dosen, NS (porsi pembimbing + penguji), NB (rata-rata pembimbing), dan nilai sementara berbobot; dosen yang belum kirim tampil "Belum dinilai" bukan 0; berita acara dikirim setelah semua nilai terkunci; 4 tes | `Assessment/Services/ScoreRecapWorkspace.php` (memakai `ScoreCalculatorService`), `partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomRecapTest.php` | 🟡 porsi "supervisor" pada konfigurasi dianggap per pembimbing |
+| Pembukaan kunci oleh Koordinator (F08.9), butir rubrik dikonfigurasi lewat M01 | — | ⬜ |
 
 **F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `AttendanceSheet`, `AttendanceSheetService::upload()/latest()`, `UploadAttendanceSheetRequest` (PDF/JPG/PNG maks 10 MB), 4 tes Pest (16 assertion) | `Assessment/Data/AttendanceSheet.php`, `Assessment/Services/AttendanceSheetService.php`, `Assessment/Http/Requests/UploadAttendanceSheetRequest.php`, `tests/Features/Modul2/Assessment/AttendanceSheetServiceTest.php` | ✅ |
-| Model `attendance_sheets`, Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
+| Model `attendance_sheets` terpasang; halaman Ruang Ujian tab Daftar hadir `/ruang-ujian/{jadwal}` (unduh templat, unggah, unggah ulang, tinjau; dosen lain melihat kiriman terbaru) sesuai Figma 106:450, 106:595, 118:2596; resolver hak berkas `AttendanceFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/AttendanceFileAccess.php`, `Assessment/Views/`, `tests/Features/Modul2/Assessment/ExamRoomPageTest.php` | ✅ |
+| Templat daftar hadir resmi (Word dari tim) | `public/templates/modul2/Template_Daftar_Hadir.pdf` masih berkas placeholder | ⬜ menunggu berkas tim (BR-25); Policy khusus belum (otorisasi di komponen) |
 
 **F08.3 (5 Des 2026, PR #66 masuk `main`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `FeedbackSheetStatus`, DTO `FeedbackSheet`, `FeedbackSheetService::saveDraft()/submit()/latestSubmittedPerLecturer()`, `SubmitFeedbackSheetRequest` (PDF/DOCX maks 10 MB), 6 tes Pest (20 assertion) | `Assessment/Data/FeedbackSheet*.php`, `Assessment/Services/FeedbackSheetService.php`, `Assessment/Http/Requests/SubmitFeedbackSheetRequest.php`, `tests/Features/Modul2/Assessment/FeedbackSheetServiceTest.php` | ✅ |
-| Model `feedback_sheets`, Policy dosen, route | — | ⬜ menunggu sambung Model/Route |
+| Model `feedback_sheets` terpasang; tab Pelaksanaan & masukan pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=pelaksanaan` (unduh templat, unggah PDF/DOCX, unggah ulang = versi baru, tabel kiriman dosen lain) sesuai Figma 106:736, 117:941, 118:2712, 120:2171; resolver hak berkas `FeedbackFileAccess` (dosen, mahasiswa kelompok, BAAF); 9 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/FeedbackFileAccess.php`, `Assessment/Views/livewire/partials/tab-feedback.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomFeedbackTest.php` | ✅ |
+| Templat lembar feedback resmi (Word dari tim) | `public/templates/modul2/Template_Lembar_Feedback_{Pembimbing,Penguji}.pdf` masih placeholder | ⬜ menunggu berkas tim (BR-25); isi masukan berupa teks belum ada di halaman (hanya berkas, sesuai Figma) |
 
 **F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
@@ -163,29 +180,32 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `RevisionRecord`, `RevisionListService::openFromDecision()/activeFeedbackSheets()`, 4 tes Pest (13 assertion) | `Revisions/Data/RevisionRecord.php`, `Revisions/Services/RevisionListService.php`, `tests/Features/Modul2/Revisions/RevisionListServiceTest.php` | ✅ |
-| Model `revisions`, pemicu otomatis dari F08.6, route | — | ⬜ menunggu sambung Model/Route |
+| Pemicu otomatis dari F08.6: konfirmasi terakhir berita acara "Lulus Dengan Perbaikan" membuat `revisions` (status berjalan, tenggat kosong) dari lembar feedback terkirim, idempoten, notifikasi ke mahasiswa & Ketua Sidang; tab Revisi pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=revisi`; 7 tes Pest (`RevisionOpenFromDecisionTest`) | `Revisions/Services/RevisionWorkspace.php`, `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Views/livewire/partials/tab-revisi.blade.php` | 🟡 tampilan tab Revisi belum ada frame Figma |
 
 **F09.3 (3 Des 2026, PR #43) — 🟡 logika selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
-| Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
+| Halaman dosen `/persetujuan-revisi` (daftar menunggu dan riwayat, tinjau berkas dan tanggapan, setujui atau kembalikan dengan catatan), penyimpanan `revision_approvals`, tanda jumlah pada sidebar dosen, 7 tes Pest pada PostgreSQL (branch `feat/m2-revisions-persetujuan-dosen`; belum ada frame Figma, mengikuti pola halaman Persetujuan Pembimbing 1) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Policy terpisah, notifikasi ke mahasiswa saat dikembalikan | — | ⬜ |
 
 **F09.2 (6 Des 2026, branch `feat/m2-revisions-unggah-tanggapan`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `RevisionResponse`/`RevisionSubmissionRecord`/`RevisionSubmissionResult`, `RevisionSubmissionService::submit()`, `SubmitRevisionRequest` (PDF maks 10 MB), 12 tes Pest (AC-F09.2-01 s.d. -05) | `Revisions/Data/*`, `Revisions/Services/RevisionSubmissionService.php`, `Revisions/Http/Requests/SubmitRevisionRequest.php`, `tests/Features/Modul2/Revisions/RevisionSubmissionServiceTest.php` | ✅ |
-| Halaman mahasiswa `/revisi` sesuai Figma (semua keadaan), route, tanda pada menu Revisi, data contoh sementara (cache), 9 tes Pest (branch `feat/m2-revisions-halaman-unggah`) | `Revisions/Livewire/StudentRevisionPage.php`, `Revisions/Views/*`, `Revisions/Services/RevisionDemoStore.php`, `tests/Features/Modul2/Revisions/StudentRevisionPageTest.php` | ✅ |
-| Model `revision_submissions`/`revision_responses`, penyimpanan berkas nyata, Policy mahasiswa | — | ⬜ menunggu sambung Model |
+| Halaman mahasiswa `/revisi` sesuai Figma, route, tanda pada menu Revisi (PR #71) | `Revisions/Livewire/StudentRevisionPage.php`, `Revisions/Views/*` | ✅ |
+| Penyimpanan ke PostgreSQL lewat model Eloquent (kiriman, tanggapan, berkas via `FileStorageService`), pembaca data `RevisionWorkspace`, seeder data contoh `Modul2RevisionDemoSeeder`, 10 tes Pest pada PostgreSQL (branch `feat/m2-revisions-simpan-database`) | `Revisions/Services/RevisionWorkspace.php`, `database/seeders/Modul2RevisionDemoSeeder.php`, `tests/Features/Modul2/Revisions/StudentRevisionPageTest.php` | ✅ |
+| Policy mahasiswa terpisah, pembukaan berkas PDF (`FileAccessResolver`, K5-A8), pembentukan revisi otomatis dari F08.6 (F09.1) | — | ⬜ |
 
 **F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
-| Model `revisions` & `revision_notifications`, penjadwal pengingat/eskalasi (F00.7), Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
+| Penetapan dan perubahan tenggat oleh Ketua Sidang pada halaman dosen `/persetujuan-revisi` (kartu Tenggat revisi, kolom Tenggat di daftar), tersimpan ke `revisions` beserta riwayat, notifikasi ke mahasiswa lewat `NotificationService`, 3 tes Pest pada PostgreSQL (branch `feat/m2-revisions-tenggat-ketua-sidang`) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Pengingat dan eskalasi terjadwal (F00.7), persistensi `revision_notifications`, Policy Ketua Sidang | — | ⬜ |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -250,3 +270,13 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |
 | 6 Des 2026 | `F09.2` 🟡: logika unggah revisi dan tanggapan per lembar masukan selesai; 166 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.1` 🟡: revisi dibuka otomatis dari keputusan "Lulus Dengan Perbaikan" + tab Revisi pada Ruang Ujian; 247 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.4` + `F08.8` 🟡: form penilaian rubrik penguji (nilai + fakta per butir per mahasiswa, kirim & kunci) pada Ruang Ujian Sidang TA-I/TA-II; kolom `score_items.evidence` ditambahkan di schema |
+| 6 Des 2026 | `F08.7` 🟡: form rubrik pembimbing (NS + NB) dan kartu data proses pembimbingan dari Modul 1 pada Ruang Ujian Sidang TA-I/TA-II |
+| 6 Des 2026 | `F08.5` 🟡: rekap nilai sementara (NS, NB, nilai sementara) dari lembar nilai terkunci pada tab Keputusan & berita acara |
