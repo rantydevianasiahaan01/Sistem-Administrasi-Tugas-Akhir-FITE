@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Shared\Providers;
 
+use App\Shared\Console\BlockedSchemaCommand;
+use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -13,9 +15,22 @@ use RuntimeException;
  * Menolak migrate*, db:wipe, dan schema:dump. Skema hanya dikelola lewat
  * schema/ (Sequelize). RefreshDatabase ikut tertolak, jadi tes memakai
  * DatabaseTransactions.
+ *
+ * Dua lapis:
+ * 1. Perintah yang dikenal diganti BlockedSchemaCommand saat aplikasi Artisan dibuat. Ini berlaku di
+ *    terminal, Artisan::call() dari kode, dan tes. (Laravel tidak memicu CommandStarting selama tes
+ *    unit, jadi lapis 2 saja tidak cukup: tes yang memanggil migrate:fresh pernah mengosongkan
+ *    ta_paperless_test, ditemukan 7 Des 2026.)
+ * 2. Listener CommandStarting untuk perintah lain berawalan sama (mis. dari paket baru).
  */
 final class SharedServiceProvider extends ServiceProvider
 {
+    /** @var list<string> */
+    public const BLOCKED_COMMANDS = [
+        'migrate', 'migrate:fresh', 'migrate:install', 'migrate:refresh', 'migrate:reset',
+        'migrate:rollback', 'migrate:status', 'db:wipe', 'schema:dump',
+    ];
+
     /** @var list<string> */
     private const BLOCKED_PREFIXES = ['migrate', 'db:wipe', 'schema:dump'];
 
@@ -24,6 +39,12 @@ final class SharedServiceProvider extends ServiceProvider
         if (! $this->app->runningInConsole()) {
             return;
         }
+
+        Artisan::starting(function (Artisan $artisan): void {
+            foreach (self::BLOCKED_COMMANDS as $name) {
+                $artisan->addCommand(new BlockedSchemaCommand($name));
+            }
+        });
 
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $command = (string) $event->command;
