@@ -129,7 +129,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 
 **F08.8 + F08.4 (6 Des 2026) — 🟡 form rubrik penguji (fullstack):**
 
-Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab Pelaksanaan & penilaian untuk Sidang TA-I/TA-II (M08 › `119:1331`, `120:1862`, `120:2583`). Form pembimbing (F08.7) menyusul.
+Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab Pelaksanaan & penilaian untuk Sidang TA-I/TA-II (M08 › `119:1331`, `120:1862`, `120:2583`). Form pembimbing (F08.7) menyusul pada PR berikutnya.
 
 | Bagian | Berkas | Status |
 |---|---|---|
@@ -137,7 +137,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | `ExamScoreWorkspace`: rubrik dari komponen anak konfigurasi prodi, nilai 0–100 + fakta wajib per butir per mahasiswa, hitung lewat `ScoreCalculatorService`, kirim = kunci (`ScoreLockService`, tanpa hash sesuai PRD v2.1), satu transaksi, lembar terkunci ditolak | `Assessment/Services/ExamScoreWorkspace.php` | ✅ |
 | Kartu form rubrik (`form-rubrik.blade.php`), total nilai sidang langsung, "Isi contoh (demo)", `?demo=reset` | `Assessment/Views/livewire/partials/form-rubrik.blade.php`, `Assessment/Livewire/ExamRoomPage.php` | 🟡 teks hash SHA-256 di Figma diganti sesuai PRD |
 | 9 tes Pest (`ExamRoomScoreTest`), seeder demo butir A/B1/B2/C | `tests/Features/Modul2/Assessment/ExamRoomScoreTest.php`, `database/seeders/Modul2ExamRoomDemoSeeder.php` | ✅ |
-| Form pembimbing (F08.7), pembukaan kunci oleh Koordinator (F08.9), butir rubrik dikonfigurasi lewat M01 | — | ⬜ |
+| **F08.7 (6 Des 2026):** pembimbing mengisi dua bagian pada kartu yang sama, NS (porsi pembimbing) dan NB (Nilai Bimbingan: komponen penanggung jawab pembimbing), satu kirim mengunci keduanya (`score_sheets.component` = `defense` dan `supervision`); kartu "Data proses pembimbingan dari Modul 1" (bimbingan valid dari MoM disetujui yang dihadiri, LA MoM dari `guidance_forms`); 5 tes tambahan | `Assessment/Services/ExamScoreWorkspace.php`, `Assessment/Views/livewire/partials/data-bimbingan.blade.php`, `form-rubrik.blade.php` | 🟡 data bimbingan dibaca langsung dari tabel M04 (pembaca kontrak Modul 1 belum ada) |
+| Pembukaan kunci oleh Koordinator (F08.9), butir rubrik dikonfigurasi lewat M01 | — | ⬜ |
 
 **F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -276,3 +277,4 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.1` 🟡: revisi dibuka otomatis dari keputusan "Lulus Dengan Perbaikan" + tab Revisi pada Ruang Ujian; 247 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.4` + `F08.8` 🟡: form penilaian rubrik penguji (nilai + fakta per butir per mahasiswa, kirim & kunci) pada Ruang Ujian Sidang TA-I/TA-II; kolom `score_items.evidence` ditambahkan di schema |
+| 6 Des 2026 | `F08.7` 🟡: form rubrik pembimbing (NS + NB) dan kartu data proses pembimbingan dari Modul 1 pada Ruang Ujian Sidang TA-I/TA-II |

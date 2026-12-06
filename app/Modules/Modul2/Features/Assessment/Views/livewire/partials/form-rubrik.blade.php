@@ -1,8 +1,10 @@
 {{-- F08.4 + F08.8: form penilaian rubrik penguji. Figma: M08 › 119:1331 (Penguji 1, Sidang TA-I), 120:1862 (TA-II), 120:2583 (Penguji 2). Memakai variabel halaman induk. --}}
 @php
     $angka = fn (?float $nilai): string => $nilai === null ? '—' : number_format($nilai, 2, ',', '.');
-    $terkunci = $mahasiswa !== [] && collect($mahasiswa)->every(fn (array $m): bool => isset($lembarNilai[$m['id']]) && $lembarNilai[$m['id']]['status']->isLocked());
-    $bisaIsi = ! $terkunci && ! $room['closed'] && $rubrik['items'] !== [] && $mahasiswa !== [];
+    $terkunci = $mahasiswa !== [] && collect($bagianRubrik)->every(fn (array $b): bool => collect($mahasiswa)->every(fn (array $m): bool => isset($lembarNilai[$b['type']][$m['id']]) && $lembarNilai[$b['type']][$m['id']]['status']->isLocked()));
+    $semuaButir = collect($bagianRubrik)->every(fn (array $b): bool => $b['items'] !== []);
+    $bisaIsi = ! $terkunci && ! $room['closed'] && $semuaButir && $mahasiswa !== [];
+    $persen = fn (float $v): string => rtrim(rtrim(number_format($v, 2, ',', ''), '0'), ',');
     $kolom = 'px-4 py-3 align-top';
     $masukan = 'h-11 rounded-lg border border-[#9AA3AF] bg-white px-2.5 text-sm text-fite-text focus:outline-2 focus:outline-offset-1 focus:outline-fite-primary disabled:bg-[#F8FAFC] disabled:text-fite-text-secondary';
 @endphp
@@ -24,84 +26,88 @@
         Aturan rubrik: nilai <strong>E</strong> bila laporan TA tidak diserahkan atau pembimbing tidak menyetujui. Isi kolom <strong>Fakta</strong> (bukti pengamatan) pada setiap butir; nilai dan fakta terkunci saat dikirim.
     </div>
 
-    @if ($rubrik['items'] === [])
+    @if (! $semuaButir)
         <p class="mt-5 text-sm text-fite-text-secondary">Butir rubrik untuk komponen ini belum dikonfigurasi Koordinator, sehingga nilai belum dapat diisi.</p>
     @elseif ($mahasiswa === [])
         <p class="mt-5 text-sm text-fite-text-secondary">Belum ada mahasiswa aktif pada kelompok ini.</p>
     @else
-        <div class="mt-5 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 class="text-sm font-medium text-fite-text">{{ $room['stageName'] }} (NS)</h3>
-            <p class="text-xs text-fite-text-secondary">Bobot komponen {{ rtrim(rtrim(number_format($rubrik['weight'], 2, ',', ''), '0'), ',') }}% · bobot Anda sebagai {{ \App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::FEEDBACK_LABELS[$role] }} {{ rtrim(rtrim(number_format($rubrik['share'], 2, ',', ''), '0'), ',') }}%</p>
-        </div>
+        @foreach ($bagianRubrik as $bagian)
+            <div wire:key="bagian-{{ $bagian['type'] }}" class="mt-5">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 class="text-sm font-medium text-fite-text">{{ $bagian['label'] }}</h3>
+                    <p class="text-xs text-fite-text-secondary">Bobot komponen {{ $persen($bagian['weight']) }}% · bobot Anda sebagai {{ \App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::FEEDBACK_LABELS[$role] }} {{ $persen($bagian['share']) }}%</p>
+                </div>
 
-        <div class="mt-2 overflow-x-auto">
-            <table class="w-full min-w-[900px] table-fixed text-left">
-                <caption class="sr-only">Nilai dan fakta per butir rubrik untuk setiap mahasiswa</caption>
-                <thead>
-                    <tr class="bg-[#F8FAFC] text-xs font-medium text-fite-text-secondary">
-                        <th scope="col" class="w-[24%] px-4 py-3 font-medium">Butir</th>
-                        @foreach ($mahasiswa as $m)
-                            <th scope="col" class="px-4 py-3 text-right font-medium">{{ $m['name'] }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($rubrik['items'] as $butir)
-                        <tr wire:key="butir-{{ $butir['id'] }}" class="border-t border-fite-border">
-                            <th scope="row" class="{{ $kolom }} font-normal">
-                                <p class="text-sm text-fite-text">{{ $butir['name'] }} <span class="text-xs text-fite-text-secondary">({{ rtrim(rtrim(number_format($butir['weight'], 2, ',', ''), '0'), ',') }}%)</span></p>
-                                @if ($butir['description'])
-                                    <p class="mt-0.5 text-xs text-fite-text-secondary">{{ $butir['description'] }}</p>
-                                @endif
-                            </th>
-                            @foreach ($mahasiswa as $m)
-                                @php($tersimpan = $lembarNilai[$m['id']]['items'][$butir['id']] ?? null)
-                                <td wire:key="sel-{{ $m['id'] }}-{{ $butir['id'] }}" class="{{ $kolom }}">
-                                    <div class="flex items-start gap-2">
-                                        <div class="w-[72px] shrink-0">
-                                            @if ($bisaIsi)
-                                                <input type="number" min="0" max="100" step="0.01" inputmode="decimal"
-                                                    wire:model.blur="nilai.{{ $m['id'] }}.{{ $butir['id'] }}"
-                                                    aria-label="Nilai {{ $butir['name'] }} untuk {{ $m['name'] }}"
-                                                    class="{{ $masukan }} w-full">
-                                            @else
-                                                <input type="text" disabled value="{{ $tersimpan ? $angka($tersimpan['score']) : '' }}"
-                                                    aria-label="Nilai {{ $butir['name'] }} untuk {{ $m['name'] }}" class="{{ $masukan }} w-full">
-                                            @endif
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            @if ($bisaIsi)
-                                                <input type="text" maxlength="500" placeholder="Fakta"
-                                                    wire:model.blur="fakta.{{ $m['id'] }}.{{ $butir['id'] }}"
-                                                    aria-label="Fakta {{ $butir['name'] }} untuk {{ $m['name'] }}"
-                                                    class="{{ $masukan }} w-full text-xs">
-                                            @else
-                                                <input type="text" disabled value="{{ $tersimpan['evidence'] ?? '' }}"
-                                                    aria-label="Fakta {{ $butir['name'] }} untuk {{ $m['name'] }}" class="{{ $masukan }} w-full text-xs">
-                                            @endif
-                                        </div>
-                                    </div>
-                                    @error("nilai.{$m['id']}.{$butir['id']}")
-                                        <p role="alert" class="mt-1 text-xs text-[#B02A37]">{{ $message }}</p>
-                                    @enderror
-                                    @error("fakta.{$m['id']}.{$butir['id']}")
-                                        <p role="alert" class="mt-1 text-xs text-[#B02A37]">{{ $message }}</p>
-                                    @enderror
-                                </td>
+                <div class="mt-2 overflow-x-auto">
+                    <table class="w-full min-w-[900px] table-fixed text-left">
+                        <caption class="sr-only">Nilai dan fakta per butir rubrik {{ $bagian['label'] }} untuk setiap mahasiswa</caption>
+                        <thead>
+                            <tr class="bg-[#F8FAFC] text-xs font-medium text-fite-text-secondary">
+                                <th scope="col" class="w-[24%] px-4 py-3 font-medium">Butir</th>
+                                @foreach ($mahasiswa as $m)
+                                    <th scope="col" class="px-4 py-3 text-right font-medium">{{ $m['name'] }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($bagian['items'] as $butir)
+                                <tr wire:key="butir-{{ $butir['id'] }}" class="border-t border-fite-border">
+                                    <th scope="row" class="{{ $kolom }} font-normal">
+                                        <p class="text-sm text-fite-text">{{ $butir['name'] }} <span class="text-xs text-fite-text-secondary">({{ $persen($butir['weight']) }}%)</span></p>
+                                        @if ($butir['description'])
+                                            <p class="mt-0.5 text-xs text-fite-text-secondary">{{ $butir['description'] }}</p>
+                                        @endif
+                                    </th>
+                                    @foreach ($mahasiswa as $m)
+                                        @php($tersimpan = $lembarNilai[$bagian['type']][$m['id']]['items'][$butir['id']] ?? null)
+                                        <td wire:key="sel-{{ $m['id'] }}-{{ $butir['id'] }}" class="{{ $kolom }}">
+                                            <div class="flex items-start gap-2">
+                                                <div class="w-[72px] shrink-0">
+                                                    @if ($bisaIsi)
+                                                        <input type="number" min="0" max="100" step="0.01" inputmode="decimal"
+                                                            wire:model.blur="nilai.{{ $m['id'] }}.{{ $butir['id'] }}"
+                                                            aria-label="Nilai {{ $butir['name'] }} untuk {{ $m['name'] }}"
+                                                            class="{{ $masukan }} w-full">
+                                                    @else
+                                                        <input type="text" disabled value="{{ $tersimpan ? $angka($tersimpan['score']) : '' }}"
+                                                            aria-label="Nilai {{ $butir['name'] }} untuk {{ $m['name'] }}" class="{{ $masukan }} w-full">
+                                                    @endif
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    @if ($bisaIsi)
+                                                        <input type="text" maxlength="500" placeholder="Fakta"
+                                                            wire:model.blur="fakta.{{ $m['id'] }}.{{ $butir['id'] }}"
+                                                            aria-label="Fakta {{ $butir['name'] }} untuk {{ $m['name'] }}"
+                                                            class="{{ $masukan }} w-full text-xs">
+                                                    @else
+                                                        <input type="text" disabled value="{{ $tersimpan['evidence'] ?? '' }}"
+                                                            aria-label="Fakta {{ $butir['name'] }} untuk {{ $m['name'] }}" class="{{ $masukan }} w-full text-xs">
+                                                    @endif
+                                                </div>
+                                            </div>
+                                            @error("nilai.{$m['id']}.{$butir['id']}")
+                                                <p role="alert" class="mt-1 text-xs text-[#B02A37]">{{ $message }}</p>
+                                            @enderror
+                                            @error("fakta.{$m['id']}.{$butir['id']}")
+                                                <p role="alert" class="mt-1 text-xs text-[#B02A37]">{{ $message }}</p>
+                                            @enderror
+                                        </td>
+                                    @endforeach
+                                </tr>
                             @endforeach
-                        </tr>
-                    @endforeach
-                    <tr class="border-t border-fite-border">
-                        <th scope="row" class="px-4 py-3.5 text-sm font-bold text-fite-text">Nilai {{ strtolower($room['stageName']) }} (NS)</th>
-                        @foreach ($mahasiswa as $m)
-                            <td class="px-4 py-3.5 text-right text-sm font-bold text-fite-text">
-                                {{ $angka($terkunci ? ($lembarNilai[$m['id']]['total'] ?? null) : ($totalNilai[$m['id']] ?? null)) }}
-                            </td>
-                        @endforeach
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+                            <tr class="border-t border-fite-border">
+                                <th scope="row" class="px-4 py-3.5 text-sm font-bold text-fite-text">Nilai {{ strtolower(str_replace(' (NS)', '', str_replace(' (NB)', '', $bagian['label']))) }} ({{ $bagian['code'] }})</th>
+                                @foreach ($mahasiswa as $m)
+                                    <td class="px-4 py-3.5 text-right text-sm font-bold text-fite-text">
+                                        {{ $angka($terkunci ? ($lembarNilai[$bagian['type']][$m['id']]['total'] ?? null) : ($totalNilai[$bagian['type']][$m['id']] ?? null)) }}
+                                    </td>
+                                @endforeach
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endforeach
 
         @if ($galatNilai)
             <p role="alert" class="mt-3 text-xs text-[#B02A37]">{{ $galatNilai }}</p>

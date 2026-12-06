@@ -23,7 +23,7 @@ uses(TestCase::class, DatabaseTransactions::class);
 /**
  * Ruang Sidang TA-I dengan rubrik penguji (A 40, B1 5, B2 5, C 50; porsi Penguji 1 = 35) dan dua mahasiswa.
  *
- * @return array{r: array, items: list<int>, students: list<int>}
+ * @return array{r: array, items: list<int>, itemsNb: list<int>, students: list<int>}
  */
 function ruangRubrik(): array
 {
@@ -37,7 +37,8 @@ function ruangRubrik(): array
     ]);
     DB::table('component_assessor_shares')->insert([
         ['assessment_component_id' => $induk, 'assessor_role' => 'examiner_1', 'share' => 35],
-        ['assessment_component_id' => $induk, 'assessor_role' => 'examiner_2', 'share' => 65],
+        ['assessment_component_id' => $induk, 'assessor_role' => 'examiner_2', 'share' => 35],
+        ['assessment_component_id' => $induk, 'assessor_role' => 'supervisor', 'share' => 15],
     ]);
 
     $items = [];
@@ -58,6 +59,20 @@ function ruangRubrik(): array
         ]);
     }
 
+    // Nilai Bimbingan (NB, 45%): dinilai pembimbing, porsi 50% per pembimbing; butir A 20, B1 20, B2 30, C1 20, C2 10.
+    $nb = (int) DB::table('assessment_components')->insertGetId([
+        'study_program_id' => $grup->study_program_id, 'academic_period_id' => $grup->academic_period_id, 'phase' => 'ta_1',
+        'parent_id' => null, 'name' => 'Nilai Bimbingan', 'weight' => 45, 'responsible_role' => 'supervisor',
+    ]);
+    DB::table('component_assessor_shares')->insert(['assessment_component_id' => $nb, 'assessor_role' => 'supervisor', 'share' => 50]);
+    $itemsNb = [];
+    foreach ([['A · Personality', 20], ['B1 · Proses bimbingan', 20], ['B2 · Proses bimbingan 2', 30], ['C1 · Penguasaan materi', 20], ['C2 · Penguasaan skill', 10]] as [$nama, $bobot]) {
+        $itemsNb[] = (int) DB::table('assessment_components')->insertGetId([
+            'study_program_id' => $grup->study_program_id, 'academic_period_id' => $grup->academic_period_id, 'phase' => 'ta_1',
+            'parent_id' => $nb, 'name' => $nama, 'weight' => $bobot, 'responsible_role' => 'supervisor',
+        ]);
+    }
+
     // Tab Pelaksanaan & penilaian baru terbuka setelah Ketua Sidang mengunggah daftar hadir.
     $berkas = (int) DB::table('files')->insertGetId([
         'original_name' => 'hadir.pdf', 'stored_name' => 'hadir.pdf', 'path' => 'hadir.pdf', 'mime_type' => 'application/pdf',
@@ -68,7 +83,7 @@ function ruangRubrik(): array
         'uploaded_by' => $r['lecturers']['supervisor_1'], 'uploaded_at' => now(),
     ]);
 
-    return ['r' => $r, 'items' => $items, 'students' => [$r['student']->id, $kedua->id]];
+    return ['r' => $r, 'items' => $items, 'itemsNb' => $itemsNb, 'students' => [$r['student']->id, $kedua->id]];
 }
 
 function halamanNilai(array $ruang, string $peran = 'examiner_1'): Testable
@@ -78,10 +93,10 @@ function halamanNilai(array $ruang, string $peran = 'examiner_1'): Testable
     return Livewire::test(ExamRoomPage::class, ['scheduleId' => $ruang['r']['scheduleId']])->call('pilihTab', 'pelaksanaan');
 }
 
-function isiNilai(Testable $halaman, array $ruang, float $nilai = 80): Testable
+function isiNilai(Testable $halaman, array $ruang, float $nilai = 80, bool $denganNb = false): Testable
 {
     foreach ($ruang['students'] as $mahasiswa) {
-        foreach ($ruang['items'] as $butir) {
+        foreach ($denganNb ? [...$ruang['items'], ...$ruang['itemsNb']] : $ruang['items'] as $butir) {
             $halaman->set("nilai.{$mahasiswa}.{$butir}", $nilai)->set("fakta.{$mahasiswa}.{$butir}", 'Bukti pengamatan.');
         }
     }
@@ -105,13 +120,84 @@ it('menampilkan form rubrik penguji dengan butir, mahasiswa, dan bobot Anda', fu
         ->assertSee('Kirim &amp; kunci nilai', false);
 });
 
-it('tidak menampilkan form rubrik untuk pembimbing maupun tahap seminar', function (): void {
+it('tidak menampilkan form rubrik pada tahap seminar', function (): void {
     $ruang = ruangRubrik();
 
-    halamanNilai($ruang, 'supervisor_1')->assertDontSee('Form penilaian rubrik');
-
     DB::table('stages')->where('id', $ruang['r']['stageId'])->update(['name' => 'Seminar Hasil']);
+
     halamanNilai($ruang)->assertDontSee('Form penilaian rubrik');
+    halamanNilai($ruang, 'supervisor_1')->assertDontSee('Form penilaian rubrik')->assertDontSee('Data proses pembimbingan');
+});
+
+it('menampilkan dua bagian rubrik NS dan NB untuk pembimbing, tidak untuk penguji', function (): void {
+    $ruang = ruangRubrik();
+
+    halamanNilai($ruang, 'supervisor_2')
+        ->assertSee('Sidang TA-I (NS)')
+        ->assertSee('Bimbingan TA-I (NB)')
+        ->assertSee('C2 · Penguasaan skill')
+        ->assertSee('bobot Anda sebagai Pembimbing 2 15%', false)
+        ->assertSee('bobot Anda sebagai Pembimbing 2 50%', false);
+
+    halamanNilai($ruang)->assertSee('Sidang TA-I (NS)')->assertDontSee('Bimbingan TA-I (NB)')->assertDontSee('Data proses pembimbingan');
+});
+
+it('menampilkan data proses pembimbingan dari Modul 1 untuk pembimbing', function (): void {
+    $ruang = ruangRubrik();
+    $grup = DB::table('ta_groups')->where('id', $ruang['r']['groupId'])->first();
+    $dosen = $ruang['r']['lecturers']['supervisor_1'];
+    DB::table('program_configurations')->updateOrInsert(
+        ['study_program_id' => $grup->study_program_id, 'academic_period_id' => $grup->academic_period_id],
+        ['parameters' => json_encode(['min_guidance' => ['count' => 10, 'per' => 'semester']]), 'version' => 1],
+    );
+    $berkas = (int) DB::table('files')->insertGetId([
+        'original_name' => 'mom.pdf', 'stored_name' => 'mom.pdf', 'path' => 'mom.pdf', 'mime_type' => 'application/pdf',
+        'size' => 10, 'checksum_sha256' => str_repeat('c', 64), 'uploaded_by' => $dosen, 'uploaded_at' => now(),
+    ]);
+
+    foreach ([1, 2] as $minggu) {
+        $jadwal = (int) DB::table('guidance_schedules')->insertGetId([
+            'ta_group_id' => $ruang['r']['groupId'], 'requested_by' => $ruang['students'][0], 'lecturer_id' => $dosen,
+            'scheduled_at' => now()->subWeeks($minggu), 'mode' => 'online', 'location_or_link' => 'https://meet.example.test', 'agenda' => 'Bimbingan', 'status' => 'confirmed',
+        ]);
+        $mom = (int) DB::table('minutes_of_meetings')->insertGetId([
+            'ta_group_id' => $ruang['r']['groupId'], 'guidance_schedule_id' => $jadwal, 'week_number' => $minggu, 'sequence_number' => 1,
+            'meeting_date' => now()->subWeeks($minggu)->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00', 'place_mode' => 'Daring',
+            'file_id' => $berkas, 'status' => 'approved', 'submitted_by' => $ruang['students'][0], 'approved_by' => $dosen, 'approved_at' => now(),
+        ]);
+        DB::table('mom_attendances')->insert(['mom_id' => $mom, 'user_id' => $ruang['students'][0], 'participant_type' => 'member', 'attendance_status' => 'present']);
+        DB::table('mom_attendances')->insert(['mom_id' => $mom, 'user_id' => $ruang['students'][1], 'participant_type' => 'member', 'attendance_status' => $minggu === 1 ? 'present' : 'absent']);
+    }
+    DB::table('guidance_forms')->insert([
+        'ta_group_id' => $ruang['r']['groupId'], 'student_id' => $ruang['students'][0], 'phase' => 'ta_1', 'file_id' => $berkas, 'status' => 'approved',
+        'validated_by' => $dosen, 'validated_at' => now(),
+    ]);
+
+    halamanNilai($ruang, 'supervisor_1')
+        ->assertSee('Data proses pembimbingan dari Modul 1')
+        ->assertSee('2/10')->assertSee('1/10')->assertSee('>Ya<', false)->assertSee('>Belum<', false);
+});
+
+it('mengirim nilai sidang dan bimbingan pembimbing sebagai dua jenis lembar terkunci', function (): void {
+    $ruang = ruangRubrik();
+
+    isiNilai(halamanNilai($ruang, 'supervisor_1'), $ruang, 80, true)->call('kirimNilai')->assertHasNoErrors();
+
+    $lembar = ScoreSheet::query()->where('assessor_id', $ruang['r']['lecturers']['supervisor_1'])->get();
+    expect($lembar)->toHaveCount(4)
+        ->and($lembar->where('component', 'defense'))->toHaveCount(2)
+        ->and($lembar->where('component', 'supervision'))->toHaveCount(2)
+        ->and($lembar->every(fn (ScoreSheet $s): bool => $s->status === ScoreLockStatus::Locked && $s->assessor_role === 'supervisor_1'))->toBeTrue()
+        ->and((float) $lembar->firstWhere('component', 'supervision')->total_score)->toBe(80.0)
+        ->and(ScoreItem::query()->whereIn('score_sheet_id', $lembar->pluck('id'))->count())->toBe(18);
+});
+
+it('menolak kiriman pembimbing bila butir bimbingan belum diisi', function (): void {
+    $ruang = ruangRubrik();
+
+    isiNilai(halamanNilai($ruang, 'supervisor_1'), $ruang)->call('kirimNilai')->assertHasErrors();
+
+    expect(ScoreSheet::query()->where('assessor_id', $ruang['r']['lecturers']['supervisor_1'])->count())->toBe(0);
 });
 
 it('menghitung nilai sidang berbobot per mahasiswa secara langsung', function (): void {
@@ -178,14 +264,6 @@ it('menyimpan nilai tiap penguji terpisah', function (): void {
     expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(4)
         ->and(ScoreSheet::query()->where('assessor_id', $ruang['r']['lecturers']['examiner_2'])->first()->assessor_role)->toBe('examiner_2')
         ->and((float) ScoreSheet::query()->where('assessor_id', $ruang['r']['lecturers']['examiner_2'])->first()->total_score)->toBe(70.0);
-});
-
-it('menolak pembimbing mengirim nilai rubrik penguji', function (): void {
-    $ruang = ruangRubrik();
-
-    halamanNilai($ruang, 'supervisor_1')->call('kirimNilai')->assertForbidden();
-
-    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
 });
 
 it('menolak kiriman setelah sidang ditutup oleh keputusan', function (): void {

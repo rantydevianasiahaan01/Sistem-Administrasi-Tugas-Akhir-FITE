@@ -105,7 +105,11 @@
     </section>
 @endif
 
-@if ($rubrik !== null)
+@if ($bagianRubrik !== [])
+    @if ($dataBimbingan !== null)
+        @include('modul2-assessment::livewire.partials.data-bimbingan')
+    @endif
+
     @include('modul2-assessment::livewire.partials.form-rubrik')
 @endif
 
