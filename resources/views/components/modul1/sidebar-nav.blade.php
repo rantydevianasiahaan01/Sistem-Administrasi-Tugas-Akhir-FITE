@@ -15,6 +15,7 @@
     $ajuanBadgeCount = 0;
     $dosenPendingCount = 0;
     $studentGroupId = null;
+    $revisiBadgeCount = 0;
 
     if (
         $user instanceof \App\Models\User
@@ -46,6 +47,15 @@
             }
         } catch (\Throwable) {
             // Biarkan badge 0 bila layanan kesiapan sedang tidak tersedia.
+        }
+    }
+
+    // F09.2: tandai menu Revisi bila mahasiswa masih harus mengunggah revisi.
+    if ($role === 'mahasiswa' && $studentGroupId !== null && Route::has('m2.revisions.index')) {
+        try {
+            $revisiBadgeCount = app(\App\Modules\Modul2\Features\Revisions\Services\RevisionDemoStore::class)->needsUpload($studentGroupId) ? 1 : 0;
+        } catch (\Throwable) {
+            $revisiBadgeCount = 0;
         }
     }
 
@@ -337,6 +347,14 @@
                         ])
                     >
                         <span class="flex-1">Revisi</span>
+                        @if ($revisiBadgeCount > 0)
+                            <span
+                                class="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-fite-danger px-1.5 text-[11px] font-semibold leading-none text-white"
+                                aria-label="{{ $revisiBadgeCount }} perlu tindakan"
+                            >
+                                {{ $revisiBadgeCount }}
+                            </span>
+                        @endif
                     </a>
                 @else
                     <span
