@@ -15,7 +15,7 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`–`F08.9` 🟡 (logika, halaman Ruang Ujian & Kunci Nilai, tes v2.1 lolos); `F08.1` dan `F08.10` belum |
-| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika + tes v2.1 lolos) |
+| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
@@ -206,7 +206,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 |---|---|---|
 | Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
 | Penetapan dan perubahan tenggat oleh Ketua Sidang pada halaman dosen `/persetujuan-revisi` (kartu Tenggat revisi, kolom Tenggat di daftar), tersimpan ke `revisions` beserta riwayat, notifikasi ke mahasiswa lewat `NotificationService`, 3 tes Pest pada PostgreSQL (branch `feat/m2-revisions-tenggat-ketua-sidang`) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
-| Pengingat dan eskalasi terjadwal (F00.7), persistensi `revision_notifications`, Policy Ketua Sidang | — | ⬜ |
+| Pemeriksaan harian tenggat (6 Des 2026, branch `feat/m2-revisions-pengingat-eskalasi`): `RevisionDeadlineRunner` membaca revisi berjalan dari PostgreSQL, mengirim pengingat ke mahasiswa dan eskalasi ke Ketua Sidang lewat `NotificationService`, mencatat ke `revision_notifications` (gagal dicatat `failed` lalu dicoba lagi, yang terkirim tidak ganda); perintah `m2:revisions-check-deadlines` dijadwalkan harian 07:00 WIB; halaman `/persetujuan-revisi` memuat tanda "Lewat tenggat" dan kartu riwayat pengingat/eskalasi; 9 tes Pest (AC-F09.4-02 s.d. -05, -08) | `Revisions/Services/RevisionDeadlineRunner.php`, `Revisions/Console/CheckRevisionDeadlines.php`, `Revisions/bindings.php`, `routes/console.php`, `Revisions/Services/RevisionWorkspace.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineRunnerTest.php` | ✅ 🟡 tampilan riwayat belum ada frame Figma |
+| Policy Ketua Sidang terpisah (otorisasi masih lewat peran lembar masukan), notifikasi kegagalan ke admin | — | ⬜ |
 
 ### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
 
@@ -282,3 +283,4 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F08.7` 🟡: form rubrik pembimbing (NS + NB) dan kartu data proses pembimbingan dari Modul 1 pada Ruang Ujian Sidang TA-I/TA-II |
 | 6 Des 2026 | `F08.5` 🟡: rekap nilai sementara (NS, NB, nilai sementara) dari lembar nilai terkunci pada tab Keputusan & berita acara |
 | 6 Des 2026 | `F08.9` 🟡: halaman Kunci Nilai Koordinator TA, buka kunci dengan alasan dan jejak audit, penilai dapat kirim ulang |
+| 6 Des 2026 | `F09.4` 🟡: pemeriksaan harian tenggat revisi (pengingat ke mahasiswa, eskalasi ke Ketua Sidang, catatan `revision_notifications`, coba ulang bila gagal) + tanda "Lewat tenggat"; 279 tes Modul 2 lolos |
