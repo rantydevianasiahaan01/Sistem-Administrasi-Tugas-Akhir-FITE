@@ -355,28 +355,46 @@ final class ExamRoomWorkspace
         ]);
     }
 
-    /** Menyimpan konfirmasi dan, bila lengkap, keputusan akhir dalam satu transaksi. */
-    public function saveConfirmation(int $scheduleId, int $submissionId, MinutesConfirmationData $confirmation, ?AssessmentDecision $decision): void
+    /** Menyimpan konfirmasi dan, bila lengkap, keputusan akhir; mengembalikan keputusan yang tersimpan. */
+    public function saveConfirmation(int $scheduleId, int $submissionId, MinutesConfirmationData $confirmation, ?AssessmentDecision $decision): ?AssessmentResult
     {
-        DB::transaction(function () use ($scheduleId, $submissionId, $confirmation, $decision): void {
-            MinutesConfirmation::query()->create([
-                'minutes_submission_id' => $submissionId,
-                'lecturer_id' => $confirmation->lecturerId,
-                'lecturer_role' => $confirmation->lecturerRole,
-                'confirmed_at' => $confirmation->confirmedAt,
-            ]);
+        MinutesConfirmation::query()->create([
+            'minutes_submission_id' => $submissionId,
+            'lecturer_id' => $confirmation->lecturerId,
+            'lecturer_role' => $confirmation->lecturerRole,
+            'confirmed_at' => $confirmation->confirmedAt,
+        ]);
 
-            if ($decision !== null) {
-                AssessmentResult::query()->create([
-                    'assessment_schedule_id' => $scheduleId,
-                    'outcome' => $decision->outcome,
-                    'minutes_number' => $decision->minutesNumber,
-                    'minutes_submission_id' => $submissionId,
-                    'decided_by' => $decision->decidedBy,
-                    'decided_at' => $decision->decidedAt,
-                ]);
-            }
-        });
+        if ($decision === null) {
+            return null;
+        }
+
+        return AssessmentResult::query()->create([
+            'assessment_schedule_id' => $scheduleId,
+            'outcome' => $decision->outcome,
+            'minutes_number' => $decision->minutesNumber,
+            'minutes_submission_id' => $submissionId,
+            'decided_by' => $decision->decidedBy,
+            'decided_at' => $decision->decidedAt,
+        ]);
+    }
+
+    /**
+     * Revisi yang dibuka dari keputusan jadwal ini.
+     *
+     * @return array{id: int, status: string, dueDate: ?string, openedAt: string}|null
+     */
+    public function revisionInfo(int $scheduleId): ?array
+    {
+        $row = DB::table('revisions as r')->join('assessment_results as a', 'a.id', '=', 'r.assessment_result_id')
+            ->where('a.assessment_schedule_id', $scheduleId)->first(['r.id', 'r.status', 'r.due_date', 'r.created_at']);
+
+        return $row === null ? null : [
+            'id' => (int) $row->id,
+            'status' => (string) $row->status,
+            'dueDate' => $row->due_date === null ? null : (string) $row->due_date,
+            'openedAt' => (string) $row->created_at,
+        ];
     }
 
     /** Hanya lingkungan lokal/pengujian: hapus berita acara dan konfirmasinya agar demo dapat diulang. */

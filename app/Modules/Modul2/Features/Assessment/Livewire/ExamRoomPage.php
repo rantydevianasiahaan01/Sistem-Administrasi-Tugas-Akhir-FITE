@@ -11,8 +11,12 @@ use App\Contracts\Modul1\Files\FileRule;
 use App\Contracts\Modul1\Files\FileStorageService;
 use App\Contracts\Modul1\Files\FileStoreRequest;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupRole;
+use App\Contracts\Modul1\Notifications\NotificationData;
+use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
 use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet;
 use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
@@ -20,6 +24,9 @@ use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
+use App\Modules\Modul2\Features\Revisions\Models\Revision;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -326,7 +333,7 @@ final class ExamRoomPage extends Component
     }
 
     /** F08.6: Pembimbing 2 dan penguji mengonfirmasi berita acara terbaru; konfirmasi terakhir menetapkan keputusan. */
-    public function konfirmasiBeritaAcara(ExamRoomWorkspace $workspace, AssessmentMinutesService $service): void
+    public function konfirmasiBeritaAcara(ExamRoomWorkspace $workspace, AssessmentMinutesService $service, RevisionWorkspace $revisions, RevisionListService $revisionRules, NotificationService $notifications): void
     {
         $this->galat = null;
         $this->berhasil = null;
@@ -357,11 +364,45 @@ final class ExamRoomPage extends Component
             return;
         }
 
-        $workspace->saveConfirmation($this->scheduleId, $latest['id'], $outcome->confirmation, $outcome->decision);
+        $revision = DB::transaction(function () use ($workspace, $latest, $outcome, $revisions, $revisionRules, $room): ?Revision {
+            $result = $workspace->saveConfirmation($this->scheduleId, $latest['id'], $outcome->confirmation, $outcome->decision);
+
+            return $result === null ? null : $revisions->openFromDecision($result, $outcome->decision, $room['groupId'], $revisionRules);
+        });
+
+        if ($outcome->decision !== null) {
+            $this->beritahuKeputusan($notifications, $room['groupId'], $outcome->decision, $revision);
+        }
 
         $this->berhasil = $outcome->isComplete()
-            ? 'Berita acara dikonfirmasi lengkap. Keputusan: '.$outcome->decision->outcome->label().'.'
+            ? 'Berita acara dikonfirmasi lengkap. Keputusan: '.$outcome->decision->outcome->label().'.'.($revision !== null ? ' Revisi mahasiswa dibuka.' : '')
             : 'Konfirmasi tercatat. Menunggu dosen lain.';
+    }
+
+    /** Mahasiswa menerima hasil sidang; bila revisi dibuka, Ketua Sidang diingatkan menetapkan tenggat. */
+    private function beritahuKeputusan(NotificationService $notifications, int $groupId, AssessmentDecision $decision, ?Revision $revision): void
+    {
+        $notifications->notifyGroup($groupId, [GroupRole::Member], new NotificationData(
+            type: $revision !== null ? 'revision_opened' : 'assessment_decided',
+            title: $revision !== null ? 'Revisi dibuka' : 'Hasil sidang tersedia',
+            body: $revision !== null
+                ? 'Hasil sidang: '.$decision->outcome->label().'. Unggah revisi dan tanggapan atas lembar masukan dosen.'
+                : 'Hasil sidang: '.$decision->outcome->label().'.',
+            routeName: $revision !== null ? 'm2.revisions.index' : 'm1.dashboard',
+            groupId: $groupId,
+            dedupeKey: "assessment-decision-{$this->scheduleId}",
+        ));
+
+        if ($revision !== null) {
+            $notifications->notifyGroup($groupId, [GroupRole::PrimarySupervisor], new NotificationData(
+                type: 'revision_due_date_needed',
+                title: 'Tetapkan tenggat revisi',
+                body: 'Revisi kelompok dibuka. Tetapkan tenggat revisi pada halaman Persetujuan Revisi.',
+                routeName: 'm2.revisions.approvals',
+                groupId: $groupId,
+                dedupeKey: "revision-due-needed-{$revision->id}",
+            ));
+        }
     }
 
     /**
@@ -471,6 +512,7 @@ final class ExamRoomPage extends Component
             'feedbackSemua' => $workspace->feedbackOverview($room['groupId'], $this->scheduleId),
             'minutes' => $minutes,
             'decision' => $decision,
+            'revisiInfo' => $workspace->revisionInfo($this->scheduleId),
             'konfirmasiSaya' => $konfirmasiSaya,
             'nomorBa' => $workspace->minutesNumber($room['groupId'], $this->scheduleId, $room['stageName'], $room['stageShort']),
             'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),

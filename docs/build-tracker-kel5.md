@@ -125,7 +125,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 |---|---|---|
 | Enum `AssessmentOutcome`, `MinutesConfirmerRole`, DTO `MinutesSubmission`, `MinutesConfirmation`, `MinutesConfirmationOutcome`, `AssessmentDecision`, `AssessmentMinutesService::submit()/confirm()`, `SubmitAssessmentMinutesRequest`, 9 tes Pest (41 assertion) | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
 | Model terpasang; tab Keputusan & berita acara pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=keputusan` (prasyarat daftar hadir + 4 lembar feedback, unduh templat, unggah PDF/JPG/PNG + pilih hasil dengan nomor otomatis, unggah ulang = versi baru, tabel konfirmasi, tombol konfirmasi; konfirmasi terakhir menetapkan `assessment_results`) sesuai Figma 107:461, 108:533, 118:993, 118:2957, 120:2377; resolver `MinutesFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/MinutesFileAccess.php`, `Assessment/Views/livewire/partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomMinutesTest.php` | ✅ |
-| Efek lanjutan keputusan: buka revisi (F09.1), status ke Modul 1, notifikasi, templat Word resmi | — | ⬜ F09.1 berikutnya; templat `Template_Berita_Acara.pdf` masih placeholder (BR-25) |
+| Efek lanjutan keputusan: status ke Modul 1, templat Word resmi | — | ⬜ buka revisi (F09.1) & notifikasi sudah;  templat `Template_Berita_Acara.pdf` masih placeholder (BR-25) |
 
 **F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -166,7 +166,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `RevisionRecord`, `RevisionListService::openFromDecision()/activeFeedbackSheets()`, 4 tes Pest (13 assertion) | `Revisions/Data/RevisionRecord.php`, `Revisions/Services/RevisionListService.php`, `tests/Features/Modul2/Revisions/RevisionListServiceTest.php` | ✅ |
-| Model `revisions`, pemicu otomatis dari F08.6, route | — | ⬜ menunggu sambung Model/Route |
+| Pemicu otomatis dari F08.6: konfirmasi terakhir berita acara "Lulus Dengan Perbaikan" membuat `revisions` (status berjalan, tenggat kosong) dari lembar feedback terkirim, idempoten, notifikasi ke mahasiswa & Ketua Sidang; tab Revisi pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=revisi`; 7 tes Pest (`RevisionOpenFromDecisionTest`) | `Revisions/Services/RevisionWorkspace.php`, `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Views/livewire/partials/tab-revisi.blade.php` | 🟡 tampilan tab Revisi belum ada frame Figma |
 
 **F09.3 (3 Des 2026, PR #43) — 🟡 logika selesai:**
 
@@ -262,3 +262,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.1` 🟡: revisi dibuka otomatis dari keputusan "Lulus Dengan Perbaikan" + tab Revisi pada Ruang Ujian; 247 tes Modul 2 lolos |
