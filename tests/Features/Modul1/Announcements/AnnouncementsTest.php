@@ -15,7 +15,6 @@ use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
 use App\Modules\Modul1\Features\Announcements\Livewire\Manage;
 use App\Modules\Modul1\Features\Announcements\Livewire\Show;
 use App\Modules\Modul1\Features\Announcements\Services\DatabaseAnnouncementService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -23,10 +22,6 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/, termasuk migrasi 09 published_at nullable).
-uses(TestCase::class, DatabaseTransactions::class);
 
 const ANN_PDF = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
 

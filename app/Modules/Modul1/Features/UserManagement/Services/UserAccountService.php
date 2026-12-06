@@ -28,7 +28,8 @@ final class UserAccountService
     ) {}
 
     /**
-     * @param array{name:string, username:string, role:string, study_program_id?:int|null, class?:string|null} $data
+     * @param  array{name:string, username:string, role:string, study_program_id?:int|null, class?:string|null}  $data
+     *
      * @throws RuleViolationException prodi sudah punya akun Koordinator aktif (AC9 → 409)
      */
     public function create(array $data, User $actor): CreatedAccount
@@ -140,7 +141,7 @@ final class UserAccountService
     /**
      * Reset kata sandi setelah identitas diverifikasi tatap muka (FR-M00-03 AC3–AC5, UC-M00-20).
      *
-     * @param string $identityType KTM | KTP | kartu_pegawai
+     * @param  string  $identityType  KTM | KTP | kartu_pegawai
      * @return string kata sandi sementara, hanya ditampilkan sekali
      */
     public function resetPassword(User $user, User $actor, string $identityType): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Timeline\Http\Controllers;
 
+use App\Contracts\Modul1\MasterData\PeriodData;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Modules\Modul1\Features\Timeline\Http\Requests\ActivityRequest;
 use App\Modules\Modul1\Features\Timeline\Http\Requests\ImportTimelineRequest;
@@ -118,7 +119,7 @@ final class TimelineController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function payload(\App\Contracts\Modul1\MasterData\PeriodData $p): array
+    private function payload(PeriodData $p): array
     {
         return [
             'period_id' => $p->id,

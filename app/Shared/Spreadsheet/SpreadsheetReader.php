@@ -90,7 +90,7 @@ final class SpreadsheetReader
     /** @return array<int, array<int, string>> */
     private function readXlsx(string $path): array
     {
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         if ($zip->open($path) !== true) {
             throw new RuntimeException('File .xlsx rusak atau bukan file Excel.');
         }

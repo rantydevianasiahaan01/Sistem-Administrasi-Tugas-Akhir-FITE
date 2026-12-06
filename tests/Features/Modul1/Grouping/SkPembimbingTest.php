@@ -8,15 +8,11 @@ declare(strict_types=1);
 use App\Models\AccountType;
 use App\Modules\Modul1\Features\Grouping\Livewire\SupervisorSk;
 use App\Shared\Spreadsheet\SpreadsheetReader;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 /** Kelompok dengan anggota + P1 (+P2), opsional dipublikasikan. */
 function skGroup(object $t, string $name, array $students, ?int $p1, ?int $p2 = null, bool $published = true, ?int $period = null, ?int $program = null): int

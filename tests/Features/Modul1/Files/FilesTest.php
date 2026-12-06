@@ -20,7 +20,6 @@ use App\Modules\Modul1\Features\Files\Livewire\FileLink;
 use App\Modules\Modul1\Features\Files\Services\DatabaseFileAccessService;
 use App\Modules\Modul1\Features\Files\Services\DatabaseFileStorageService;
 use App\Shared\Validation\ValidUploadedFile;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,10 +27,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 const PDF_BYTES = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n";
 

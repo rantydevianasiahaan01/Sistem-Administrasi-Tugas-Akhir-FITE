@@ -7,14 +7,9 @@ declare(strict_types=1);
 // Modul 2 lewat AssessmentStatusProvider. Acuan: Route API v3 §4.5–4.6.
 
 use App\Models\AccountType;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

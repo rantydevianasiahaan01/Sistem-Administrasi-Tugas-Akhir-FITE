@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ta
+          POSTGRES_PASSWORD: ta_secret
+          POSTGRES_DB: ta_paperless_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ta -d ta_paperless_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_USERNAME: ta
+      DB_PASSWORD: ta_secret
+      DB_DATABASE: ta_paperless_test
+      DB_DATABASE_TEST: ta_paperless_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            schema/package-lock.json
+
+      - name: Migrasi skema (Sequelize) ke database tes
+        working-directory: schema
+        run: |
+          npm ci
+          npm run db:migrate:test
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql, pgsql, mbstring, intl, zip, fileinfo
+          coverage: none
+
+      - name: Dependensi PHP
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Aset (Vite)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Gaya kode
+        run: vendor/bin/pint --test
+
+      - name: Folder migrasi Laravel harus kosong
+        run: test -z "$(find database/migrations -name '*.php')"
+
+      - name: Pest (Arch, Contracts, Smoke, Features)
+        run: vendor/bin/pest --exclude-group=slow
+
+      - name: Pest (slow)
+        run: vendor/bin/pest --group=slow

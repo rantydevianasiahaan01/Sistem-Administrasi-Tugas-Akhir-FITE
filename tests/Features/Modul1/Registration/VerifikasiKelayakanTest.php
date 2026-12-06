@@ -11,21 +11,28 @@ use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Registration\EligibilityStatusReader;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();
-    $this->sent = new ArrayObject();
+    $this->sent = new ArrayObject;
     $sent = $this->sent;
-    app()->instance(NotificationService::class, new class($sent) implements NotificationService {
+    app()->instance(NotificationService::class, new class($sent) implements NotificationService
+    {
         public function __construct(private ArrayObject $sent) {}
-        public function notify(int $userId, NotificationData $data): void { $this->sent[] = [$userId, $data]; }
-        public function notifyMany(array $userIds, NotificationData $data): void { foreach ($userIds as $u) { $this->notify($u, $data); } }
+
+        public function notify(int $userId, NotificationData $data): void
+        {
+            $this->sent[] = [$userId, $data];
+        }
+
+        public function notifyMany(array $userIds, NotificationData $data): void
+        {
+            foreach ($userIds as $u) {
+                $this->notify($u, $data);
+            }
+        }
+
         public function notifyGroup(int $groupId, array $roles, NotificationData $data): void {}
     });
 

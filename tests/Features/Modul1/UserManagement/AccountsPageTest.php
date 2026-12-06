@@ -8,14 +8,9 @@ declare(strict_types=1);
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\UserManagement\Livewire\Accounts;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

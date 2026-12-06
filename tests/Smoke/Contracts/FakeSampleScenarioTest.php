@@ -32,10 +32,6 @@ use App\Contracts\Modul1\Timeline\WindowPhase;
 use App\Shared\Providers\Modul1ContractFallbackProvider;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
-use Tests\TestCase;
-
-// Sementara sampai tests/Pest.php (S-8.1) memasang TestCase untuk folder Smoke.
-uses(TestCase::class);
 
 // Skenario Spesifikasi Kontrak §5.3 terhadap Fake (S-7.3). Tanpa database.
 

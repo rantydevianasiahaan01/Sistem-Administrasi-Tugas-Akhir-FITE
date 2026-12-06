@@ -10,11 +10,6 @@ use App\Modules\Modul1\Modul1ServiceProvider;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
-use Tests\TestCase;
-
-// Sementara: hapus baris ini setelah tests/Pest.php (S-8.1) dibuat,
-// karena Pest.php akan memasang TestCase untuk seluruh folder Smoke.
-uses(TestCase::class);
 
 beforeEach(function () {
     Route::middleware(Modul1ServiceProvider::API)->prefix('api/v1')

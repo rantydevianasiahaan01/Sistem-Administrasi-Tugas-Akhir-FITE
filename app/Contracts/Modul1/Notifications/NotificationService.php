@@ -19,7 +19,7 @@ interface NotificationService
     /**
      * Ke semua pengguna yang berperan tertentu pada kelompok, mis. [Member, PrimarySupervisor].
      *
-     * @param list<GroupRole> $roles
+     * @param  list<GroupRole>  $roles
      */
     public function notifyGroup(int $groupId, array $roles, NotificationData $data): void;
 }

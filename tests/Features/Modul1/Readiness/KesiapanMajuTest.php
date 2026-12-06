@@ -17,12 +17,8 @@ use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Documents\Services\DatabaseDocumentReader;
 use App\Modules\Modul1\Features\Monitoring\Services\DatabaseProgressReader;
 use App\Modules\Modul1\Features\Readiness\Services\DatabaseReadinessService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 function berkasUji(int $uploader, int $group): int
 {

@@ -16,15 +16,10 @@ use App\Modules\Modul1\Features\Grouping\Livewire\Groups;
 use App\Modules\Modul1\Features\Titles\Livewire\GroupTitle;
 use App\Modules\Modul1\Features\Titles\Livewire\LecturerProposals;
 use App\Modules\Modul1\Features\Titles\Livewire\SupervisorValidations;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

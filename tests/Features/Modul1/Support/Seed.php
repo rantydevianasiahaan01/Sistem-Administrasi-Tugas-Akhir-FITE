@@ -8,10 +8,10 @@ use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Auth\SessionTerminator;
-use App\Modules\Modul1\Features\Auth\Services\DatabaseSessionTerminator;
-use App\Modules\Modul1\Features\MasterData\Services\DatabasePeriodReader;
 use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
+use App\Modules\Modul1\Features\Auth\Services\DatabaseSessionTerminator;
 use App\Modules\Modul1\Features\Grouping\Services\GroupConfigSourceService;
+use App\Modules\Modul1\Features\MasterData\Services\DatabasePeriodReader;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 

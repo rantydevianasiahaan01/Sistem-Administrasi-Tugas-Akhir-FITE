@@ -11,14 +11,10 @@ use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Grading\Livewire\GradeScale;
 use App\Modules\Modul1\Features\Grading\Services\GradeScaleService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 function gsUrl(object $t, ?int $program = null, ?int $period = null): string
 {

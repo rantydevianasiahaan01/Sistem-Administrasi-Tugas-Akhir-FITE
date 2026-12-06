@@ -16,6 +16,7 @@ interface ConfigurationReader
 
     /**
      * @return list<RequiredDocument> hanya yang aktif
+     *
      * @throws ResourceNotFoundException
      */
     public function requiredDocumentsForStage(int $groupId, int $stageId): array;

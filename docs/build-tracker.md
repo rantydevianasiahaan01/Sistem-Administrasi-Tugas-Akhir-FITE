@@ -1,6 +1,6 @@
 # Build Tracker — Modul 1
 
-Acuan: [build-plan.md](build-plan.md). Diperbarui: 5 Desember 2026.
+Acuan: [build-plan.md](build-plan.md). Diperbarui: 7 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -8,10 +8,10 @@ Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8, 11, 12 belum |
+| Tahap A (setup Fase 5–12) | 🟡 | Fase 5–7 dan 10 ✅ (PR #28, #29, #30); Fase 8 dan 11 ✅ di `chore/m1-tahap-a` (belum di-commit/PR), termasuk M12 (Modul 1), M13, M22, M23 dan perbaikan M27/M28/M29; S-0.2 ✅, `ERD.md` v1.8.2 (M16) dan Route API v3.1 (M17, M24) ✅; tinggal Fase 12 yang menunggu admin repo (`scripts/github-setup.ps1`) |
 | 4.2 Sprint 4 | 🟡 | Auth ✅ (PR #31); MasterData M00-04 ✅ (PR #33); Grouping M03-02, -10 ✅ (PR #34); Titles M03-03, -04 ✅ (PR #36); Workspace M03-11 a–b ✅ (PR #39); Dashboard M00-14 ✅ (PR #42); Shared M00-12 🟡 (sisa uji CSRF manual). Semua FR Must S4 punya kode |
-| 4.3 Sprint 5 | 🟡 | Files ✅ (PR #44), Notifications ✅ (PR #45), Announcements ✅ (PR #46; migrasi `09`), Configuration M01-04/M04-10 ✅ (PR #47), Registration ✅ (PR #50), Grouping M03-12 + kontrak penguji ✅ (PR #51), Grading M01-06 ✅ (`feat/m1-grading`, di-commit `f90cd3e` dan di-push, PR belum tercatat). Sisa S5: Guidance, WeeklyReports, Workspace tahap c |
-| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅ (`feat/m1-documents`, di-commit `4ccff03` dan di-push, PR belum tercatat): `DocumentReader` asli. Grading M01-07 ✅ (`feat/m1-grade-scale`, di-commit `a9f91d5` dan di-push, PR belum tercatat): `ConfigurationReader` kini asli penuh. Grouping M03-07 ✅ (`feat/m1-supervisor-sk`, belum di-commit/PR): ekspor data SK Pembimbing. Fitur S6 lain belum |
+| 4.3 Sprint 5 | 🟡 | Files ✅ (PR #44), Notifications ✅ (PR #45), Announcements ✅ (PR #46; migrasi `09`), Configuration M01-04/M04-10 ✅ (PR #47), Registration ✅ (PR #50), Grouping M03-12 + kontrak penguji ✅ (PR #51), Grading M01-06 ✅ (PR #86). Sisa S5: Guidance, WeeklyReports, Workspace tahap c |
+| 4.4 Sprint 6 | 🟡 | Documents M05-01, -03, -04 ✅, Grading M01-07 ✅, Grouping M03-07 ✅ (semua PR #86). `DocumentReader`, `ReadinessService`, `ProgressReader` asli (PR #86, #48); semua 14 kontrak kini asli. Readiness/Monitoring (FR), Guidance, WeeklyReports S6, Shared M00-11 belum |
 | 4.5 Backlog Should | ⛔ | Bergantung pada fitur Must S4–S6 |
 | 4.6 Sprint 7 | ⛔ | Butuh sistem yang sudah berjalan |
 
@@ -158,6 +158,49 @@ Branch `feat/m1-fase10-database-seeder`, digabung ke `main` lewat PR #30. Databa
 - `DemoUserSeeder` membaca `env('SEED_BAAF_PASSWORD')` langsung; bila config di-cache di server, set variabel sebelum `config:cache` atau jalankan tanpa cache.
 - Worker antrean (`queue:work`) untuk impor pengguna belum dijalankan (M19 sebagian).
 - Review ERD oleh Rachel (M16) masih terbuka.
+
+## Tahap A — Fase 8 (Pest, Arch, kunci kontrak) ✅ dan perbaikan M27, M28
+
+Branch `chore/m1-tahap-a` dari `main` `e214099` (PR #86). Belum di-commit/PR. Acuan: Panduan v4 §8.1–8.5, Spesifikasi Kontrak v1.0 §5.4, §6.1, §6.4.
+
+| ID | Tugas | Status | Berkas / catatan |
+|---|---|---|---|
+| S-8.1 | `tests/Pest.php` | ✅ | `pest()->extend(TestCase)->in('Contracts', 'Smoke')`; `extend(TestCase)->use(DatabaseTransactions)->in('Features/Modul1')`. `uses()` dihapus dari 28 tes fitur Modul 1 dan 2 tes Smoke (beserta impor yang tidak terpakai). Tes Modul 2 tidak diubah (keputusan Kelompok 5, M12) |
+| S-8.2 | `tests/Arch/ModuleBoundariesTest.php` | ✅ | R1 untuk setiap fitur (20, termasuk `Prototypes`), R4 (Modul2 tidak memakai Modul1), kontrak publik/internal tidak memakai fitur, R11, R12 (`bindings.php` mengembalikan larik). R12 menemukan `Features/Prototypes` tanpa `bindings.php` → ditambah (kosong) |
+| S-8.3 | `tests/Arch/ContractRulesTest.php` | ✅ | Tanpa Eloquent, tanpa `Collection`, Fake tidak memakai modul, DTO `readonly` (kecuali exception dan Fakes), strict types |
+| S-8.4 | `tests/Contracts/ContractSurfaceTest.php` + `surface.lock.json` | ✅ | Merangkum metode (termasuk konstruktor DTO, `static`, variadik), properti publik, konstanta, case enum, dan jenis kelas (`final readonly class`, `extends`). Kunci 683 baris, 16 interface. Tambahan `Common` (helper `for()`/`because()`, dua exception tidak `final`) ikut dikunci sebagai bagian v1.0.0 (dicatat di `CHANGELOG-kontrak.md`) |
+| S-8.5 | `tests/Smoke/PlatformTest.php` | ✅ | `/up`, folder migrasi Laravel kosong, 7 perintah skema diblokir (perintah perusak dipanggil dengan koneksi palsu), 14 kontrak memakai implementasi asli (bukan Fake) dalam mode `auto` |
+| S-8.6 | `arch()` tersedia | ✅ | plugin-arch 4.0.2. `arch()` butuh memori > 128M (PHP berhenti "Premature end of PHP process"); `phpunit.xml` kini `<ini name="memory_limit" value="1G"/>` |
+| S-8.7 | `tests/Contracts/ContractParityTest.php` | ✅ | 13 skenario §5.3 × `fake`/`real`: calon penguji TAIF-1 (D3, D4, urut nama), beban uji D3, BR-33, penguji TAIF-4, kesiapan TAIF-1/2/3, dokumen TAIF-1 (disetujui)/TAIF-3 (belum diunggah)/kelompok tak dikenal, kemajuan M1/Koordinator/D3. Implementasi asli di atas `RoleSeeder` + `StudyProgramSeeder` + `ContractSampleSeeder` saja |
+
+**M27 — `main` gagal boot.** `app/Modules/Modul1/Features/Documents/bindings.php` di `e214099` berisi dua set `use` (versi `ba63fc9` Kifran dan versi PR Documents digabung tanpa membuang salah satunya) → `Cannot use App\Contracts\Modul1\Documents\DocumentReader as DocumentReader because the name is already in use`; aplikasi dan seluruh tes gagal. Diperbaiki menjadi satu set `use`. `DatabaseDocumentReader` yang aktif adalah milik fitur Documents (tidak berubah sejak `4ccff03`).
+
+**M28 — pemblokir migrasi tidak berlaku di tes.** Laravel 13 hanya memicu `CommandStarting` bila tidak `runningUnitTests()` (`Foundation\Console\Kernel::rerouteSymfonyCommandEvents`). Akibatnya `Artisan::call('migrate:fresh')` dari tes **benar-benar mengosongkan `ta_paperless_test`** (terjadi saat menulis `PlatformTest`; database pengembangan `ta_paperless` tidak tersentuh; dipulihkan dengan `npm run db:migrate:test`, 83 tabel). Perbaikan: `App\Shared\Console\BlockedSchemaCommand` (menolak di `run()` sebelum opsi dibaca) menggantikan `migrate`, `migrate:fresh`, `migrate:install`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `migrate:status`, `db:wipe`, `schema:dump` lewat `Artisan::starting`; listener `CommandStarting` tetap sebagai lapis kedua. Dicek di terminal (`php artisan migrate:fresh --database=...` → "diblokir") dan di tes.
+
+**Pint (M13):** `vendor/bin/pint` merapikan 28 berkas lama (kontrak `Configuration`/`Notifications`, fitur Configuration/Timeline/UserManagement/Registration, `App\Shared`, `UserFactory`, 4 tes Modul 1). Tidak ada berkas Modul 2. `pint --test` lolos untuk seluruh repo. Permukaan kontrak tidak berubah (hanya format).
+
+**Verifikasi (7 Des 2026):** Arch 30 tes lolos (820 assertion), Contracts 28 tes lolos (55 assertion), Smoke lolos (termasuk 23 tes `PlatformTest`). Seluruh suite: 788 tes non-`slow` (7 Des, setelah perbaikan M29): 785 lolos, 3 gagal di luar perubahan Tahap A — `PendaftaranTest` halaman web (PHP lokal tanpa ekstensi `intl` untuk `Number::format`; CI memasang `intl`, M30) dan 2 tes `Modul2/Revisions` milik Kelompok 5 (label "Sisa N hari" selisih satu hari; tes bergantung tanggal/jam). Grup `slow` tidak dijalankan ulang.
+
+## Tahap A — Fase 11–12 (dokumen, skrip, tata kelola) 🟡
+
+| ID | Tugas | Status | Berkas / catatan |
+|---|---|---|---|
+| S-11.1 | `scripts/dev.ps1` | ✅ | Menyalakan Docker Desktop bila daemon mati (tunggu ≤ 180 dtk), `docker compose up -d`, tunggu `pg_isready`; `-Migrate` (migrasi ke dua database), `-Test` (Pint + Pest non-slow), `-DbOnly`. Diuji `-DbOnly`. Menutup M22 |
+| S-11.2 | `README.md` | ✅ | Ringkasan Modul 1/2, prasyarat, langkah pertama kali, pekerjaan sehari-hari, aturan penting, tautan dokumen |
+| S-11.3 | Dokumen | ✅ | `docs/ARCHITECTURE.md` (bentuk sistem, provider, struktur + lapis fitur, R1–R13 dan penjaganya, kontrak, tes, Livewire), `docs/SCHEMA.md` (18 migrasi, konvensi, 11 indeks unik parsial dicocokkan dengan database), `docs/adr/0001…`, `0002…`, `0003-bcrypt-impor-pengguna.md` (diusulkan, M20), `CHANGELOG-kontrak.md` (1.0.0 + perilaku asli yang berbeda dari Fake). Perlu ditinjau Rachel |
+| S-11.4 | `.github/` | ✅ | `pull_request_template.md`, `workflows/ci.yml` (PostgreSQL 17, migrasi `schema/`, PHP 8.4, Vite, Pint, folder migrasi kosong, Pest non-slow lalu slow). `CODEOWNERS` berisi aturan Panduan §11.4 dalam komentar: diaktifkan setelah organisasi + team dibuat (repo masih milik akun pribadi) |
+| S-12.1–S-12.3 | Label, default branch, proteksi, tag | 🟡 | `scripts/github-setup.ps1` (mode lihat diuji; `-Apply` butuh `gh` + hak admin; `-TagContracts`). Default branch remote dicek 7 Des: masih `chore/setup-modular-monolith` (M8). Tidak dijalankan dari sini karena mengubah repo bersama |
+| S-0.2 | Dokumen acuan | ✅ | `docs/ref/SRS Modul1_FR NFR Kelompok4_Rev30Nov.md` terisi (125 KB: 57 FR, NFR, Bagian 5 antarmuka Modul 2, Bagian 6 keterlacakan). Berkas asli Keputusan Struktur Repo tidak ditemukan di repo maupun di disk; isinya dipetakan di `docs/ref/README.md` ke `architect.md` §5–6 dan `ARCHITECTURE.md`, yang kini juga punya tabel "Kepemilikan tabel" (dicocokkan dengan model Eloquent) |
+
+## Tahap A — dokumen acuan diselaraskan dengan kode (M16, M17, M24) ✅ dan perbaikan M29
+
+Branch `chore/m1-tahap-a`, 7 Des 2026.
+
+| Butir | Berkas | Hasil |
+|---|---|---|
+| M16 | `docs/ERD.md` v1.8.2 | Dicocokkan dengan `ta_paperless_test` (`pg_constraint`, `information_schema`, `pg_indexes`): 54 tabel, 112 FK (10 komposit). Ditambah: catatan constraint v1.8.1 per domain, bagian 10 daftar nilai semua kolom CHECK, aturan "satu yang aktif"/alasan wajib/rentang nilai di bagian 9, `published_at` NULL = draf (migrasi 09), riwayat v1.8 → v1.8.1 → v1.8.2. Koreksi: `group_lecturers.role` = `supervisor_1`/`supervisor_2`/`examiner_1`/`examiner_2` (diagram lama `supervisor`). `SCHEMA.md` merujuk v1.8.2 |
+| M17, M24 | `docs/Rancangan_Route_API_Modul1_Modul2_v3.md` → v3.1 | Bagian 1.1 baru (W1–W16) + tabel §3.1, §3.3, §4.1, §4.2, §4.4, §4.6, §5, §6, §7.1–7.3, §9, §17.1, §19.1, §19.3. Dicocokkan dengan `php artisan route:list` (128 endpoint API Modul 1) dan kode controller/request. Nama berkas tetap `_v3.md` agar tautan tidak putus. Bagian B (Modul 2) tidak diubah |
+| M29 | `Features/Grouping/routes/web.php` | Halaman asli `/sk-pembimbing` tidak bernama sehingga prototipe `m1.dokumen-resmi.index` (`role:baaf`) dengan URI sama menimpanya; Koordinator mendapat 403 (`SkPembimbingTest` gagal). Halaman asli kini bernama `m1.dokumen-resmi.index`. `SkPembimbingTest` + `PrototypesTest`: 59 lolos |
 
 ## 4.2 Sprint 4 — Auth M00-01, -02, -10, -15 ✅
 
@@ -434,7 +477,7 @@ Tidak ada endpoint unggah umum (Route API §4.4): fitur mengunggah lewat endpoin
 **Catatan / sisa:**
 - Fake tetap dipakai bila `MODUL1_CONTRACTS=fake`. Implementasi asli belum dibandingkan dengan Fake lewat tes kontrak bersama (S-8.7): Fake mengenali file contoh `SampleData` tanpa baris `files`, jadi perlu data `files` di `ContractSampleSeeder` lebih dulu.
 - Resolver yang sudah terdaftar baru `ProofFileAccess` (Registration). Fitur yang menyimpan `file_id` (Announcements, Configuration template, Guidance, WeeklyReports, Documents, Titles proposal singkat, Modul 2) wajib mendaftarkan resolvernya; tanpa itu file mereka 404.
-- Route API §4.4 menulis unduhan di `/files/{file}/download` (stack web), sedangkan §4.6 menulis `/file/{file}/unduh`. Dipakai §4.6 (URL bahasa Indonesia, DoD 8); klien tidak terdampak karena URL selalu diambil dari `download-url`. Perlu dicatat di Route API v3.1 (M17).
+- Route API §4.4 menulis unduhan di `/files/{file}/download` (stack web), sedangkan §4.6 menulis `/file/{file}/unduh`. Dipakai §4.6 (URL bahasa Indonesia, DoD 8); klien tidak terdampak karena URL selalu diambil dari `download-url`. ✅ Dicatat di Route API v3.1 (W4).
 - Unduhan butuh sesi web (`auth`). Klien yang hanya memakai token Bearer perlu membuka URL di sesi yang sudah login; bila Modul 2 butuh unduhan berbasis token, ganti ke `auth:sanctum`.
 - Kredensial impor pengguna (`user_imports.credentials_file_id`) masih memakai `Storage::disk('local')` langsung di UserManagement; bisa dipindah ke `FileStorageService` + resolver nanti.
 - Checksum ulang membaca seluruh berkas tiap unduh; cukup untuk berkas ≤ 10 MB.
@@ -516,7 +559,7 @@ Branch `feat/m1-announcements`, bercabang dari `feat/m1-notifications` (butuh `N
 **Verifikasi (4 Des 2026):** `tests/Features/Modul1/Announcements/AnnouncementsTest.php` 20 tes lolos (166 assertion): draf tidak terlihat orang lain (404), hanya KOOR/BAAF membuat (MHS/DSN 403, tamu 401), kategori per pembuat, Koordinator hanya prodinya, Exp. Date lampau 422, sanitasi HTML, terbit AC1/AC2 (422) lalu sukses, hanya pembuat mengubah/menerbitkan/menyematkan/menghapus, `scope=mine`, daftar per target + urutan + sematan (AC3), BAAF lintas prodi, di luar target 403 (AC4), kedaluwarsa hanya pembuat, notifikasi ke target saja, `AnnouncementFeed` + `GET /dashboard` + halaman Beranda, lampiran (ganti lampiran lama, bukan PDF 422, hak unduh ikut target, lampiran lama hanya pembuat, hapus 204/404), `AnnouncementService` asli (lampiran + sematan + prodi otomatis Koordinator, BAAF semua prodi, pelaku MHS ditolak, lampiran PNG = galat `attachment` tanpa data tersimpan), halaman `/kelola/pengumuman` (403 untuk MHS), alur Livewire buat + lampiran + terbitkan → mahasiswa membaca di `/pengumuman/{id}` (prodi lain 403), galat validasi tanpa simpan setengah jadi, detail draf orang lain 404. `DashboardTest` disesuaikan (11 lolos). Seluruh suite 369 tes lolos (non-`slow`); Pint lolos untuk berkas baru/diubah.
 
 **Catatan / sisa:**
-- Migrasi 09 mengubah tabel bersama; PR perlu label `ack:k5` dan anggota tim menjalankan migrasi. `ERD.md` belum mencatat `published_at` nullable (M16).
+- Migrasi 09 mengubah tabel bersama; PR perlu label `ack:k5` dan anggota tim menjalankan migrasi. ~~`ERD.md` belum mencatat `published_at` nullable (M16)~~ ✅ dicatat di `ERD.md` v1.8.2.
 - Pembatasan kategori per pembuat dan "Koordinator hanya prodinya" adalah tafsiran AS-06/R3; perlu dikonfirmasi bersama Q-16. Nilai bawaan tempat terbit `Sitoluama` juga perlu dikonfirmasi.
 - Isi hanya teks polos (tanpa format tebal/tautan). Bila perlu format, tambahkan Markdown (league/commonmark sudah ada di vendor) dengan sanitasi.
 - Pengumuman ke `all` mengirim notifikasi ke seluruh akun aktif (per 500 baris, setelah commit, sinkron). Bila jumlah akun besar, pertimbangkan antrean.
@@ -658,7 +701,7 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 
 ## 4.3 Sprint 5 — Grading M01-06 ✅
 
-Branch `feat/m1-grading`, bercabang dari `feat/m1-documents` (Documents di-commit `4ccff03` dan di-push, PR belum tercatat; dokumen bersambung). Di-commit (`f90cd3e`) dan di-push ke `origin/feat/m1-grading`; PR belum tercatat. Acuan: Route API v3 §5 (`CP/stages/{stage}/assessment-components`, halaman `/konfigurasi/{studyProgram}/{period}/penilaian`), Spesifikasi Kontrak v1.0 §3.5 (bentuk rubrik `{label, description?, max_score}`, DTO `AssessmentComponent`/`AssessorShare`/`RubricCriterion`), ERD v1.8.1 `assessment_components` (berpohon lewat `parent_id`, per fase, tanpa `stage_id`) dan `component_assessor_shares`, PRD Modul 2 AC-F08.4-02 dan AC-F10.2-01 (contoh pohon S1IF), R-16/BR-36 (versi + snapshot). Tidak ada perubahan skema.
+Branch `feat/m1-grading`, bercabang dari `feat/m1-documents` (Documents di-commit `4ccff03` dan di-push, PR belum tercatat; dokumen bersambung). Digabung ke `main` lewat PR #86 (7 Des 2026). Acuan: Route API v3 §5 (`CP/stages/{stage}/assessment-components`, halaman `/konfigurasi/{studyProgram}/{period}/penilaian`), Spesifikasi Kontrak v1.0 §3.5 (bentuk rubrik `{label, description?, max_score}`, DTO `AssessmentComponent`/`AssessorShare`/`RubricCriterion`), ERD v1.8.1 `assessment_components` (berpohon lewat `parent_id`, per fase, tanpa `stage_id`) dan `component_assessor_shares`, PRD Modul 2 AC-F08.4-02 dan AC-F10.2-01 (contoh pohon S1IF), R-16/BR-36 (versi + snapshot). Tidak ada perubahan skema.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -685,7 +728,7 @@ Branch `feat/m1-grading`, bercabang dari `feat/m1-documents` (Documents di-commi
 
 ## 4.4 Sprint 6 — Documents M05-01, -03, -04 ✅
 
-Branch `feat/m1-documents` dari `main` `e3ac913` (semua PR S5 sebelumnya sudah digabung, terakhir PR #51). Di-commit (`4ccff03`) dan di-push ke `origin/feat/m1-documents`; PR belum tercatat. Acuan: Route API v3 §9 (endpoint + halaman web M05), R7 (jendela timeline), Spesifikasi Kontrak §3.10 (`DocumentReader`), ERD v1.8.1 `document_submissions` (UNIQUE NULLS NOT DISTINCT), `document_reviews` (komentar wajib untuk revisi), `similarity_checks` (satu hasil per dokumen, FK komposit validator Koordinator). Tidak ada perubahan skema.
+Branch `feat/m1-documents` dari `main` `e3ac913` (semua PR S5 sebelumnya sudah digabung, terakhir PR #51). Digabung ke `main` lewat PR #86 (7 Des 2026). Acuan: Route API v3 §9 (endpoint + halaman web M05), R7 (jendela timeline), Spesifikasi Kontrak §3.10 (`DocumentReader`), ERD v1.8.1 `document_submissions` (UNIQUE NULLS NOT DISTINCT), `document_reviews` (komentar wajib untuk revisi), `similarity_checks` (satu hasil per dokumen, FK komposit validator Koordinator). Tidak ada perubahan skema.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -722,7 +765,7 @@ Fitur "Dokumen" dan "Similarity (Turnitin & GenAI)" di ruang kelompok (Workspace
 
 ## 4.4 Sprint 6 — Grading M01-07 ✅
 
-Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 di-commit `f90cd3e` dan di-push, PR belum tercatat; dokumen bersambung). Di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale`; PR belum tercatat. Acuan: Route API v3 §5 (`CP/grade-scale`, halaman `/konfigurasi/{studyProgram}/{period}/skala-nilai`), Spesifikasi Kontrak v1.0 §3.5 (`GradeBand`, `ResultClassification`, `GroupConfigSnapshot::gradeFor` dengan batas inklusif), ERD v1.8.1 `grade_scales` (huruf unik per prodi-periode, `min_score ≤ max_score`, `is_min_pass`, `is_max_extra_window`) dan `result_classifications` (nama unik, `order`), PRD Modul 2 AC-F10.3-01 (skala S1IF, batas bawah inklusif) dan AC-F08.6-02 (kategori keputusan S1IF), R-16/BR-36. Tidak ada perubahan skema.
+Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 di-commit `f90cd3e` dan di-push, PR belum tercatat; dokumen bersambung). Digabung ke `main` lewat PR #86 (7 Des 2026). Acuan: Route API v3 §5 (`CP/grade-scale`, halaman `/konfigurasi/{studyProgram}/{period}/skala-nilai`), Spesifikasi Kontrak v1.0 §3.5 (`GradeBand`, `ResultClassification`, `GroupConfigSnapshot::gradeFor` dengan batas inklusif), ERD v1.8.1 `grade_scales` (huruf unik per prodi-periode, `min_score ≤ max_score`, `is_min_pass`, `is_max_extra_window`) dan `result_classifications` (nama unik, `order`), PRD Modul 2 AC-F10.3-01 (skala S1IF, batas bawah inklusif) dan AC-F08.6-02 (kategori keputusan S1IF), R-16/BR-36. Tidak ada perubahan skema.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -749,7 +792,7 @@ Branch `feat/m1-grade-scale`, bercabang dari `feat/m1-grading` (Grading M01-06 d
 
 ## 4.4 Sprint 6 — Grouping M03-07 (data SK Pembimbing) ✅
 
-Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M01-07 di-commit `a9f91d5` dan di-push, PR belum tercatat; hanya dokumen yang bersambung, kode M03-07 tidak bergantung pada Grading/Documents). Belum di-commit/PR. Acuan: Route API v3 §7.3 (`GET /exports/supervisor-sk`, `exportSk,Group`, `?period_id=`, header `X-Skipped-Groups`; "Penerbitan SK Pembimbing memakai `POST /announcements` + lampiran PDF"), `project-overview.md` (SK ditandatangani Dekan di luar sistem; BAAF menerbitkan SK). Tidak ada perubahan skema.
+Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M01-07 di-commit `a9f91d5` dan di-push, PR belum tercatat; hanya dokumen yang bersambung, kode M03-07 tidak bergantung pada Grading/Documents). Digabung ke `main` lewat PR #86 (7 Des 2026). Acuan: Route API v3 §7.3 (`GET /exports/supervisor-sk`, `exportSk,Group`, `?period_id=`, header `X-Skipped-Groups`; "Penerbitan SK Pembimbing memakai `POST /announcements` + lampiran PDF"), `project-overview.md` (SK ditandatangani Dekan di luar sistem; BAAF menerbitkan SK). Tidak ada perubahan skema.
 
 | HTTP / URL | Nama route | Aktor | Hasil |
 |---|---|---|---|
@@ -765,7 +808,7 @@ Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M0
 
 **Catatan / sisa:**
 - Format kolom mengikuti tafsiran tim (belum ada contoh SK dari BAAF/Dekan); perlu konfirmasi (Q-29 di build plan). Kelompok tanpa judul tetap ikut dengan judul kosong.
-- Menu belum punya item "SK Pembimbing" (Koordinator: "Kelompok & Pembimbing"; BAAF: "Dokumen Resmi" `m1.dokumen-resmi.index` masih redup). Pintu masuk: `/sk-pembimbing`.
+- Menu belum punya item "SK Pembimbing" untuk Koordinator ("Kelompok & Pembimbing"). Pintu masuk: `/sk-pembimbing`. Sejak M29 (7 Des) halaman asli memakai nama `m1.dokumen-resmi.index`, jadi menu BAAF "SK Pembimbing" membuka halaman asli, bukan prototipe.
 - Header `X-Skipped-Groups` belum masuk `Access-Control-Expose-Headers`; perlu bila klien lintas origin membacanya.
 - Halaman memakai komponen dasar Flux; penyesuaian ke Figma belum.
 
@@ -837,3 +880,5 @@ Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M0
 | 5 Des 2026 | Grading M01-07 selesai di `feat/m1-grade-scale` (cabang dari `feat/m1-grading`, belum di-commit/PR): skala nilai tanpa celah/tumpang tindih 0–100 (422 + `issues`), bobot huruf tidak turun, tepat satu minimum lulus, maks. satu huruf jendela Tambahan, klasifikasi hasil (per `id`, urutan, hapus 409 bila dipakai), versi naik lewat `GradingConfigChanged`, `GET/PUT CP/grade-scale`, halaman `/konfigurasi/{prodi}/{periode}/skala-nilai` (templat S1IF) + `/konfigurasi/skala-nilai`; snapshot memuat skala + klasifikasi, `ConfigurationReader` asli penuh. 9 tes lolos; seluruh suite 457 lolos |
 | 5 Des 2026 | Grading M01-07 di-commit (`a9f91d5`) dan di-push ke `origin/feat/m1-grade-scale` (PR belum tercatat) |
 | 5 Des 2026 | Grouping M03-07 selesai di `feat/m1-supervisor-sk` (cabang dari `feat/m1-grade-scale`, belum di-commit/PR): `GET /exports/supervisor-sk` (.xlsx satu baris per mahasiswa, kelompok yang belum dipublikasikan/tanpa P1/tanpa anggota dilewati + header `X-Skipped-Groups`, Koordinator periode prodinya, BAAF `period_id` wajib, 409 bila tidak ada kelompok siap), halaman `/sk-pembimbing` (pratinjau + unduh + tautan Kelola Pengumuman untuk terbit SK PDF). 5 tes lolos; seluruh suite 462 lolos |
+| 7 Des 2026 | PR #48 (UI Figma, halaman Kelola Akun, `ReadinessService`/`DocumentReader`/`ProgressReader` asli oleh Kifran) dan PR #86 (Documents, Grading M01-06/-07, SK Pembimbing) tercatat di `main` `e214099`. `main` ditemukan gagal boot (M27) |
+| 7 Des 2026 | Tahap A dikerjakan di `chore/m1-tahap-a` (belum di-commit/PR): Fase 8 (Pest.php, Arch, kunci kontrak, Smoke platform, kesetaraan Fake vs asli), Fase 11 (README, dev.ps1, ARCHITECTURE, SCHEMA, ADR 0001–0003, CHANGELOG-kontrak, CODEOWNERS, template PR, CI), skrip Fase 12, Pint seluruh repo (M13), M12 untuk Modul 1, perbaikan M27, M28 (pemblokir migrasi di tes; `ta_paperless_test` sempat terhapus lalu dipulihkan), `Prototypes/bindings.php`. Lanjutan 7 Des: S-0.2 ✅ (SRS Markdown terisi, isi Keputusan Struktur Repo dipetakan, tabel kepemilikan di `ARCHITECTURE.md`), `ERD.md` v1.8.2 (M16 ✅), Route API v3.1 (M17, M24 ✅), perbaikan M29 (halaman `/sk-pembimbing` tertimpa prototipe), M30 dicatat. Seluruh suite: 788 tes non-`slow` (7 Des, setelah perbaikan M29): 785 lolos, 3 gagal di luar perubahan Tahap A — `PendaftaranTest` halaman web (PHP lokal tanpa ekstensi `intl` untuk `Number::format`; CI memasang `intl`, M30) dan 2 tes `Modul2/Revisions` milik Kelompok 5 (label "Sisa N hari" selisih satu hari; tes bergantung tanggal/jam). Grup `slow` tidak dijalankan ulang |

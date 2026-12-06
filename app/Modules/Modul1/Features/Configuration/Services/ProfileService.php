@@ -28,7 +28,7 @@ final class ProfileService
      * Membuat profil (version = 1) atau mengubahnya. Perubahan nilai menaikkan version;
      * menyimpan nilai yang sama tidak menaikkan version.
      *
-     * @param array<string, mixed> $parameters sudah lolos ParameterRules::rules()
+     * @param  array<string, mixed>  $parameters  sudah lolos ParameterRules::rules()
      */
     public function save(int $studyProgramId, int $periodId, array $parameters): ProgramConfiguration
     {

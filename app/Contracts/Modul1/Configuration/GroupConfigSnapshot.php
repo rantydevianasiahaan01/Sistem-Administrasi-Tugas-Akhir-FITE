@@ -12,10 +12,10 @@ use App\Contracts\Modul1\Common\ResourceNotFoundException;
 final readonly class GroupConfigSnapshot
 {
     /**
-     * @param array<string,mixed>        $parameters parameter prodi (informatif)
-     * @param list<StageConfig>          $stages
-     * @param list<GradeBand>            $gradeScale
-     * @param list<ResultClassification> $classifications
+     * @param  array<string,mixed>  $parameters  parameter prodi (informatif)
+     * @param  list<StageConfig>  $stages
+     * @param  list<GradeBand>  $gradeScale
+     * @param  list<ResultClassification>  $classifications
      */
     public function __construct(
         public int $groupId,

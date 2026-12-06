@@ -10,12 +10,7 @@ use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

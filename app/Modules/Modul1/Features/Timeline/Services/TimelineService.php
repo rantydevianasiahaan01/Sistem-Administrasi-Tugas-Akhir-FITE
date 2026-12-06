@@ -106,7 +106,7 @@ final class TimelineService
     }
 
     /**
-     * @param 'append'|'replace' $mode replace = hapus kegiatan periode ini lalu isi dari file
+     * @param  'append'|'replace'  $mode  replace = hapus kegiatan periode ini lalu isi dari file
      * @return array{imported:int, rejected: list<array{row:int, reasons:list<string>}>}
      */
     public function import(PeriodData $period, UploadedFile $file, string $mode = 'append'): array
@@ -200,8 +200,9 @@ final class TimelineService
     /**
      * Menyusun atribut tersimpan: jendela bawaan, validasi urutan tanggal dan tahap.
      *
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array<string, mixed>
+     *
      * @throws ValidationException
      */
     private function attributes(PeriodData $period, array $data): array

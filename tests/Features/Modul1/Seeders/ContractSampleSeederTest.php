@@ -17,13 +17,8 @@ use App\Modules\Modul1\Features\MasterData\Services\DatabasePeriodReader;
 use App\Modules\Modul1\Features\MasterData\Services\DatabaseRoomReader;
 use App\Modules\Modul1\Features\Timeline\Services\WindowService;
 use Database\Seeders\DatabaseSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); seluruh isi seeder dibatalkan di akhir tiap tes.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

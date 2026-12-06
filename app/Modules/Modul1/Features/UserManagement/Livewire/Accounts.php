@@ -206,7 +206,7 @@ final class Accounts extends Component
     public function closePanels(bool $keepCredential = false): void
     {
         $this->reset(['showForm', 'editingId', 'name', 'username', 'formRole', 'formProgram', 'formClass',
-            'resetId', 'identityType', 'identityVerified',]);
+            'resetId', 'identityType', 'identityVerified', ]);
         if (! $keepCredential) {
             $this->credential = null;
         }

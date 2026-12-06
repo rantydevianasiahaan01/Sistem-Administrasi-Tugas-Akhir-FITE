@@ -10,8 +10,8 @@ namespace App\Contracts\Modul1\Configuration;
 final readonly class StageConfig
 {
     /**
-     * @param list<ApprovalStep>        $approvalSteps urut `order`; kosong bila mode `timeline_only`
-     * @param list<AssessmentComponent> $components
+     * @param  list<ApprovalStep>  $approvalSteps  urut `order`; kosong bila mode `timeline_only`
+     * @param  list<AssessmentComponent>  $components
      */
     public function __construct(
         public int $id,

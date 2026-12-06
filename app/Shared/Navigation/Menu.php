@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Navigation;
 
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -146,6 +147,6 @@ final class Menu
             return false;
         }
 
-        return $cache[$id] ??= app(\App\Contracts\Modul1\Groups\GroupAccessGate::class)->summariesFor($id) !== [];
+        return $cache[$id] ??= app(GroupAccessGate::class)->summariesFor($id) !== [];
     }
 }

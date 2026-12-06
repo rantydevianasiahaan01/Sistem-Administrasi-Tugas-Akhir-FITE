@@ -12,17 +12,12 @@ use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Configuration\Livewire\FormTemplates;
 use App\Modules\Modul1\Features\Configuration\Livewire\RequiredDocuments;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 /** DOCX asli (arsip ZIP berisi struktur Word minimal) supaya MIME terdeteksi dari isi berkas. */
 function realDocx(string $name = 'Template MoM.docx', string $marker = 'v1'): UploadedFile

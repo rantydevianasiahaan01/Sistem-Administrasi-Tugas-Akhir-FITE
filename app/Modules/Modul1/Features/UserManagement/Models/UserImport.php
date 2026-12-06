@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -17,8 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $failed_count
  * @property array<int, array{row:int, reasons:list<string>}>|null $failed_rows
  * @property string $status queued|done|failed
- * @property \Carbon\CarbonImmutable|null $credentials_downloaded_at
- * @property \Carbon\CarbonImmutable|null $credentials_purged_at
+ * @property CarbonImmutable|null $credentials_downloaded_at
+ * @property CarbonImmutable|null $credentials_purged_at
  */
 final class UserImport extends Model
 {

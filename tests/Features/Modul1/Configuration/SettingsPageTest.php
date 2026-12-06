@@ -6,13 +6,9 @@ declare(strict_types=1);
 
 use App\Models\AccountType;
 use App\Modules\Modul1\Features\Configuration\Livewire\Settings;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

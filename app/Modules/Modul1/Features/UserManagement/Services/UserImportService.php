@@ -155,7 +155,7 @@ final class UserImportService
     }
 
     /**
-     * @param list<array{row:int, values:array<string,string>}> $rows
+     * @param  list<array{row:int, values:array<string,string>}>  $rows
      * @return array{0: list<array<string,mixed>>, 1: list<array{row:int, reasons:list<string>}>}
      */
     private function validateRows(array $rows): array
@@ -244,7 +244,7 @@ final class UserImportService
      * Insert massal. Model tidak dipakai per baris agar 500 baris selesai ≤ 60 detik (AC1);
      * hash memakai rounds config('modul1.import_bcrypt_rounds', 10) — lihat catatan keputusan.
      *
-     * @param list<array<string,mixed>> $valid
+     * @param  list<array<string,mixed>>  $valid
      * @return list<array{username:string, name:string, password:string}>
      */
     private function insert(array $valid): array
