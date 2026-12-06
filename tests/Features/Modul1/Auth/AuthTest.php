@@ -12,14 +12,9 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Auth\Services\AccountAuthenticator;
 use App\Shared\Http\Middleware\EnsureAccountIsActive;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 const SANDI = 'Rahasia123';
 

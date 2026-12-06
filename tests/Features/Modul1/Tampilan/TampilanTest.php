@@ -5,11 +5,7 @@ declare(strict_types=1);
 // Identitas visual & tema: logo IT Del, favicon, mode gelap, halaman error bermerek.
 
 use App\Models\AccountType;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 it('file logo, favicon, dan ikon aplikasi tersedia', function (string $path) {
     expect(file_exists(public_path($path)))->toBeTrue()

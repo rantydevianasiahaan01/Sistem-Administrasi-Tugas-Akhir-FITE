@@ -14,15 +14,10 @@ use App\Models\User;
 use App\Modules\Modul1\Features\Notifications\Livewire\Bell;
 use App\Modules\Modul1\Features\Notifications\Livewire\Index;
 use App\Modules\Modul1\Features\Notifications\Services\DatabaseNotificationService;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 function notif(string $title = 'Judul', ?string $dedupe = null, string $route = 'm1.notifications.index', array $params = []): NotificationData
 {

@@ -3,12 +3,8 @@
 declare(strict_types=1);
 
 use Database\Seeders\EligibilityRequirementSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     $program = Seed::program('IF');

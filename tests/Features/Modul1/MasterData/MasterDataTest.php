@@ -13,15 +13,10 @@ use App\Modules\Modul1\Features\MasterData\Livewire\Rooms;
 use App\Modules\Modul1\Features\MasterData\Models\AcademicPeriod;
 use App\Modules\Modul1\Features\MasterData\Models\Room;
 use App\Modules\Modul1\Features\MasterData\Services\DatabaseRoomReader;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();

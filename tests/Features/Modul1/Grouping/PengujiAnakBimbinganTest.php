@@ -18,15 +18,10 @@ use App\Models\AccountType;
 use App\Modules\Modul1\Features\Grouping\Services\DatabaseExaminerAssignmentService;
 use App\Modules\Modul1\Features\Grouping\Services\DatabaseExaminerCandidateProvider;
 use App\Shared\Navigation\Menu;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 /** Kelompok TAIF-n dengan anggota + P1 (+P2), opsional dipublikasikan. */
 function examGroup($test, string $name, array $students, int $p1, ?int $p2 = null, bool $published = true): int

@@ -15,16 +15,11 @@ use App\Modules\Modul1\Features\Grouping\Livewire\CreateGroup;
 use App\Modules\Modul1\Features\Grouping\Livewire\Groups;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
 use App\Modules\Modul1\Features\Grouping\Services\DatabaseGroupAccessGate;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
-use Tests\TestCase;
-
-// PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
-uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function () {
     Seed::bindRealReaders();
