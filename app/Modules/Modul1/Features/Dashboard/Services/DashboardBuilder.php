@@ -112,6 +112,10 @@ final class DashboardBuilder
     /** @param array<string, mixed> $data */
     private function forStudent(array $data, User $user): array
     {
+        // HTML v6 M01: sebelum berkelompok, kartu mengikuti status pendaftaran (belum daftar / menunggu / perbaikan / Layak).
+        $period = $user->study_program_id !== null ? $this->periods->activePeriod($user->study_program_id) : null;
+        $data['registration'] = $period !== null ? $this->registrations->summaryOf($user->id, $period->id) : null;
+
         foreach ($this->gate->summariesFor($user->id) as $g) {
             if ($this->gate->isMember($g->id, $user->id)) {
                 $data['group'] = $this->groupCard($g);
@@ -169,10 +173,19 @@ final class DashboardBuilder
         $groupIds = $this->groups->groupIdsInProgram($user->study_program_id, $period->id);
         $readyToPublish = 0;
         $grouped = 0;
+        $readyNames = [];
+        $selectedNotes = []; // HTML v6: "TAIF-4 dipilih Samuel Pardede, S.T., M.Kom."
         foreach ($groupIds as $id) {
             $g = $this->gate->summary($id);
             $grouped += count($g->members);
-            $readyToPublish += ($g->currentTitle !== null && ! $g->supervisorsPublished) ? 1 : 0;
+            if ($g->currentTitle !== null && ! $g->supervisorsPublished) {
+                $readyToPublish++;
+                $readyNames[] = $g->name;
+            }
+            $p = $this->titles->activeForGroup($id);
+            if ($p !== null && $p->status === 'selected') {
+                $selectedNotes[] = $g->name.' dipilih '.($p->selectedByName ?? 'dosen');
+            }
         }
         $pendingRegistrations = $this->registrations->pendingCount($period->id);
         $ungrouped = max(0, $this->registrations->eligibleCount($period->id) - $grouped);
@@ -183,6 +196,31 @@ final class DashboardBuilder
             $this->card('ungrouped_students', $ungrouped, "$ungrouped mahasiswa Layak belum berkelompok", 'Bentuk kelompok dari mahasiswa yang sudah berstatus Layak.', 'm1.groups.create'),
             $this->card('awaiting_supervisor_validation', $awaitingValidation, "$awaitingValidation usulan menunggu validasi pembimbing", 'Setujui atau tolak dosen yang mengambil usulan judul.', 'm1.supervisors.validation'),
             $this->card('ready_to_publish', $readyToPublish, "$readyToPublish kelompok siap dipublikasikan", 'Judul sudah disetujui; publikasikan pembimbingnya.', 'm1.groups.index'),
+        ];
+
+        // Figma K01 "Perlu tindakan Anda" + "Seminar & Sidang · perlu tindakan". Angka fitur yang belum ada = 0.
+        $names = $pendingRegistrations > 0 ? $this->registrations->pendingStudentNames($period->id) : [];
+        $act = fn (string $label, int $n, string $desc, string $button, string $route) => [
+            'label' => $label, 'count' => $n, 'description' => $desc, 'button' => $button, 'url' => $this->url($route),
+        ];
+        $data['actions'] = [
+            $act('Verifikasi kelayakan pendaftaran', $pendingRegistrations,
+                $names !== [] ? implode(', ', $names).($pendingRegistrations > count($names) ? ', dan lainnya' : '') : 'Tidak ada pendaftaran yang menunggu.', 'Buka Verifikasi', 'm1.registrations.queue'),
+            $act('Validasi usulan judul & tetapkan pembimbing', $awaitingValidation,
+                $selectedNotes !== [] ? implode(' · ', array_slice($selectedNotes, 0, 3)).(count($selectedNotes) > 3 ? ' · dan lainnya' : '') : ($awaitingValidation > 0 ? "$awaitingValidation usulan sudah dipilih dosen." : 'Belum ada usulan yang dipilih dosen.'), 'Validasi Judul', 'm1.supervisors.validation'),
+            $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
+                $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
+            $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
+            $act('Validasi formulir bimbingan', 0, 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
+            $act('Tetapkan dosen penguji', 0, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm2.examiners.index'),
+            $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
+            $act('Validasi MoM, LA & LA MoM', 0, 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+        ];
+        $data['m2_actions'] = [
+            $act('Penetapan dosen penguji (Kelompok › Penguji)', 0, '', 'Buka', 'm2.examiners.index'),
+            $act('Approval pengajuan seminar/sidang', 0, '', 'Buka', 'm2.submissions.queue'),
+            $act('Penjadwalan seminar/sidang (hari & sesi)', 0, '', 'Buka', 'm2.schedules.index'),
+            $act('Nilai akhir', 0, '', 'Buka', 'm2.final-grades.index'),
         ];
 
         return $data;
@@ -210,6 +248,26 @@ final class DashboardBuilder
             $this->card('inactive_accounts', $inactive, "$inactive akun nonaktif", 'Tinjau dan aktifkan akun pengguna bila perlu.', 'm1.akun.index'),
             $this->card('active_rooms', $rooms, "$rooms ruangan aktif", 'Kelola ruangan untuk seminar dan sidang TA.', 'm1.master.rooms'),
         ];
+
+        // Figma B01 (revisi HTML v6): empat angka + "Seminar, Sidang & Kelulusan · perlu tindakan".
+        $submitted = 0;
+        foreach ($data['programs'] as $p) {
+            $active = $this->periods->activePeriod($p['id']);
+            $submitted += $active === null ? 0 : $this->registrations->submittedCount($active->id);
+        }
+        $data['stats'] = [
+            ['key' => 'student_accounts', 'label' => 'Akun mahasiswa', 'value' => User::query()->where('account_type', AccountType::Student->value)->count()],
+            ['key' => 'lecturer_accounts', 'label' => 'Akun dosen', 'value' => User::query()->where('account_type', AccountType::Lecturer->value)->count()],
+            ['key' => 'inactive_accounts', 'label' => 'Akun nonaktif', 'value' => $inactive],
+            ['key' => 'registrations_submitted', 'label' => 'Pendaftaran masuk (FITE)', 'value' => $submitted],
+        ];
+        // Angka Modul 2 belum tersedia (Kelompok 5); tautan ke halaman BAAF Modul 2.
+        $data['actions'] = [
+            ['label' => 'Ruang & tautan Zoom', 'value' => 0, 'url' => $this->url('m2.schedules.index')],
+            ['label' => 'Artefak menunggu verifikasi', 'value' => 0, 'url' => $this->url('m2.graduation.index')],
+            ['label' => 'Surat siap diterbitkan', 'value' => 0, 'url' => $this->url('m2.graduation.letters')],
+        ];
+        $data['program_codes'] = array_column($data['programs'], 'code');
 
         return $data;
     }

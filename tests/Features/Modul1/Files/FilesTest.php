@@ -307,6 +307,16 @@ it('komponen file-link mengarahkan ke signed URL atau menampilkan pesan bila tid
         ->call('open')
         ->assertRedirectContains("/file/{$this->proof->id}/unduh");
 
+    // Mode pratinjau tidak mengunduh: membuka jendela pratinjau di halaman yang sama.
+    Livewire\Livewire::actingAs($this->mhs)
+        ->test(FileLink::class, ['fileId' => $this->proof->id, 'preview' => true])
+        ->call('open')
+        ->assertNoRedirect()
+        ->assertSet('previewKind', 'pdf')
+        ->assertSee("/file/{$this->proof->id}/pratinjau", false)
+        ->call('closePreview')
+        ->assertSet('previewUrl', null);
+
     Livewire\Livewire::actingAs($this->mhs2)
         ->test(FileLink::class, ['fileId' => $this->proof->id, 'preview' => true])
         ->call('open')

@@ -8,6 +8,11 @@ declare(strict_types=1);
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\ConfigurationPageController;
 use Illuminate\Support\Facades\Route;
 
+// Konfigurasi Prodi (Figma K19, FR-M01-01, -02): parameter, tahapan, tautan ke syarat/dokumen/template.
+Route::middleware(['auth', 'role:koordinator'])->group(function () {
+    Route::view('konfigurasi', 'modul1-configuration::pages.index')->name('konfigurasi.index');
+});
+
 Route::middleware('auth')->controller(ConfigurationPageController::class)->group(function () {
     Route::prefix('konfigurasi')->name('config.')->group(function () {
         Route::get('dokumen-wajib', 'requiredDocumentsHome')->name('required-documents.home');

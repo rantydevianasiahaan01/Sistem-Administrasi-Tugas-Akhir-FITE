@@ -21,6 +21,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class FileDownloadController
 {
+    /** Tipe berkas yang aman ditampilkan langsung (X-Content-Type-Options: nosniff tetap dikirim). */
+    public const INLINE_TYPES = ['application/pdf', 'image/png', 'image/jpeg'];
+
     public function __construct(
         private readonly DatabaseFileAccessService $access,
         private readonly FileDisk $disk,
@@ -38,7 +41,8 @@ final class FileDownloadController
     {
         $row = $this->access->authorize($file, (int) $request->user()->id, FileAction::View);
 
-        return $this->send($row, $row->mime_type === 'application/pdf' ? 'inline' : 'attachment');
+        // PDF dan gambar ditampilkan di browser (jendela pratinjau), bukan diunduh. Tipe lain tetap diunduh.
+        return $this->send($row, in_array($row->mime_type, self::INLINE_TYPES, true) ? 'inline' : 'attachment');
     }
 
     private function send(StoredFile $row, string $disposition): StreamedResponse

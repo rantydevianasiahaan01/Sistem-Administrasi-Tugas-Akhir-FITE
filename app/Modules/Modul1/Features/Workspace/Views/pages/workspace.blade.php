@@ -1,18 +1,18 @@
 {{-- /kelompok/{group} (FR-M03-11). Data dari WorkspaceBuilder, sama dengan GET /api/v1/groups/{group}/workspace. --}}
 <x-layouts::app :title="$ws['group']['name']">
-    <div class="mx-auto w-full max-w-[1120px] space-y-6">
+    <div class="space-y-6">
         <x-ui.page-header :title="'Ruang '.$ws['group']['name']" :description="$ws['group']['official_code']" />
 
         {{-- Judul dan tahap ruang --}}
-        <section class="rounded-xl border border-fite-border bg-white p-6">
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
             <p class="text-sm text-fite-text-secondary">Judul TA</p>
-            <p class="mt-1 text-lg font-semibold text-fite-text">{{ $ws['group']['current_title'] ?? 'Belum ada judul yang disetujui' }}</p>
+            <p class="mt-1 text-[17px] font-semibold leading-[21px] text-fite-text">{{ $ws['group']['current_title'] ?? 'Belum ada judul yang disetujui' }}</p>
 
             <ol class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
                 @foreach ($ws['room_stage']['steps'] as $step)
                     <li @class([
                         'rounded-lg border p-3 text-sm',
-                        'border-fite-primary bg-[#E3F5F8]' => $step['current'],
+                        'border-fite-primary bg-fite-nav-active font-medium text-fite-primary-dark' => $step['current'],
                         'border-fite-border' => ! $step['current'],
                     ]) @if ($step['current']) aria-current="step" @endif>
                         <span class="font-semibold">{{ strtoupper($step['code']) }}.</span>
@@ -34,16 +34,16 @@
         @endif
 
         <div class="grid gap-6 md:grid-cols-2">
-            <section class="rounded-xl border border-fite-border bg-white p-6">
-                <h2 class="text-base font-semibold text-fite-text">Anggota</h2>
+            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Anggota</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     @foreach ($ws['members'] as $m)
                         <li>{{ $m['name'] }} <span class="text-fite-text-secondary">({{ $m['username'] }})</span></li>
                     @endforeach
                 </ul>
             </section>
-            <section class="rounded-xl border border-fite-border bg-white p-6">
-                <h2 class="text-base font-semibold text-fite-text">Pembimbing dan penguji</h2>
+            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Pembimbing dan penguji</h2>
                 @if ($ws['lecturers'] === [])
                     <p class="mt-3 text-sm text-fite-text-secondary">Belum dipublikasikan.</p>
                 @else
@@ -57,10 +57,10 @@
         </div>
 
         <section>
-            <h2 class="mb-3 text-base font-semibold text-fite-text">Fitur ruang kelompok</h2>
+            <h2 class="mb-3 text-[17px] font-semibold leading-[21px] text-fite-text">Fitur ruang kelompok</h2>
             <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($ws['features'] as $f)
-                    <li class="rounded-xl border border-fite-border bg-white p-4">
+                    <li class="rounded-xl border border-fite-border bg-white shadow-fite-card p-4">
                         <div class="flex items-center justify-between gap-2">
                             <span class="font-medium text-fite-text">{{ $f['label'] }}</span>
                             <x-ui.badge-status :status="$f['open'] ? 'aktif' : 'nonaktif'">{{ $f['open'] ? 'Terbuka' : 'Terkunci' }}</x-ui.badge-status>
@@ -76,11 +76,12 @@
         </section>
 
         @if ($ws['assessments'] !== [])
-            <section class="rounded-xl border border-fite-border bg-white p-6">
-                <h2 class="text-base font-semibold text-fite-text">Kemajuan tahap penilaian</h2>
+            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Kemajuan tahap penilaian</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     @foreach ($ws['assessments'] as $a)
-                        <li>{{ $a['name'] }}: <span class="text-fite-text-secondary">{{ str_replace('_', ' ', $a['phase']) }}</span></li>
+                        @php($fase = ['not_started' => 'Belum dimulai', 'submitted' => 'Diajukan', 'scheduled' => 'Terjadwal', 'held' => 'Sudah dilaksanakan', 'revision' => 'Revisi', 'completed' => 'Selesai'])
+                        <li>{{ $a['name'] }}: <span class="text-fite-text-secondary">{{ $fase[$a['phase']] ?? str_replace('_', ' ', $a['phase']) }}</span></li>
                     @endforeach
                 </ul>
             </section>

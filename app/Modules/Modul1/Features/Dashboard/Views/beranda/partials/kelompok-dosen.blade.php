@@ -1,6 +1,6 @@
 {{-- Daftar kelompok yang dibimbing/diuji dosen (sampai menu Anak Bimbingan M03-12 tersedia). --}}
 <section class="space-y-3">
-    <h2 class="text-lg font-semibold text-fite-text">Kelompok Anda</h2>
+    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Kelompok Anda</h2>
     <x-ui.table :headers="['Kelompok', 'Judul', 'Peran', '']">
         @foreach ($groups as $g)
             <tr>

@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul1\Features\Dashboard\Services;
+
+use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\MasterData\PeriodReader;
+use App\Models\User;
+use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
+use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
+use App\Shared\Navigation\MenuBadgeSource;
+use Throwable;
+
+/**
+ * Angka lencana menu per peran (HTML v6 sidebar). Hanya angka yang datanya sudah ada di Modul 1;
+ * fitur yang belum dibangun tidak diberi lencana (bukan angka palsu).
+ *
+ * - koordinator.pendaftaran : pendaftaran Menunggu Verifikasi periode aktif
+ * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
+ * - dosen.usulan            : usulan judul prodi yang menunggu dosen
+ * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
+ * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
+ *                             (layanan Modul 2 F06.1, Kelompok 5; dihitung hanya bila layanannya tersedia)
+ * - mahasiswa.revisi        : 1 bila kelompok masih harus mengunggah revisi (Modul 2 F09.2, PR #71)
+ * - dosen.persetujuan       : pengajuan seminar/sidang yang menunggu persetujuan pembimbing (Modul 2 F06.3, PR #69)
+ * - dosen.revisi_dosen      : revisi yang menunggu keputusan dosen (Modul 2 F09.3, RevisionWorkspace::pendingCountFor)
+ */
+final class MenuBadgeCounter implements MenuBadgeSource
+{
+    public function __construct(
+        private readonly PeriodReader $periods,
+        private readonly RegistrationQueueReader $registrations,
+        private readonly GroupReader $groups,
+        private readonly GroupAccessGate $gate,
+        private readonly TitleProposalReader $titles,
+    ) {}
+
+    public function counts(User $user, string $role): array
+    {
+        try {
+            return match ($role) {
+                'koordinator' => $this->coordinator($user),
+                'dosen' => ($user->study_program_id === null ? [] : [
+                    'usulan' => $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer'),
+                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
+                'mahasiswa' => $this->student($user),
+                default => [],
+            };
+        } catch (Throwable) {
+            return []; // lencana tidak boleh menggagalkan halaman
+        }
+    }
+
+    /** @return array<string, int> */
+    private function coordinator(User $user): array
+    {
+        $period = $user->study_program_id === null ? null : $this->periods->activePeriod($user->study_program_id);
+        if ($period === null) {
+            return [];
+        }
+        $ids = $this->groups->groupIdsInProgram($user->study_program_id, $period->id);
+        $ready = 0;
+        foreach ($ids as $id) {
+            $g = $this->gate->summary($id);
+            $ready += ($g->currentTitle !== null && ! $g->supervisorsPublished) ? 1 : 0;
+        }
+
+        return [
+            'pendaftaran' => $this->registrations->pendingCount($period->id),
+            'pembimbing' => $this->titles->countByStatus($ids, 'selected') + $ready,
+        ];
+    }
+
+    /** @return array<string, int> */
+    private function student(User $user): array
+    {
+        $period = $user->study_program_id === null ? null : $this->periods->activePeriod($user->study_program_id);
+
+        return ($period === null ? [] : ['pendaftaran' => $this->registrations->statusOf($user->id, $period->id) === 'needs_fix' ? 1 : 0])
+            + ['ajuan' => $this->ajuan($user), 'revisi' => $this->revisi($user)];
+    }
+
+    /** Sama dengan sidebar Kelompok 5 (PR #69): SubmissionService::supervisorPendingCount. */
+    private function persetujuan(User $user): int
+    {
+        $svc = SubmissionService::class;
+        try {
+            return class_exists($svc) ? (int) app($svc)->supervisorPendingCount($user) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan sidebar Kelompok 5: RevisionWorkspace::needsUploadForGroup (revisi tersimpan di PostgreSQL). */
+    private function revisi(User $user): int
+    {
+        $svc = SubmissionService::class;
+        $store = RevisionWorkspace::class;
+        if (! class_exists($svc) || ! class_exists($store)) {
+            return 0;
+        }
+        try {
+            $group = app($svc)->resolveStudentGroup($user);
+
+            return $group !== null && app($store)->needsUploadForGroup($group->id) ? 1 : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Logika lencana "Pengajuan Seminar/Sidang" sama dengan sidebar Kelompok 5 (PR #56). */
+    private function ajuan(User $user): int
+    {
+        $svc = SubmissionService::class;
+        if (! class_exists($svc)) {
+            return 0;
+        }
+        try {
+            $s = app($svc);
+            $group = $s->resolveStudentGroup($user);
+            if ($group === null) {
+                return 0;
+            }
+            $stage = $s->activeStageForGroup($group);
+            $existing = $stage->isBackedByContract ? $s->findSubmission($group->id, $stage->id) : null;
+            $gate = ($stage->isActive() && $stage->isBackedByContract) ? $s->evaluateGate($group->id, $stage->id) : null;
+
+            return (($existing === null && $gate !== null && $gate->passed)
+                || $existing?->status === SubmissionStatus::Rejected) ? 1 : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan sidebar Kelompok 5 (F09.3): revisi menunggu keputusan dosen yang login. */
+    private function revisiDosen(User $user): int
+    {
+        $store = RevisionWorkspace::class;
+        try {
+            return class_exists($store) ? (int) app($store)->pendingCountFor($user->id) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+}

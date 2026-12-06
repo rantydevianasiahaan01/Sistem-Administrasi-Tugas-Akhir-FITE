@@ -55,6 +55,20 @@ final class GroupService
             ]);
     }
 
+    /** Batas anggota per kelompok dari konfigurasi prodi periode itu (parameter max_group_members; 0 = tanpa batas). */
+    public function maxMembers(int $studyProgramId, int $periodId): int
+    {
+        return (int) ($this->snapshots->current($studyProgramId, $periodId)->snapshot['parameters']['max_group_members'] ?? 0);
+    }
+
+    /** Pratinjau kode resmi untuk nomor urut tertentu (Figma K03_01 "Kode resmi otomatis"). */
+    public function officialCodePreview(int $studyProgramId, PeriodData $period, int $sequence): string
+    {
+        $format = $this->snapshots->current($studyProgramId, $period->id)->snapshot['parameters']['group_code_format'] ?? null;
+
+        return $this->naming->officialCode($format, $studyProgramId, $period, max(1, $sequence));
+    }
+
     /**
      * Mahasiswa Layak periode itu yang belum punya kelompok aktif (M03-02 AC2).
      *
