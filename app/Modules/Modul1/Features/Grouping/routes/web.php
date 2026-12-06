@@ -22,7 +22,9 @@ Route::middleware('auth')->controller(LecturerGroupsController::class)->name('le
 });
 
 // Data SK Pembimbing (FR-M03-07): pratinjau + unduh .xlsx untuk Koordinator dan BAAF.
-Route::middleware('auth')->controller(SupervisorSkController::class)->prefix('sk-pembimbing')->name('supervisors.sk')->group(function () {
-    Route::get('/', 'page');
-    Route::get('unduh', 'download')->name('.download');
+// Halaman memakai nama menu `m1.dokumen-resmi.index` (config/modul1.php) supaya halaman prototipe
+// dengan URI yang sama tidak didaftarkan dan menimpanya (M29).
+Route::middleware('auth')->controller(SupervisorSkController::class)->prefix('sk-pembimbing')->group(function () {
+    Route::get('/', 'page')->name('dokumen-resmi.index');
+    Route::get('unduh', 'download')->name('supervisors.sk.download');
 });
