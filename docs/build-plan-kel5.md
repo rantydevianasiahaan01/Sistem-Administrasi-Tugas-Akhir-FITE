@@ -27,7 +27,7 @@ Progres pengerjaan dicatat di [build-tracker-kel5.md](build-tracker-kel5.md).
 ## 1. Ringkasan
 
 - **Cakupan Modul 2 (v2.1):** **41 fitur** (**35 Must = 124 SP**, **6 Should = 20 SP**, total **144 SP**), 7 sub-modul (`M06`–`M12`), UC-01–UC-42 tanpa UC-25, PB-B18–PB-B67 tanpa PB-B63.
-- **Progres kode saat ini:** `Modul2ServiceProvider` aktif di `main`; **7 fitur** sudah memiliki logika murni + tes Pest lolos (`F06.5` [dulu F06.6], `F08.5`, `F08.6`, `F08.9` [dulu F08.8], `F09.3`, `F10.2`, `F10.3` — total 118 tes, 393 assertion). Tiga di antaranya (`F06.5`, `F08.6`, `F08.9`) perlu penyesuaian minor mengikuti penyederhanaan v2.0.
+- **Progres kode saat ini:** `Modul2ServiceProvider` aktif di `main`; **12 fitur** sudah memiliki logika + tes Pest (`F06.5`, `F08.2`, `F08.3`, `F08.5`, `F08.6`, `F08.9`, `F09.1`–`F09.4`, `F10.2`, `F10.3`; 166 tes Modul 2 lolos). `F06.5` masih perlu penyesuaian v2.0.
 - **Dari 41 fitur:** 🟢 15 bisa langsung dikerjakan logikanya, 🟡 24 sebagian (kontrak & Fake sudah tersedia di `main`), ⛔ 2 terblokir (rincian di bagian 5.8).
 - **Blocker utama saat ini:** migrasi penyesuaian ERD v2.1 (26 tabel v2.0 sudah di `main`, PR #55–#60), 4 view M12, dan implementasi nyata layanan Modul 1 (Sprint 4–6 K4).
 - **Strategi:** buat migrasi penyesuaian v2.1, lalu teruskan logika, service, dan halaman Modul 2 di atas skema tersebut memakai Fake Modul 1; sambungkan integrasi nyata saat tersedia.
@@ -181,7 +181,7 @@ Kolom "Mulai" menandai kesiapan **hari ini** (kontrak & Fake Modul 1 sudah terse
 | ID | UC / PB | Fitur | Tkt | SP | Sprint | Mulai | Yang bisa dikerjakan sekarang | Menunggu |
 |---|---|---|---|---|---|---|---|---|
 | F09.1 | UC-21 / PB-B40 | Daftar revisi wajib otomatis dari file feedback (Sistem) | M | 3 | S5 | 🟡 | Pembentukan `revisions` dari hasil F08.6 yang sudah dikonfirmasi (`passed_with_revision`) & file feedback F08.3 | Migrasi `revisions`, `TimelineWindowService` nyata |
-| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai tanggapan per lembar masukan (MHS) | M | 3 | S5 | 🟡 | Service & Form Request dokumen PDF + tanggapan per lembar memakai `FileStorageService` Fake | Migrasi `revision_responses`, Files nyata (K4 S5) |
+| F09.2 | UC-22 / PB-B41 | Unggah dokumen revisi disertai tanggapan per lembar masukan (MHS) | M | 3 | S5 | 🟡 | **Logika + 12 tes selesai** (`RevisionSubmissionService`) | Model & route, Files nyata (K4 S5) |
 | F09.3 | UC-23 / PB-B43 | Approval revisi oleh penguji dan pembimbing (PGJ, PBB) | M | 5 | S6 | 🟢 | **Logika + 13 tes selesai** (`RevisionApprovalService`), sudah selaras dengan ERD | Migrasi `revisions`/`revision_approvals` |
 | F09.4 | UC-24 / PB-B44 | Tenggat ditetapkan Ketua Sidang, pengingat, dan eskalasi (Sistem, PBB) | M | 5 | S6 | 🟡 | Penetapan tenggat beriwayat, cek keterlambatan, pengingat, eskalasi memakai `NotificationService` Fake | Migrasi penyesuaian `revisions`, Notifications nyata (K4 S5–S6) |
 
