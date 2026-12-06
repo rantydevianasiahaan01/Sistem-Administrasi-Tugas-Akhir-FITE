@@ -90,6 +90,12 @@ it('PeriodReader asli = Fake', function () {
 });
 
 it('GroupAccessGate asli = Fake', function () {
+    // Modul2RevisionDemoSeeder (Kelompok 5, dijalankan DatabaseSeeder) menambah Penguji 1/2 ke kelompok contoh 1
+    // untuk demo revisi. Baris itu bukan bagian ContractSampleSeeder, jadi dikeluarkan sebelum dibandingkan dengan Fake.
+    DB::table('group_lecturers')->whereIn('role', ['examiner_1', 'examiner_2'])
+        ->whereIn('ta_group_id', collect(S::GROUPS)->filter(fn (array $g) => ($g['examiners'] ?? []) === [])->keys())
+        ->delete();
+
     $real = app(DatabaseGroupAccessGate::class);
     $fake = new Fakes\FakeGroupAccessGate;
     $users = [...array_keys(S::USERS), 9999];

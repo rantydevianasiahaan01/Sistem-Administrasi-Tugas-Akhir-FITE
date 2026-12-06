@@ -3,316 +3,224 @@
 declare(strict_types=1);
 
 use App\Contracts\Modul1\Common\RuleViolationException;
-use App\Contracts\Modul1\Fakes\FakeConfigurationReader;
-use App\Contracts\Modul1\Fakes\SampleData;
-use App\Modules\Modul2\Features\Assessment\Data\ClassificationRule;
-use App\Modules\Modul2\Features\Assessment\Data\MinutesFollowUp;
-use App\Modules\Modul2\Features\Assessment\Data\MinutesOutcome;
-use App\Modules\Modul2\Features\Assessment\Data\MinutesPrerequisites;
-use App\Modules\Modul2\Features\Assessment\Data\MinutesStatus;
-use App\Modules\Modul2\Features\Assessment\Data\StudentDecisionInput;
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
+use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
 use App\Modules\Modul2\Features\Assessment\Http\Requests\SubmitAssessmentMinutesRequest;
 use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-// ValidationException dan Validator membutuhkan container Laravel.
 uses(TestCase::class);
 
-/**
- * @return list<ClassificationRule>
- */
-function s1ifClassificationRules(): array
-{
-    return [
-        new ClassificationRule(1, 'Lulus Tanpa Perbaikan', true, false),
-        new ClassificationRule(2, 'Lulus Dengan Perbaikan', true, true),
-        new ClassificationRule(3, 'Tidak Lulus dengan Seminar/Sidang Ulang', false, false),
-        new ClassificationRule(4, 'Tidak Lulus', false, false),
-    ];
-}
-
-function completeDefensePrerequisites(): MinutesPrerequisites
-{
-    return new MinutesPrerequisites(
-        attendanceSubmitted: true,
-        submittedFeedbackRoles: ['supervisor_1', 'supervisor_2', 'examiner_1', 'examiner_2'],
-        requiresNumericScores: true,
-        allScoresSubmitted: true,
-    );
-}
-
-it('menolak pengiriman berita acara bila prasyarat belum lengkap (409)', function () {
-    $incomplete = new MinutesPrerequisites(
-        attendanceSubmitted: false,
-        submittedFeedbackRoles: ['supervisor_1', 'examiner_1'],
-        requiresNumericScores: true,
-        allScoresSubmitted: false,
-    );
-
-    try {
-        (new AssessmentMinutesService)->assertPrerequisitesMet($incomplete);
-        $this->fail('Seharusnya melempar RuleViolationException.');
-    } catch (RuleViolationException $e) {
-        $codes = array_map(fn ($r) => $r->code, $e->reasons);
-
-        expect($e->httpStatus())->toBe(409)
-            ->and($codes)->toBe([
-                'attendance_not_submitted',
-                'feedback_incomplete',
-                'scores_not_submitted',
-            ]);
-    }
-});
-
-it('mengizinkan Seminar Proposal/Hasil tanpa nilai angka bila daftar hadir dan 4 feedback lengkap', function () {
-    $seminarPrereq = new MinutesPrerequisites(
-        attendanceSubmitted: true,
-        submittedFeedbackRoles: ['supervisor_1', 'supervisor_2', 'examiner_1', 'examiner_2'],
-        requiresNumericScores: false,
-        allScoresSubmitted: false,
-    );
-
-    (new AssessmentMinutesService)->assertPrerequisitesMet($seminarPrereq);
-
-    expect(true)->toBeTrue();
-});
-
-it('memberikan saran Tidak Lulus bila nilai sementara di bawah 57 dan Lulus bila >= 57', function () {
+it('mengunggah berita acara versi pertama ketika penilaian sudah lengkap', function () {
     $service = new AssessmentMinutesService;
-    $rules = s1ifClassificationRules();
+    $at = new DateTimeImmutable('2026-12-05T14:00:00+07:00');
 
-    $failSuggestion = $service->suggestClassification(56.9, $rules);
-    $passSuggestion = $service->suggestClassification(57.0, $rules);
-    $noScoreSuggestion = $service->suggestClassification(null, $rules);
-
-    expect($failSuggestion?->isPassed)->toBeFalse()
-        ->and($passSuggestion?->isPassed)->toBeTrue()
-        ->and($noScoreSuggestion)->toBeNull();
-});
-
-it('memetakan kategori keputusan langsung dari snapshot FakeConfigurationReader', function () {
-    $snapshot = (new FakeConfigurationReader)->snapshotForGroup(1);
-    $rules = array_map(
-        fn ($c) => ClassificationRule::fromResultClassification($c),
-        $snapshot->classifications,
-    );
-
-    expect($rules)->toHaveCount(3)
-        ->and($rules[0]->isPassed)->toBeTrue()
-        ->and($rules[0]->requiresRevision)->toBeFalse()
-        ->and($rules[1]->isPassed)->toBeTrue()
-        ->and($rules[1]->requiresRevision)->toBeTrue()
-        ->and($rules[2]->isPassed)->toBeFalse();
-});
-
-it('mengirim berita acara seluruh Lulus Tanpa Perbaikan -> CompleteStage', function () {
-    $at = new DateTimeImmutable('2026-12-03T14:00:00+07:00');
-    $submission = (new AssessmentMinutesService)->submit(
-        currentStatus: MinutesStatus::Draft,
-        currentVersion: 0,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 1, provisionalScore: 84.5),
-            new StudentDecisionInput(SampleData::M2, 1, provisionalScore: 81.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: null,
-        decidedBy: SampleData::D1,
+    $submission = $service->submit(
+        existingDecision: null,
+        latestSubmission: null,
+        minutesNumber: '  BA-001/FITE/2026  ',
+        outcome: AssessmentOutcome::PassedWithRevision,
+        fileId: 501,
+        pendingAssessorRoles: [],
+        submittedBy: 4,
         at: $at,
     );
 
     expect($submission->version)->toBe(1)
-        ->and($submission->status)->toBe(MinutesStatus::Submitted)
-        ->and($submission->outcome)->toBe(MinutesOutcome::Passed)
-        ->and($submission->followUp)->toBe(MinutesFollowUp::CompleteStage)
-        ->and($submission->pendingEndorsementRoles)->toBe(['supervisor_2', 'examiner_1', 'examiner_2'])
-        ->and($submission->historyEntry['action'])->toBe('submit')
-        ->and($submission->results)->toHaveCount(2)
-        ->and($submission->results[0]->suggestedClassificationId)->toBe(1);
+        ->and($submission->minutesNumber)->toBe('BA-001/FITE/2026')
+        ->and($submission->outcome)->toBe(AssessmentOutcome::PassedWithRevision)
+        ->and($submission->fileId)->toBe(501)
+        ->and($submission->submittedBy)->toBe(4)
+        ->and($submission->submittedAt)->toEqual($at);
 });
 
-it('membuka revisi bila ada mahasiswa Lulus Dengan Perbaikan dan tidak ada yang gagal', function () {
-    $submission = (new AssessmentMinutesService)->submit(
-        currentStatus: MinutesStatus::Draft,
-        currentVersion: 0,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 1, provisionalScore: 84.0),
-            new StudentDecisionInput(SampleData::M2, 2, provisionalScore: 76.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: 'Perbaiki bab 4 sesuai lembar feedback.',
-        decidedBy: SampleData::D1,
-    );
-
-    expect($submission->outcome)->toBe(MinutesOutcome::Passed)
-        ->and($submission->followUp)->toBe(MinutesFollowUp::OpenRevisions);
-});
-
-it('menutup sesi sebagai Gagal bila ada mahasiswa Tidak Lulus dengan catatan', function () {
-    $submission = (new AssessmentMinutesService)->submit(
-        currentStatus: MinutesStatus::Draft,
-        currentVersion: 0,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 1, provisionalScore: 80.0),
-            new StudentDecisionInput(SampleData::M2, 3, provisionalScore: 52.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: 'Pengujian sistem belum berjalan, wajib sidang ulang.',
-        decidedBy: SampleData::D1,
-    );
-
-    expect($submission->outcome)->toBe(MinutesOutcome::Failed)
-        ->and($submission->followUp)->toBe(MinutesFollowUp::CloseSessionFailed)
-        ->and($submission->results[1]->isPassed)->toBeFalse()
-        ->and($submission->results[1]->suggestedClassificationId)->toBe(3);
-});
-
-it('mewajibkan catatan bila ada keputusan Tidak Lulus (422)', function (?string $notes) {
-    (new AssessmentMinutesService)->submit(
-        currentStatus: MinutesStatus::Draft,
-        currentVersion: 0,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 4, provisionalScore: 48.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: $notes,
-        decidedBy: SampleData::D1,
-    );
-})->with([null, '', '   '])->throws(ValidationException::class, 'Catatan atau perbaikan wajib diisi');
-
-it('membuat versi baru saat kirim ulang dari status submitted', function () {
-    $resubmission = (new AssessmentMinutesService)->submit(
-        currentStatus: MinutesStatus::Submitted,
-        currentVersion: 1,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 2, provisionalScore: 78.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: 'Revisi minor pada diagram arsitektur.',
-        decidedBy: SampleData::D1,
-    );
-
-    expect($resubmission->version)->toBe(2)
-        ->and($resubmission->historyEntry['action'])->toBe('resubmit')
-        ->and($resubmission->historyEntry['from'])->toBe('submitted');
-});
-
-it('menolak perubahan berita acara yang sudah terkonfirmasi (409)', function () {
-    try {
-        (new AssessmentMinutesService)->submit(
-            currentStatus: MinutesStatus::Confirmed,
-            currentVersion: 1,
-            prerequisites: completeDefensePrerequisites(),
-            decisions: [new StudentDecisionInput(SampleData::M1, 1)],
-            classificationRules: s1ifClassificationRules(),
-            notes: null,
-            decidedBy: SampleData::D1,
-        );
-        $this->fail('Seharusnya melempar RuleViolationException.');
-    } catch (RuleViolationException $e) {
-        expect($e->httpStatus())->toBe(409)
-            ->and($e->reasons[0]->code)->toBe('minutes_already_confirmed');
-    }
-});
-
-it('mengunci keputusan anggota yang sudah lulus pada sesi sebelumnya (carried_over) (409)', function () {
+it('menolak unggah berita acara bila nomor berita acara kosong (422)', function () {
     $service = new AssessmentMinutesService;
 
-    // Tidak diubah -> sah
-    $ok = $service->submit(
-        currentStatus: MinutesStatus::Draft,
-        currentVersion: 0,
-        prerequisites: completeDefensePrerequisites(),
-        decisions: [
-            new StudentDecisionInput(SampleData::M1, 1, carriedOver: true, carriedFromResultId: 99, lockedClassificationId: 1),
-            new StudentDecisionInput(SampleData::M2, 2, provisionalScore: 75.0),
-        ],
-        classificationRules: s1ifClassificationRules(),
-        notes: null,
-        decidedBy: SampleData::D1,
-    );
+    expect(fn () => $service->submit(
+        existingDecision: null,
+        latestSubmission: null,
+        minutesNumber: '   ',
+        outcome: AssessmentOutcome::PassedWithoutRevision,
+        fileId: 501,
+        pendingAssessorRoles: [],
+        submittedBy: 4,
+    ))->toThrow(ValidationException::class);
+});
 
-    expect($ok->results[0]->carriedOver)->toBeTrue()
-        ->and($ok->results[0]->carriedFromResultId)->toBe(99);
+it('menolak unggah berita acara bila masih ada penilai yang belum mengunci nilai (409)', function () {
+    $service = new AssessmentMinutesService;
 
-    // Dicoba diubah -> 409
     try {
         $service->submit(
-            currentStatus: MinutesStatus::Draft,
-            currentVersion: 0,
-            prerequisites: completeDefensePrerequisites(),
-            decisions: [
-                new StudentDecisionInput(SampleData::M1, 4, carriedOver: true, carriedFromResultId: 99, lockedClassificationId: 1),
-            ],
-            classificationRules: s1ifClassificationRules(),
-            notes: 'Coba ubah hasil lama',
-            decidedBy: SampleData::D1,
+            existingDecision: null,
+            latestSubmission: null,
+            minutesNumber: 'BA-001',
+            outcome: AssessmentOutcome::PassedWithoutRevision,
+            fileId: 501,
+            pendingAssessorRoles: ['Penguji 1', 'Penguji 2'],
+            submittedBy: 4,
         );
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
-        expect($e->httpStatus())->toBe(409)
-            ->and($e->reasons[0]->code)->toBe('carried_over_result_locked');
+        expect($e->reasons[0]->code)->toBe('scores_incomplete')
+            ->and($e->reasons[0]->message)->toContain('Penguji 1, Penguji 2');
     }
 });
 
-it('mengevaluasi konfirmasi empat dosen dan mengaktifkan tindak lanjut saat lengkap', function () {
+it('mengizinkan unggah ulang sebelum konfirmasi lengkap dan membatalkan konfirmasi versi lama', function () {
     $service = new AssessmentMinutesService;
 
-    $partial = $service->evaluateEndorsements(
-        currentStatus: MinutesStatus::Submitted,
-        plannedFollowUp: MinutesFollowUp::OpenRevisions,
-        confirmedRoles: ['supervisor_1', 'examiner_1'],
+    $v1 = $service->submit(
+        existingDecision: null,
+        latestSubmission: null,
+        minutesNumber: 'BA-001',
+        outcome: AssessmentOutcome::PassedWithRevision,
+        fileId: 501,
+        pendingAssessorRoles: [],
+        submittedBy: 4,
     );
 
-    expect($partial->isFullyConfirmed)->toBeFalse()
-        ->and($partial->status)->toBe(MinutesStatus::Submitted)
-        ->and($partial->pendingRoles)->toBe(['supervisor_2', 'examiner_2'])
-        ->and($partial->followUp)->toBeNull();
-
-    $complete = $service->evaluateEndorsements(
-        currentStatus: MinutesStatus::Submitted,
-        plannedFollowUp: MinutesFollowUp::OpenRevisions,
-        confirmedRoles: ['supervisor_1', 'supervisor_2', 'examiner_1', 'examiner_2'],
+    $partial = $service->confirm(
+        existingDecision: null,
+        submission: $v1,
+        existingConfirmations: [],
+        lecturerId: 5,
+        lecturerRole: MinutesConfirmerRole::Supervisor2,
     );
 
-    expect($complete->isFullyConfirmed)->toBeTrue()
-        ->and($complete->status)->toBe(MinutesStatus::Confirmed)
-        ->and($complete->pendingRoles)->toBe([])
-        ->and($complete->followUp)->toBe(MinutesFollowUp::OpenRevisions);
+    expect($partial->isComplete())->toBeFalse()
+        ->and($partial->decision)->toBeNull()
+        ->and($partial->pendingRoles)->toBe([MinutesConfirmerRole::Examiner1, MinutesConfirmerRole::Examiner2]);
+
+    $v2 = $service->submit(
+        existingDecision: null,
+        latestSubmission: $v1,
+        minutesNumber: 'BA-001-REV',
+        outcome: AssessmentOutcome::PassedWithoutRevision,
+        fileId: 502,
+        pendingAssessorRoles: [],
+        submittedBy: 4,
+    );
+
+    expect($v2->version)->toBe(2)
+        ->and($v2->fileId)->toBe(502);
+
+    // Konfirmasi v1 dari Pembimbing 2 tidak dihitung untuk v2 sehingga Pembimbing 2 boleh mengonfirmasi v2.
+    $reconfirm = $service->confirm(
+        existingDecision: null,
+        submission: $v2,
+        existingConfirmations: [$partial->confirmation],
+        lecturerId: 5,
+        lecturerRole: MinutesConfirmerRole::Supervisor2,
+    );
+
+    expect($reconfirm->isComplete())->toBeFalse()
+        ->and($reconfirm->confirmation->version)->toBe(2)
+        ->and($reconfirm->pendingRoles)->toBe([MinutesConfirmerRole::Examiner1, MinutesConfirmerRole::Examiner2]);
 });
 
-it('menolak konfirmasi bila berita acara masih draf (409)', function () {
+it('membentuk keputusan resmi hanya setelah ketiga dosen wajib mengonfirmasi', function () {
+    $service = new AssessmentMinutesService;
+    $confirmedAt = new DateTimeImmutable('2026-12-05T15:30:00+07:00');
+
+    $v1 = $service->submit(
+        existingDecision: null,
+        latestSubmission: null,
+        minutesNumber: 'BA-002',
+        outcome: AssessmentOutcome::PassedWithRevision,
+        fileId: 601,
+        pendingAssessorRoles: [],
+        submittedBy: 4,
+    );
+
+    $c1 = $service->confirm(null, $v1, [], 5, MinutesConfirmerRole::Supervisor2);
+    $c2 = $service->confirm(null, $v1, [$c1->confirmation], 6, MinutesConfirmerRole::Examiner1);
+    $c3 = $service->confirm(null, $v1, [$c1->confirmation, $c2->confirmation], 7, MinutesConfirmerRole::Examiner2, null, $confirmedAt);
+
+    expect($c1->isComplete())->toBeFalse()
+        ->and($c2->isComplete())->toBeFalse()
+        ->and($c3->isComplete())->toBeTrue()
+        ->and($c3->pendingRoles)->toBe([])
+        ->and($c3->decision)->toBeInstanceOf(AssessmentDecision::class)
+        ->and($c3->decision?->minutesVersion)->toBe(1)
+        ->and($c3->decision?->minutesNumber)->toBe('BA-002')
+        ->and($c3->decision?->outcome)->toBe(AssessmentOutcome::PassedWithRevision)
+        ->and($c3->decision?->opensRevision())->toBeTrue()
+        ->and($c3->decision?->requiresResubmission())->toBeFalse()
+        ->and($c3->decision?->decidedBy)->toBe(4)
+        ->and($c3->decision?->decidedAt)->toEqual($confirmedAt);
+});
+
+it('menandai pengajuan ulang ketika keputusan final adalah Tidak Lulus Dengan Seminar Ulang', function () {
+    $service = new AssessmentMinutesService;
+
+    $v1 = $service->submit(null, null, 'BA-003', AssessmentOutcome::FailedRetake, 701, [], 4);
+    $c1 = $service->confirm(null, $v1, [], 6, MinutesConfirmerRole::Examiner1, [MinutesConfirmerRole::Examiner1, MinutesConfirmerRole::Examiner2]);
+    $c2 = $service->confirm(null, $v1, [$c1->confirmation], 7, MinutesConfirmerRole::Examiner2, [MinutesConfirmerRole::Examiner1, MinutesConfirmerRole::Examiner2]);
+
+    expect($c2->isComplete())->toBeTrue()
+        ->and($c2->decision?->outcome->isPassed())->toBeFalse()
+        ->and($c2->decision?->opensRevision())->toBeFalse()
+        ->and($c2->decision?->requiresResubmission())->toBeTrue();
+});
+
+it('menolak konfirmasi ganda oleh dosen atau peran yang sama pada versi yang sama (409)', function () {
+    $service = new AssessmentMinutesService;
+    $v1 = $service->submit(null, null, 'BA-004', AssessmentOutcome::PassedWithoutRevision, 801, [], 4);
+    $c1 = $service->confirm(null, $v1, [], 6, MinutesConfirmerRole::Examiner1);
+
     try {
-        (new AssessmentMinutesService)->evaluateEndorsements(
-            currentStatus: MinutesStatus::Draft,
-            plannedFollowUp: MinutesFollowUp::CompleteStage,
-            confirmedRoles: ['supervisor_1'],
-        );
+        $service->confirm(null, $v1, [$c1->confirmation], 6, MinutesConfirmerRole::Examiner1);
         $this->fail('Seharusnya melempar RuleViolationException.');
     } catch (RuleViolationException $e) {
-        expect($e->httpStatus())->toBe(409)
-            ->and($e->reasons[0]->code)->toBe('minutes_not_submitted');
+        expect($e->reasons[0]->code)->toBe('already_confirmed');
     }
 });
 
-it('memvalidasi SubmitAssessmentMinutesRequest', function () {
+it('menolak unggah ulang maupun konfirmasi setelah berita acara dikonfirmasi lengkap (409)', function () {
+    $service = new AssessmentMinutesService;
+    $v1 = $service->submit(null, null, 'BA-005', AssessmentOutcome::PassedWithoutRevision, 901, [], 4);
+    $decision = new AssessmentDecision(1, 'BA-005', AssessmentOutcome::PassedWithoutRevision, 4, new DateTimeImmutable('2026-12-05T16:00:00+07:00'));
+
+    try {
+        $service->submit($decision, $v1, 'BA-005-REV', AssessmentOutcome::FailedRetake, 902, [], 4);
+        $this->fail('Seharusnya melempar RuleViolationException.');
+    } catch (RuleViolationException $e) {
+        expect($e->reasons[0]->code)->toBe('decision_already_finalized');
+    }
+
+    try {
+        $service->confirm($decision, $v1, [], 6, MinutesConfirmerRole::Examiner1);
+        $this->fail('Seharusnya melempar RuleViolationException.');
+    } catch (RuleViolationException $e) {
+        expect($e->reasons[0]->code)->toBe('decision_already_finalized');
+    }
+});
+
+it('memvalidasi SubmitAssessmentMinutesRequest untuk nomor, keputusan, dan PDF maksimal 10 MB', function () {
     $request = new SubmitAssessmentMinutesRequest;
 
-    $invalid = Validator::make(['decisions' => []], $request->rules(), $request->messages());
-    expect($invalid->fails())->toBeTrue();
-
     $valid = Validator::make([
-        'decisions' => [
-            ['student_id' => 1, 'result_classification_id' => 2],
-        ],
-        'notes' => 'Catatan sidang.',
+        'minutes_number' => 'BA-006/FITE/2026',
+        'outcome' => 'passed_with_revision',
+        'file' => UploadedFile::fake()->create('berita-acara.pdf', 512, 'application/pdf'),
     ], $request->rules(), $request->messages());
 
-    expect($valid->fails())->toBeFalse();
+    expect($valid->passes())->toBeTrue();
+
+    $invalid = Validator::make([
+        'minutes_number' => '',
+        'outcome' => 'passed',
+        'file' => UploadedFile::fake()->create('berita-acara.docx', 512, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ], $request->rules(), $request->messages());
+
+    expect($invalid->fails())->toBeTrue()
+        ->and($invalid->errors()->has('minutes_number'))->toBeTrue()
+        ->and($invalid->errors()->has('outcome'))->toBeTrue()
+        ->and($invalid->errors()->has('file'))->toBeTrue();
 });

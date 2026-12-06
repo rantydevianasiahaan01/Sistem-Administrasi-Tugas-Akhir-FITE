@@ -16,22 +16,23 @@
     'emptyDescription' => null,
 ])
 
-<div {{ $attributes->class('overflow-hidden rounded-xl border border-fite-border bg-white') }}>
+{{-- Figma "figma-proyek" > tabel B02: kartu radius 12, kepala #F8FAFC 12/500 #4B5563, baris garis #E0E6ED --}}
+<div {{ $attributes->class('overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card') }}>
     @if ($empty)
         <x-ui.empty-state :title="$emptyTitle" :description="$emptyDescription" class="border-0" />
     @else
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-fite-border text-sm">
-                <thead class="bg-fite-bg">
+            <table class="min-w-full text-sm text-fite-text">
+                <thead class="bg-fite-subtle">
                     <tr>
                         @foreach ($headers as $header)
-                            <th scope="col" class="px-4 py-3 text-start font-medium text-fite-text-secondary">
+                            <th scope="col" class="h-[51px] px-4 text-start text-xs font-medium tracking-[0.12px] text-fite-text-secondary">
                                 {{ $header }}
                             </th>
                         @endforeach
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-fite-border [&_td]:px-4 [&_td]:py-3">
+                <tbody class="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-t [&_tr]:border-fite-divider">
                     {{ $slot }}
                 </tbody>
             </table>

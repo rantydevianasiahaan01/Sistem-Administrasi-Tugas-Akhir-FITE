@@ -18,26 +18,113 @@ use Illuminate\Support\Facades\Route;
 final class Menu
 {
     /**
-     * @return Collection<int, array{label: string, icon: string, route: string, href: string, ready: bool, current: bool}>
+     * Item menu siap tampil. Item grup (punya `children`) membawa anak yang juga sudah
+     * diolah; grup dianggap siap bila salah satu anaknya siap, dan aktif/terbuka bila
+     * salah satu anaknya halaman aktif.
+     *
+     * @return Collection<int, array{label: string, icon: string, route: ?string, href: string, ready: bool, current: bool, children: list<array{label: string, route: string, href: string, ready: bool, current: bool}>}>
      */
     public static function for(string $role): Collection
     {
+        $badges = self::badges($role);
+        $angka = fn (array $i) => (int) ($badges[$i['badge'] ?? ''] ?? 0);
+
         return collect(config("modul1.menu.$role", []))
             // 'can' => [ability, argumen]: item disembunyikan bila Gate menolak (mis. Anak penguji, FR-M03-13).
-            ->filter(fn (array $item) => ! isset($item['can']) || Gate::allows(...(array) $item['can']))
+            ->filter(self::allowed(...))
             ->values()
-            ->map(function (array $item) {
-                $ready = Route::has($item['route']);
+            ->map(function (array $item) use ($angka) {
+                if (! empty($item['children'])) {
+                    $children = array_map(fn ($c) => self::resolve($c) + ['count' => $angka($c)], array_values(array_filter($item['children'], self::allowed(...))));
+                    if ($children === []) {
+                        return null; // semua anak disembunyikan Gate
+                    }
+                    $first = collect($children)->firstWhere('ready', true);
+                    $kunci = collect($children)->every(fn ($c) => ($c['locked_reason'] ?? null) === 'kelompok');
 
-                return $item + [
-                    'href' => $ready ? route($item['route']) : '#',
-                    'ready' => $ready,
-                    'current' => $ready && request()->routeIs(
-                        $item['route'],
-                        str_replace('.index', '.*', $item['route']),
-                    ),
-                ];
-            });
+                    return [
+                        'label' => $item['label'],
+                        'icon' => $item['icon'] ?? 'folder',
+                        'route' => $first['route'] ?? null,
+                        'href' => $first['href'] ?? '#',
+                        'ready' => $first !== null,
+                        'current' => collect($children)->contains('current', true),
+                        'children' => $children,
+                        // Grup menjumlahkan lencana anaknya (HTML v6: "Kelompok 9").
+                        'count' => $kunci ? 0 : array_sum(array_column($children, 'count')),
+                    ] + ($kunci ? ['locked_reason' => 'kelompok'] : []);
+                }
+
+                return self::resolve($item) + ['icon' => $item['icon'] ?? 'folder', 'children' => [], 'count' => $angka($item)];
+            })
+            ->filter()
+            ->values();
+    }
+
+    /** @return array<string, int> angka lencana menu peran ini (MenuBadgeSource), sekali per request */
+    private static function badges(string $role): array
+    {
+        $user = auth()->user();
+        if ($user === null || ! app()->bound(MenuBadgeSource::class)) {
+            return [];
+        }
+        $key = 'menu.badges.'.$role.'.'.$user->getAuthIdentifier();
+        $attrs = request()->attributes;
+        if (! $attrs->has($key)) {
+            $attrs->set($key, app(MenuBadgeSource::class)->counts($user, $role));
+        }
+
+        return $attrs->get($key);
+    }
+
+    /** @param array<string, mixed> $item */
+    private static function allowed(array $item): bool
+    {
+        return ! isset($item['can']) || Gate::allows(...(array) $item['can']);
+    }
+
+    /**
+     * Daftar datar semua tujuan menu (anak grup ikut, tanpa item grup itu sendiri).
+     * Dipakai API /me (menus[]) dan bottom navigation.
+     *
+     * @return list<array{label: string, icon: string, route: string}>
+     */
+    public static function flatConfig(string $role): array
+    {
+        $flat = [];
+        foreach (config("modul1.menu.$role", []) as $item) {
+            if (! empty($item['children'])) {
+                foreach ($item['children'] as $child) {
+                    $flat[] = ['label' => $child['label'], 'icon' => $item['icon'] ?? 'folder', 'route' => $child['route']];
+                }
+
+                continue;
+            }
+            $flat[] = ['label' => $item['label'], 'icon' => $item['icon'] ?? 'folder', 'route' => $item['route']];
+        }
+
+        return $flat;
+    }
+
+    /** @param array{label: string, route: string} $item */
+    private static function resolve(array $item): array
+    {
+        // 'requires' => 'kelompok': mahasiswa baru boleh membuka setelah Layak dan dipetakan ke kelompok
+        // (Figma GABUNGAN M-01: "Tersedia setelah status Layak dan dipetakan ke kelompok").
+        if (($item['requires'] ?? null) === 'kelompok' && ! self::sudahBerkelompok()) {
+            return $item + ['href' => '#', 'ready' => false, 'current' => false, 'locked_reason' => 'kelompok'];
+        }
+
+        $ready = Route::has($item['route']);
+
+        return $item + [
+            'href' => $ready ? route($item['route']) : '#',
+            'ready' => $ready,
+            'current' => $ready && request()->routeIs(
+                $item['route'],
+                str_replace('.index', '.*', $item['route']),
+            ),
+        ];
     }
 
     /** Inisial nama untuk avatar ("Nadia Siregar" → "NS"). */
@@ -48,5 +135,17 @@ final class Menu
             ->take(2)
             ->map(fn (string $kata) => mb_strtoupper(mb_substr($kata, 0, 1)))
             ->implode('');
+    }
+
+    /** Pengguna masuk ke minimal satu kelompok TA (kontrak publik Groups). Dihitung sekali per request. */
+    public static function sudahBerkelompok(): bool
+    {
+        static $cache = [];
+        $id = (int) auth()->id();
+        if ($id === 0) {
+            return false;
+        }
+
+        return $cache[$id] ??= app(\App\Contracts\Modul1\Groups\GroupAccessGate::class)->summariesFor($id) !== [];
     }
 }

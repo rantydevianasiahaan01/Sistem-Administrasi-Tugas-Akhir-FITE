@@ -25,8 +25,8 @@
     @endif
 
     @if ($showForm)
-        <section class="rounded-xl border border-fite-border bg-white p-6">
-            <h2 class="text-lg font-semibold text-fite-text">{{ $editingId ? 'Ubah periode' : 'Periode baru' }}</h2>
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $editingId ? 'Ubah periode' : 'Periode baru' }}</h2>
 
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-2">
                 <flux:input wire:model="name" label="Tahun akademik" placeholder="2026/2027" />
@@ -57,7 +57,7 @@
     @endif
 
     <x-ui.table
-        :headers="array_filter([$isBaaf ? 'Prodi' : null, 'Periode', 'Semester', 'Mulai', 'Selesai', 'Status', $canManage ? '' : null])"
+        :headers="array_values(array_filter([$isBaaf ? 'Prodi' : null, 'Periode', 'Semester', 'Mulai', 'Selesai', 'Status', $canManage ? '' : null], fn ($h) => $h !== null))"
         :empty="$periods->isEmpty()"
         empty-title="Belum ada periode"
         :empty-description="$canManage ? 'Tambahkan periode akademik pertama prodi Anda.' : 'Koordinator TA belum menambahkan periode.'"
@@ -79,11 +79,11 @@
                         <div class="flex flex-wrap justify-end gap-1">
                             <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $period->id }})">Ubah</x-ui.button>
                             @if ($period->status->value === 'active')
-                                <x-ui.button size="sm" variant="secondary" wire:click="deactivate({{ $period->id }})"
+                                <x-ui.button size="sm" variant="ghost" wire:click="deactivate({{ $period->id }})"
                                     wire:confirm="Nonaktifkan periode {{ $period->name }}?">Nonaktifkan</x-ui.button>
                             @else
-                                <x-ui.button size="sm" variant="secondary" wire:click="activate({{ $period->id }})">Aktifkan</x-ui.button>
-                                <x-ui.button size="sm" variant="danger" wire:click="delete({{ $period->id }})"
+                                <x-ui.button size="sm" variant="ghost" wire:click="activate({{ $period->id }})">Aktifkan</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $period->id }})"
                                     wire:confirm="Hapus periode {{ $period->name }}? Periode yang sudah dipakai tidak dapat dihapus.">Hapus</x-ui.button>
                             @endif
                         </div>

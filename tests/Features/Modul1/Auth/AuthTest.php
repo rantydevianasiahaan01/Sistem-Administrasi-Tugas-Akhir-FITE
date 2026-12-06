@@ -49,7 +49,7 @@ function resetAuth(): void
 
 describe('login web (Fortify)', function () {
     it('menampilkan halaman login FITE', function () {
-        $this->get('/login')->assertOk()->assertSee('Masuk ke Sistem')->assertSee('Username');
+        $this->get('/login')->assertOk()->assertSee('Masuk ke Sistem')->assertSee('Nama pengguna');
     });
 
     it('username tidak peka huruf besar/kecil; berhasil diarahkan ke Beranda', function () {

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\Assessment\Http\Requests;
 
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
- * POST /assessment-schedules/{assessmentSchedule}/minutes (F08.6).
- * Otorisasi menunggu Policy Ketua Sidang / Pembimbing 1 (GroupAccessGate).
+ * Unggah berita acara dan keputusan hasil sidang oleh Ketua Sidang (F08.6 v2.1).
+ * Otorisasi "hanya Ketua Sidang / Pembimbing 1" dipasang di Policy.
  */
 final class SubmitAssessmentMinutesRequest extends FormRequest
 {
@@ -18,10 +20,9 @@ final class SubmitAssessmentMinutesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'decisions' => ['required', 'array', 'min:1'],
-            'decisions.*.student_id' => ['required', 'integer', 'min:1'],
-            'decisions.*.result_classification_id' => ['required', 'integer', 'min:1'],
-            'notes' => ['nullable', 'string', 'max:5000'],
+            'minutes_number' => ['required', 'string', 'max:80'],
+            'outcome' => ['required', 'string', Rule::enum(AssessmentOutcome::class)],
+            'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
 
@@ -31,11 +32,13 @@ final class SubmitAssessmentMinutesRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'decisions.required' => 'Keputusan hasil per mahasiswa wajib diisi.',
-            'decisions.min' => 'Minimal satu keputusan mahasiswa wajib diisi.',
-            'decisions.*.student_id.required' => 'ID mahasiswa wajib diisi.',
-            'decisions.*.result_classification_id.required' => 'Kategori keputusan wajib dipilih.',
-            'notes.max' => 'Catatan berita acara maksimal 5000 karakter.',
+            'minutes_number.required' => 'Nomor berita acara wajib diisi.',
+            'minutes_number.max' => 'Nomor berita acara maksimal 80 karakter.',
+            'outcome.required' => 'Keputusan hasil sidang wajib dipilih.',
+            'outcome.enum' => 'Keputusan hasil sidang tidak dikenal.',
+            'file.required' => 'Berkas PDF berita acara wajib diunggah.',
+            'file.mimes' => 'Berita acara harus berformat PDF.',
+            'file.max' => 'Ukuran berkas berita acara maksimal 10 MB.',
         ];
     }
 }

@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use App\Contracts\Modul1\Documents\DocumentReader;
+use App\Modules\Modul1\Features\Documents\Services\DatabaseDocumentReader;
 
 // Fitur Documents (L4): document_submissions, document_reviews, similarity_checks.
 // FR-M05-01 (pengumpulan), FR-M05-03 (review pembimbing), FR-M05-04 (Turnitin/GenAI + validasi).

@@ -1,6 +1,6 @@
 {{--
     Header global.
-    Figma: FITE M1 / 03 · Navigation & actors > 01 / Global header.
+    Figma "figma-proyek" > Header (M01/B02/K01/D01).
     Logo, nama sistem, notifikasi, nama pengguna + identitas. Dropdown akun: Profil dan Logout.
 --}}
 @props(['unread' => 0])
@@ -13,24 +13,73 @@
     $profilUrl = \Illuminate\Support\Facades\Route::has('m1.profile.show') ? route('m1.profile.show') : '#';
     $logoutUrl = \Illuminate\Support\Facades\Route::has('logout') ? route('logout') : null;
     $initials = \App\Shared\Navigation\Menu::initials($user->name);
+    $periodeKoor = \App\Shared\Navigation\CurrentRole::periodeKoordinator($user);
 @endphp
 
-<header {{ $attributes->class('sticky top-0 z-40 bg-fite-primary text-white') }}>
-    <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-6 lg:px-6">
-        <a href="{{ route('m1.dashboard') }}" wire:navigate class="flex min-w-0 flex-1 items-center gap-2 lg:gap-6">
-            <x-modul1.logo class="size-8 lg:size-10" />
-            <span class="truncate text-xs font-medium lg:text-[17px] lg:font-semibold lg:leading-7">Sistem Administrasi TA FITE</span>
+<header {{ $attributes->class('sticky top-0 z-40 bg-[#0066CC] text-white dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
+    {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
+         tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
+    <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-4 lg:ps-5 lg:pe-5">
+        <a href="{{ route('m1.dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3 lg:w-[227px] lg:shrink-0">
+            <x-modul1.logo class="h-9 lg:h-11" />
+            <span class="truncate text-sm font-semibold leading-tight lg:whitespace-normal lg:text-[17px] lg:leading-[21px]">
+                Sistem Administrasi<br class="hidden lg:block"> TA FITE
+            </span>
         </a>
+
+        {{-- Desktop (>= 1024px): ciutkan / lebarkan sidebar. Layar kecil: buka drawer menu (dari layout Kelompok 5, PR #56).
+             State `ciut` dan `mobileSidebarOpen` dipegang x-data di <body> layout. --}}
+        <button
+            type="button"
+            x-on:click="window.innerWidth >= 1024 ? (ciut = !ciut) : (mobileSidebarOpen = !mobileSidebarOpen)"
+            class="flex size-9 items-center justify-center rounded hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+            :aria-label="window.innerWidth >= 1024 ? (ciut ? 'Lebarkan menu' : 'Ciutkan menu') : 'Buka menu'"
+            aria-label="Menu"
+        >
+            <flux:icon.bars-3 variant="outline" class="size-5" />
+        </button>
+
+        <div class="flex-1"></div>
+
+        {{-- Figma K01–K42: penanda prodi · periode untuk Koordinator TA --}}
+        @if ($periodeKoor)
+            <flux:dropdown position="bottom" align="end" class="me-4 hidden md:block">
+                <button type="button" class="flex h-9 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3 text-[13px] font-medium hover:bg-white/15">
+                    {{ $periodeKoor['label'] }}
+                    <flux:icon.chevron-down variant="micro" class="size-4" />
+                </button>
+                <flux:menu>
+                    @foreach ($periodeKoor['periods'] ?: [$periodeKoor['label']] as $p)
+                        <flux:menu.item :icon="$p === $periodeKoor['label'] ? 'check' : null">{{ $p }}</flux:menu.item>
+                    @endforeach
+                </flux:menu>
+            </flux:dropdown>
+        @endif
+
+        {{-- Mode terang/gelap (partials/tema) --}}
+        <button
+            type="button"
+            x-data="{ gelap: window.FiteTema?.isDark() ?? false }"
+            x-on:fite-tema.window="gelap = window.FiteTema.isDark()"
+            x-on:click="window.FiteTema.toggle()"
+            class="me-1 flex size-9 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:me-3"
+            :aria-label="gelap ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+            :title="gelap ? 'Mode terang' : 'Mode gelap'"
+            aria-label="Ganti mode tampilan"
+        >
+            <flux:icon.moon variant="outline" class="size-[22px]" x-show="! gelap" />
+            <flux:icon.sun variant="outline" class="size-[22px]" x-show="gelap" x-cloak />
+        </button>
 
         {{-- Notifikasi: lonceng asli dari fitur Notifications (FR-M00-07); placeholder bila fitur tidak terpasang --}}
         @if (\Illuminate\Support\Facades\Route::has('m1.notifications.index'))
             <livewire:modul1-notifications::bell />
         @else
         <flux:dropdown position="bottom" align="end">
-            <button type="button" class="flex items-center gap-1 rounded-md p-1 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white" aria-label="Notifikasi{{ $unread ? ", $unread belum dibaca" : '' }}">
-                <flux:icon.bell variant="outline" class="size-5" />
+            <button type="button" class="relative flex size-8 items-center justify-center rounded-md hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white" aria-label="Notifikasi{{ $unread ? ", $unread belum dibaca" : '' }}">
+                <flux:icon.bell variant="outline" class="size-6" />
                 @if ($unread > 0)
-                    <span class="rounded-full bg-fite-danger px-1.5 py-0.5 text-xs font-medium leading-4">{{ $unread > 9 ? '9+' : $unread }}</span>
+                    <span class="absolute -top-1 left-5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-fite-danger px-1 text-[10px] font-bold leading-none">{{ $unread > 9 ? '9+' : $unread }}</span>
                 @endif
             </button>
             <flux:menu class="w-72">
@@ -41,20 +90,35 @@
         </flux:dropdown>
         @endif
 
-        {{-- Akun pengguna --}}
+        {{-- Akun pengguna (Figma "Akun · <peran>"): nama 14/600, identitas 12 #DBEAFE, chevron 20 px --}}
         <flux:dropdown position="bottom" align="end">
-            <button type="button" class="flex h-11 items-center gap-1 rounded-md text-start hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:w-[196px] lg:px-1">
+            <button type="button" class="flex h-11 items-center gap-3 rounded-md text-start hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white lg:ms-6 lg:min-w-[220px] lg:max-w-[300px] lg:px-1">
                 <flux:avatar size="sm" :name="$user->name" :initials="$initials" class="lg:hidden" />
                 <span class="hidden min-w-0 flex-1 lg:block">
-                    <span class="block truncate text-sm font-medium leading-[22px]">{{ $user->name }}</span>
-                    <span class="block truncate text-xs leading-[18px]">{{ $identitas }}</span>
+                    <span class="block truncate text-sm font-semibold leading-[22px]">{{ $user->name }}</span>
+                    <span class="block truncate text-xs leading-[18px] text-fite-header-sub">{{ $identitas }}</span>
                 </span>
-                <flux:icon.chevron-down variant="outline" class="hidden size-5 lg:block" />
+                <flux:icon.chevron-down variant="outline" class="hidden size-5 shrink-0 lg:block" />
             </button>
 
             <flux:menu class="w-60">
                 <div class="px-3 py-1 text-xs text-fite-text-secondary">Akun pengguna</div>
-                <flux:menu.item icon="users" :href="$profilUrl" wire:navigate>Profil Saya</flux:menu.item>
+                <flux:menu.item icon="user" :href="$profilUrl" wire:navigate>Profil Saya</flux:menu.item>
+                <flux:menu.separator />
+                <div class="px-3 pt-1 pb-2" x-data="{ t: window.FiteTema?.get() ?? 'light' }" x-on:fite-tema.window="t = $event.detail">
+                    <p class="mb-2 text-xs text-fite-text-secondary">Tampilan</p>
+                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
+                        @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap'], 'system' => ['computer-desktop', 'Sistem']] as $nilai => [$ikon, $label])
+                            <button type="button" role="radio" x-on:click="window.FiteTema.set('{{ $nilai }}')"
+                                :aria-checked="t === '{{ $nilai }}'"
+                                :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"
+                                class="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium">
+                                <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+                <flux:menu.separator />
                 @if ($logoutUrl)
                     <form method="POST" action="{{ $logoutUrl }}" class="w-full">
                         @csrf

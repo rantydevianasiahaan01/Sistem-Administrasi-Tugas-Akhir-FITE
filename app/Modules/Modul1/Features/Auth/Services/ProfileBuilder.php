@@ -10,6 +10,7 @@ use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Shared\Navigation\Menu;
 
 /**
  * Isi GET /me (Route API §4.1; FR-M00-01, FR-M03-10): profil, peran global,
@@ -110,7 +111,7 @@ final class ProfileBuilder
         }
 
         $menus = [];
-        foreach (config("modul1.menu.$role", []) as $item) {
+        foreach (Menu::flatConfig($role) as $item) {
             if ($item['route'] === self::EXAMINED_GROUPS_ROUTE && ! $isExaminer) {
                 continue;
             }

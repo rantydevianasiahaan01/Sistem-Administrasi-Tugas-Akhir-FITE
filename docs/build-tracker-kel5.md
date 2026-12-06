@@ -1,6 +1,6 @@
 # Build Tracker — Modul 2 (Kelompok 5)
 
-Acuan: [build-plan-kel5.md](build-plan-kel5.md). Diperbarui: 3 Desember 2026.
+Acuan: [build-plan-kel5.md](build-plan-kel5.md) (v1.1). Diperbarui: 5 Desember 2026.
 
 Status: ✅ selesai · 🟡 berjalan · ⬜ belum · ⛔ terblokir
 
@@ -10,251 +10,277 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 
 | Bagian | Status | Catatan |
 |---|---|---|
-| Aset `app/Modules/Modul2/Features/` | ✅ | 8 folder fitur (K5-A2) |
-| Tahap A (setup Modul 2) | 🟡 | 3 / 11 (K5-A2, K5-A3, K5-A4 ✅) |
-| M06 `Submissions` | 🟡 | 0 / 7 selesai; F06.6 🟡 (logika + tes, belum route/Policy) |
-| M07 `Scheduling` | ⬜ | 0 / 8 |
-| M08 `Assessment` | 🟡 | 0 / 9 selesai; F08.5, F08.6, F08.8 🟡 (logika + tes, belum route/Policy/model) |
-| F00.9 `Signatures` | ⬜ | 0 / 1 |
-| M09 `Revisions` | 🟡 | 0 / 5 selesai; F09.3 🟡 (logika + tes, belum route/Policy/model) |
-| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; F10.2, F10.3 🟡 (logika + tes, belum model/route) |
-| M11 `Graduation` | ⬜ | 0 / 7 |
-| M12 `Progress` | ⬜ | 0 / 7 |
-| **Total fitur** | ⬜ | **0 / 50** |
+| Aset `app/Modules/Modul2/Features/` | ✅ | 7 folder aktif (folder `Signatures` perlu dihapus karena F00.9 dibuang di v2.0) |
+| Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
+| M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
+| M07 `Scheduling` | ⬜ | 0 / 4 |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`–`F08.9` 🟡 (logika, halaman Ruang Ujian & Kunci Nilai, tes v2.1 lolos); `F08.1` dan `F08.10` belum |
+| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
+| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
+| M11 `Graduation` | ⬜ | 0 / 5 |
+| M12 `Progress` | ⬜ | 0 / 6 |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 15 fitur 🟡 (F06.5, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.2, F10.3)** |
+
+## Dampak revisi spesifikasi v2.0 (4 Des 2026)
+
+Perubahan v2.1 (5 Des 2026, mengikuti desain Figma): 41 fitur (35 Must, 6 Should, 144 SP) setelah F09.5 dihapus; F08.2, F08.3, F08.6, F09.2, F09.4 berubah; ERD v2.1 memuat 28 tabel + 4 view.
+
+Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (35 Must, 7 Should, 147 SP)** berdasarkan Pembagian Modul baru, PRD v2.0, ERD v2.0 (26 tabel + 4 view), SRS v3.0, dan Product Backlog (PB-B01–PB-B67).
+
+- **10 fitur dihapus:** `F06.4` lama (verifikasi BAAF), `F07.1` lama (penetapan penguji → Modul 1), `F07.3` lama (deteksi bentrok), `F07.5` lama (SK Penguji), `F07.6` lama (ketersediaan dosen), `F07.8` lama (beban penguji → Modul 1), `F00.9` (`Signatures` tanda tangan digital & QR), `F11.3` lama (verifikasi artefak BAAF), `F11.6` lama (serah terima arsip), `F12.7` (kalender).
+- **2 fitur baru:** `F07.1` (penyusunan jadwal hari & jam oleh Koordinator, 3 SP, Must) dan `F08.8` (penilaian proses pengujian dengan rubrik konfigurasi, 3 SP, Must).
+
+### Dampak terhadap kode yang sudah ada di `main`
+
+| Fitur (ID baru) | Berkas terkait | Dampak revisi v2.0 | Tindakan |
+|---|---|---|---|
+| `F06.5` *(dulu F06.6)* | `Submissions/Services/SubmissionWorkflow.php`, `ApprovalStep.php` | Langkah verifikasi BAAF dihapus; alur M06 tetap `Pembimbing → Koordinator` | Hapus kasus `Baaf` dari `ApprovalStep` & `defaultChain()` |
+| `F08.6` | `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Data/*` | Disederhanakan menjadi 3 kategori (`passed_without_revision`, `passed_with_revision`, `failed_retake`) oleh Ketua Sidang saja (tanpa saran otomatis & tanpa konfirmasi 4 dosen) | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-berita-acara`) |
+| `F08.9` *(dulu F08.8)* | `Assessment/Services/ScoreLockService.php`, `ScoreLockStatus.php` | Hash SHA-256 dihapus; ERD v2.0 memakai status `locked` + tabel `score_unlocks` | ✅ Selesai 4 Des 2026 (branch `fix/m2-assessment-kunci-nilai`) |
+| `F09.3` | `Revisions/Data/RevisionStatus.php`, `RevisionApprovalService.php` | ERD v2.0 memakai enum `in_progress`, `returned`, `completed` | ✅ Selesai 5 Des 2026 (branch `fix/m2-revisions-status`) |
+| `F08.5`, `F10.2`, `F10.3` | `ScoreCalculatorService`, `FinalGradeCalculator`, `GradeConverterService` | Selaras penuh dengan v2.0 (`F10.2` sudah fleksibel untuk komponen baru `examination` F08.8) | Tidak perlu ubah logika inti |
+| Folder `Signatures` | `app/Modules/Modul2/Features/Signatures`, `tests/Features/Modul2/Signatures` | F00.9 dihapus dari cakupan | Hapus folder kerangka kosong |
 
 ## Aset dasar
 
 | Aset | Status | Keterangan |
 |---|---|---|
-| `app/Modules/Modul2/Features/` | ✅ | Ditambahkan ke `main` lewat branch `docs/m2-build-tracker` (hanya `.gitkeep`) |
-| `scripts/new-feature.ps1` | ✅ | Sudah ada di `main` (3 Des 2026; sebelumnya hanya di `chore/setup-modular-monolith`, commit `b0c4e02`, S-6.2). Kendala PowerShell 7 di bawah masih berlaku |
-
-**Perbedaan branch (1 Des 2026):** `main` belum memuat hasil Fase 6 Kelompok 4 (`scripts/`, `app/Modules/Modul1/`), yang saat ini ada di `chore/setup-modular-monolith`.
-
-**Lingkungan lokal (1 Des 2026):** `composer install` dan `.env` (dari `.env.example` + `key:generate`) sudah disiapkan, sehingga Pest dan Pint bisa dijalankan. `php artisan route:list` belum dicek karena `Modul2ServiceProvider` belum ada.
-
-**Kendala untuk K5-A2:** `scripts/new-feature.ps1` memakai `Set-Content -Encoding utf8NoBOM`, yang hanya didukung PowerShell 7+. Perintah `pwsh` tidak ditemukan di mesin pengembangan ini (Windows PowerShell 5.1). Pasang PowerShell 7 sebelum menjalankan skrip, atau minta Kelompok 4 menyesuaikan skripnya. Di PowerShell 5.1 skrip diperkirakan gagal di tengah jalan dan meninggalkan folder fitur tanpa `bindings.php`.
-
-## Pembaruan dari `main` (3 Des 2026, HEAD `4a40548`)
-
-Dicatat dari hasil cek isi repo (tidak menjalankan Pest/Pint/`route:list`). Perbandingan dengan posisi 1 Des (`bf37bec`): 126 berkas berubah. Yang berdampak ke Modul 2:
-
-| Yang sudah ada di `main` | Dampak ke Modul 2 |
-|---|---|
-| Kontrak publik Modul 1 lengkap (S-7.1, S-7.2, PR #28): 62 berkas, 12 grup (Announcements, Common, Configuration, Documents, Examiners, Files, Groups, MasterData, Notifications, Progress, Readiness, Timeline). Sudah ada `GroupAccessGate`, `ReadinessService`, `ProgressReader`, `DocumentReader`, `ExaminerCandidateProvider`, `ExaminerAssignmentService`, `FileStorageService`, `FileAccessService`, `AnnouncementService`, `RoomReader` | Blocker utama di build plan §2.2 sebagian besar terbuka: interface sudah bisa dipakai. Implementasi asli Modul 1 belum ada untuk sebagian besar (Fake yang dipakai) |
-| 14 Fake + `SampleData` (S-7.3, PR #29), didaftarkan di `Modul1ContractFallbackProvider` sebagai singleton (`MODUL1_CONTRACTS=fake` memaksa Fake) | Kode Modul 2 bisa ditulis dan dites memakai Fake (kelompok `TAIF-1`…`TAIF-4`) |
-| `AssessmentStatusProvider` kini mengembalikan `list<StageAssessmentStatus>`; ada `StageAssessmentStatus` dan `AssessmentPhase` | K5-A6 secara bentuk sudah terpenuhi di sisi K4; perlu diperiksa ulang oleh K5 terhadap Spesifikasi §3.13 sebelum dianggap ✅ |
-| Fase 10: skema database 8 migrasi diverifikasi, seeder Laravel (`RoleSeeder`, `StudyProgramSeeder`, `DemoUserSeeder`, `ContractSampleSeeder`), `lang/id/validation.php` | Data uji untuk Modul 2 tersedia. Tabel Modul 2 tetap belum ada (belum ada ERD, K5-A9) |
-| Auth Modul 1 (login, token API, profil, ganti kata sandi; M00-01, -02, -10, -15; PR #31), middleware `EnsureAccountIsActive` dan `EnsurePasswordIsChanged`, `CurrentRole`/`Menu` | Dasar autentikasi Sanctum untuk route Modul 2. Ability `modul2:*` belum diperiksa |
-| UI dasar Modul 1 (layout, komponen `ui/*`, Beranda; Fase 9) | Bagian frontend, tidak dikerjakan backend K5 |
-| `docs/build-plan.md` dan `docs/build-tracker.md` K4 diperbarui | Acuan status Modul 1 |
-
-**Masih belum ada di `main` (dicek 3 Des 2026):** `Modul2ServiceProvider` (sekarang dibuat di lokal, lihat K5-A3), `tests/Pest.php`, tes Arch dan kunci kontrak (`tests/Arch`, `tests/Contracts` hanya `.gitkeep`), tag `contracts-v1.0.0`, `.github/CODEOWNERS`, workflow CI, tabel dan ERD Modul 2. Kode fitur Modul 2 tetap hanya F06.6.
-
-**Dampak ke penanda build plan** (usulan, belum diubah di build plan): fitur 🟡/⛔ yang menunggu kontrak interface (F06.2, F06.3, F06.4, F07.1, F07.2, F07.4, F07.5, F09.2, F11.1, F12.1–F12.4) kini bisa dikerjakan dengan Fake; yang menunggu implementasi asli tetap menunggu Sprint 4–6 K4.
-
-Branch Kelompok 5 yang ada di remote tetapi belum tercatat sebelumnya: `docs/m2-pembagian-kerja`, `docs/build-plan-kel5`, `chore/m2-kerangka-fitur-setup`. `chore/m2-kerangka-fitur` dan `feat/m2-submissions-tolak-ajukan-ulang` sudah masuk `main`.
+| `app/Modules/Modul2/Features/` | ✅ | 7 folder aktif (`Signatures` perlu dibersihkan) |
+| `Modul2ServiceProvider` | ✅ | Aktif di `bootstrap/providers.php` (PR #32, masuk `main`) |
+| `scripts/new-feature.ps1` | ✅ | Sudah di `main`; butuh PowerShell 7+ karena `-Encoding utf8NoBOM` |
+| Kontrak publik Modul 1 + 14 Fake + `SampleData` | ✅ | Masuk `main` (PR #28, PR #29); `MODUL1_CONTRACTS=fake` aktif |
+| Skema & seeder Modul 1 (Fase 10) + Auth Modul 1 | ✅ | Masuk `main` (PR #31); migrasi tabel Modul 2 menunggu serah-terima ERD v2.0 ke `schema/` K4 |
 
 ## Tahap A — Setup Modul 2
-
-**K5-A2 (selesai 1 Des 2026, branch `chore/m2-kerangka-fitur`):** 8 fitur dibuat: `Submissions`, `Scheduling`, `Assessment`, `Signatures`, `Revisions`, `FinalGrades`, `Graduation`, `Progress`. Setiap fitur berisi `Http/{Controllers,Requests,Resources}`, `Livewire`, `Models`, `Policies`, `Services`, `Data`, `Views`, `routes` (masing-masing `.gitkeep`) dan `bindings.php` (`bind`, `file_access` kosong), ditambah `tests/Features/Modul2/<Fitur>/`. Karena `scripts/new-feature.ps1` belum ada di `main` dan PowerShell 7 tidak terpasang, struktur dibuat manual mengikuti skrip tersebut; isi `bindings.php` identik dengan keluaran skrip (dibandingkan dengan `Modul1/Features/Auth/bindings.php`). Cek: 8 folder fitur, 8 `bindings.php` (`php -l` lolos), 8 folder tes. Belum dimuat aplikasi sampai `Modul2ServiceProvider` (K5-A3, K5-A4).
 
 | ID | Tugas | Penanda | Status |
 |---|---|---|---|
 | K5-A1 | Baca Panduan v4 bagian 5–8 dan Route API v3 bagian 17 | 🟢 | ⬜ |
-| K5-A2 | Buat 8 fitur dengan `scripts/new-feature.ps1` | 🟢 | ✅ |
+| K5-A2 | Buat kerangka folder fitur Modul 2 + folder tes | 🟢 | ✅ |
 | K5-A3 | Buat `Modul2ServiceProvider` | 🟢 | ✅ |
 | K5-A4 | Aktifkan provider di `bootstrap/providers.php` | 🟢 | ✅ |
-
-**K5-A3, K5-A4 (3 Des 2026, lokal, belum di-push):** `app/Modules/Modul2/Modul2ServiceProvider.php` meniru `Modul1ServiceProvider`: membaca `bindings.php` (`bind`, `file_access` dengan tag `modul1.file_access`, `policies`, `listeners`), view dan Livewire namespace `modul2-<slug>`, route web `m2.`, API `api.v1.m2.` dengan `abilities:modul2:*`, API tamu tanpa auth (untuk `/verify/{code}`). Diaktifkan di `bootstrap/providers.php` sebelum `Modul1ContractFallbackProvider`. Cek: `php -l` lolos; `php artisan route:list` tanpa error (68 route, belum ada route Modul 2 karena fitur belum punya `routes/*.php`); `pint --test` untuk `app/Modules/Modul2`, `bootstrap/providers.php`, `tests/Features/Modul2` lolos; `pest tests/Features/Modul2` 17 tes lolos (36 assertion) dengan 17 peringatan karena `.env` tidak ada di lokal. Catatan: `pint --test` seluruh repo gagal di 28 berkas milik K4 (kontrak Modul 1, fitur Modul 1, tes Modul 1), bukan berkas Modul 2.
 | K5-A5 | Folder tes dan konfigurasi Pest Modul 2 | 🟢 | ⬜ |
-| K5-A6 | Samakan `AssessmentStatusProvider` dengan Spesifikasi Kontrak §3.13 | 🟡 | ⬜ |
+| K5-A6 | Verifikasi `AssessmentStatusProvider` terhadap Spesifikasi Kontrak §3.13 | 🟡 | ⬜ |
 | K5-A7 | Daftarkan `AssessmentStatusProvider` asli | ⛔ | ⛔ |
 | K5-A8 | Daftarkan `FileAccessResolver` Modul 2 | ⛔ | ⛔ |
-| K5-A9 | Draf ERD tabel Modul 2 ke Kelompok 4 | 🟢 | ⬜ |
+| K5-A9 | Serahkan ERD Modul 2 (`ERD-modul2.dbml`, kini v2.1: 28 tabel + 4 view) ke Kelompok 4 | 🟢 | ✅ |
 | K5-A10 | Konfirmasi tidak memakai spatie *teams* | 🟢 | ⬜ |
 | K5-A11 | `CODEOWNERS` Modul 2 | ⛔ | ⛔ |
 
-## Fitur Modul 2
+## Fitur Modul 2 (41 fitur)
 
-### M06 — `Submissions`
+### M06 — `Submissions` (6 Must, 0 Should, 22 SP)
 
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F06.1 | Pengajuan sidang oleh mahasiswa | M | 🟡 | ⬜ |
-| F06.2 | Gate kelayakan | M | ⛔ | ⛔ |
-| F06.3 | Surat Pernyataan Siap Maju | M | 🟡 | ⬜ |
-| F06.4 | Verifikasi berkas BAAF | M | 🟡 | ⬜ |
-| F06.5 | Approval Koordinator | M | 🟡 | ⬜ |
-| F06.6 | Tolak dan ajukan ulang | M | 🟢 | 🟡 |
-| F06.7 | Riwayat dan daftar antrean | M | 🟡 | ⬜ |
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F06.1 | Pengajuan seminar/sidang sesuai tahap aktif | M | 5 | 🟡 | ⬜ |
+| F06.2 | Gate otomatis dari API F05.9 | M | 5 | 🟡 | ⬜ |
+| F06.3 | Persetujuan Layak/Siap Maju oleh pembimbing | M | 3 | 🟡 | ⬜ |
+| F06.4 | Approval Koordinator *(dulu F06.5)* | M | 3 | 🟡 | ⬜ |
+| F06.5 | Penolakan dengan catatan & pengajuan ulang *(dulu F06.6)* | M | 3 | 🟢 | 🟡 |
+| F06.6 | Pelacakan status pengajuan *(dulu F06.7)* | M | 3 | 🟡 | ⬜ |
 
-**F06.6 (1 Des 2026, branch `feat/m2-submissions-tolak-ajukan-ulang`) — 🟡 logika selesai:**
-
-| Bagian | Berkas | Status |
-|---|---|---|
-| Status pengajuan + label Indonesia | `Submissions/Data/SubmissionStatus.php` | ✅ |
-| Langkah rantai approval + rantai bawaan | `Submissions/Data/ApprovalStep.php` | ✅ |
-| Riwayat perpindahan (dari, ke, langkah, catatan) | `Submissions/Data/SubmissionTransition.php` | ✅ |
-| `reject` (catatan kosong = 422, bukan langkah berjalan = 409) dan `resubmit` (hanya dari `rejected`, kembali ke langkah pertama rantai) | `Submissions/Services/SubmissionWorkflow.php` | ✅ |
-| Form Request `note` wajib (reject) dan opsional (resubmit) | `Submissions/Http/Requests/` | ✅ |
-| Tes: 17 kasus lolos (`pest tests/Features/Modul2/Submissions`), Pint lolos | `tests/Features/Modul2/Submissions/SubmissionWorkflowTest.php` | ✅ |
-| Model + tabel `assessment_submissions`, `submission_approvals` (simpan pelaku dan waktu) | — | ⛔ menunggu ERD (K5-A9) dan skema K4 |
-| Route web/API, Controller, Policy `decideCurrentStep`/`resubmit` | — | ⛔ menunggu `Modul2ServiceProvider` (K5-A3/A4) dan `GroupAccessGate` |
-| Gate ulang saat `resubmit` | — | ⛔ menunggu F06.2 (`ReadinessService`) |
-| Rantai dari snapshot konfigurasi | — | ⛔ menunggu `ConfigurationReader`; sementara rantai bawaan atau parameter |
-| UI Livewire | — | ⬜ menunggu desain |
-
-### M07 — `Scheduling`
-
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F07.1 | Penetapan Penguji 1/2 | M | ⛔ | ⛔ |
-| F07.2 | Penyusunan jadwal sidang | M | 🟡 | ⬜ |
-| F07.3 | Deteksi bentrok jadwal | M | 🟢 | ⬜ |
-| F07.4 | Publikasi jadwal dan undangan | M | ⛔ | ⛔ |
-| F07.5 | Ekspor SK Penguji | M | ⛔ | ⛔ |
-| F07.6 | Ketersediaan dosen dan usulan slot | S | 🟢 | ⬜ |
-| F07.7 | Jadwal ulang dan riwayat | S | 🟡 | ⬜ |
-| F07.8 | Laporan beban penguji | S | ⛔ | ⛔ |
-
-### M08 — `Assessment`
-
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F08.1 | Akses berkas sidang | M | ⛔ | ⛔ |
-| F08.2 | Daftar hadir | M | 🟢 | ⬜ |
-| F08.3 | Lembar masukan penguji | M | 🟢 | ⬜ |
-| F08.4 | Lembar nilai rubrik | M | 🟡 | ⬜ |
-| F08.5 | Rekap nilai otomatis | M | 🟢 | 🟡 |
-| F08.6 | Keputusan hasil sidang | M | 🟡 | 🟡 |
-| F08.7 | Nilai bimbingan | M | 🟡 | ⬜ |
-| F08.8 | Kunci nilai, hash, buka kunci | M | 🟢 | 🟡 |
-| F08.9 | Sesi daring | S | 🟢 | ⬜ |
-
-**F08.6 (3 Des 2026, branch `feat/m2-assessment-minutes-decision`) — 🟡 logika selesai:**
+**F06.5 *(dulu F06.6)* (1 Des 2026, masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Enum status berita acara (`draft`, `submitted`, `confirmed`), outcome (`passed`, `failed`), tindak lanjut (`complete_stage`, `open_revisions`, `close_session_failed`) & DTO prasyarat/keputusan/konfirmasi | `Assessment/Data/MinutesStatus.php`, `MinutesOutcome.php`, `MinutesFollowUp.php`, `MinutesPrerequisites.php`, `ClassificationRule.php`, `StudentDecisionInput.php`, `StudentDecisionResult.php`, `MinutesSubmissionResult.php`, `MinutesEndorsementStatus.php` | ✅ |
-| `assertPrerequisitesMet` (409), `suggestClassification` (< 57 Tidak Lulus), `submit` (versi baru, catatan wajib bila Tidak Lulus = 422, kunci hasil `carried_over` = 409, tolak bila `confirmed` = 409), `evaluateEndorsements` (konfirmasi 4 dosen) | `Assessment/Services/AssessmentMinutesService.php` | ✅ |
-| Form Request pengisian berita acara & keputusan per mahasiswa | `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php` | ✅ |
-| Tes: 16 kasus lolos termasuk pemetaan `FakeConfigurationReader` (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
-| Model `assessment_minutes` & `assessment_results`, pembangkitan PDF berita acara, route & Policy Ketua Sidang | — | ⛔ menunggu migrasi `schema/` K4 dan F00.9 |
+| Status pengajuan, langkah approval, riwayat perpindahan, `SubmissionWorkflow` (`reject`/`resubmit`), Form Request, 17 tes Pest | `Submissions/Data/*`, `Submissions/Services/SubmissionWorkflow.php`, `Submissions/Http/Requests/*`, `tests/Features/Modul2/Submissions/SubmissionWorkflowTest.php` | ✅ |
+| Penyesuaian v2.0: hapus langkah `Baaf` (alur tetap `Pembimbing → Koordinator`) | `Submissions/Data/ApprovalStep.php`, `SubmissionWorkflow.php` | ⬜ |
+| Model `assessment_submissions` & `submission_approvals`, route, Policy, gate ulang F06.2 | — | ⛔ menunggu migrasi `schema/` K4 |
 
-**F08.5 (3 Des 2026, branch `feat/m2-assessment-score-calculator`) — 🟡 logika selesai:**
+### M07 — `Scheduling` (3 Must, 1 Should, 12 SP)
 
-| Bagian | Berkas | Status |
-|---|---|---|
-| DTO masukan/rincian butir rubrik, hasil per penilai, rekap komponen, dan nilai sementara kegiatan | `Assessment/Data/RubricItemScore.php`, `RubricItemBreakdown.php`, `AssessorScoreSheetResult.php`, `ComponentScoreRecap.php`, `ProvisionalStageScore.php` | ✅ |
-| `calculateSheetScore`, `calculateComponent`, `calculateComponentFromConfig`, `calculateProvisionalScore` (tanpa pembulatan antara, penilai belum kirim → "Belum dinilai" bukan 0, 409 bobot/porsi tidak valid, 422 skor luar 0–100) | `Assessment/Services/ScoreCalculatorService.php` | ✅ |
-| Tes: 18 kasus lolos termasuk S1IF NS/NB & `FakeConfigurationReader` (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/ScoreCalculatorServiceTest.php` | ✅ |
-| Integrasi dengan `score_sheets`, `score_items`, dan tampilan penelusuran | — | ⛔ menunggu migrasi `schema/` K4 |
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F07.1 | Penyusunan jadwal (hari dan jam) oleh Koordinator *(BARU)* | M | 3 | 🟢 | ⬜ |
+| F07.2 | Penetapan ruangan dan tautan daring | M | 3 | 🟡 | ⬜ |
+| F07.3 | Publikasi ruangan, tautan zoom, & undangan jadwal *(dulu F07.4)* | M | 3 | 🟡 | ⬜ |
+| F07.4 | Penjadwalan ulang dengan alasan dan riwayat *(dulu F07.7)* | S | 3 | 🟢 | ⬜ |
 
-**F08.8 (3 Des 2026, branch `feat/m2-assessment-score-lock`) — 🟡 logika selesai:**
+### M08 — `Assessment` (9 Must, 1 Should, 35 SP)
 
-| Bagian | Berkas | Status |
-|---|---|---|
-| Status kunci nilai (`draft`, `submitted`, `unlocked`) & status integritas (`valid`, `tampered`, `unlocked`) | `Assessment/Data/ScoreLockStatus.php`, `Assessment/Data/IntegrityStatus.php` | ✅ |
-| DTO hasil kunci, buka kunci (dengan entri `decision_history`), dan hasil cek integritas | `Assessment/Data/ScoreLockRecord.php`, `ScoreUnlockRecord.php`, `IntegrityCheckResult.php` | ✅ |
-| `computeHash` (SHA-256 kanonis), `lock` (409 bila sudah terkunci/kosong), `assertEditable` (409), `unlock` (422 bila `reason` kosong, 409 bila belum terkunci), `verify` (deteksi tamper) | `Assessment/Services/ScoreLockService.php` | ✅ |
-| Form Request `reason` wajib (unlock) | `Assessment/Http/Requests/UnlockScoreRequest.php` | ✅ |
-| Tes: 19 kasus lolos (`pest tests/Features/Modul2/Assessment`), Pint lolos | `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
-| Model + migrasi tabel `score_sheets`, `score_items`, `administration_scores` | — | ⛔ menunggu migrasi `schema/` K4 (ERD Modul 2 sudah ada) |
-| Route web/API, Controller, Policy Koordinator TA (`GroupAccessGate` / `CoordinatorAccessResolver`), notifikasi penilai | — | ⛔ menunggu tabel Modul 2 dan keputusan `CoordinatorAccessResolver` |
-| UI Livewire | — | ⬜ bagian frontend |
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F08.1 | Akses berkas sidang | M | 2 | 🟡 | ⬜ |
+| F08.2 | Daftar hadir (unggah dari templat) | M | 3 | 🟢 | 🟡 |
+| F08.3 | Lembar masukan per kelompok + file feedback | M | 3 | 🟢 | 🟡 |
+| F08.4 | Form penilaian berbasis rubrik | M | 5 | 🟡 | 🟡 |
+| F08.5 | Hitung nilai otomatis | M | 5 | 🟢 | 🟡 |
+| F08.6 | Berita acara dan keputusan hasil (unggah + konfirmasi dosen) | M | 5 | 🟢 | 🟡 |
+| F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | 🟡 |
+| F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | 🟡 |
+| F08.9 | Kunci nilai & buka kunci oleh Koordinator *(dulu F08.8)* | M | 3 | 🟢 | 🟡 |
+| F08.10 | Dukungan sidang daring (tautan rapat & rekaman) *(dulu F08.9)* | S | 3 | 🟢 | ⬜ |
 
-### F00.9 — `Signatures`
-
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F00.9 | Tanda tangan digital dan verifikasi QR | M | 🟡 | ⬜ |
-
-### M09 — `Revisions`
-
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F09.1 | Daftar revisi dari keputusan final | M | 🟡 | ⬜ |
-| F09.2 | Unggah revisi mahasiswa | M | ⛔ | ⛔ |
-| F09.3 | Persetujuan penguji dan pembimbing | M | 🟢 | 🟡 |
-| F09.4 | Pemantauan revisi terlambat | M | ⛔ | ⛔ |
-| F09.5 | Perpanjangan tenggat revisi | S | 🟢 | ⬜ |
-
-**F09.3 (3 Des 2026, branch `feat/m2-revisions-approval`) — 🟡 logika selesai:**
+**F08.5 (3 Des 2026, PR #40 masuk `main`) — 🟡 logika selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Enum status revisi (`open`, `submitted`, `returned`, `completed`), keputusan (`approved`, `returned`) & DTO hasil persetujuan | `Revisions/Data/RevisionStatus.php`, `RevisionApprovalDecision.php`, `RevisionApprovalResult.php` | ✅ |
-| `approve` (catatan opsional; selesai hanya bila 4 dosen setuju) & `requestChanges` (catatan wajib = 422, membuka putaran baru; tolak status non-`submitted`/peran invalid/keputusan ganda = 409) | `Revisions/Services/RevisionApprovalService.php` | ✅ |
-| Form Request `ApproveRevisionRequest` dan `RequestRevisionChangesRequest` | `Revisions/Http/Requests/` | ✅ |
-| Tes: 12 kasus lolos (`pest tests/Features/Modul2/Revisions`), Pint lolos | `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
-| Model `revisions` & `revision_approvals`, route web/API, Policy dosen panitia | — | ⛔ menunggu migrasi `schema/` K4 |
+| DTO butir rubrik/hasil penilai/komponen/nilai sementara, `ScoreCalculatorService`, 18 tes Pest | `Assessment/Data/*`, `Assessment/Services/ScoreCalculatorService.php`, `tests/Features/Modul2/Assessment/ScoreCalculatorServiceTest.php` | ✅ |
+| Integrasi dengan `score_sheets`, `score_items` | — | ⛔ menunggu migrasi `schema/` K4 |
 
-### M10 — `FinalGrades`
-
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F10.1 | Nilai administrasi | M | 🟡 | ⬜ |
-| F10.2 | Rekap nilai akhir | M | 🟢 | 🟡 |
-| F10.3 | Konversi huruf dan klasifikasi lulus | M | 🟢 | 🟡 |
-| F10.4 | Finalisasi dan publikasi nilai | M | 🟡 | ⬜ |
-| F10.5 | Ekspor nilai untuk BAA | M | 🟡 | ⬜ |
-| F10.6 | Banding nilai | S | 🟢 | ⬜ |
-
-**F10.2 (3 Des 2026, branch `feat/m2-finalgrades-recap-calculator`) — 🟡 logika selesai:**
+**F08.6 (5 Des 2026, PR #64 masuk `main`) — 🟡 logika v2.1 selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Enum fase (`ta_1`, `ta_2`) & DTO masukan/rincian komponen/rekap mahasiswa | `FinalGrades/Data/PhaseCode.php`, `FinalGradeComponentInput.php`, `FinalGradeComponentBreakdown.php`, `StudentPhaseGradeRecap.php` | ✅ |
-| `calculatePhase`, `calculatePhaseFromSnapshot`, `calculateGroupPhase` (bobot dari konfigurasi tanpa pembulatan antara, penandaan komponen belum tersedia, integrasi `GradeConverterService`, 409 bobot/komponen tidak valid, 422 skor luar 0–100) | `FinalGrades/Services/FinalGradeCalculator.php` | ✅ |
-| Tes: 13 kasus lolos termasuk rumus S1IF & `FakeConfigurationReader` (`pest tests/Features/Modul2/FinalGrades`), Pint lolos | `tests/Features/Modul2/FinalGrades/FinalGradeCalculatorTest.php` | ✅ |
-| Penyimpanan `final_grades`, route web/API, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
+| Enum `AssessmentOutcome`, `MinutesConfirmerRole`, DTO `MinutesSubmission`, `MinutesConfirmation`, `MinutesConfirmationOutcome`, `AssessmentDecision`, `AssessmentMinutesService::submit()/confirm()`, `SubmitAssessmentMinutesRequest`, 9 tes Pest (41 assertion) | `Assessment/Data/*`, `Assessment/Services/AssessmentMinutesService.php`, `Assessment/Http/Requests/SubmitAssessmentMinutesRequest.php`, `tests/Features/Modul2/Assessment/AssessmentMinutesServiceTest.php` | ✅ |
+| Model terpasang; tab Keputusan & berita acara pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=keputusan` (prasyarat daftar hadir + 4 lembar feedback, unduh templat, unggah PDF/JPG/PNG + pilih hasil dengan nomor otomatis, unggah ulang = versi baru, tabel konfirmasi, tombol konfirmasi; konfirmasi terakhir menetapkan `assessment_results`) sesuai Figma 107:461, 108:533, 118:993, 118:2957, 120:2377; resolver `MinutesFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/MinutesFileAccess.php`, `Assessment/Views/livewire/partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomMinutesTest.php` | ✅ |
+| Efek lanjutan keputusan: status ke Modul 1, templat Word resmi | — | ⬜ buka revisi (F09.1) & notifikasi sudah;  templat `Template_Berita_Acara.pdf` masih placeholder (BR-25) |
 
-**F10.3 (3 Des 2026, branch `feat/m2-finalgrades-grade-conversion`) — 🟡 logika selesai:**
+**F08.8 + F08.4 (6 Des 2026) — 🟡 form rubrik penguji (fullstack):**
+
+Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab Pelaksanaan & penilaian untuk Sidang TA-I/TA-II (M08 › `119:1331`, `120:1862`, `120:2583`). Form pembimbing (F08.7) menyusul pada PR berikutnya.
 
 | Bagian | Berkas | Status |
 |---|---|---|
-| Status penilaian (`assessed`, `unassessed` / "Belum dinilai") & DTO hasil konversi | `FinalGrades/Data/GradeConversionStatus.php`, `FinalGrades/Data/GradeConversionResult.php` | ✅ |
-| `convert`, `convertFromSnapshot`, `validateScale` (tolak kosong/tumpang tindih/batas lulus invalid = 409), `displayScore` (pembulatan ke atas, `null` → belum dinilai bukan E, nilai luar 0–100 = 422) | `FinalGrades/Services/GradeConverterService.php` | ✅ |
-| Tes: 23 kasus lolos termasuk skala S1IF & `FakeConfigurationReader` (`pest tests/Features/Modul2/FinalGrades`), Pint lolos | `tests/Features/Modul2/FinalGrades/GradeConverterServiceTest.php` | ✅ |
-| Integrasi dengan `final_grades` dan skala prodi nyata | — | ⛔ menunggu migrasi `schema/` K4 dan seed skala nilai |
+| Kolom `score_items.evidence` (Fakta/bukti pengamatan) | `schema/migrations/20261206000018-m08-fakta-butir-nilai.js` | ✅ (migrasi dev + test dijalankan) |
+| `ExamScoreWorkspace`: rubrik dari komponen anak konfigurasi prodi, nilai 0–100 + fakta wajib per butir per mahasiswa, hitung lewat `ScoreCalculatorService`, kirim = kunci (`ScoreLockService`, tanpa hash sesuai PRD v2.1), satu transaksi, lembar terkunci ditolak | `Assessment/Services/ExamScoreWorkspace.php` | ✅ |
+| Kartu form rubrik (`form-rubrik.blade.php`), total nilai sidang langsung, "Isi contoh (demo)", `?demo=reset` | `Assessment/Views/livewire/partials/form-rubrik.blade.php`, `Assessment/Livewire/ExamRoomPage.php` | 🟡 teks hash SHA-256 di Figma diganti sesuai PRD |
+| 9 tes Pest (`ExamRoomScoreTest`), seeder demo butir A/B1/B2/C | `tests/Features/Modul2/Assessment/ExamRoomScoreTest.php`, `database/seeders/Modul2ExamRoomDemoSeeder.php` | ✅ |
+| **F08.7 (6 Des 2026):** pembimbing mengisi dua bagian pada kartu yang sama, NS (porsi pembimbing) dan NB (Nilai Bimbingan: komponen penanggung jawab pembimbing), satu kirim mengunci keduanya (`score_sheets.component` = `defense` dan `supervision`); kartu "Data proses pembimbingan dari Modul 1" (bimbingan valid dari MoM disetujui yang dihadiri, LA MoM dari `guidance_forms`); 5 tes tambahan | `Assessment/Services/ExamScoreWorkspace.php`, `Assessment/Views/livewire/partials/data-bimbingan.blade.php`, `form-rubrik.blade.php` | 🟡 data bimbingan dibaca langsung dari tabel M04 (pembaca kontrak Modul 1 belum ada) |
+| **F08.5 (6 Des 2026):** kartu "Rekap nilai sementara (informasi bagi panitia)" pada tab Keputusan & berita acara (Figma `114:639`, `114:868`): status nilai terkunci tiap dosen, NS (porsi pembimbing + penguji), NB (rata-rata pembimbing), dan nilai sementara berbobot; dosen yang belum kirim tampil "Belum dinilai" bukan 0; berita acara dikirim setelah semua nilai terkunci; 4 tes | `Assessment/Services/ScoreRecapWorkspace.php` (memakai `ScoreCalculatorService`), `partials/tab-keputusan.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomRecapTest.php` | 🟡 porsi "supervisor" pada konfigurasi dianggap per pembimbing |
+| **F08.9 (6 Des 2026):** halaman Koordinator TA `/kunci-nilai` (Figma `121:1835`, `121:2020`): daftar nilai terkunci per penilai (tahap, penilai, nama, status, waktu kunci), dialog buka kunci dengan alasan wajib; buka kunci membuka semua lembar penilai pada jadwal itu, mencatat `score_unlocks` + `decision_history`, memberi tahu penilai; penilai melihat nilai lamanya terisi untuk diperbaiki lalu kirim ulang; berita acara tertahan selama ada nilai dibuka; ditolak bila bukan Koordinator prodi atau sidang sudah ditutup keputusan; menu "Kunci Nilai" di sidebar Koordinator; 7 tes | `Assessment/Services/ScoreUnlockWorkspace.php` (memakai `ScoreLockService`), `Assessment/Livewire/ScoreLockPage.php`, `Assessment/routes/web.php`, `config/modul1.php` | 🟡 kolom Hash dan teks SHA-256 di Figma dihilangkan sesuai PRD v2.1; kolom Tahap memuat kode kelompok |
+| Butir rubrik dikonfigurasi lewat M01 | — | ⬜ |
 
-### M11 — `Graduation`
+**F08.2 (5 Des 2026, PR #65 masuk `main`) — 🟡 logika v2.1 selesai:**
 
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F11.1 | Unggah artefak akhir | M | ⛔ | ⛔ |
-| F11.2 | Persetujuan artefak oleh pembimbing | M | 🟢 | ⬜ |
-| F11.3 | Verifikasi artefak oleh BAAF | M | 🟢 | ⬜ |
-| F11.4 | Surat kelulusan | M | ⛔ | ⛔ |
-| F11.5 | Status siap yudisium | M | 🟡 | ⬜ |
-| F11.6 | Serah terima arsip per periode | S | ⛔ | ⛔ |
-| F11.7 | Repositori dan pencarian | S | 🟡 | ⬜ |
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `AttendanceSheet`, `AttendanceSheetService::upload()/latest()`, `UploadAttendanceSheetRequest` (PDF/JPG/PNG maks 10 MB), 4 tes Pest (16 assertion) | `Assessment/Data/AttendanceSheet.php`, `Assessment/Services/AttendanceSheetService.php`, `Assessment/Http/Requests/UploadAttendanceSheetRequest.php`, `tests/Features/Modul2/Assessment/AttendanceSheetServiceTest.php` | ✅ |
+| Model `attendance_sheets` terpasang; halaman Ruang Ujian tab Daftar hadir `/ruang-ujian/{jadwal}` (unduh templat, unggah, unggah ulang, tinjau; dosen lain melihat kiriman terbaru) sesuai Figma 106:450, 106:595, 118:2596; resolver hak berkas `AttendanceFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/AttendanceFileAccess.php`, `Assessment/Views/`, `tests/Features/Modul2/Assessment/ExamRoomPageTest.php` | ✅ |
+| Templat daftar hadir resmi (Word dari tim) | `public/templates/modul2/Template_Daftar_Hadir.pdf` masih berkas placeholder | ⬜ menunggu berkas tim (BR-25); Policy khusus belum (otorisasi di komponen) |
 
-### M12 — `Progress`
+**F08.3 (5 Des 2026, PR #66 masuk `main`) — 🟡 logika v2.1 selesai:**
 
-| ID | Fitur | Tingkat | Penanda | Status |
-|---|---|---|---|---|
-| F12.1 | Progres mahasiswa | M | ⛔ | ⛔ |
-| F12.2 | Progres dosen | M | ⛔ | ⛔ |
-| F12.3 | Progres Koordinator | M | ⛔ | ⛔ |
-| F12.4 | Ekspor rekap TA | M | ⛔ | ⛔ |
-| F12.5 | Peringatan dini | S | ⛔ | ⛔ |
-| F12.6 | Statistik lintas periode | S | ⛔ | ⛔ |
-| F12.7 | Kalender | S | ⛔ | ⛔ |
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum `FeedbackSheetStatus`, DTO `FeedbackSheet`, `FeedbackSheetService::saveDraft()/submit()/latestSubmittedPerLecturer()`, `SubmitFeedbackSheetRequest` (PDF/DOCX maks 10 MB), 6 tes Pest (20 assertion) | `Assessment/Data/FeedbackSheet*.php`, `Assessment/Services/FeedbackSheetService.php`, `Assessment/Http/Requests/SubmitFeedbackSheetRequest.php`, `tests/Features/Modul2/Assessment/FeedbackSheetServiceTest.php` | ✅ |
+| Model `feedback_sheets` terpasang; tab Pelaksanaan & masukan pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=pelaksanaan` (unduh templat, unggah PDF/DOCX, unggah ulang = versi baru, tabel kiriman dosen lain) sesuai Figma 106:736, 117:941, 118:2712, 120:2171; resolver hak berkas `FeedbackFileAccess` (dosen, mahasiswa kelompok, BAAF); 9 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/FeedbackFileAccess.php`, `Assessment/Views/livewire/partials/tab-feedback.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomFeedbackTest.php` | ✅ |
+| Templat lembar feedback resmi (Word dari tim) | `public/templates/modul2/Template_Lembar_Feedback_{Pembimbing,Penguji}.pdf` masih placeholder | ⬜ menunggu berkas tim (BR-25); isi masukan berupa teks belum ada di halaman (hanya berkas, sesuai Figma) |
+
+**F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO & `ScoreLockService`, `UnlockScoreRequest`, 14 tes Pest (AC-F08.9-01 s.d. -04) | `Assessment/Data/ScoreLock*.php`, `Assessment/Data/ScoreUnlockRecord.php`, `Assessment/Services/ScoreLockService.php`, `Assessment/Http/Requests/UnlockScoreRequest.php`, `tests/Features/Modul2/Assessment/ScoreLockServiceTest.php` | ✅ |
+| Penyesuaian v2.0 (4 Des 2026): hash SHA-256 & `Integrity*` dihapus, status `submitted` → `locked`, parameter payload/`acting_as`/`grant_id` dihapus, entri riwayat `{at, by, action, note, from, to}` sesuai ERD | `ScoreLockService.php`, `ScoreLockStatus.php`, `ScoreLockRecord.php`, `ScoreUnlockRecord.php` | ✅ |
+| Pembatasan "hanya Koordinator TA" (AC-F08.9-05) | `Assessment/Services/ScoreUnlockWorkspace.php`, `Assessment/Livewire/ScoreLockPage.php` | 🟡 dicek langsung lewat `isCoordinatorOf`; kelas Policy terpisah belum dibuat |
+| Model `score_sheets`/`score_unlocks`, route `/kunci-nilai`, halaman Kunci Nilai Koordinator (6 Des 2026, PR #84) | `Assessment/Models/*`, `Assessment/routes/web.php`, `Assessment/Livewire/ScoreLockPage.php` | ✅ lihat rincian pada bagian F08.8 + F08.4 |
+
+### M09 — `Revisions` (4 Must, 0 Should, 16 SP)
+
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F09.1 | Daftar revisi wajib otomatis dari file feedback | M | 3 | 🟡 | 🟡 |
+| F09.2 | Unggah dokumen revisi disertai tanggapan per lembar | M | 3 | 🟡 | 🟡 |
+| F09.3 | Approval revisi oleh penguji dan pembimbing | M | 5 | 🟢 | 🟡 |
+| F09.4 | Tenggat oleh Ketua Sidang, pengingat, & eskalasi | M | 5 | 🟡 | 🟡 |
+
+**F09.1 (5 Des 2026, PR #67 masuk `main`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `RevisionRecord`, `RevisionListService::openFromDecision()/activeFeedbackSheets()`, 4 tes Pest (13 assertion) | `Revisions/Data/RevisionRecord.php`, `Revisions/Services/RevisionListService.php`, `tests/Features/Modul2/Revisions/RevisionListServiceTest.php` | ✅ |
+| Pemicu otomatis dari F08.6: konfirmasi terakhir berita acara "Lulus Dengan Perbaikan" membuat `revisions` (status berjalan, tenggat kosong) dari lembar feedback terkirim, idempoten, notifikasi ke mahasiswa & Ketua Sidang; tab Revisi pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=revisi`; 7 tes Pest (`RevisionOpenFromDecisionTest`) | `Revisions/Services/RevisionWorkspace.php`, `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Views/livewire/partials/tab-revisi.blade.php` | 🟡 tampilan tab Revisi belum ada frame Figma |
+
+**F09.3 (3 Des 2026, PR #43) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
+| Halaman dosen `/persetujuan-revisi` (daftar menunggu dan riwayat, tinjau berkas dan tanggapan, setujui atau kembalikan dengan catatan), penyimpanan `revision_approvals`, tanda jumlah pada sidebar dosen, 7 tes Pest pada PostgreSQL (branch `feat/m2-revisions-persetujuan-dosen`; belum ada frame Figma, mengikuti pola halaman Persetujuan Pembimbing 1) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Policy terpisah, notifikasi ke mahasiswa saat dikembalikan | — | ⬜ |
+
+**F09.2 (6 Des 2026, branch `feat/m2-revisions-unggah-tanggapan`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `RevisionResponse`/`RevisionSubmissionRecord`/`RevisionSubmissionResult`, `RevisionSubmissionService::submit()`, `SubmitRevisionRequest` (PDF maks 10 MB), 12 tes Pest (AC-F09.2-01 s.d. -05) | `Revisions/Data/*`, `Revisions/Services/RevisionSubmissionService.php`, `Revisions/Http/Requests/SubmitRevisionRequest.php`, `tests/Features/Modul2/Revisions/RevisionSubmissionServiceTest.php` | ✅ |
+| Halaman mahasiswa `/revisi` sesuai Figma, route, tanda pada menu Revisi (PR #71) | `Revisions/Livewire/StudentRevisionPage.php`, `Revisions/Views/*` | ✅ |
+| Penyimpanan ke PostgreSQL lewat model Eloquent (kiriman, tanggapan, berkas via `FileStorageService`), pembaca data `RevisionWorkspace`, seeder data contoh `Modul2RevisionDemoSeeder`, 10 tes Pest pada PostgreSQL (branch `feat/m2-revisions-simpan-database`) | `Revisions/Services/RevisionWorkspace.php`, `database/seeders/Modul2RevisionDemoSeeder.php`, `tests/Features/Modul2/Revisions/StudentRevisionPageTest.php` | ✅ |
+| Policy mahasiswa terpisah, pembukaan berkas PDF (`FileAccessResolver`, K5-A8), pembentukan revisi otomatis dari F08.6 (F09.1) | — | ⬜ |
+
+**F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum `RevisionNotificationType`/`Status`, DTO `RevisionNotificationRecord`/`RevisionDueDateResult`/`DeadlineEvaluationResult`, `RevisionDeadlineService::setDueDate()/evaluate()/recordNotificationAttempt()`, `SetRevisionDueDateRequest`, 10 tes Pest (37 assertion) | `Revisions/Data/*`, `Revisions/Services/RevisionDeadlineService.php`, `Revisions/Http/Requests/SetRevisionDueDateRequest.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineServiceTest.php` | ✅ |
+| Penetapan dan perubahan tenggat oleh Ketua Sidang pada halaman dosen `/persetujuan-revisi` (kartu Tenggat revisi, kolom Tenggat di daftar), tersimpan ke `revisions` beserta riwayat, notifikasi ke mahasiswa lewat `NotificationService`, 3 tes Pest pada PostgreSQL (branch `feat/m2-revisions-tenggat-ketua-sidang`) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Pemeriksaan harian tenggat (6 Des 2026, branch `feat/m2-revisions-pengingat-eskalasi`): `RevisionDeadlineRunner` membaca revisi berjalan dari PostgreSQL, mengirim pengingat ke mahasiswa dan eskalasi ke Ketua Sidang lewat `NotificationService`, mencatat ke `revision_notifications` (gagal dicatat `failed` lalu dicoba lagi, yang terkirim tidak ganda); perintah `m2:revisions-check-deadlines` dijadwalkan harian 07:00 WIB; halaman `/persetujuan-revisi` memuat tanda "Lewat tenggat" dan kartu riwayat pengingat/eskalasi; 9 tes Pest (AC-F09.4-02 s.d. -05, -08) | `Revisions/Services/RevisionDeadlineRunner.php`, `Revisions/Console/CheckRevisionDeadlines.php`, `Revisions/bindings.php`, `routes/console.php`, `Revisions/Services/RevisionWorkspace.php`, `tests/Features/Modul2/Revisions/RevisionDeadlineRunnerTest.php` | ✅ 🟡 tampilan riwayat belum ada frame Figma |
+| Policy Ketua Sidang terpisah (otorisasi masih lewat peran lembar masukan), notifikasi kegagalan ke admin | — | ⬜ |
+
+### M10 — `FinalGrades` (5 Must, 1 Should, 19 SP)
+
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F10.1 | Input nilai administrasi oleh Koordinator | M | 3 | 🟡 | ⬜ |
+| F10.2 | Rekap nilai akhir TA-I dan TA-II sesuai bobot prodi | M | 5 | 🟢 | 🟡 |
+| F10.3 | Konversi angka ke huruf sesuai skala prodi | M | 2 | 🟢 | 🟡 |
+| F10.4 | Finalisasi dan publikasi nilai | M | 3 | 🟡 | ⬜ |
+| F10.5 | Ekspor nilai ke Excel (khusus Koordinator) | M | 3 | 🟡 | ⬜ |
+| F10.6 | Pengajuan sanggahan nilai | S | 3 | 🟢 | ⬜ |
+
+**F10.2 (3 Des 2026, PR #38 masuk `main`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Enum fase & DTO komponen, `FinalGradeCalculator`, 13 tes Pest (mendukung komponen baru `examination` F08.8) | `FinalGrades/Data/*`, `FinalGrades/Services/FinalGradeCalculator.php`, `tests/Features/Modul2/FinalGrades/FinalGradeCalculatorTest.php` | ✅ |
+| Penyimpanan `final_grades`, route, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
+
+**F10.3 (3 Des 2026, PR #37 masuk `main`) — 🟡 logika selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Status penilaian & DTO konversi, `GradeConverterService`, 23 tes Pest | `FinalGrades/Data/*`, `FinalGrades/Services/GradeConverterService.php`, `tests/Features/Modul2/FinalGrades/GradeConverterServiceTest.php` | ✅ |
+| Integrasi dengan `final_grades` dan seed skala nilai nyata | — | ⛔ menunggu migrasi `schema/` K4 & seed skala K4 |
+
+### M11 — `Graduation` (4 Must, 1 Should, 14 SP)
+
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F11.1 | Checklist artefak akhir | M | 3 | 🟡 | ⬜ |
+| F11.2 | Persetujuan artefak oleh pembimbing | M | 2 | 🟢 | ⬜ |
+| F11.3 | Terbitkan STMS (PDF bernomor via F00.8) *(dulu F11.4)* | M | 3 | 🟡 | ⬜ |
+| F11.4 | Terbitkan SKL & tandai siap yudisium *(dulu F11.5)* | M | 3 | 🟡 | ⬜ |
+| F11.5 | Repositori judul dan abstrak TA *(dulu F11.7)* | S | 3 | 🟡 | ⬜ |
+
+### M12 — `Progress` (4 Must, 2 Should, 26 SP)
+
+| ID | Fitur | Tingkat | SP | Penanda | Status |
+|---|---|---|---|---|---|
+| F12.1 | Dashboard mahasiswa | M | 5 | 🟡 | ⬜ |
+| F12.2 | Dashboard dosen | M | 5 | 🟡 | ⬜ |
+| F12.3 | Dashboard Koordinator | M | 5 | 🟡 | ⬜ |
+| F12.4 | Ekspor Excel rekap TA & SK tanpa kolom nilai *(kandidat Should)* | M | 3 | 🟡 | ⬜ |
+| F12.5 | Peringatan dini kelompok tertinggal | S | 3 | ⛔ | ⛔ |
+| F12.6 | Statistik lintas prodi dan periode | S | 5 | ⛔ | ⛔ |
 
 ## Log
 
 | Tanggal | Perubahan |
 |---|---|
-| 1 Des 2026 | Tracker dibuat. Aset `app/Modules/Modul2/Features/` ditambahkan di branch `docs/m2-build-tracker` dengan target `main` |
-| 1 Des 2026 | K5-A2 selesai di branch `chore/m2-kerangka-fitur`: 8 fitur Modul 2 dan 8 folder tes dibuat (manual, mengikuti `new-feature.ps1`) |
-| 1 Des 2026 | F06.6 🟡: logika tolak dan ajukan ulang + 17 tes lolos (branch `feat/m2-submissions-tolak-ajukan-ulang`); route, Policy, dan penyimpanan menunggu prasyarat |
-| 3 Des 2026 | Cek `main` (`4a40548`): kontrak publik Modul 1 + 14 Fake + `SampleData`, `StageAssessmentStatus`, skema/seeder (Fase 10), Auth Modul 1, `new-feature.ps1` sudah di `main`. Status fitur Modul 2 tidak berubah. Rinci di bagian "Pembaruan dari `main`" |
-| 3 Des 2026 | K5-A3, K5-A4 ✅: `Modul2ServiceProvider` dibuat dan diaktifkan; `route:list` tanpa error, Pint (berkas Modul 2) dan 17 tes Modul 2 lolos |
-| 3 Des 2026 | F08.8 🟡: logika kunci nilai SHA-256, verifikasi integritas (tamper), dan buka kunci beralasan + 19 tes lolos (branch `feat/m2-assessment-score-lock`); model, route, dan Policy menunggu migrasi tabel Modul 2 |
-| 3 Des 2026 | F10.3 🟡: logika konversi angka ke huruf & klasifikasi lulus berbasis snapshot konfigurasi + 23 tes lolos (branch `feat/m2-finalgrades-grade-conversion`) |
-| 3 Des 2026 | F10.2 🟡: logika rekap nilai akhir TA-I/TA-II berbasis bobot konfigurasi tanpa pembulatan antara + 13 tes lolos (branch `feat/m2-finalgrades-recap-calculator`) |
-| 3 Des 2026 | F08.5 🟡: logika hitung nilai otomatis dari butir rubrik, porsi penilai, dan nilai sementara kegiatan + 18 tes lolos (branch `feat/m2-assessment-score-calculator`) |
-| 3 Des 2026 | F08.6 🟡: logika keputusan hasil sidang, prasyarat berita acara, kunci hasil bawaan sesi sebelumnya, dan konfirmasi 4 dosen + 16 tes lolos (branch `feat/m2-assessment-minutes-decision`) |
-| 3 Des 2026 | F09.3 🟡: logika persetujuan 4 dosen dan pengembalian revisi bercatatan wajib + 12 tes lolos (branch `feat/m2-revisions-approval`) |
+| 1 Des 2026 | Tracker dibuat; K5-A2 selesai; F06.6 (lama) 🟡 (17 tes lolos) |
+| 3 Des 2026 | Kontrak Modul 1 + 14 Fake + `SampleData` + Fase 10 + Auth masuk `main`; K5-A3 & K5-A4 ✅ (`Modul2ServiceProvider`); F08.8 (lama), F10.3, F10.2, F08.5, F08.6, F09.3 🟡 (total 118 tes, 393 assertion lolos) |
+| 4 Des 2026 | Tracker diselaraskan ke spesifikasi Modul 2 v2.0 / SRS v3.0: **42 fitur** (35 Must, 7 Should; 147 SP), 10 fitur dihapus termasuk `F00.9 Signatures`, 2 fitur baru (`F07.1`, `F08.8`), ID lama dipetakan ulang (`F06.6→F06.5`, `F08.8→F08.9`), dan dampak terhadap kode yang sudah ada dicatat |
+| 4 Des 2026 | `F08.9` diselaraskan ke v2.0: tanpa hash, status `locked`, 14 tes lolos (branch `fix/m2-assessment-kunci-nilai`) |
+| 4 Des 2026 | `F08.6` diselaraskan ke v2.0: 3 kategori keputusan oleh Ketua Sidang, satu keputusan per jadwal, 14 tes lolos (branch `fix/m2-assessment-berita-acara`) |
+| 5 Des 2026 | Migrasi `schema/` M06–M09 masuk `main` (PR #55, #57; disetujui K4). `F09.3` diselaraskan ke v2.0: status `in_progress`/`returned`/`completed`, keputusan hanya bila ada kiriman, 13 tes lolos (branch `fix/m2-revisions-status`) |
+| 5 Des 2026 | Migrasi `schema/` M10–M12 masuk `main` (PR #59, #60) |
+| 5 Des 2026 | PRD & ERD v2.1, build plan v1.1: mengikuti desain Figma (daftar hadir, berita acara, tenggat dan tanggapan revisi), F09.5 dihapus; 41 fitur, 144 SP |
+| 6 Des 2026 | Model Eloquent M08–M10 terpasang (17 model: 9 `Assessment`, 5 `Revisions`, 3 `FinalGrades`) dengan relasi, cast enum, dan tes kesesuaian terhadap skema PostgreSQL; belum dipakai layanan (branch `feat/m2-model-eloquent-m08-m10`) |
+| 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
+| 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |
+| 6 Des 2026 | `F09.2` 🟡: logika unggah revisi dan tanggapan per lembar masukan selesai; 166 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.1` 🟡: revisi dibuka otomatis dari keputusan "Lulus Dengan Perbaikan" + tab Revisi pada Ruang Ujian; 247 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.4` + `F08.8` 🟡: form penilaian rubrik penguji (nilai + fakta per butir per mahasiswa, kirim & kunci) pada Ruang Ujian Sidang TA-I/TA-II; kolom `score_items.evidence` ditambahkan di schema |
+| 6 Des 2026 | `F08.7` 🟡: form rubrik pembimbing (NS + NB) dan kartu data proses pembimbingan dari Modul 1 pada Ruang Ujian Sidang TA-I/TA-II |
+| 6 Des 2026 | `F08.5` 🟡: rekap nilai sementara (NS, NB, nilai sementara) dari lembar nilai terkunci pada tab Keputusan & berita acara |
+| 6 Des 2026 | `F08.9` 🟡: halaman Kunci Nilai Koordinator TA, buka kunci dengan alasan dan jejak audit, penilai dapat kirim ulang |
+| 6 Des 2026 | `F09.4` 🟡: pemeriksaan harian tenggat revisi (pengingat ke mahasiswa, eskalasi ke Ketua Sidang, catatan `revision_notifications`, coba ulang bila gagal) + tanda "Lewat tenggat"; 279 tes Modul 2 lolos |

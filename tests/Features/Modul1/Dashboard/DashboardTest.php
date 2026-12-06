@@ -195,10 +195,11 @@ describe('halaman web', function () {
         $this->actingAs($this->mhs[0])->get('/dashboard')->assertOk()
             ->assertSee('Kelompok TA Saya · TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
             ->assertSee('Ruang c · Pembimbing aktif')->assertSee('Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.');
-        $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Anda belum punya kelompok');
+        // HTML v6 M01: belum berkelompok → kartu status pendaftaran + Seminar & Sidang terkunci.
+        $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok')->assertDontSee('Kelompok TA Saya ·');
         $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('1 kelompok bimbingan')->assertSee('Buka ruang');
-        $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('1 pendaftaran menunggu verifikasi');
-        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Ringkasan prodi');
+        $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Verifikasi kelayakan pendaftaran')->assertSee('Buka Verifikasi');
+        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Beranda · BAAF')->assertSee('Pendaftaran masuk (FITE)')->assertDontSee('Ringkasan prodi');
     });
 
     it('/beranda dan / diarahkan ke /dashboard', function () {

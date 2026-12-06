@@ -1,0 +1,894 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul2\Features\Submissions\Services;
+
+use App\Contracts\Modul1\Common\Reason;
+use App\Contracts\Modul1\Readiness\MemberReadiness;
+use App\Contracts\Modul1\Readiness\ReadinessCheck;
+use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
+use App\Modules\Modul2\Features\Submissions\Data\AssessmentSubmissionRecord;
+use App\Modules\Modul2\Features\Submissions\Data\GateCheckItem;
+use App\Modules\Modul2\Features\Submissions\Data\GateCheckResult;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionFileRecord;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionHistoryEntry;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Data\SupervisorDecisionRecord;
+use App\Modules\Modul2\Features\Submissions\Data\SupervisorReviewFileRow;
+use DateTimeImmutable;
+use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
+/**
+ * Penyimpanan sementara pengajuan seminar/sidang & riwayat keputusan pembimbing
+ * menggunakan serialisasi JSON / array primitif murni (bebas __PHP_Incomplete_Class pada Laravel 13).
+ * Pada lingkungan local memakai file cache agar lintas login Mahasiswa ↔ Dosen tetap terbaca,
+ * sedangkan pada testing memakai sesi/memori terisolasi per pengujian.
+ */
+#[Singleton]
+final class SubmissionStore
+{
+    private const KEY_RECORDS = 'modul2.submissions.records.v2';
+
+    private const KEY_GATE_LOGS = 'modul2.submissions.gate_logs.v2';
+
+    private const KEY_ACTIVE_STAGE = 'modul2.submissions.active_stage.v2';
+
+    private const KEY_SUPERVISOR_DECISIONS = 'modul2.submissions.supervisor_decisions.v2';
+
+    private const KEY_NEXT_ID = 'modul2.submissions.next_id.v2';
+
+    /** Kunci lama berbasis serialisasi objek PHP yang dibersihkan otomatis bila masih tersisa. */
+    private const LEGACY_KEYS = [
+        'modul2.submissions.records',
+        'modul2.submissions.gate_logs',
+        'modul2.submissions.active_stage',
+        'modul2.submissions.supervisor_decisions',
+        'modul2.submissions.next_id',
+    ];
+
+    /** @var array<string, AssessmentSubmissionRecord> */
+    private array $memoryRecords = [];
+
+    /** @var array<string, list<SubmissionHistoryEntry>> */
+    private array $memoryGateLogs = [];
+
+    /** @var array<int, int> */
+    private array $memoryActiveStage = [];
+
+    /** @var list<SupervisorDecisionRecord> */
+    private array $memorySupervisorDecisions = [];
+
+    private int $memoryNextId = 1001;
+
+    public function find(int $groupId, int $stageId): ?AssessmentSubmissionRecord
+    {
+        $records = $this->readRecords();
+
+        return $records[$this->key($groupId, $stageId)] ?? null;
+    }
+
+    /**
+     * @return list<AssessmentSubmissionRecord>
+     */
+    public function all(): array
+    {
+        return array_values($this->readRecords());
+    }
+
+    public function save(AssessmentSubmissionRecord $record): AssessmentSubmissionRecord
+    {
+        $records = $this->readRecords();
+        $records[$this->key($record->groupId, $record->stageId)] = $record;
+        $this->writeRecords($records);
+
+        return $record;
+    }
+
+    public function remove(int $groupId, int $stageId): void
+    {
+        $records = $this->readRecords();
+        unset($records[$this->key($groupId, $stageId)]);
+        $this->writeRecords($records);
+    }
+
+    public function nextSubmissionId(): int
+    {
+        if ($this->useFileCache()) {
+            $raw = $this->cacheGet(self::KEY_NEXT_ID, 1001);
+            $next = is_numeric($raw) ? (int) $raw : 1001;
+            $this->cachePut(self::KEY_NEXT_ID, $next + 1);
+
+            return $next;
+        }
+
+        if ($this->hasSession()) {
+            $raw = session()->get(self::KEY_NEXT_ID, 1001);
+            $next = is_numeric($raw) ? (int) $raw : 1001;
+            session()->put(self::KEY_NEXT_ID, $next + 1);
+
+            return $next;
+        }
+
+        return $this->memoryNextId++;
+    }
+
+    public function appendGateAttemptLog(int $groupId, int $stageId, SubmissionHistoryEntry $entry): void
+    {
+        $logs = $this->readGateLogs();
+        $key = $this->key($groupId, $stageId);
+        $logs[$key] = [...($logs[$key] ?? []), $entry];
+        $this->writeGateLogs($logs);
+    }
+
+    /**
+     * @return list<SubmissionHistoryEntry>
+     */
+    public function gateAttemptLogs(int $groupId, int $stageId): array
+    {
+        $logs = $this->readGateLogs();
+
+        return $logs[$this->key($groupId, $stageId)] ?? [];
+    }
+
+    public function appendSupervisorDecision(SupervisorDecisionRecord $decision): void
+    {
+        $decisions = $this->readSupervisorDecisions();
+        array_unshift($decisions, $decision);
+        $this->writeSupervisorDecisions($decisions);
+    }
+
+    /**
+     * @return list<SupervisorDecisionRecord>
+     */
+    public function supervisorDecisionsFor(int $lecturerId, int $stageId): array
+    {
+        $filtered = array_values(array_filter(
+            $this->readSupervisorDecisions(),
+            static fn (SupervisorDecisionRecord $d): bool => $d->decidedByUserId === $lecturerId && $d->stageId === $stageId,
+        ));
+
+        usort(
+            $filtered,
+            static fn (SupervisorDecisionRecord $a, SupervisorDecisionRecord $b): int => $b->decidedAt <=> $a->decidedAt,
+        );
+
+        return $filtered;
+    }
+
+    public function findSupervisorDecision(string $decisionId, int $lecturerId): ?SupervisorDecisionRecord
+    {
+        foreach ($this->readSupervisorDecisions() as $decision) {
+            if ($decision->id === $decisionId && $decision->decidedByUserId === $lecturerId) {
+                return $decision;
+            }
+        }
+
+        return null;
+    }
+
+    public function setActiveStageOverride(int $groupId, int $stageId): void
+    {
+        $map = $this->readActiveStageMap();
+        $map[$groupId] = $stageId;
+        $this->writeActiveStageMap($map);
+    }
+
+    public function activeStageOverride(int $groupId): ?int
+    {
+        $map = $this->readActiveStageMap();
+
+        return $map[$groupId] ?? null;
+    }
+
+    public function clear(): void
+    {
+        $this->memoryRecords = [];
+        $this->memoryGateLogs = [];
+        $this->memoryActiveStage = [];
+        $this->memorySupervisorDecisions = [];
+        $this->memoryNextId = 1001;
+
+        $allKeys = [
+            self::KEY_RECORDS,
+            self::KEY_GATE_LOGS,
+            self::KEY_ACTIVE_STAGE,
+            self::KEY_SUPERVISOR_DECISIONS,
+            self::KEY_NEXT_ID,
+            ...self::LEGACY_KEYS,
+        ];
+
+        if ($this->useFileCache()) {
+            foreach ($allKeys as $key) {
+                try {
+                    Cache::store('file')->forget($key);
+                } catch (Throwable) {
+                    // Abaikan bila cache file tidak dapat diakses.
+                }
+            }
+        }
+
+        if ($this->hasSession()) {
+            session()->forget($allKeys);
+        }
+    }
+
+    private function key(int $groupId, int $stageId): string
+    {
+        return "{$groupId}:{$stageId}";
+    }
+
+    private function useFileCache(): bool
+    {
+        return app()->environment('local');
+    }
+
+    private function hasSession(): bool
+    {
+        return app()->bound('session.store') && request()->hasSession();
+    }
+
+    private function cacheGet(string $key, mixed $default): mixed
+    {
+        try {
+            return Cache::store('file')->get($key, $default);
+        } catch (Throwable) {
+            return $default;
+        }
+    }
+
+    private function cachePut(string $key, mixed $value): void
+    {
+        try {
+            Cache::store('file')->forever($key, $value);
+        } catch (Throwable) {
+            // Fallback ke memori bila direktori cache belum dapat ditulis.
+        }
+    }
+
+    /**
+     * Membaca JSON dari file cache atau sesi secara aman (mengabaikan & membersihkan entri objek lama).
+     *
+     * @return array<array-key, mixed>
+     */
+    private function readJsonPayload(string $key): array
+    {
+        if ($this->useFileCache()) {
+            $raw = $this->cacheGet($key, null);
+            if (! is_string($raw)) {
+                if ($raw !== null) {
+                    $this->cachePut($key, '[]');
+                }
+
+                return [];
+            }
+        } elseif ($this->hasSession()) {
+            $raw = session()->get($key);
+            if (! is_string($raw)) {
+                if ($raw !== null) {
+                    session()->forget($key);
+                }
+
+                return [];
+            }
+        } else {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+
+            return is_array($decoded) ? $decoded : [];
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $payload
+     */
+    private function writeJsonPayload(string $key, array $payload): void
+    {
+        try {
+            $encoded = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        } catch (Throwable) {
+            return;
+        }
+
+        if ($this->useFileCache()) {
+            $this->cachePut($key, $encoded);
+
+            return;
+        }
+
+        if ($this->hasSession()) {
+            session()->put($key, $encoded);
+        }
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function readActiveStageMap(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryActiveStage;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_ACTIVE_STAGE);
+        $map = [];
+        foreach ($decoded as $groupId => $stageId) {
+            if (is_numeric($groupId) && is_numeric($stageId)) {
+                $map[(int) $groupId] = (int) $stageId;
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<int, int>  $map
+     */
+    private function writeActiveStageMap(array $map): void
+    {
+        $this->memoryActiveStage = $map;
+
+        if ($this->useFileCache() || $this->hasSession()) {
+            $this->writeJsonPayload(self::KEY_ACTIVE_STAGE, $map);
+        }
+    }
+
+    /**
+     * @return array<string, AssessmentSubmissionRecord>
+     */
+    private function readRecords(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryRecords;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_RECORDS);
+        $records = [];
+        foreach ($decoded as $k => $row) {
+            if (! is_string($k) || ! is_array($row)) {
+                continue;
+            }
+
+            $hydrated = $this->hydrateRecord($row);
+            if ($hydrated !== null) {
+                $records[$k] = $hydrated;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * @param  array<string, AssessmentSubmissionRecord>  $records
+     */
+    private function writeRecords(array $records): void
+    {
+        $this->memoryRecords = $records;
+
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return;
+        }
+
+        $serialized = [];
+        foreach ($records as $k => $record) {
+            if ($record instanceof AssessmentSubmissionRecord) {
+                $serialized[$k] = $this->serializeRecord($record);
+            }
+        }
+
+        $this->writeJsonPayload(self::KEY_RECORDS, $serialized);
+    }
+
+    /**
+     * @return array<string, list<SubmissionHistoryEntry>>
+     */
+    private function readGateLogs(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryGateLogs;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_GATE_LOGS);
+        $logs = [];
+        foreach ($decoded as $k => $entries) {
+            if (! is_string($k) || ! is_array($entries)) {
+                continue;
+            }
+
+            $list = [];
+            foreach ($entries as $entry) {
+                if (is_array($entry)) {
+                    $hydrated = $this->hydrateHistoryEntry($entry);
+                    if ($hydrated !== null) {
+                        $list[] = $hydrated;
+                    }
+                }
+            }
+            $logs[$k] = $list;
+        }
+
+        return $logs;
+    }
+
+    /**
+     * @param  array<string, list<SubmissionHistoryEntry>>  $logs
+     */
+    private function writeGateLogs(array $logs): void
+    {
+        $this->memoryGateLogs = $logs;
+
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return;
+        }
+
+        $serialized = [];
+        foreach ($logs as $k => $entries) {
+            $serialized[$k] = array_values(array_map(
+                fn (SubmissionHistoryEntry $e): array => $this->serializeHistoryEntry($e),
+                $entries,
+            ));
+        }
+
+        $this->writeJsonPayload(self::KEY_GATE_LOGS, $serialized);
+    }
+
+    /**
+     * @return list<SupervisorDecisionRecord>
+     */
+    private function readSupervisorDecisions(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memorySupervisorDecisions;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_SUPERVISOR_DECISIONS);
+        $decisions = [];
+        foreach ($decoded as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $hydrated = $this->hydrateDecision($row);
+            if ($hydrated !== null) {
+                $decisions[] = $hydrated;
+            }
+        }
+
+        return $decisions;
+    }
+
+    /**
+     * @param  list<SupervisorDecisionRecord>  $decisions
+     */
+    private function writeSupervisorDecisions(array $decisions): void
+    {
+        $this->memorySupervisorDecisions = $decisions;
+
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return;
+        }
+
+        $serialized = array_values(array_map(
+            fn (SupervisorDecisionRecord $d): array => $this->serializeDecision($d),
+            $decisions,
+        ));
+
+        $this->writeJsonPayload(self::KEY_SUPERVISOR_DECISIONS, $serialized);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeRecord(AssessmentSubmissionRecord $r): array
+    {
+        return [
+            'id' => $r->id,
+            'groupId' => $r->groupId,
+            'stageId' => $r->stageId,
+            'attemptNo' => $r->attemptNo,
+            'cycle' => $r->cycle,
+            'status' => $r->status->value,
+            'approvalChain' => array_values(array_map(
+                static fn (ApprovalStep $step): string => $step->value,
+                $r->approvalChain,
+            )),
+            'submittedBy' => $r->submittedBy,
+            'submittedByName' => $r->submittedByName,
+            'submittedAt' => $r->submittedAt->format(DATE_ATOM),
+            'note' => $r->note,
+            'rejectedBy' => $r->rejectedBy,
+            'rejectedStep' => $r->rejectedStep?->value,
+            'rejectedAt' => $r->rejectedAt?->format(DATE_ATOM),
+            'rejectionNote' => $r->rejectionNote,
+            'files' => array_values(array_map(
+                static fn (SubmissionFileRecord $f): array => [
+                    'id' => $f->id,
+                    'cycle' => $f->cycle,
+                    'fileId' => $f->fileId,
+                    'label' => $f->label,
+                    'originalName' => $f->originalName,
+                    'storedName' => $f->storedName,
+                    'sizeBytes' => $f->sizeBytes,
+                    'checksumSha256' => $f->checksumSha256,
+                    'uploadedBy' => $f->uploadedBy,
+                    'uploadedByName' => $f->uploadedByName,
+                    'uploadedAt' => $f->uploadedAt->format(DATE_ATOM),
+                ],
+                $r->files,
+            )),
+            'gateChecks' => array_values(array_map(
+                fn (GateCheckResult $g): array => $this->serializeGateCheck($g),
+                $r->gateChecks,
+            )),
+            'history' => array_values(array_map(
+                fn (SubmissionHistoryEntry $h): array => $this->serializeHistoryEntry($h),
+                $r->history,
+            )),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function hydrateRecord(array $data): ?AssessmentSubmissionRecord
+    {
+        try {
+            $status = SubmissionStatus::tryFrom((string) ($data['status'] ?? ''));
+            if ($status === null) {
+                return null;
+            }
+
+            $chain = [];
+            foreach ((array) ($data['approvalChain'] ?? []) as $stepVal) {
+                $step = ApprovalStep::tryFrom((string) $stepVal);
+                if ($step !== null) {
+                    $chain[] = $step;
+                }
+            }
+            if ($chain === []) {
+                $chain = ApprovalStep::defaultChain();
+            }
+
+            $files = [];
+            foreach ((array) ($data['files'] ?? []) as $f) {
+                if (! is_array($f)) {
+                    continue;
+                }
+                $files[] = new SubmissionFileRecord(
+                    id: (int) ($f['id'] ?? 0),
+                    cycle: (int) ($f['cycle'] ?? 1),
+                    fileId: (int) ($f['fileId'] ?? 0),
+                    label: (string) ($f['label'] ?? ''),
+                    originalName: (string) ($f['originalName'] ?? ''),
+                    storedName: (string) ($f['storedName'] ?? ''),
+                    sizeBytes: (int) ($f['sizeBytes'] ?? 0),
+                    checksumSha256: (string) ($f['checksumSha256'] ?? ''),
+                    uploadedBy: (int) ($f['uploadedBy'] ?? 0),
+                    uploadedByName: (string) ($f['uploadedByName'] ?? ''),
+                    uploadedAt: $this->parseDate($f['uploadedAt'] ?? null),
+                );
+            }
+
+            $gateChecks = [];
+            foreach ((array) ($data['gateChecks'] ?? []) as $g) {
+                if (is_array($g)) {
+                    $hydratedGate = $this->hydrateGateCheck($g);
+                    if ($hydratedGate !== null) {
+                        $gateChecks[] = $hydratedGate;
+                    }
+                }
+            }
+
+            $history = [];
+            foreach ((array) ($data['history'] ?? []) as $h) {
+                if (is_array($h)) {
+                    $hydratedHistory = $this->hydrateHistoryEntry($h);
+                    if ($hydratedHistory !== null) {
+                        $history[] = $hydratedHistory;
+                    }
+                }
+            }
+
+            $rejectedStepVal = isset($data['rejectedStep']) && is_string($data['rejectedStep'])
+                ? ApprovalStep::tryFrom($data['rejectedStep'])
+                : null;
+
+            return new AssessmentSubmissionRecord(
+                id: (int) ($data['id'] ?? 0),
+                groupId: (int) ($data['groupId'] ?? 0),
+                stageId: (int) ($data['stageId'] ?? 0),
+                attemptNo: (int) ($data['attemptNo'] ?? 1),
+                cycle: (int) ($data['cycle'] ?? 1),
+                status: $status,
+                approvalChain: $chain,
+                submittedBy: (int) ($data['submittedBy'] ?? 0),
+                submittedByName: (string) ($data['submittedByName'] ?? ''),
+                submittedAt: $this->parseDate($data['submittedAt'] ?? null),
+                note: isset($data['note']) && is_string($data['note']) ? $data['note'] : null,
+                rejectedBy: isset($data['rejectedBy']) && is_string($data['rejectedBy']) ? $data['rejectedBy'] : null,
+                rejectedStep: $rejectedStepVal,
+                rejectedAt: isset($data['rejectedAt']) && is_string($data['rejectedAt'])
+                    ? $this->parseDate($data['rejectedAt'])
+                    : null,
+                rejectionNote: isset($data['rejectionNote']) && is_string($data['rejectionNote'])
+                    ? $data['rejectionNote']
+                    : null,
+                files: $files,
+                gateChecks: $gateChecks,
+                history: $history,
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeGateCheck(GateCheckResult $g): array
+    {
+        return [
+            'cycle' => $g->cycle,
+            'documentsComplete' => $g->documentsComplete,
+            'similarityPassed' => $g->similarityPassed,
+            'guidanceSufficient' => $g->guidanceSufficient,
+            'passed' => $g->passed,
+            'serviceAvailable' => $g->serviceAvailable,
+            'items' => array_values(array_map(
+                static fn (GateCheckItem $item): array => [
+                    'code' => $item->code,
+                    'label' => $item->label,
+                    'passed' => $item->passed,
+                    'detail' => $item->detail,
+                ],
+                $g->items,
+            )),
+            'missingRequirements' => array_values(array_map(
+                static fn (Reason $r): array => [
+                    'code' => $r->code,
+                    'message' => $r->message,
+                ],
+                $g->missingRequirements,
+            )),
+            'members' => array_values(array_map(
+                static fn (MemberReadiness $m): array => [
+                    'studentId' => $m->studentId,
+                    'name' => $m->name,
+                    'ready' => $m->ready,
+                    'checks' => array_values(array_map(
+                        static fn (ReadinessCheck $c): array => [
+                            'code' => $c->code,
+                            'label' => $c->label,
+                            'passed' => $c->passed,
+                            'detail' => $c->detail,
+                            'evidenceFileIds' => array_values(array_map('intval', $c->evidenceFileIds)),
+                        ],
+                        $m->checks,
+                    )),
+                ],
+                $g->members,
+            )),
+            'checkedAt' => $g->checkedAt->format(DATE_ATOM),
+            'errorMessage' => $g->errorMessage,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function hydrateGateCheck(array $data): ?GateCheckResult
+    {
+        try {
+            $items = [];
+            foreach ((array) ($data['items'] ?? []) as $i) {
+                if (is_array($i)) {
+                    $items[] = new GateCheckItem(
+                        code: (string) ($i['code'] ?? ''),
+                        label: (string) ($i['label'] ?? ''),
+                        passed: (bool) ($i['passed'] ?? false),
+                        detail: (string) ($i['detail'] ?? ''),
+                    );
+                }
+            }
+
+            $missing = [];
+            foreach ((array) ($data['missingRequirements'] ?? []) as $m) {
+                if (is_array($m)) {
+                    $missing[] = new Reason(
+                        code: (string) ($m['code'] ?? ''),
+                        message: (string) ($m['message'] ?? ''),
+                    );
+                }
+            }
+
+            $members = [];
+            foreach ((array) ($data['members'] ?? []) as $mem) {
+                if (! is_array($mem)) {
+                    continue;
+                }
+                $checks = [];
+                foreach ((array) ($mem['checks'] ?? []) as $chk) {
+                    if (is_array($chk)) {
+                        $checks[] = new ReadinessCheck(
+                            code: (string) ($chk['code'] ?? ''),
+                            label: (string) ($chk['label'] ?? ''),
+                            passed: (bool) ($chk['passed'] ?? false),
+                            detail: isset($chk['detail']) && is_string($chk['detail']) ? $chk['detail'] : null,
+                            evidenceFileIds: array_values(array_map('intval', (array) ($chk['evidenceFileIds'] ?? []))),
+                        );
+                    }
+                }
+                $members[] = new MemberReadiness(
+                    studentId: (int) ($mem['studentId'] ?? 0),
+                    name: (string) ($mem['name'] ?? ''),
+                    ready: (bool) ($mem['ready'] ?? false),
+                    checks: $checks,
+                );
+            }
+
+            return new GateCheckResult(
+                cycle: (int) ($data['cycle'] ?? 1),
+                documentsComplete: (bool) ($data['documentsComplete'] ?? false),
+                similarityPassed: (bool) ($data['similarityPassed'] ?? false),
+                guidanceSufficient: (bool) ($data['guidanceSufficient'] ?? false),
+                passed: (bool) ($data['passed'] ?? false),
+                serviceAvailable: (bool) ($data['serviceAvailable'] ?? true),
+                items: $items,
+                missingRequirements: $missing,
+                members: $members,
+                checkedAt: $this->parseDate($data['checkedAt'] ?? null),
+                errorMessage: isset($data['errorMessage']) && is_string($data['errorMessage'])
+                    ? $data['errorMessage']
+                    : null,
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeHistoryEntry(SubmissionHistoryEntry $h): array
+    {
+        return [
+            'cycle' => $h->cycle,
+            'actorName' => $h->actorName,
+            'stepLabel' => $h->stepLabel,
+            'action' => $h->action,
+            'tone' => $h->tone,
+            'occurredAt' => $h->occurredAt->format(DATE_ATOM),
+            'note' => $h->note,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function hydrateHistoryEntry(array $data): ?SubmissionHistoryEntry
+    {
+        try {
+            $rawTone = (string) ($data['tone'] ?? 'neutral');
+            $tone = in_array($rawTone, ['success', 'warning', 'danger', 'info', 'neutral'], true)
+                ? $rawTone
+                : 'neutral';
+
+            return new SubmissionHistoryEntry(
+                cycle: (int) ($data['cycle'] ?? 1),
+                actorName: (string) ($data['actorName'] ?? ''),
+                stepLabel: (string) ($data['stepLabel'] ?? ''),
+                action: (string) ($data['action'] ?? ''),
+                tone: $tone,
+                occurredAt: $this->parseDate($data['occurredAt'] ?? null),
+                note: isset($data['note']) && is_string($data['note']) ? $data['note'] : null,
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serializeDecision(SupervisorDecisionRecord $d): array
+    {
+        return [
+            'id' => $d->id,
+            'submissionId' => $d->submissionId,
+            'cycle' => $d->cycle,
+            'groupId' => $d->groupId,
+            'groupCode' => $d->groupCode,
+            'title' => $d->title,
+            'memberNames' => array_values($d->memberNames),
+            'stageId' => $d->stageId,
+            'stageName' => $d->stageName,
+            'decidedByUserId' => $d->decidedByUserId,
+            'decidedByName' => $d->decidedByName,
+            'decidedAt' => $d->decidedAt->format(DATE_ATOM),
+            'approved' => $d->approved,
+            'note' => $d->note,
+            'fileMarks' => $d->fileMarks,
+            'files' => array_values(array_map(
+                static fn (SupervisorReviewFileRow $f): array => [
+                    'key' => $f->key,
+                    'label' => $f->label,
+                    'fileName' => $f->fileName,
+                    'sizeLabel' => $f->sizeLabel,
+                    'fileId' => $f->fileId,
+                ],
+                $d->files,
+            )),
+            'rejectedFileLabels' => array_values($d->rejectedFileLabels),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function hydrateDecision(array $data): ?SupervisorDecisionRecord
+    {
+        try {
+            $files = [];
+            foreach ((array) ($data['files'] ?? []) as $f) {
+                if (is_array($f)) {
+                    $files[] = new SupervisorReviewFileRow(
+                        key: (string) ($f['key'] ?? ''),
+                        label: (string) ($f['label'] ?? ''),
+                        fileName: (string) ($f['fileName'] ?? ''),
+                        sizeLabel: (string) ($f['sizeLabel'] ?? '1 KB'),
+                        fileId: isset($f['fileId']) && is_numeric($f['fileId']) ? (int) $f['fileId'] : null,
+                    );
+                }
+            }
+
+            $marks = [];
+            foreach ((array) ($data['fileMarks'] ?? []) as $k => $v) {
+                if (is_string($k) && is_string($v)) {
+                    $marks[$k] = $v;
+                }
+            }
+
+            return new SupervisorDecisionRecord(
+                id: (string) ($data['id'] ?? ''),
+                submissionId: (int) ($data['submissionId'] ?? 0),
+                cycle: (int) ($data['cycle'] ?? 1),
+                groupId: (int) ($data['groupId'] ?? 0),
+                groupCode: (string) ($data['groupCode'] ?? ''),
+                title: (string) ($data['title'] ?? ''),
+                memberNames: array_values(array_map('strval', (array) ($data['memberNames'] ?? []))),
+                stageId: (int) ($data['stageId'] ?? 0),
+                stageName: (string) ($data['stageName'] ?? ''),
+                decidedByUserId: (int) ($data['decidedByUserId'] ?? 0),
+                decidedByName: (string) ($data['decidedByName'] ?? ''),
+                decidedAt: $this->parseDate($data['decidedAt'] ?? null),
+                approved: (bool) ($data['approved'] ?? false),
+                note: isset($data['note']) && is_string($data['note']) ? $data['note'] : null,
+                fileMarks: $marks,
+                files: $files,
+                rejectedFileLabels: array_values(array_map('strval', (array) ($data['rejectedFileLabels'] ?? []))),
+            );
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function parseDate(mixed $raw): DateTimeImmutable
+    {
+        if (is_string($raw) && $raw !== '') {
+            try {
+                return new DateTimeImmutable($raw);
+            } catch (Throwable) {
+                // Fallback ke waktu sekarang bila string tanggal tidak valid.
+            }
+        }
+
+        return new DateTimeImmutable;
+    }
+}
