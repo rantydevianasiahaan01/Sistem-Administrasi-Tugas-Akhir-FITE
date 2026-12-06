@@ -654,22 +654,37 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 - Route Modul 2 (`GET /groups/{group}/examiner-candidates`, `PUT /groups/{group}/examiners`, `GET /groups/{group}/examiners`) milik Kelompok 5; Modul 1 hanya menyediakan kontrak. Riwayat penetapan untuk `GET /groups/{group}/examiners` tersedia dari baris `group_lecturers` yang `is_active=false`; kontrak v1.0 hanya punya `current()`, jadi bila K5 butuh riwayat perlu metode tambahan (label `contract:additive`).
 - Penetapan penguji ditolak sebelum pembimbing dipublikasikan (409). Fake tidak memeriksa ini; perlu disampaikan ke K5.
 - `activeExaminingCount` menghitung semua periode; bila K5 ingin per periode, tambah parameter di versi kontrak berikutnya.
-- Menu Dosen "Topik Saya" (M03-01) masih redup.
+- Menu Dosen "Topik TA" (M03-01) kini aktif.
+
+## 4.4 Sprint 6 — Bimbingan, Dokumen, LA, Penilaian, Pemantauan ✅
+
+Cabang `feat/m1-bimbingan` (dari `feat/m1-ui-figma`), digabung `main` terbaru. 722 tes lulus.
+
+| FR | Fitur | Hasil |
+|---|---|---|
+| M04-01..05, -07 | Guidance | Jadwal bimbingan, MoM (kehadiran, maks. 3 action item, kode `#mm-nn`), persetujuan P1, pembatalan Koordinator, formulir bimbingan per fase |
+| M04-06, -12..-14 | WeeklyReports | Tab LA Mingguan: unggah per minggu (Terlambat), P1 setujui/kembalikan, Koordinator batal & feedback terenkripsi |
+| M04-08 | Monitoring | `/pemantauan-bimbingan`: aktif / peringatan / tidak aktif (`inactive_weeks_n`), LA belum masuk, kirim pengingat; `/validasi-mom` |
+| M05-01, -03, -04, -08 | Documents, Readiness | Dokumen per tahap + review, Turnitin & GenAI + validasi Koordinator (`/validasi-dokumen`), Kesiapan per mahasiswa |
+| M01-03 | Timeline | `/timeline` asli: baca semua peran, Koordinator tambah/ubah/hapus/impor |
+| M01-06, -07 | Grading | Komponen nilai 2 tingkat, porsi penilai, rubrik, skala nilai, klasifikasi hasil |
+| M03-07 | Grouping | `/sk-pembimbing`: ekspor .xlsx (`X-Skipped-Groups`), PDF SK terbit sebagai pengumuman |
+| M00-11, -12 | Shared | Cast `EncryptedText` (AES-256) + `security:encrypt-columns`; uji CSRF 419 |
 
 ## 4.5 Backlog Should
 
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
 | M03-13 | Grouping — Anak penguji | ✅ | Dikerjakan bersama M03-12 di `feat/m1-grouping-examiners` (`GET /lecturer/examined-groups`, `/anak-penguji`, menu bersyarat) |
-| M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
-| M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
+| M03-06 | Grouping — beban bimbingan | ✅ | `SupervisionLoad`; penetapan & ganti pembimbing ditolak bila melebihi `lecturer_quota` tanpa alasan |
+| M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ✅ | `la:send-reminders` (tiap jam, H-1, dedupe per minggu); LA belum masuk tampil di Pemantauan |
 | M05-06 | Files — pratinjau PDF | 🟡 backend ada; dipakai halaman pengumuman | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
-| M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
-| M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
-| M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
-| M03-01 | Titles — topik dosen | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`) |
-| M01-08 | Configuration — salin konfigurasi | ⛔ | Configuration, Timeline, Grading, Registration |
-| M04-11 | Guidance — Google Calendar | ⛔ | Guidance S5, keputusan Q-23 |
+| M04-04 | Guidance — action item | 🟡 | Maks. 3 per MoM + centang selesai di halaman MoM; endpoint API terpisah belum |
+| M03-08 | Titles — ganti judul | ✅ | Halaman Judul kelompok: anggota mengajukan, pembimbing memutuskan, judul lama di riwayat |
+| M03-09 | Grouping — ganti pembimbing/anggota | ✅ | Form di Ringkasan ruang kelompok; keputusan di `/pengajuan-perubahan` |
+| M03-01 | Titles — topik dosen | ✅ | `/topik-saya` (Dosen), `/topik-dosen` (Koordinator); topik terverifikasi tampil di halaman Judul |
+| M01-08 | Configuration — salin konfigurasi | ✅ | `ConfigurationCopier` + tombol di Konfigurasi Prodi + `POST CP/copy-config` |
+| M04-11 | Guidance — Google Calendar | ⛔ | Keputusan Q-23 + kredensial OAuth Google (di luar repo) |
 
 ## 4.6 Sprint 7
 
@@ -716,3 +731,4 @@ Menu: nama rute menu Dosen diganti dari `m1.anak-bimbingan.index`/`m1.anak-pengu
 | 4 Des 2026 | Registration M01-05, M02-01…04 selesai di `feat/m1-registration` (cabang dari `feat/m1-configuration-docs-templates`, belum di-commit/PR): syarat kelayakan beralternatif (`CP/eligibility-requirements`), pendaftaran mahasiswa (draf, isian, bukti, ajukan, ajukan ulang dengan cek item bertanda, riwayat), jendela pendaftaran dari timeline (R7), notifikasi Koordinator, halaman `/pendaftaran`, `/pendaftaran/riwayat`, `/verifikasi-kelayakan`, `/verifikasi-kelayakan/{registration}`, `/konfigurasi/{prodi}/{periode}/syarat-kelayakan`. 16 tes baru lolos; seluruh suite 399 lolos |
 | 4 Des 2026 | Announcements (PR #46) dan Configuration S5 (PR #47) digabung ke `main`. Registration di-commit dan di-push ke `origin/feat/m1-registration` (PR belum dibuka) |
 | 4 Des 2026 | Grouping M03-12 + kontrak penguji selesai di `feat/m1-grouping-examiners` (cabang dari `feat/m1-registration`, belum di-commit/PR): `DatabaseExaminerCandidateProvider`, `DatabaseExaminerAssignmentService` (BR-33, aktor Koordinator, penugasan lama dinonaktifkan, notifikasi), `GET /lecturer/supervised-groups` + `/anak-bimbingan`, M03-13 `GET /lecturer/examined-groups` + `/anak-penguji` (baca saja), menu Anak penguji bersyarat (`Menu` kunci `can`). 13 tes lolos; seluruh suite 412 lolos |
+| 6 Des 2026 | Sprint 6 + Should Modul 1 selesai di `feat/m1-bimbingan`: Guidance, WeeklyReports, Monitoring, Documents, Readiness, Timeline, Grading, SK Pembimbing, enkripsi; Should M01-08, M03-01, -06, -08, -09, M04-15. `main` terbaru digabung; 722 tes lulus |
