@@ -14,8 +14,10 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionResponse;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionSubmissionResult;
-use App\Modules\Modul2\Features\Revisions\Services\RevisionDemoStore;
+use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionSubmissionService;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -31,6 +33,14 @@ final class StudentRevisionPage extends Component
     use WithFileUploads;
 
     private const SAMPLE_FILE_NAME = 'Proposal_TAIF-1_Revisi.pdf';
+
+    /** Contoh tanggapan per peran dosen (hanya untuk demo lokal). */
+    private const SAMPLE_RESPONSES = [
+        'examiner_1' => 'Ditambahkan subbab 3.4.2 berisi precision@5 dan nDCG@10 serta skenario uji 5-fold.',
+        'examiner_2' => 'Ditambahkan baseline TF-IDF pada Tabel 3.3 dan dibandingkan di Bab 4.',
+        'supervisor_1' => 'Korpus dibatasi 412 abstrak TA FITE 2015–2026 (Bab 1.4 butir 2).',
+        'supervisor_2' => 'Ditambahkan persamaan cosine similarity dan normalisasi L2 pada Bab 2.3.',
+    ];
 
     /** @var TemporaryUploadedFile|null */
     public $berkas = null;
@@ -49,16 +59,27 @@ final class StudentRevisionPage extends Component
 
     public ?string $galat = null;
 
-    public function mount(RevisionDemoStore $store): void
+    public function mount(RevisionWorkspace $workspace): void
     {
         $group = $this->group();
+        $revision = $workspace->find($group->id);
+
+        if ($revision === null) {
+            return;
+        }
+
         $scenario = request()->query('demo');
 
         if (is_string($scenario) && $this->demoAllowed()) {
-            $store->applyScenario($group->id, $scenario, (int) auth()->id());
+            match ($scenario) {
+                'reset' => $workspace->resetDemo($revision),
+                'tanpa-tenggat' => $workspace->clearDueDate($revision->refresh()),
+                default => null,
+            };
+            $revision->refresh();
         }
 
-        $latest = $store->latest($group->id);
+        $latest = $workspace->latestSubmission($revision);
 
         if ($latest !== null) {
             $this->catatan = (string) $latest->note;
@@ -82,10 +103,17 @@ final class StudentRevisionPage extends Component
         $this->berkasContoh = true;
     }
 
-    public function isiResponContoh(RevisionDemoStore $store): void
+    public function isiResponContoh(RevisionWorkspace $workspace): void
     {
         abort_unless($this->demoAllowed(), 403);
-        $this->tanggapan = $store->sampleResponses();
+
+        $revision = $this->revision($workspace);
+        $this->tanggapan = [];
+
+        foreach ($workspace->lecturers($revision) as $dosen) {
+            $this->tanggapan[$dosen['id']] = self::SAMPLE_RESPONSES[$dosen['role']] ?? 'Sudah diperbaiki sesuai masukan.';
+        }
+
         $this->resetValidation();
     }
 
@@ -99,13 +127,13 @@ final class StudentRevisionPage extends Component
         $this->lembarTerbuka = null;
     }
 
-    public function mintaKonfirmasi(RevisionDemoStore $store, RevisionSubmissionService $service): void
+    public function mintaKonfirmasi(RevisionWorkspace $workspace, RevisionSubmissionService $service): void
     {
         $this->galat = null;
         $this->validate();
 
         // Uji aturan F09.2 lebih dahulu agar modal hanya muncul untuk kiriman yang sah.
-        $this->tampilkanKonfirmasi = $this->attempt($store, $service, $this->group(), 0) !== null;
+        $this->tampilkanKonfirmasi = $this->attempt($workspace, $service, $this->revision($workspace), 0) !== null;
     }
 
     public function batalKonfirmasi(): void
@@ -113,15 +141,16 @@ final class StudentRevisionPage extends Component
         $this->tampilkanKonfirmasi = false;
     }
 
-    public function kirim(RevisionDemoStore $store, RevisionSubmissionService $service, FileStorageService $files): void
+    public function kirim(RevisionWorkspace $workspace, RevisionSubmissionService $service, FileStorageService $files): void
     {
         $this->tampilkanKonfirmasi = false;
         $this->galat = null;
         $this->validate();
 
         $group = $this->group();
+        $revision = $this->revision($workspace);
 
-        if ($this->attempt($store, $service, $group, 0) === null) {
+        if ($this->attempt($workspace, $service, $revision, 0) === null) {
             return;
         }
 
@@ -134,28 +163,34 @@ final class StudentRevisionPage extends Component
             groupId: $group->id,
         ));
 
-        $result = $this->attempt($store, $service, $group, $metadata->id);
+        $result = $this->attempt($workspace, $service, $revision, $metadata->id);
 
         if ($result === null) {
             return;
         }
 
-        $store->addSubmission($group->id, $result->submission, $metadata->originalName);
+        $workspace->saveSubmission($revision, $result);
         $this->reset('berkas', 'berkasContoh');
     }
 
-    public function render(RevisionDemoStore $store): View
+    public function render(RevisionWorkspace $workspace): View
     {
-        $group = $this->group();
+        $revision = $workspace->find($this->group()->id);
+
+        if ($revision === null) {
+            return view('modul2-revisions::livewire.student-revision-page', ['revision' => null]);
+        }
 
         return view('modul2-revisions::livewire.student-revision-page', [
-            'lecturers' => $store->lecturers($group->id),
-            'status' => $store->status($group->id),
-            'openedAt' => $store->openedAt($group->id),
-            'dueDate' => $store->dueDate($group->id),
-            'decisions' => $store->decisions($group->id),
-            'submissions' => $store->submissions($group->id),
-            'canUpload' => $store->needsUpload($group->id),
+            'revision' => $revision,
+            'lecturers' => $workspace->lecturers($revision),
+            'minutes' => $workspace->minutes($revision),
+            'status' => $revision->status,
+            'openedAt' => CarbonImmutable::instance($revision->due_set_at ?? $revision->created_at),
+            'dueDate' => $revision->due_date === null ? null : CarbonImmutable::instance($revision->due_date),
+            'decisions' => $workspace->decisions($revision),
+            'submissions' => $workspace->submissions($revision),
+            'canUpload' => $workspace->needsUpload($revision),
             'demo' => $this->demoAllowed(),
             'namaBerkas' => $this->berkasContoh ? self::SAMPLE_FILE_NAME : $this->berkas?->getClientOriginalName(),
         ]);
@@ -180,9 +215,9 @@ final class StudentRevisionPage extends Component
         ];
     }
 
-    private function attempt(RevisionDemoStore $store, RevisionSubmissionService $service, GroupSummary $group, int $fileId): ?RevisionSubmissionResult
+    private function attempt(RevisionWorkspace $workspace, RevisionSubmissionService $service, Revision $revision, int $fileId): ?RevisionSubmissionResult
     {
-        $sheets = array_column($store->lecturers($group->id), 'sheet');
+        $sheets = array_column($workspace->lecturers($revision), 'sheet');
         $responses = [];
 
         foreach ($sheets as $sheet) {
@@ -191,13 +226,13 @@ final class StudentRevisionPage extends Component
 
         try {
             return $service->submit(
-                currentStatus: $store->status($group->id),
+                currentStatus: $revision->status,
                 feedbackSheets: $sheets,
                 fileId: $fileId,
                 responses: $responses,
                 submittedBy: (int) auth()->id(),
                 note: $this->catatan,
-                latest: $store->latest($group->id),
+                latest: $workspace->latestSubmission($revision),
             );
         } catch (ValidationException $e) {
             foreach ($e->errors()['responses'] ?? [] as $message) {
@@ -208,6 +243,12 @@ final class StudentRevisionPage extends Component
         }
 
         return null;
+    }
+
+    /** Revisi kelompok mahasiswa; 404 bila belum dibuka. */
+    private function revision(RevisionWorkspace $workspace): Revision
+    {
+        return $workspace->find($this->group()->id) ?? abort(404, 'Revisi belum dibuka untuk kelompok Anda.');
     }
 
     /** Hanya mahasiswa anggota kelompok; diperiksa ulang pada setiap aksi. */

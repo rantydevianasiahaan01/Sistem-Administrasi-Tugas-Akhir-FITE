@@ -53,7 +53,7 @@
     // F09.2: tandai menu Revisi bila mahasiswa masih harus mengunggah revisi.
     if ($role === 'mahasiswa' && $studentGroupId !== null && Route::has('m2.revisions.index')) {
         try {
-            $revisiBadgeCount = app(\App\Modules\Modul2\Features\Revisions\Services\RevisionDemoStore::class)->needsUpload($studentGroupId) ? 1 : 0;
+            $revisiBadgeCount = app(\App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace::class)->needsUploadForGroup($studentGroupId) ? 1 : 0;
         } catch (\Throwable) {
             $revisiBadgeCount = 0;
         }
