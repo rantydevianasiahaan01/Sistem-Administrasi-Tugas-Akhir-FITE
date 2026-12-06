@@ -131,7 +131,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `AttendanceSheet`, `AttendanceSheetService::upload()/latest()`, `UploadAttendanceSheetRequest` (PDF/JPG/PNG maks 10 MB), 4 tes Pest (16 assertion) | `Assessment/Data/AttendanceSheet.php`, `Assessment/Services/AttendanceSheetService.php`, `Assessment/Http/Requests/UploadAttendanceSheetRequest.php`, `tests/Features/Modul2/Assessment/AttendanceSheetServiceTest.php` | ✅ |
-| Model `attendance_sheets`, Policy Ketua Sidang, route | — | ⬜ menunggu sambung Model/Route |
+| Model `attendance_sheets` terpasang; halaman Ruang Ujian tab Daftar hadir `/ruang-ujian/{jadwal}` (unduh templat, unggah, unggah ulang, tinjau; dosen lain melihat kiriman terbaru) sesuai Figma 106:450, 106:595, 118:2596; resolver hak berkas `AttendanceFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/AttendanceFileAccess.php`, `Assessment/Views/`, `tests/Features/Modul2/Assessment/ExamRoomPageTest.php` | ✅ |
+| Templat daftar hadir resmi (Word dari tim) | `public/templates/modul2/Template_Daftar_Hadir.pdf` masih berkas placeholder | ⬜ menunggu berkas tim (BR-25); Policy khusus belum (otorisasi di komponen) |
 
 **F08.3 (5 Des 2026, PR #66 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -256,3 +257,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
+| 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
