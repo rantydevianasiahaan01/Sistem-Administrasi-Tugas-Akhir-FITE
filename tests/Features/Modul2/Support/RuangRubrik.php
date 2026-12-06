@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Features\Modul2\Support;
 
 use App\Models\AccountType;
+use App\Models\User;
+use App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
 
 /** Ruang Sidang TA-I dengan rubrik NS dan NB terkonfigurasi, dua mahasiswa aktif, dan daftar hadir terkirim. */
@@ -75,5 +78,25 @@ final class RuangRubrik
         ]);
 
         return ['r' => $r, 'items' => $items, 'itemsNb' => $itemsNb, 'students' => [$r['student']->id, $kedua->id]];
+    }
+
+    /**
+     * Satu dosen mengirim nilai seragam untuk semua butir dan mahasiswa lewat halaman Ruang Ujian.
+     *
+     * @param  array{r: array, items: list<int>, itemsNb: list<int>, students: list<int>}  $ruang
+     */
+    public static function kirimNilai(array $ruang, string $peran, float $nilai): void
+    {
+        test()->actingAs(User::query()->findOrFail($ruang['r']['lecturers'][$peran]));
+        $halaman = Livewire::test(ExamRoomPage::class, ['scheduleId' => $ruang['r']['scheduleId']])->call('pilihTab', 'pelaksanaan');
+        $butir = str_starts_with($peran, 'supervisor') ? [...$ruang['items'], ...$ruang['itemsNb']] : $ruang['items'];
+
+        foreach ($ruang['students'] as $mahasiswa) {
+            foreach ($butir as $id) {
+                $halaman->set("nilai.{$mahasiswa}.{$id}", $nilai)->set("fakta.{$mahasiswa}.{$id}", 'Bukti pengamatan.');
+            }
+        }
+
+        $halaman->call('kirimNilai')->assertHasNoErrors();
     }
 }

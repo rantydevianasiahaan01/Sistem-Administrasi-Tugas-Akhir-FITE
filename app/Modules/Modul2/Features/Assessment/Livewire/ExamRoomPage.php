@@ -20,6 +20,7 @@ use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
 use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet;
 use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
+use App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus;
 use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
@@ -110,6 +111,20 @@ final class ExamRoomPage extends Component
 
         if ($scenario === 'reset' && $this->demoAllowed() && $this->role($workspace) === 'supervisor_1') {
             $workspace->resetMinutes($this->scheduleId);
+        }
+
+        // Nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal memperbaiki lalu mengirim ulang.
+        foreach ($scores->sheets($this->scheduleId, (int) auth()->id()) as $byStudent) {
+            foreach ($byStudent as $studentId => $sheet) {
+                if ($sheet['status'] !== ScoreLockStatus::Unlocked) {
+                    continue;
+                }
+
+                foreach ($sheet['items'] as $componentId => $item) {
+                    $this->nilai[$studentId][$componentId] = $item['score'];
+                    $this->fakta[$studentId][$componentId] = $item['evidence'] ?? '';
+                }
+            }
         }
     }
 
