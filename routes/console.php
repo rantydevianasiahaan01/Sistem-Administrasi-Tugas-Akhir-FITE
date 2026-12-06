@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Modul 1 · Files: bersihkan berkas yatim di disk privat (FR-M00-05).
 Schedule::command('files:prune-orphans')->dailyAt('02:00')->withoutOverlapping();
+
+// Modul 2 · Revisions: pengingat tenggat revisi dan eskalasi keterlambatan (F09.4).
+Schedule::command('m2:revisions-check-deadlines')->dailyAt('07:00')->timezone('Asia/Jakarta')->withoutOverlapping();

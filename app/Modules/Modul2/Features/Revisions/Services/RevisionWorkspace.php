@@ -15,6 +15,7 @@ use App\Modules\Modul2\Features\Assessment\Models\MinutesSubmission;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalResult;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionDueDateResult;
+use App\Modules\Modul2\Features\Revisions\Data\RevisionNotificationStatus;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionResponse;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionSubmissionRecord;
@@ -385,6 +386,25 @@ final class RevisionWorkspace
             'due_set_at' => $result->dueSetAt,
             'decision_history' => [...($revision->decision_history ?? []), $result->historyEntry],
         ])->save();
+    }
+
+    /**
+     * Riwayat pengingat dan eskalasi tenggat revisi, terbaru dulu (F09.4).
+     *
+     * @return list<array{id: int, type: string, recipient: string, sent: bool, sentAt: CarbonImmutable}>
+     */
+    public function notifications(Revision $revision): array
+    {
+        $rows = $revision->notifications()->orderByDesc('id')->get();
+        $names = User::query()->whereIn('id', $rows->pluck('recipient_id'))->pluck('name', 'id');
+
+        return $rows->map(fn ($row): array => [
+            'id' => $row->id,
+            'type' => $row->type->label(),
+            'recipient' => (string) ($names[$row->recipient_id] ?? '—'),
+            'sent' => $row->status === RevisionNotificationStatus::Sent,
+            'sentAt' => CarbonImmutable::instance($row->sent_at),
+        ])->all();
     }
 
     /** Demo lokal: kosongkan kiriman dan keputusan, buka lagi dengan tenggat 3 hari. */

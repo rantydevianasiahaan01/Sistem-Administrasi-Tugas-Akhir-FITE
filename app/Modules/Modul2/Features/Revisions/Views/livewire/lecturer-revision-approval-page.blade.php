@@ -17,6 +17,8 @@
         'examiner_1' => 'Penguji 1 · Ketua Penguji', 'examiner_2' => 'Penguji 2 · Anggota Penguji',
         'supervisor_1' => 'Pembimbing 1 · Ketua Sidang', 'supervisor_2' => 'Pembimbing 2',
     ];
+    $terlambat = fn ($revisi) => $revisi->due_date !== null && $revisi->status->value !== 'completed'
+        && $revisi->due_date->startOfDay()->lt(now('Asia/Jakarta')->startOfDay());
     $statusRevisi = fn ($status) => match ($status->value) {
         'completed' => ['Selesai', 'hijau'],
         'returned' => ['Dikembalikan', 'merah'],
@@ -91,6 +93,9 @@
                                 <td class="px-4 py-3">
                                     @if ($baris['revision']->due_date)
                                         {{ $baris['revision']->due_date->locale('id')->translatedFormat('j F Y') }}
+                                        @if ($terlambat($baris['revision']))
+                                            <span class="{{ $chip }} {{ $nada['merah'] }} ml-1">Lewat tenggat</span>
+                                        @endif
                                     @else
                                         <span class="{{ $chip }} {{ $nada['kuning'] }}">Belum ditetapkan</span>
                                     @endif
@@ -155,6 +160,9 @@
                 @if ($revisi->due_date)
                     <span class="font-semibold">{{ $revisi->due_date->locale('id')->translatedFormat('l, j F Y') }}</span>
                     · ditetapkan {{ $waktu($revisi->due_set_at) }}
+                    @if ($terlambat($revisi))
+                        <span class="{{ $chip }} {{ $nada['merah'] }} ml-1">Lewat tenggat</span>
+                    @endif
                 @else
                     <span class="{{ $chip }} {{ $nada['kuning'] }}">Belum ditetapkan</span>
                 @endif
@@ -188,6 +196,24 @@
                 <p role="alert" class="mt-2 text-xs text-[#B02A37]">{{ $galat }}</p>
             @endif
         </section>
+
+        @if ($detail['notifications'] !== [])
+            <section class="{{ $kartu }} p-6">
+                <h2 class="{{ $judulKartu }}">Pengingat dan eskalasi tenggat</h2>
+                <p class="mt-0.5 text-xs text-fite-text-secondary">Diperiksa otomatis setiap hari. Pengingat dikirim ke mahasiswa saat tenggat mendekat; revisi yang lewat tenggat dieskalasi ke Ketua Sidang. Pengiriman yang gagal dicoba lagi pada pemeriksaan berikutnya.</p>
+                <ul class="mt-3 divide-y divide-fite-border text-sm text-fite-text">
+                    @foreach ($detail['notifications'] as $catatan)
+                        <li wire:key="notif-{{ $catatan['id'] }}" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                            <span>{{ $catatan['type'] }} · {{ $catatan['recipient'] }}</span>
+                            <span class="flex items-center gap-2 text-xs text-fite-text-secondary">
+                                {{ $waktu($catatan['sentAt']) }}
+                                <span class="{{ $chip }} {{ $catatan['sent'] ? $nada['hijau'] : $nada['merah'] }}">{{ $catatan['sent'] ? 'Terkirim' : 'Gagal, dicoba lagi' }}</span>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 
         <section class="{{ $kartu }} p-6">
             <h2 class="{{ $judulKartu }}">Lembar masukan dan tanggapan mahasiswa</h2>
