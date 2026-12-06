@@ -2,67 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
-use App\Modules\Modul2\Features\Revisions\Models\Revision;
-use Database\Seeders\Modul2RevisionDemoSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
-use Tests\Features\Modul1\Support\Seed;
+use Tests\Features\Modul2\Support\RevisiKelompok;
 use Tests\TestCase;
 
 // PostgreSQL asli (skema dari schema/); RefreshDatabase diblokir, jadi pakai DatabaseTransactions.
 uses(TestCase::class, DatabaseTransactions::class);
-
-/**
- * Kelompok dengan satu mahasiswa, empat dosen, berita acara terkonfirmasi, dan revisi terbuka.
- *
- * @return array{student: User, lecturers: array<string, int>, groupId: int, revision: Revision}
- */
-function revisiKelompok(): array
-{
-    sinkronkanUrutanId();
-
-    $program = Seed::program('RV'.random_int(100, 999));
-    $period = Seed::period($program);
-    $student = Seed::user(AccountType::Student, $program);
-    $lecturers = [];
-    foreach (['supervisor_1', 'supervisor_2', 'examiner_1', 'examiner_2'] as $role) {
-        $lecturers[$role] = Seed::user(AccountType::Lecturer, $program)->id;
-    }
-
-    $groupId = Seed::group($program, $period, $lecturers['supervisor_1'], ['version' => 1]);
-    $registration = Seed::registration($student->id, $period, [], 'eligible');
-    DB::table('group_members')->insert([
-        'ta_group_id' => $groupId, 'student_id' => $student->id, 'ta_registration_id' => $registration,
-        'is_active' => true, 'joined_at' => now(),
-    ]);
-    $stage = Seed::stage($program, $period, 'Seminar Proposal');
-
-    $revisionId = Modul2RevisionDemoSeeder::seed($groupId, $stage, $lecturers, $student->id);
-
-    return ['student' => $student, 'lecturers' => $lecturers, 'groupId' => $groupId, 'revision' => Revision::query()->findOrFail($revisionId)];
-}
-
-/**
- * Data contoh (id eksplisit) membuat urutan id PostgreSQL tertinggal, jadi sinkronkan sebelum menyisipkan baris uji.
- * setval tidak ikut dibatalkan transaksi, tetapi hanya memajukan urutan sehingga tidak berbahaya.
- */
-function sinkronkanUrutanId(): void
-{
-    foreach (DB::select("select table_name from information_schema.columns where table_schema = current_schema() and column_name = 'id'") as $row) {
-        $tabel = $row->table_name;
-        $urutan = DB::selectOne('select pg_get_serial_sequence(?, ?) as s', [$tabel, 'id'])->s;
-        if ($urutan !== null) {
-            DB::statement("select setval('{$urutan}', greatest((select coalesce(max(id), 0) from \"{$tabel}\"), (select last_value from {$urutan})), true)");
-        }
-    }
-}
 
 function pdfRevisi(): UploadedFile
 {
@@ -79,7 +31,7 @@ it('mengarahkan tamu ke halaman login', function (): void {
 });
 
 it('menampilkan revisi kelompok dari basis data', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
@@ -94,7 +46,7 @@ it('menampilkan revisi kelompok dari basis data', function (): void {
 });
 
 it('menampilkan keadaan kosong bila revisi belum dibuka', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $k['revision']->delete();
     $this->actingAs($k['student']);
 
@@ -102,14 +54,14 @@ it('menampilkan keadaan kosong bila revisi belum dibuka', function (): void {
 });
 
 it('menolak dosen', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs(User::query()->findOrFail($k['lecturers']['supervisor_1']));
 
     Livewire::test(StudentRevisionPage::class)->assertForbidden();
 });
 
 it('mewajibkan berkas revisi', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
@@ -120,7 +72,7 @@ it('mewajibkan berkas revisi', function (): void {
 });
 
 it('menahan kiriman bila ada lembar yang belum ditanggapi', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
@@ -135,7 +87,7 @@ it('menahan kiriman bila ada lembar yang belum ditanggapi', function (): void {
 });
 
 it('menyimpan kiriman revisi dan tanggapannya ke basis data', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
@@ -162,7 +114,7 @@ it('menyimpan kiriman revisi dan tanggapannya ke basis data', function (): void 
 });
 
 it('menerima kiriman kedua setelah revisi dikembalikan dosen', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
@@ -189,7 +141,7 @@ it('menerima kiriman kedua setelah revisi dikembalikan dosen', function (): void
 });
 
 it('menolak kiriman saat revisi sudah selesai', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $k['revision']->forceFill(['status' => RevisionStatus::Completed, 'completed_at' => now()])->save();
     $this->actingAs($k['student']);
 
@@ -199,7 +151,7 @@ it('menolak kiriman saat revisi sudah selesai', function (): void {
 });
 
 it('merender halaman penuh bersama tanda pada menu Revisi', function (): void {
-    $k = revisiKelompok();
+    $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
 
     $this->get('/revisi')->assertOk()->assertSee('Revisi Pasca Seminar Proposal');

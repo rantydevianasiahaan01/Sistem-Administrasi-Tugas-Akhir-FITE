@@ -16,6 +16,7 @@
     $dosenPendingCount = 0;
     $studentGroupId = null;
     $revisiBadgeCount = 0;
+    $dosenRevisiCount = 0;
 
     if (
         $user instanceof \App\Models\User
@@ -59,6 +60,15 @@
         }
     }
 
+    // F09.3: jumlah revisi yang menunggu keputusan dosen yang login.
+    if ($role === 'dosen' && $user instanceof \App\Models\User && Route::has('m2.revisions.approvals')) {
+        try {
+            $dosenRevisiCount = app(\App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace::class)->pendingCountFor($user->id);
+        } catch (\Throwable) {
+            $dosenRevisiCount = 0;
+        }
+    }
+
     $isKelompokActive = request()->routeIs('m1.kelompok.*', 'm1.groups.*', 'm1.bimbingan.*', 'm1.dokumen.*', 'm1.topik.*');
     $isAsesmenActive = request()->routeIs('m2.submissions.*', 'm2.asesmen.*', 'm2.schedules.*', 'm2.jadwal.*', 'm2.revisions.*', 'm2.revisi.*');
     $isSubmissionsActive = request()->routeIs('m2.submissions.*');
@@ -80,7 +90,7 @@
     x-data="{
         ciut: localStorage.getItem('fite-sidebar-ciut') === '1',
         openKelompok: @js($isKelompokActive),
-        openAsesmen: @js($isAsesmenActive || $ajuanBadgeCount > 0 || $dosenPendingCount > 0),
+        openAsesmen: @js($isAsesmenActive || $ajuanBadgeCount > 0 || $dosenPendingCount > 0 || $dosenRevisiCount > 0),
     }"
     x-init="$watch('ciut', v => localStorage.setItem('fite-sidebar-ciut', v ? '1' : '0'))"
     x-on:fite-toggle-sidebar.window="ciut = !ciut"
@@ -616,6 +626,28 @@
                         </span>
                     @endif
                 </a>
+
+                @if (Route::has('m2.revisions.approvals'))
+                    <a
+                        href="{{ route('m2.revisions.approvals') }}"
+                        wire:navigate
+                        @class([
+                            'flex min-h-9 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors',
+                            'bg-[#EEF5FD] font-semibold text-[#004C99]' => request()->routeIs('m2.revisions.approvals'),
+                            'text-[#4B5563] hover:bg-[#F3F4F6] hover:text-fite-text' => ! request()->routeIs('m2.revisions.approvals'),
+                        ])
+                    >
+                        <span class="flex-1">Persetujuan Revisi</span>
+                        @if ($dosenRevisiCount > 0)
+                            <span
+                                class="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-fite-danger px-1.5 text-[11px] font-semibold leading-none text-white"
+                                aria-label="{{ $dosenRevisiCount }} menunggu keputusan"
+                            >
+                                {{ $dosenRevisiCount }}
+                            </span>
+                        @endif
+                    </a>
+                @endif
 
                 <a
                     href="{{ $pengujiDsnReady ? route($pengujiDsnRoute) : '#' }}"

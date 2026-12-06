@@ -170,7 +170,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
-| Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
+| Halaman dosen `/persetujuan-revisi` (daftar menunggu dan riwayat, tinjau berkas dan tanggapan, setujui atau kembalikan dengan catatan), penyimpanan `revision_approvals`, tanda jumlah pada sidebar dosen, 7 tes Pest pada PostgreSQL (branch `feat/m2-revisions-persetujuan-dosen`; belum ada frame Figma, mengikuti pola halaman Persetujuan Pembimbing 1) | `Revisions/Livewire/LecturerRevisionApprovalPage.php`, `Revisions/Views/livewire/lecturer-revision-approval-page.blade.php`, `tests/Features/Modul2/Revisions/LecturerRevisionApprovalPageTest.php` | ✅ |
+| Policy terpisah, notifikasi ke mahasiswa saat dikembalikan | — | ⬜ |
 
 **F09.2 (6 Des 2026, branch `feat/m2-revisions-unggah-tanggapan`) — 🟡 logika v2.1 selesai:**
 
@@ -252,3 +253,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 6 Des 2026 | `F09.2` 🟡: logika unggah revisi dan tanggapan per lembar masukan selesai; 166 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
