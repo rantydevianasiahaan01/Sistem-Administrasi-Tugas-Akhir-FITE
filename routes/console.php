@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // Modul 1 · Files: bersihkan berkas yatim di disk privat (FR-M00-05).
 Schedule::command('files:prune-orphans')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('la:send-reminders')->hourly()->withoutOverlapping(); // FR-M04-15 AC1

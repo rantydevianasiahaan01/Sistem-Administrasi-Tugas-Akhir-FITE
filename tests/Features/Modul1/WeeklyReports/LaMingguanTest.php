@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+// WeeklyReports M04-06/-12/-13/-14/-15 dan Monitoring M04-08: LA mingguan (unggah, terlambat, persetujuan
+// Pembimbing Utama, pembatalan dan feedback Koordinator), pengingat LA, kelompok tidak aktif, halaman Koordinator.
+
+use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Files\FileAction;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Models\AccountType;
+use App\Models\User;
+use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
+use App\Modules\Modul1\Features\Monitoring\Livewire\GroupMonitoring;
+use App\Modules\Modul1\Features\Monitoring\Services\InactivityService;
+use App\Modules\Modul1\Features\WeeklyReports\Livewire\WeeklyReportRoom;
+use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
+use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportFileAccess;
+use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportService;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\Features\Modul1\Support\Seed;
+use Tests\TestCase;
+
+uses(TestCase::class, DatabaseTransactions::class);
+
+function laPdf(string $name = 'LA.pdf'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n".$name);
+}
+
+function laActor($test, User $user): RoomActor
+{
+    $gate = app(GroupAccessGate::class);
+
+    return RoomActor::of($gate, $gate->summary($test->group), $user);
+}
+
+beforeEach(function () {
+    // Periode mulai Senin 17 Agt 2026; sekarang Kamis 3 Sep 2026 10.00 WIB = minggu ke-3 (tenggat Jumat 23.59).
+    $this->travelTo(CarbonImmutable::parse('2026-09-03 10:00', 'Asia/Jakarta'));
+    Seed::bindRealReaders();
+    Storage::fake('local');
+
+    $this->if = Seed::program('IF');
+    $this->period = Seed::period($this->if);
+    $this->koor = Seed::user(AccountType::Coordinator, $this->if);
+    $this->p1 = Seed::user(AccountType::Lecturer, $this->if);
+    $this->p2 = Seed::user(AccountType::Lecturer, $this->if);
+    $this->luar = Seed::user(AccountType::Lecturer, $this->if);
+    $this->mhs1 = Seed::user(AccountType::Student, $this->if);
+    $this->mhs2 = Seed::user(AccountType::Student, $this->if);
+    $this->mhsLain = Seed::user(AccountType::Student, $this->if);
+
+    Seed::profile($this->if, $this->period);
+    Seed::stage($this->if, $this->period, 'Seminar Proposal');
+    $snapshot = app(ConfigurationSnapshotBuilder::class)->current($this->if, $this->period)->snapshot;
+    $this->group = Seed::group($this->if, $this->period, $this->koor->id, $snapshot, 'TAIF-3');
+    foreach ([$this->mhs1, $this->mhs2] as $s) {
+        DB::table('group_members')->insert([
+            'ta_group_id' => $this->group, 'student_id' => $s->id, 'is_active' => true, 'joined_at' => now(),
+            'ta_registration_id' => Seed::registration($s->id, $this->period, [], 'eligible'),
+        ]);
+    }
+    foreach (['supervisor_1' => $this->p1, 'supervisor_2' => $this->p2] as $role => $l) {
+        DB::table('group_lecturers')->insert([
+            'ta_group_id' => $this->group, 'lecturer_id' => $l->id, 'role' => $role, 'assigned_by' => $this->koor->id,
+            'assigned_at' => now(), 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => true, 'published_at' => now(), 'room_stage' => 'c']);
+});
+
+it('unggah LA: minggu berjalan tepat waktu, minggu lalu Terlambat; minggu depan 422; kedua kali 409; P1 dinotifikasi', function () {
+    $svc = app(WeeklyReportService::class);
+    $a = laActor($this, $this->mhs1);
+    expect($svc->currentWeek($a->group))->toBe(3);
+
+    $la3 = $svc->submit($a, 3, laPdf());
+    $la2 = $svc->submit($a, 2, laPdf());
+    expect($la3->status)->toBe('pending')->and($la3->is_late)->toBeFalse()
+        ->and($la2->is_late)->toBeTrue()
+        ->and($la3->period_start->toDateString())->toBe('2026-08-31')
+        ->and(DB::table('notifications')->where('notifiable_id', $this->p1->id)->count())->toBe(2);
+
+    expect(fn () => $svc->submit($a, 4, laPdf()))->toThrow(ValidationException::class);
+    expect(fn () => $svc->submit($a, 3, laPdf()))->toThrow(RuleViolationException::class);
+    expect(fn () => $svc->submit($a, 1, null))->toThrow(ValidationException::class);
+    expect(fn () => $svc->submit(laActor($this, $this->p1), 1, laPdf()))->toThrow(RuleViolationException::class);
+});
+
+it('LA ditolak sebelum pembimbing dipublikasikan', function () {
+    DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => false, 'room_stage' => 'b']);
+
+    expect(fn () => app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 1, laPdf()))->toThrow(RuleViolationException::class);
+});
+
+it('hanya Pembimbing Utama menyetujui / mengembalikan; dikembalikan dapat diunggah ulang (M04-12)', function () {
+    $svc = app(WeeklyReportService::class);
+    $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+
+    expect(fn () => $svc->approve(laActor($this, $this->p2), $la))->toThrow(RuleViolationException::class);
+    expect(fn () => $svc->return(laActor($this, $this->p1), $la, ' '))->toThrow(ValidationException::class);
+    $svc->return(laActor($this, $this->p1), $la, 'Lengkapi bagian kendala.');
+    expect($la->fresh()->status)->toBe('returned');
+
+    $baru = $svc->submit(laActor($this, $this->mhs2), 3, laPdf('LA2.pdf'));
+    expect($baru->id)->toBe($la->id)->and($baru->status)->toBe('pending')->and($baru->return_note)->toBeNull();
+
+    $svc->approve(laActor($this, $this->p1), $baru);
+    expect($baru->fresh()->status)->toBe('approved')->and($baru->fresh()->approved_by)->toBe($this->p1->id);
+    expect(fn () => $svc->approve(laActor($this, $this->p1), $baru->fresh()))->toThrow(RuleViolationException::class);
+});
+
+it('Koordinator membatalkan LA (alasan wajib) lalu kelompok unggah ulang (M04-14)', function () {
+    $svc = app(WeeklyReportService::class);
+    $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+    $svc->approve(laActor($this, $this->p1), $la);
+
+    expect(fn () => $svc->cancel(laActor($this, $this->p1), $la->fresh(), 'x'))->toThrow(RuleViolationException::class);
+    expect(fn () => $svc->cancel(laActor($this, $this->koor), $la->fresh(), ''))->toThrow(ValidationException::class);
+    $svc->cancel(laActor($this, $this->koor), $la->fresh(), 'File bukan Form LA.');
+    expect($la->fresh()->status)->toBe('cancelled')
+        ->and($svc->pendingFor(laActor($this, $this->mhs1)))->toBe(1);
+
+    expect($svc->submit(laActor($this, $this->mhs1), 3, laPdf())->status)->toBe('pending');
+});
+
+it('feedback Koordinator: tipe wajib, HTML dibuang, disimpan terenkripsi, tanpa balasan (M04-13)', function () {
+    $svc = app(WeeklyReportService::class);
+    $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+
+    expect(fn () => $svc->feedback(laActor($this, $this->koor), $la, 'x', 'isi'))->toThrow(ValidationException::class);
+    expect(fn () => $svc->feedback(laActor($this, $this->mhs1), $la, 'direction', 'isi'))->toThrow(RuleViolationException::class);
+
+    $fb = $svc->feedback(laActor($this, $this->koor), $la, 'direction', '<script>x</script><b>Fokus</b> uji sensor');
+    expect($fb->fresh()->content)->toBe('xFokus uji sensor');
+    $raw = DB::table('la_feedbacks')->where('id', $fb->id)->value('content');
+    expect($raw)->not->toContain('Fokus');
+    expect(DB::table('notifications')->where('notifiable_id', $this->mhs2->id)->where('data', 'like', '%la_feedback%')->exists())->toBeTrue();
+});
+
+it('akses berkas LA: anggota, pembimbing, Koordinator; mahasiswa lain dan dosen luar tidak', function () {
+    $la = app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf());
+    $acc = app(WeeklyReportFileAccess::class);
+
+    expect($acc->resolve($la->file_id, $this->mhs2->id, FileAction::View))->toBeTrue()
+        ->and($acc->resolve($la->file_id, $this->p2->id, FileAction::View))->toBeTrue()
+        ->and($acc->resolve($la->file_id, $this->koor->id, FileAction::View))->toBeTrue()
+        ->and($acc->resolve($la->file_id, $this->mhsLain->id, FileAction::View))->toBeFalse()
+        ->and($acc->resolve($la->file_id, $this->luar->id, FileAction::View))->toBeFalse();
+});
+
+it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail mengarah ke minggu', function () {
+    $this->actingAs($this->mhs1)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))
+        ->assertOk()->assertSee('LA minggu ke-3')->assertSee('Tenggat setiap Jumat, 23.59 WIB');
+    $this->actingAs($this->mhsLain)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
+    $this->actingAs($this->luar)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
+
+    $this->actingAs($this->mhs1);
+    Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])
+        ->call('bukaUnggah', 3)->set('berkas', laPdf())->call('unggah')->assertHasNoErrors();
+    $la = WeeklyReport::query()->where('ta_group_id', $this->group)->sole();
+
+    $this->actingAs($this->p1)->get(route('m1.groups.weekly-reports.show', ['group' => $this->group, 'weeklyReport' => $la->id]))
+        ->assertRedirect(route('m1.groups.weekly-reports', ['group' => $this->group, 'w' => 3]));
+    $this->actingAs($this->p1);
+    Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Setujui')
+        ->call('buka', $la->id, 'setujui-la')->call('setujui')->assertHasNoErrors();
+    expect($la->fresh()->status)->toBe('approved');
+});
+
+it('pengingat LA H-1: hanya kelompok yang belum unggah, sekali per minggu (M04-15)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-09-04 08:00', 'Asia/Jakarta'));
+    $this->artisan('la:send-reminders')->assertSuccessful();
+    $this->artisan('la:send-reminders')->assertSuccessful();
+    expect(DB::table('notifications')->where('notifiable_id', $this->mhs1->id)->where('data', 'like', '%la_reminder%')->count())->toBe(1);
+
+    DB::table('notifications')->delete();
+    app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf());
+    $this->artisan('la:send-reminders')->assertSuccessful();
+    expect(DB::table('notifications')->where('data', 'like', '%la_reminder%')->count())->toBe(0);
+});
+
+it('kelompok tidak aktif setelah N minggu tanpa MoM disetujui maupun LA; LA baru mengaktifkan (M04-08)', function () {
+    $gate = app(GroupAccessGate::class);
+    $svc = app(InactivityService::class);
+    // Tanpa aktivitas sejak mulai periode (17 Agt) → 2 minggu ≥ ambang 2.
+    expect($svc->evaluate($gate->summary($this->group))['status'])->toBe('tidak_aktif')
+        ->and($svc->evaluate($gate->summary($this->group))['missing'])->toBe([1, 2]);
+
+    app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf());
+    $e = $svc->evaluate($gate->summary($this->group));
+    expect($e['status'])->toBe('aktif')->and($e['last_la'])->not->toBeNull();
+
+    $this->travelTo(CarbonImmutable::parse('2026-09-11 10:00', 'Asia/Jakarta'));
+    expect($svc->evaluate($gate->summary($this->group))['status'])->toBe('peringatan');
+});
+
+it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {
+    $this->actingAs($this->koor)->get(route('m1.monitoring.index'))->assertOk()->assertSee('Pemantauan Kelompok')->assertSee('TAIF-3')->assertSee('Tidak aktif');
+    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()->assertSee('LA mingguan');
+    $this->actingAs($this->p1)->get(route('m1.monitoring.index'))->assertForbidden();
+    $this->actingAs($this->mhs1)->get(route('m1.validasi-mom.index'))->assertForbidden();
+
+    $this->actingAs($this->koor);
+    Livewire::test(GroupMonitoring::class)->call('ingatkan', $this->group)->assertSee('Pengingat dikirim');
+    expect(DB::table('notifications')->whereIn('notifiable_id', [$this->mhs1->id, $this->p1->id])->where('data', 'like', '%inactivity_reminder%')->count())->toBe(2);
+});

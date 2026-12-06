@@ -139,7 +139,7 @@ return [
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
-                ['label' => 'Validasi MoM & LA MoM', 'route' => 'm1.validasi-mom.index'],
+                ['label' => 'Validasi MoM & LA', 'route' => 'm1.validasi-mom.index'],
                 ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index'],
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [

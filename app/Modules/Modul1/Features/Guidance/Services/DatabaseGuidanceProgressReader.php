@@ -40,6 +40,12 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
         return $out;
     }
 
+    public function approvedMomCodes(int $groupId, int $week): array
+    {
+        return MeetingMinute::query()->where('ta_group_id', $groupId)->where('week_number', $week)->where('status', 'approved')
+            ->orderBy('sequence_number')->get()->map(fn (MeetingMinute $m) => $m->code())->values()->all();
+    }
+
     public function lastApprovedMeeting(int $groupId): ?DateTimeImmutable
     {
         $d = MeetingMinute::query()->where('ta_group_id', $groupId)->where('status', 'approved')->max('meeting_date');

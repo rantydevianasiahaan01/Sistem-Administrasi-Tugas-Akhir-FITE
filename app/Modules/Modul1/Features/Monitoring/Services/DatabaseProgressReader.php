@@ -34,6 +34,7 @@ final class DatabaseProgressReader implements ProgressReader
         private readonly ConfigurationReader $config,
         private readonly TimelineWindowService $timeline,
         private readonly GuidanceProgressReader $guidance,
+        private readonly InactivityService $inactivity,
     ) {}
 
     public function forStudent(int $userId): ?GroupProgress
@@ -125,9 +126,7 @@ final class DatabaseProgressReader implements ProgressReader
             $min = self::DEFAULT_MINIMUM;
         }
         // Kemajuan kelompok = anggota dengan bimbingan valid paling sedikit (syarat maju berlaku per mahasiswa).
-        $valid = $g->members === [] ? 0 : min(array_map(fn ($m) => $this->guidance->validCount($g->id, $m->studentId), $g->members));
-        $lastGuidance = $this->guidance->lastApprovedMeeting($g->id)?->format('Y-m-d');
-        $lastReport = DB::table('weekly_activity_reports')->where('ta_group_id', $g->id)->where('status', 'approved')->max('submitted_at');
+        $act = $this->inactivity->evaluate($g);
 
         return new GroupProgress(
             groupId: $g->id,
@@ -136,11 +135,11 @@ final class DatabaseProgressReader implements ProgressReader
             currentTitle: $g->currentTitle,
             roomStage: $g->roomStage,
             supervisorsPublished: $g->supervisorsPublished,
-            guidance: new GuidanceProgress($valid, $min),
-            lastGuidanceAt: $lastGuidance ? new DateTimeImmutable((string) $lastGuidance) : null,
-            lastWeeklyReportAt: $lastReport ? new DateTimeImmutable((string) $lastReport) : null,
-            missingWeeklyReports: 0, // dihitung fitur Laporan Mingguan (belum dibangun)
-            isInactive: false,
+            guidance: new GuidanceProgress($act['valid_min'], $min),
+            lastGuidanceAt: $act['last_mom']?->toDateTimeImmutable(),
+            lastWeeklyReportAt: $act['last_la']?->toDateTimeImmutable(),
+            missingWeeklyReports: count($act['missing']),
+            isInactive: $act['status'] === 'tidak_aktif',
         );
     }
 }

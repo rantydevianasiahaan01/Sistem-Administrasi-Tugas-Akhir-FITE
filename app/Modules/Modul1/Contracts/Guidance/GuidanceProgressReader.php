@@ -24,6 +24,9 @@ interface GuidanceProgressReader
      */
     public function coordinatorQueue(array $groupIds): array;
 
+    /** Kode MoM disetujui pada minggu ke-n (rujukan pengisian LA, FR-M04-12), mis. ['#03-04']. @return list<string> */
+    public function approvedMomCodes(int $groupId, int $week): array;
+
     /** Tanggal MoM disetujui terakhir kelompok (untuk pemantauan kelompok tidak aktif). */
     public function lastApprovedMeeting(int $groupId): ?\DateTimeImmutable;
 }
