@@ -5,6 +5,13 @@
     {{ filled($title ?? null) ? $title.' - '.config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
 </title>
 
-<link rel="icon" href="/favicon.ico" sizes="any">
+{{-- Ikon Institut Teknologi Del (tab browser, bookmark, layar utama ponsel) --}}
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#0066CC">
+
+@include('partials.tema')
 
 @vite(['resources/css/app.css', 'resources/js/app.js'])

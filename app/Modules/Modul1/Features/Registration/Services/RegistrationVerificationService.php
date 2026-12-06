@@ -42,7 +42,11 @@ final class RegistrationVerificationService
             ])
             ->when($periodIds !== null, fn ($q) => $q->whereIn('academic_period_id', $periodIds))
             ->when(isset($filters['period_id']), fn ($q) => $q->where('academic_period_id', $filters['period_id']))
-            ->where('status', $filters['status'] ?? 'pending')
+            // 'all' = semua yang sudah diajukan (Figma K02 "Antrean kelayakan"): menunggu verifikasi di atas.
+            ->when(($filters['status'] ?? 'pending') === 'all',
+                fn ($q) => $q->where('status', '<>', 'draft')
+                    ->orderByRaw("case status when 'pending' then 0 when 'needs_fix' then 1 else 2 end"),
+                fn ($q) => $q->where('status', $filters['status'] ?? 'pending'))
             ->when(isset($filters['search']) && $filters['search'] !== '', function ($q) use ($filters) {
                 $term = '%'.mb_strtolower($filters['search']).'%';
                 $q->whereHas('student', fn ($s) => $s->whereRaw('lower(name) like ?', [$term])->orWhere('username', 'like', $term));

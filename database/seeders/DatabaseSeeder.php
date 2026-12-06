@@ -28,6 +28,7 @@ class DatabaseSeeder extends Seeder
             StudyProgramSeeder::class,
             ContractSampleSeeder::class,
             DemoUserSeeder::class,
+            EligibilityRequirementSeeder::class,
             Modul2RevisionDemoSeeder::class,
             Modul2ExamRoomDemoSeeder::class,
         ]);

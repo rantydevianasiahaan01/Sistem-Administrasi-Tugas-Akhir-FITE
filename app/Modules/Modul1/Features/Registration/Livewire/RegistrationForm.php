@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Registration\Livewire;
 
 use App\Contracts\Modul1\Common\ContractException;
+use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\User;
 use App\Modules\Modul1\Features\Registration\Models\EligibilityRequirement;
 use App\Modules\Modul1\Features\Registration\Models\TaRegistration;
@@ -101,6 +102,8 @@ final class RegistrationForm extends Component
                 ->where('study_program_id', $user->study_program_id)->where('academic_period_id', $period->id)
                 ->where('is_active', true)->orderBy('id')->get(),
             'maxMb' => StudentRegistrationService::evidenceRule()->maxSizeMb,
+            'student' => $user,
+            'programCode' => $user->study_program_id !== null ? app(PeriodReader::class)->studyProgram($user->study_program_id)->code : null,
         ]);
     }
 
@@ -152,10 +155,15 @@ final class RegistrationForm extends Component
         }
     }
 
+    /**
+     * Pendaftaran milik mahasiswa. Figma M-01a: formulir tampil sejak awal (tanpa tombol "Mulai"), jadi draf
+     * dibuat otomatis saat pertama kali Simpan Draf / Kirim.
+     */
     private function registration(): TaRegistration
     {
-        return app(StudentRegistrationService::class)->current($this->user())
-            ?? abort(404, 'Anda belum punya pendaftaran.');
+        $service = app(StudentRegistrationService::class);
+
+        return $service->current($this->user()) ?? $service->create($this->user());
     }
 
     private function user(): User

@@ -13,10 +13,10 @@
     @else
         <div class="space-y-4">
             @foreach ($pending as $p)
-                <section wire:key="pending-{{ $p->id }}" class="rounded-xl border border-fite-border bg-white p-6">
+                <section wire:key="pending-{{ $p->id }}" class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-semibold text-fite-text">{{ $p->title }}</h2>
+                            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $p->title }}</h2>
                             <p class="text-sm text-fite-text-secondary">Bidang: {{ $p->field }}</p>
                         </div>
                         <div class="flex gap-2">
@@ -41,7 +41,7 @@
     @endif
 
     @if ($claimed->isNotEmpty())
-        <h2 class="text-lg font-semibold text-fite-text">Usulan yang Anda ambil</h2>
+        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Usulan yang Anda ambil</h2>
         <x-ui.table :headers="['Judul', 'Status']">
             @foreach ($claimed as $p)
                 <tr wire:key="claimed-{{ $p->id }}">

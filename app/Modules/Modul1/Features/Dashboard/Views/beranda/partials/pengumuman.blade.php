@@ -1,78 +1,50 @@
-{{-- Pengumuman Beranda (FR-M00-13 lewat AnnouncementFeed): maks. 5, disematkan di atas, filter kategori --}}
+{{--
+    Pengumuman Beranda (FR-M00-13 lewat AnnouncementFeed): maks. 5, disematkan di atas.
+    Tampilan HTML v6 AnnSection / Figma K01·M01: judul "Pengumuman" + tombol "Lihat Semua",
+    kartu berlabel [Kategori] · Disematkan · Lampiran PDF, tanggal di kanan.
+--}}
 @php
     $warna = [
-        'fite' => 'bg-fite-tint text-fite-primary',
-        'baaf' => 'bg-[#FFF6D6] text-[#8A6100]',
-        'coordinator' => 'bg-[#E3F5F8] text-[#0F6674]',
-        'info' => 'bg-[#EEF0F3] text-[#4B5563]',
+        'fite' => 'bg-[#EFF6FF] text-[#0B4F99]',
+        'baaf' => 'bg-[#FFFBEB] text-[#973C00]',
+        'coordinator' => 'bg-[#ECFEFF] text-[#0E6672]',
+        'info' => 'bg-[#F1F5F9] text-[#314158]',
     ];
-    $kategori = collect($pengumuman)->mapWithKeys(fn ($p) => [$p['category'] => $p['category_label']]);
 @endphp
 
-<section x-data="{ kategori: '' }" class="space-y-3">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h2 class="flex items-center gap-2 text-lg font-semibold text-fite-text">
-                <flux:icon.megaphone variant="outline" class="size-5 text-fite-primary" /> Pengumuman
-            </h2>
-            <p class="mt-1 text-xs text-fite-text-secondary">
-                Informasi akademik dan administrasi terkini.
-                @if (Route::has('m1.announcements.index'))
-                    <a href="{{ route('m1.announcements.index') }}" wire:navigate class="font-medium text-fite-primary hover:underline">Lihat semua</a>
-                @endif
-            </p>
-        </div>
-
-        @if ($kategori->count() > 1)
-            <label class="block text-xs text-fite-text-secondary sm:w-[230px]">
-                Kategori
-                <select x-model="kategori" class="mt-1 h-11 w-full rounded-lg border border-fite-border bg-white px-3 text-sm text-fite-text focus:border-fite-primary focus:outline-none">
-                    <option value="">Semua kategori</option>
-                    @foreach ($kategori as $key => $label)
-                        <option value="{{ $key }}">{{ $label }}</option>
-                    @endforeach
-                </select>
-            </label>
+<section>
+    <div class="flex items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-fite-text">Pengumuman</h2>
+        @if (Route::has('m1.announcements.index'))
+            <x-ui.button variant="secondary" :href="route('m1.announcements.index')" wire:navigate>Lihat Semua</x-ui.button>
         @endif
     </div>
 
     @if ($pengumuman === [])
-        <x-ui.empty-state
+        <x-ui.empty-state class="mt-4"
             title="Belum ada pengumuman"
             :description="($tersedia ?? false) ? 'Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.' : 'Fitur pengumuman sedang dikembangkan.'"
         />
     @endif
 
-    @foreach ($pengumuman as $p)
-        <article
-            x-show="kategori === '' || kategori === @js($p['category'])"
-            @class([
-                'rounded-xl border border-fite-border bg-white p-5',
-                'border-l-[3px] border-l-fite-primary' => $p['pinned'],
-            ])
-        >
-            <div class="flex flex-wrap items-center gap-3">
-                <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $warna[$p['category']] ?? $warna['info'] }}">{{ $p['category_label'] }}</span>
-                @if ($p['pinned'])
-                    <span class="text-xs font-medium text-fite-primary">Disematkan</span>
-                @endif
-                <span class="text-xs text-fite-text-secondary">{{ \App\Shared\Support\TanggalWib::tanggal($p['published_at']) }}</span>
-            </div>
-            <h3 class="mt-3 text-lg font-semibold text-fite-text">
-                <a href="{{ $p['url'] }}" wire:navigate class="hover:underline">{{ $p['title'] }}</a>
-            </h3>
-            <p class="mt-2 whitespace-pre-line text-sm text-fite-text-secondary">{{ $p['excerpt'] }}</p>
-
-            @if ($p['attachment'])
-                <div class="mt-4 flex items-center gap-3 rounded-lg bg-fite-bg p-3">
-                    <flux:icon.document-text variant="outline" class="size-5 shrink-0 text-fite-primary" />
-                    <div class="min-w-0 flex-1 text-xs">
-                        <p class="truncate text-fite-primary">{{ $p['attachment']['name'] }}</p>
-                        <p class="text-fite-primary">{{ \App\Shared\Support\UkuranBerkas::format((int) $p['attachment']['size']) }}</p>
+    <div class="mt-4 space-y-3">
+        @foreach ($pengumuman as $p)
+            <a href="{{ $p['url'] }}" wire:navigate class="block rounded-xl border border-fite-border bg-white p-5 shadow-fite-card transition-colors hover:border-fite-input">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <x-ui.badge-status class="{{ $warna[$p['category']] ?? $warna['info'] }}" tone="none">[{{ $p['category_label'] }}]</x-ui.badge-status>
+                        @if ($p['pinned'])
+                            <x-ui.badge-status tone="muted">Disematkan</x-ui.badge-status>
+                        @endif
+                        @if ($p['attachment'])
+                            <x-ui.badge-status tone="muted">Lampiran PDF</x-ui.badge-status>
+                        @endif
                     </div>
-                    <livewire:modul1-files::file-link :file-id="$p['attachment']['file_id']" label="Unduh PDF" wire:key="beranda-att-{{ $p['attachment']['file_id'] }}" />
+                    <span class="text-xs text-fite-text-secondary">{{ \App\Shared\Support\TanggalWib::pendek($p['published_at']) }}</span>
                 </div>
-            @endif
-        </article>
-    @endforeach
+                <h3 class="mt-3 text-[15px] font-medium text-fite-text">{{ $p['title'] }}</h3>
+                <p class="mt-1.5 line-clamp-2 whitespace-pre-line text-sm text-fite-text-secondary">{{ $p['excerpt'] }}</p>
+            </a>
+        @endforeach
+    </div>
 </section>

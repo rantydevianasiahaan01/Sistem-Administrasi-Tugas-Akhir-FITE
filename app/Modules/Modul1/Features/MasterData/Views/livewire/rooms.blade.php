@@ -1,7 +1,8 @@
+{{-- Ruangan (Figma "PERUBAHAN · HTML v6" B09): kolom Nama, kapasitas angka saja, tanpa kotak cari. --}}
 <div class="space-y-6">
-    <x-ui.page-header title="Ruangan" description="Ruangan untuk penjadwalan seminar dan sidang. Ruangan nonaktif tidak bisa dipilih di jadwal.">
+    <x-ui.page-header title="Ruangan" description="Ruangan untuk jadwal seminar dan sidang (dipakai Modul 2).">
         @unless ($showForm)
-            <x-ui.button icon="plus" wire:click="create">Tambah ruangan</x-ui.button>
+            <x-ui.button wire:click="create">+ Tambah ruangan</x-ui.button>
         @endunless
     </x-ui.page-header>
 
@@ -13,8 +14,8 @@
     @endif
 
     @if ($showForm)
-        <section class="rounded-xl border border-fite-border bg-white p-6">
-            <h2 class="text-lg font-semibold text-fite-text">{{ $editingId ? 'Ubah ruangan' : 'Ruangan baru' }}</h2>
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $editingId ? 'Ubah ruangan' : 'Ruangan baru' }}</h2>
 
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="name" label="Nama ruangan" placeholder="GD 511" />
@@ -29,12 +30,8 @@
         </section>
     @endif
 
-    <div class="max-w-xs">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama atau lokasi" aria-label="Cari ruangan" />
-    </div>
-
     <x-ui.table
-        :headers="['Ruangan', 'Lokasi', 'Kapasitas', 'Status', '']"
+        :headers="['Nama', 'Lokasi', 'Kapasitas', 'Status', '']"
         :empty="$rooms->isEmpty()"
         empty-title="Belum ada ruangan"
         empty-description="Tambahkan ruangan yang dipakai untuk seminar dan sidang."
@@ -43,15 +40,15 @@
             <tr wire:key="room-{{ $room->id }}">
                 <td class="font-medium">{{ $room->name }}</td>
                 <td>{{ $room->location }}</td>
-                <td>{{ $room->capacity }} orang</td>
+                <td class="text-end tabular-nums">{{ $room->capacity }}</td>
                 <td><x-ui.badge-status :status="$room->is_active ? 'aktif' : 'nonaktif'" /></td>
-                <td class="text-end">
-                    <div class="flex flex-wrap justify-end gap-1">
+                <td>
+                    <div class="flex flex-wrap gap-1">
                         <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $room->id }})">Ubah</x-ui.button>
-                        <x-ui.button size="sm" variant="secondary" wire:click="toggle({{ $room->id }})">
+                        <x-ui.button size="sm" variant="ghost" wire:click="toggle({{ $room->id }})">
                             {{ $room->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                         </x-ui.button>
-                        <x-ui.button size="sm" variant="danger" wire:click="delete({{ $room->id }})"
+                        <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $room->id }})"
                             wire:confirm="Hapus ruangan {{ $room->name }}?">Hapus</x-ui.button>
                     </div>
                 </td>
