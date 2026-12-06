@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use App\Modules\Modul1\Modul1ServiceProvider;
 use App\Modules\Modul2\Modul2ServiceProvider;
+use App\Shared\Http\Middleware\EnsureStudentGrouped;
 use Illuminate\Support\Facades\Route;
 
 app()->booted(function () {
@@ -93,17 +94,28 @@ app()->booted(function () {
     Route::middleware([...Modul2ServiceProvider::WEB, 'auth'])->name('m2.')->group(function () use ($m2, $kunciMahasiswa) {
         foreach ($m2 as $name => [$uri, $view, $roles]) {
             if (Route::has("m2.$name")) {
-                continue; // fitur asli Kelompok 5 sudah ada
+                continue; // fitur asli Kelompok 5 sudah ada (gembok dipasang di bawah)
             }
             $route = is_array($view)
                 ? Route::view($uri, 'modul1-prototypes::pages.m2-per-peran', ['peta' => $view])->middleware("role:$roles")->name($name)
                 : Route::view($uri, "modul1-prototypes::pages.$view")->middleware("role:$roles")->name($name);
             // Mahasiswa baru bisa membuka halaman ini setelah Layak + dipetakan ke kelompok (menu requires=kelompok).
             if (in_array($name, $kunciMahasiswa, true)) {
-                $route->middleware(\App\Shared\Http\Middleware\EnsureStudentGrouped::class);
+                $route->middleware(EnsureStudentGrouped::class);
             }
         }
     });
+
+    // Halaman ASLI Kelompok 5 di menu mahasiswa yang berlabel requires=kelompok (mis. /revisi, PR #71)
+    // ikut digembok tanpa mengubah file Modul 2: middleware ditambahkan pada objek rutenya.
+    // Nama rute yang didaftarkan lewat ->name() baru terbaca setelah lookup disegarkan.
+    app('router')->getRoutes()->refreshNameLookups();
+    foreach ($kunciMahasiswa as $name) {
+        $asli = app('router')->getRoutes()->getByName("m2.$name");
+        if ($asli !== null && ! in_array(EnsureStudentGrouped::class, $asli->middleware(), true)) {
+            $asli->middleware(EnsureStudentGrouped::class);
+        }
+    }
 
     app('router')->getRoutes()->refreshNameLookups();
 });

@@ -92,7 +92,8 @@ return [
                 // Halaman asli Kelompok 5 (PR #56, F06.1): /pengajuan-seminar-sidang.
                 ['label' => 'Pengajuan Seminar/Sidang', 'route' => 'm2.submissions.index', 'requires' => 'kelompok', 'badge' => 'ajuan'],
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index', 'requires' => 'kelompok'],
-                ['label' => 'Revisi', 'route' => 'm2.revisions.mine', 'requires' => 'kelompok'],
+                // Halaman asli Kelompok 5 (PR #71, F09.2): /revisi (unggah revisi + tanggapan per lembar masukan).
+                ['label' => 'Revisi', 'route' => 'm2.revisions.index', 'requires' => 'kelompok', 'badge' => 'revisi'],
             ]],
             ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'children' => [
                 ['label' => 'Nilai', 'route' => 'm2.final-grades.mine', 'requires' => 'kelompok'],
@@ -110,7 +111,8 @@ return [
             ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
-                ['label' => 'Persetujuan', 'route' => 'm2.submissions.queue'],
+                // Halaman asli Kelompok 5 (PR #69, F06.3/F06.5/F06.6): /persetujuan-pembimbing.
+                ['label' => 'Persetujuan Pembimbing', 'route' => 'm2.submissions.approvals', 'badge' => 'persetujuan'],
                 // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
                 ['label' => 'Anak Penguji', 'route' => 'm1.lecturer.examined',
                     'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],

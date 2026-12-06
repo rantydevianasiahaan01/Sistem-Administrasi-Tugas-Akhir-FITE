@@ -283,3 +283,14 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
 - Label "Prototipe tampilan · data contoh…" dihilangkan; halaman prototipe tampil polos.
 - Tes: `tests/Features/Modul1/Readiness/KesiapanMajuTest.php`. Seluruh suite: 537 lulus.
 - Penelusuran semua tautan menu dan isi halaman untuk tiap peran (mahasiswa, dosen, koordinator, BAAF): tanpa 404/500.
+
+## Tahap 15 — Sinkron main (PR #69–#72)
+
+- `sidebar-nav` dan `app-header` milik Modul 1 tetap memakai versi berbasis `config/modul1.php` (gembok + lencana);
+  fitur baru dari sidebar Kelompok 5 dipindahkan ke konfigurasi:
+  - Mahasiswa › Seminar & Sidang › **Revisi** → halaman asli `/revisi` (`m2.revisions.index`, F09.2) + lencana `revisi`.
+  - Dosen › Seminar & Sidang › **Persetujuan Pembimbing** → `/persetujuan-pembimbing` (`m2.submissions.approvals`, F06.3)
+    + lencana `persetujuan` (`SubmissionService::supervisorPendingCount`).
+- Halaman asli Modul 2 di menu mahasiswa ber-`requires=kelompok` ikut digembok `EnsureStudentGrouped`
+  (dipasang pada objek rute dari Prototypes/routes, tanpa mengubah file Modul 2).
+- Seluruh suite: 586 lulus.

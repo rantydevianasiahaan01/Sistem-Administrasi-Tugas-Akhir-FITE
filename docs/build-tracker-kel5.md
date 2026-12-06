@@ -15,11 +15,11 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`, `F08.3`, `F08.5`, `F08.6`, `F08.9` 🟡 (logika + tes v2.1 lolos) |
-| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`, `F09.3`, `F09.4` 🟡 (logika + tes v2.1 lolos) |
+| M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika + tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 11 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.3, F09.4, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 12 fitur 🟡 (F06.5, F08.2, F08.3, F08.5, F08.6, F08.9, F09.1, F09.2, F09.3, F09.4, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -154,7 +154,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
 | F09.1 | Daftar revisi wajib otomatis dari file feedback | M | 3 | 🟡 | 🟡 |
-| F09.2 | Unggah dokumen revisi disertai tanggapan per lembar | M | 3 | 🟡 | ⬜ |
+| F09.2 | Unggah dokumen revisi disertai tanggapan per lembar | M | 3 | 🟡 | 🟡 |
 | F09.3 | Approval revisi oleh penguji dan pembimbing | M | 5 | 🟢 | 🟡 |
 | F09.4 | Tenggat oleh Ketua Sidang, pengingat, & eskalasi | M | 5 | 🟡 | 🟡 |
 
@@ -171,6 +171,14 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 |---|---|---|
 | Enum & DTO revisi, `RevisionApprovalService`, Form Request (`ApproveRevisionRequest`, `RequestRevisionChangesRequest`), 13 tes Pest | `Revisions/Data/*`, `Revisions/Services/RevisionApprovalService.php`, `Revisions/Http/Requests/*`, `tests/Features/Modul2/Revisions/RevisionApprovalServiceTest.php` | ✅ |
 | Model `revisions` & `revision_approvals`, route, Policy | — | ⬜ migrasi `schema/` tersedia (PR #57) |
+
+**F09.2 (6 Des 2026, branch `feat/m2-revisions-unggah-tanggapan`) — 🟡 logika v2.1 selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| DTO `RevisionResponse`/`RevisionSubmissionRecord`/`RevisionSubmissionResult`, `RevisionSubmissionService::submit()`, `SubmitRevisionRequest` (PDF maks 10 MB), 12 tes Pest (AC-F09.2-01 s.d. -05) | `Revisions/Data/*`, `Revisions/Services/RevisionSubmissionService.php`, `Revisions/Http/Requests/SubmitRevisionRequest.php`, `tests/Features/Modul2/Revisions/RevisionSubmissionServiceTest.php` | ✅ |
+| Halaman mahasiswa `/revisi` sesuai Figma (semua keadaan), route, tanda pada menu Revisi, data contoh sementara (cache), 9 tes Pest (branch `feat/m2-revisions-halaman-unggah`) | `Revisions/Livewire/StudentRevisionPage.php`, `Revisions/Views/*`, `Revisions/Services/RevisionDemoStore.php`, `tests/Features/Modul2/Revisions/StudentRevisionPageTest.php` | ✅ |
+| Model `revision_submissions`/`revision_responses`, penyimpanan berkas nyata, Policy mahasiswa | — | ⬜ menunggu sambung Model |
 
 **F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
 
@@ -237,5 +245,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 5 Des 2026 | Migrasi `schema/` M06–M09 masuk `main` (PR #55, #57; disetujui K4). `F09.3` diselaraskan ke v2.0: status `in_progress`/`returned`/`completed`, keputusan hanya bila ada kiriman, 13 tes lolos (branch `fix/m2-revisions-status`) |
 | 5 Des 2026 | Migrasi `schema/` M10–M12 masuk `main` (PR #59, #60) |
 | 5 Des 2026 | PRD & ERD v2.1, build plan v1.1: mengikuti desain Figma (daftar hadir, berita acara, tenggat dan tanggapan revisi), F09.5 dihapus; 41 fitur, 144 SP |
+| 6 Des 2026 | Model Eloquent M08–M10 terpasang (17 model: 9 `Assessment`, 5 `Revisions`, 3 `FinalGrades`) dengan relasi, cast enum, dan tes kesesuaian terhadap skema PostgreSQL; belum dipakai layanan (branch `feat/m2-model-eloquent-m08-m10`) |
 | 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
 | 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |
+| 6 Des 2026 | `F09.2` 🟡: logika unggah revisi dan tanggapan per lembar masukan selesai; 166 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |

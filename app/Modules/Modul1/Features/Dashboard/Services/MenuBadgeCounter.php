@@ -10,6 +10,9 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionDemoStore;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
 use Throwable;
 
@@ -23,6 +26,8 @@ use Throwable;
  * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
  * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
  *                             (layanan Modul 2 F06.1, Kelompok 5; dihitung hanya bila layanannya tersedia)
+ * - mahasiswa.revisi        : 1 bila kelompok masih harus mengunggah revisi (Modul 2 F09.2, PR #71)
+ * - dosen.persetujuan       : pengajuan seminar/sidang yang menunggu persetujuan pembimbing (Modul 2 F06.3, PR #69)
  */
 final class MenuBadgeCounter implements MenuBadgeSource
 {
@@ -39,9 +44,9 @@ final class MenuBadgeCounter implements MenuBadgeSource
         try {
             return match ($role) {
                 'koordinator' => $this->coordinator($user),
-                'dosen' => $user->study_program_id === null ? [] : [
+                'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer'),
-                ],
+                ]) + ['persetujuan' => $this->persetujuan($user)],
                 'mahasiswa' => $this->student($user),
                 default => [],
             };
@@ -76,13 +81,41 @@ final class MenuBadgeCounter implements MenuBadgeSource
         $period = $user->study_program_id === null ? null : $this->periods->activePeriod($user->study_program_id);
 
         return ($period === null ? [] : ['pendaftaran' => $this->registrations->statusOf($user->id, $period->id) === 'needs_fix' ? 1 : 0])
-            + ['ajuan' => $this->ajuan($user)];
+            + ['ajuan' => $this->ajuan($user), 'revisi' => $this->revisi($user)];
+    }
+
+    /** Sama dengan sidebar Kelompok 5 (PR #69): SubmissionService::supervisorPendingCount. */
+    private function persetujuan(User $user): int
+    {
+        $svc = SubmissionService::class;
+        try {
+            return class_exists($svc) ? (int) app($svc)->supervisorPendingCount($user) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan sidebar Kelompok 5 (PR #71): RevisionDemoStore::needsUpload untuk kelompok mahasiswa. */
+    private function revisi(User $user): int
+    {
+        $svc = SubmissionService::class;
+        $store = RevisionDemoStore::class;
+        if (! class_exists($svc) || ! class_exists($store)) {
+            return 0;
+        }
+        try {
+            $group = app($svc)->resolveStudentGroup($user);
+
+            return $group !== null && app($store)->needsUpload($group->id) ? 1 : 0;
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     /** Logika lencana "Pengajuan Seminar/Sidang" sama dengan sidebar Kelompok 5 (PR #56). */
     private function ajuan(User $user): int
     {
-        $svc = \App\Modules\Modul2\Features\Submissions\Services\SubmissionService::class;
+        $svc = SubmissionService::class;
         if (! class_exists($svc)) {
             return 0;
         }
@@ -97,7 +130,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
             $gate = ($stage->isActive() && $stage->isBackedByContract) ? $s->evaluateGate($group->id, $stage->id) : null;
 
             return (($existing === null && $gate !== null && $gate->passed)
-                || $existing?->status === \App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus::Rejected) ? 1 : 0;
+                || $existing?->status === SubmissionStatus::Rejected) ? 1 : 0;
         } catch (Throwable) {
             return 0;
         }

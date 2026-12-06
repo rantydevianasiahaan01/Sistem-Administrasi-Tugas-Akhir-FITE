@@ -127,4 +127,4 @@ it('mahasiswa belum berkelompok: halaman Seminar & Sidang dan Nilai & Kelulusan 
     $this->actingAs($this->users['mahasiswa'])->get($uri)->assertForbidden()
         ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
     $this->actingAs($this->users['mhs_kelompok'])->get($uri)->assertOk()->assertDontSee('Menu terkunci');
-})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi-saya', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);
+})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);
