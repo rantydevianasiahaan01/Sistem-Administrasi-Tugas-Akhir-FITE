@@ -16,6 +16,14 @@ interface GuidanceProgressReader
     /** Formulir bimbingan fase (`ta_1`/`ta_2`) mahasiswa sudah disetujui Koordinator. */
     public function formApproved(int $groupId, int $studentId, string $phase): bool;
 
+    /**
+     * Antrean Koordinator per kelompok: formulir menunggu validasi dan MoM disetujui yang dapat dibatalkan.
+     *
+     * @param  list<int>  $groupIds
+     * @return array<int, array{forms_pending:int, moms_approved:int}>
+     */
+    public function coordinatorQueue(array $groupIds): array;
+
     /** Tanggal MoM disetujui terakhir kelompok (untuk pemantauan kelompok tidak aktif). */
     public function lastApprovedMeeting(int $groupId): ?\DateTimeImmutable;
 }

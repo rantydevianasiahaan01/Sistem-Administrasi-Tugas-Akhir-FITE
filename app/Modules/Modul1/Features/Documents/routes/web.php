@@ -11,4 +11,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(function () {
     Route::get('kelompok/{group}/dokumen', DocumentPageController::class)->whereNumber('group')->name('groups.documents');
     Route::get('kelompok/{group}/similarity', DocumentPageController::class)->whereNumber('group')->name('groups.similarity');
+    // Koordinator · Validasi Dokumen (menggantikan prototipe Figma K10, nama route menu tetap).
+    Route::view('validasi-dokumen', 'modul1-documents::pages.validation')->middleware('role:koordinator')->name('validasi-dokumen.index');
 });

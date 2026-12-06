@@ -160,6 +160,7 @@ return [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
                 ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
+                ['label' => 'Komponen & Skala Nilai', 'route' => 'm1.config.grading.home'],
             ]],
         ],
 
