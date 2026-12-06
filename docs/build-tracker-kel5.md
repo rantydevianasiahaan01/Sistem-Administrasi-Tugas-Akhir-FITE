@@ -177,7 +177,8 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO `RevisionResponse`/`RevisionSubmissionRecord`/`RevisionSubmissionResult`, `RevisionSubmissionService::submit()`, `SubmitRevisionRequest` (PDF maks 10 MB), 12 tes Pest (AC-F09.2-01 s.d. -05) | `Revisions/Data/*`, `Revisions/Services/RevisionSubmissionService.php`, `Revisions/Http/Requests/SubmitRevisionRequest.php`, `tests/Features/Modul2/Revisions/RevisionSubmissionServiceTest.php` | ✅ |
-| Model `revision_submissions`/`revision_responses`, penyimpanan berkas, Policy mahasiswa, route, halaman | — | ⬜ menunggu sambung Model/Route |
+| Halaman mahasiswa `/revisi` sesuai Figma (semua keadaan), route, tanda pada menu Revisi, data contoh sementara (cache), 9 tes Pest (branch `feat/m2-revisions-halaman-unggah`) | `Revisions/Livewire/StudentRevisionPage.php`, `Revisions/Views/*`, `Revisions/Services/RevisionDemoStore.php`, `tests/Features/Modul2/Revisions/StudentRevisionPageTest.php` | ✅ |
+| Model `revision_submissions`/`revision_responses`, penyimpanan berkas nyata, Policy mahasiswa | — | ⬜ menunggu sambung Model |
 
 **F09.4 (5 Des 2026, branch `feat/m2-revisions-tenggat-eskalasi`) — 🟡 logika v2.1 selesai:**
 
@@ -248,3 +249,4 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | 5 Des 2026 | Migrasi penyesuaian ERD v2.1 (`20261205000017`, PR #62) & pembaruan `schema/tests/constraints.sql` lolos di `ta_paperless_test` (semua uji Modul 2 PASS) |
 | 5 Des 2026 | Logika v2.1 selesai 🟡: `F08.6` berita acara & konfirmasi dosen (PR #64, 9 tes), `F08.2` daftar hadir berversi (PR #65, 4 tes), `F08.3` lembar masukan berversi (PR #66, 6 tes), `F09.1` daftar revisi wajib otomatis (PR #67, 4 tes), dan `F09.4` tenggat revisi, pengingat, & eskalasi (10 tes) |
 | 6 Des 2026 | `F09.2` 🟡: logika unggah revisi dan tanggapan per lembar masukan selesai; 166 tes Modul 2 lolos |
+| 6 Des 2026 | `F09.2` 🟡: halaman mahasiswa `/revisi` sesuai Figma dengan data contoh; 175 tes Modul 2 lolos |
