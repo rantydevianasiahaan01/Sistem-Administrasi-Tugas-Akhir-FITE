@@ -239,7 +239,7 @@ final class StudentRevisionPage extends Component
                 $this->addError('responses', $message);
             }
         } catch (RuleViolationException $e) {
-            $this->galat = $e->getMessage();
+            $this->galat = $e->reasons[0]->message ?? $e->getMessage();
         }
 
         return null;
