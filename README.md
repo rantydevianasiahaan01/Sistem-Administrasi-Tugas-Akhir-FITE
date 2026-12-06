@@ -1,58 +1,76 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Administrasi Tugas Akhir FITE (TA Paperless)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web untuk administrasi Tugas Akhir di Fakultas Informatika dan Teknik Elektro (FITE): pendaftaran, kelompok dan pembimbing, bimbingan, dokumen, penilaian, hingga kelulusan, tanpa kertas.
 
-## About Laravel
+Satu aplikasi Laravel 13 (*modular monolith, features-first*) dikerjakan dua kelompok:
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| Modul | Pemilik | Isi | Kode |
+|---|---|---|---|
+| Modul 1 | Kelompok 4 | Akun, master data, konfigurasi prodi, pendaftaran, kelompok dan pembimbing, bimbingan, laporan mingguan, dokumen, kesiapan, pemantauan | `app/Modules/Modul1/` |
+| Modul 2 | Kelompok 5 | Pengajuan asesmen, penjadwalan, penilaian, revisi, nilai akhir, kelulusan | `app/Modules/Modul2/` |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Modul 2 memakai Modul 1 **hanya** lewat kontrak publik di `app/Contracts/Modul1/`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Prasyarat
 
-## Learning Laravel
+| Alat | Versi |
+|---|---|
+| PHP | 8.3 atau lebih baru (tim memakai 8.4), ekstensi `pdo_pgsql`, `pgsql`, `mbstring`, `intl`, `zip`, `fileinfo` |
+| Composer | 2.x |
+| Node.js | 22 atau lebih baru (untuk Vite dan `schema/`) |
+| Docker Desktop | Untuk PostgreSQL 17 (`docker-compose.yml`) |
+| Git | — |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Menjalankan pertama kali
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Jalankan dari akar repo (PowerShell):
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+docker compose up -d                       # PostgreSQL 17: ta_paperless + ta_paperless_test
+composer install
+npm install
+Copy-Item .env.example .env
+php artisan key:generate
+Copy-Item schema\.env.example schema\.env
+cd schema; npm install; npm run db:migrate; npm run db:migrate:test; cd ..
+php artisan db:seed                        # prodi, peran, akun demo, data contoh kontrak
+.\scripts\dev.ps1                          # server, antrean, log, Vite
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_ENV=local` (lihat `config/modul1.php`, kunci `demo_accounts`).
 
-## Contributing
+`scripts\dev.ps1` menyalakan Docker Desktop dan kontainer PostgreSQL bila belum hidup, lalu menjalankan `composer run dev`. Pakai `.\scripts\dev.ps1 -Test` untuk menjalankan tes (Pint + Pest) setelah database siap.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Pekerjaan sehari-hari
 
-## Code of Conduct
+| Tugas | Perintah |
+|---|---|
+| Membuat fitur baru | `.\scripts\new-feature.ps1 -Module Modul1 -Name NamaFitur` |
+| Membuat migrasi | `cd schema; npm run migration:new -- nama-migrasi`, lalu `npm run db:migrate` dan `npm run db:migrate:test` |
+| Menjalankan semua tes | `vendor\bin\pest` (tes `slow` dilewati dengan `--exclude-group=slow`) |
+| Tes per bagian | `vendor\bin\pest --testsuite=Arch` (juga `Contracts`, `Smoke`, `Features`) |
+| Gaya kode | `vendor\bin\pint --test` (perbaiki dengan `vendor\bin\pint`) |
+| Memperbarui kunci kontrak | `$env:UPDATE_CONTRACT_LOCK='1'; vendor\bin\pest tests\Contracts; Remove-Item Env:UPDATE_CONTRACT_LOCK` |
+| Pengaturan GitHub (admin, sekali) | `.\scripts\github-setup.ps1` (lihat), lalu `-Apply` untuk label + default branch, `-TagContracts` untuk tag `contracts-v1.0.0` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Aturan penting
 
-## Security Vulnerabilities
+- **`php artisan migrate` diblokir.** Skema hanya diubah lewat migrasi Sequelize di `schema/`. Folder `database/migrations` harus tetap kosong.
+- **Satu fitur tidak memakai fitur lain secara langsung.** Antarfitur Modul 1 lewat kontrak internal (`app/Modules/Modul1/Contracts`); Modul 2 hanya lewat `App\Contracts\Modul1`. Dijaga tes Arch (`tests/Arch`).
+- **Kontrak publik dikunci.** Perubahan tanda tangan di `app/Contracts` membuat `tests/Contracts` gagal sampai `surface.lock.json` diperbarui di PR yang sama dan dicatat di `CHANGELOG-kontrak.md`.
+- **Satu tabel satu pemilik.** Fitur hanya menulis tabel miliknya.
+- Kerjakan di branch `feat/m1-<fitur>-<ringkas>`, `fix/m1-...`, atau `chore/...`, lalu buka PR (template di `.github/pull_request_template.md`).
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Dokumen
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Dokumen | Isi |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur fitur, lapisan, aturan R1–R13, Livewire |
+| [docs/SCHEMA.md](docs/SCHEMA.md) | Database, konvensi, migrasi, indeks unik parsial |
+| [docs/adr/](docs/adr/) | Keputusan arsitektur |
+| [CHANGELOG-kontrak.md](CHANGELOG-kontrak.md) | Riwayat versi kontrak publik Modul 1 |
+| [docs/architect.md](docs/architect.md) | Rancangan arsitektur lengkap |
+| [docs/Rancangan_Route_API_Modul1_Modul2_v3.md](docs/Rancangan_Route_API_Modul1_Modul2_v3.md) | Rancangan route API dan halaman web |
+| [docs/ref/](docs/ref/) | Spesifikasi Kontrak Publik v1.0, Perubahan ERD v1.8, SRS Modul 1 |
+| [docs/build-plan.md](docs/build-plan.md), [docs/build-tracker.md](docs/build-tracker.md) | Rencana dan catatan pembangunan Modul 1 |
+| [docs/build-plan-kel5.md](docs/build-plan-kel5.md), [docs/build-tracker-kel5.md](docs/build-tracker-kel5.md) | Rencana dan catatan Modul 2 |
