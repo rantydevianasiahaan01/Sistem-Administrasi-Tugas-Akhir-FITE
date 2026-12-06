@@ -42,12 +42,26 @@ function momDisetujui($test, int $n): void
             'scheduled_at' => now()->subDays(30 - $i), 'mode' => 'offline', 'location_or_link' => 'GD 5', 'agenda' => "Bimbingan $i",
             'status' => 'confirmed', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
-        DB::table('minutes_of_meetings')->insert([
+        $mom = DB::table('minutes_of_meetings')->insertGetId([
             'ta_group_id' => $test->group, 'guidance_schedule_id' => $jadwal, 'week_number' => $i, 'sequence_number' => 1,
             'meeting_date' => now()->subDays(30 - $i)->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
             'place_mode' => 'offline', 'file_id' => berkasUji($test->mhs1->id, $test->group), 'status' => 'approved',
             'submitted_by' => $test->mhs1->id, 'approved_by' => $test->dosen->id, 'approved_at' => now(),
             'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([$test->mhs1, $test->mhs2] as $s) {
+            DB::table('mom_attendances')->insert(['mom_id' => $mom, 'user_id' => $s->id, 'participant_type' => 'member', 'attendance_status' => 'present']);
+        }
+    }
+}
+
+/** Formulir bimbingan TA-I tiap anggota disetujui Koordinator. */
+function formulirDisetujui($test): void
+{
+    foreach ([$test->mhs1, $test->mhs2] as $s) {
+        DB::table('guidance_forms')->insert([
+            'ta_group_id' => $test->group, 'student_id' => $s->id, 'phase' => 'ta_1', 'file_id' => berkasUji($s->id, $test->group),
+            'status' => 'approved', 'validated_by' => $test->koor->id, 'validated_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 }
@@ -105,12 +119,13 @@ it('kelompok asli (bukan data contoh) tidak lagi memicu "tidak ditemukan"; alasa
 
     expect($r->ready)->toBeFalse()
         ->and($r->members)->toHaveCount(2)
-        ->and(collect($r->reasons)->pluck('code')->all())->toContain('guidance_minimum', 'documents_missing')
+        ->and(collect($r->reasons)->pluck('code')->all())->toContain('guidance_minimum', 'guidance_form_missing', 'documents_missing')
         ->and(collect($r->reasons)->pluck('code')->all())->not->toContain('supervisors_not_published');
 });
 
-it('siap maju setelah bimbingan cukup, dokumen disetujui, dan similarity lulus', function () {
+it('siap maju setelah bimbingan cukup, formulir disetujui, dokumen disetujui, dan similarity lulus', function () {
     momDisetujui($this, 8);
+    formulirDisetujui($this);
     $sub = DB::table('document_submissions')->insertGetId([
         'ta_group_id' => $this->group, 'required_document_id' => $this->proposal,
         'file_id' => berkasUji($this->mhs1->id, $this->group), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
@@ -160,4 +175,18 @@ it('ProgressReader menghitung bimbingan valid kelompok asli untuk mahasiswa, dos
         ->and(app(ProgressReader::class)->forLecturer($this->dosen->id))->toHaveCount(1)
         ->and(collect(app(ProgressReader::class)->forCoordinator($this->if, $this->period))->pluck('groupId')->all())->toContain($this->group)
         ->and(app(ProgressReader::class)->calendarFor($this->dosen->id, new DateTimeImmutable('-40 days'), new DateTimeImmutable('+1 day')))->toHaveCount(3);
+});
+
+it('bimbingan valid dihitung per mahasiswa: anggota yang izin tidak bertambah', function () {
+    momDisetujui($this, 8);
+    formulirDisetujui($this);
+    DB::table('mom_attendances')->where('user_id', $this->mhs2->id)->limit(1)->get()->each(
+        fn ($a) => DB::table('mom_attendances')->where('id', $a->id)->update(['attendance_status' => 'excused']));
+
+    $r = app(ReadinessService::class)->evaluate($this->group, $this->stage);
+    $kurang = collect($r->reasons)->firstWhere('code', 'guidance_minimum');
+
+    expect($kurang->studentId)->toBe($this->mhs2->id)
+        ->and($kurang->message)->toContain('7 dari minimal 8')
+        ->and(collect($r->members)->firstWhere('studentId', $this->mhs1->id)->checks[0]->passed)->toBeTrue();
 });

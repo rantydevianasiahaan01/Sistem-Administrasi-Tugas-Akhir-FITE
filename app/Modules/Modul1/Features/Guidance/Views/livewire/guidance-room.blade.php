@@ -1,0 +1,309 @@
+{{-- Ruang kelompok · tab Bimbingan & MoM (HTML v6 PageRoom tab "bimbingan": Stack Jadwal bimbingan + MoM; FR-M04-01..05). --}}
+@php
+    use App\Shared\Support\TanggalWib;
+    $isMhs = $actor->isStudent();
+    $isP1 = $actor->isPrimary();
+    $isKoor = $actor->isCoordinator();
+    $sekarang = now();
+    $label = fn ($id) => $nama[$id] ?? '—';
+    $peran = fn ($id) => optional($pembimbing->firstWhere('lecturerId', $id))->role?->value === 'primary_supervisor' ? 'Pembimbing 1' : 'Pembimbing 2';
+@endphp
+<div>
+    <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="bimbingan" :counts="$counts">
+        @if ($notice !== '')
+            <x-ui.alert variant="success" class="mb-4">{{ $notice }}</x-ui.alert>
+        @endif
+        @error('aksi')
+            <x-ui.alert variant="danger" class="mb-4">{{ $message }}</x-ui.alert>
+        @enderror
+
+        @if (! $group->supervisorsPublished)
+            <x-ui.empty-state icon="lock-closed" title="Bimbingan belum aktif" description="Aktif setelah Koordinator TA memublikasikan pembimbing kelompok (tahap c)." />
+        @else
+            {{-- Progres bimbingan valid (FR-M04-05) --}}
+            <section class="mb-8 rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+                <h2 class="text-lg font-semibold text-fite-text">Progres bimbingan valid</h2>
+                <p class="mt-1 text-xs text-fite-text-secondary">Valid = MoM disetujui Pembimbing Utama (tidak dibatalkan Koordinator) dan anggota tercatat hadir.</p>
+                <div class="mt-4 grid gap-4 md:grid-cols-3">
+                    @foreach ($progres as $p)
+                        @php($ok = $p['valid_count'] >= $p['minimum'])
+                        <div>
+                            <div class="flex justify-between text-[13px]">
+                                <span class="font-medium text-fite-text">{{ $p['name'] }}</span>
+                                <span @class(['font-medium text-[#166534]' => $ok, 'text-fite-text' => ! $ok])>{{ $p['valid_count'] }} dari {{ $p['minimum'] }}</span>
+                            </div>
+                            <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]">
+                                <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $ok, 'bg-fite-primary' => ! $ok]) style="width: {{ min(100, $p['minimum'] > 0 ? $p['valid_count'] / $p['minimum'] * 100 : 100) }}%"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+
+            {{-- ===== Jadwal bimbingan (FR-M04-01) ===== --}}
+            <section>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-semibold text-fite-text">Jadwal bimbingan</h2>
+                        <p class="text-[13px] text-fite-text-secondary">Ajukan jadwal ke pembimbing. MoM hanya dapat dibuat untuk sesi yang sudah dikonfirmasi (BR-18).</p>
+                    </div>
+                    @if ($isMhs)
+                        <x-ui.button x-on:click="$dispatch('buka-modal', 'ajukan-jadwal')" icon="plus">Ajukan jadwal</x-ui.button>
+                    @endif
+                </div>
+                <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+                    <table class="w-full min-w-[860px] text-sm">
+                        <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
+                            <tr>@foreach (['Waktu', 'Mode & tempat', 'Agenda', 'Pembimbing tujuan', 'Status', 'Aksi'] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($jadwal as $s)
+                                @php($punyaMom = collect($mom)->contains('guidance_schedule_id', $s->id))
+                                <tr class="border-t border-fite-border align-top" wire:key="jadwal-{{ $s->id }}">
+                                    <td class="p-4 whitespace-nowrap">{{ TanggalWib::singkat($s->scheduled_at) }}</td>
+                                    <td class="p-4">{{ $s->mode === 'online' ? 'Daring' : 'Luring' }}<div class="break-all text-xs text-fite-text-secondary">{{ $s->location_or_link }}</div></td>
+                                    <td class="p-4">{{ $s->agenda }}<div class="text-xs text-fite-text-secondary">diajukan {{ $label($s->requested_by) }}</div></td>
+                                    <td class="p-4">{{ $label($s->lecturer_id) }}<div class="text-xs text-fite-text-secondary">{{ $peran($s->lecturer_id) }}</div></td>
+                                    <td class="p-4">
+                                        @include('modul1-guidance::partials.status', ['s' => $s->status === 'pending' ? 'sched_pending' : $s->status])
+                                        @if ($s->reject_reason)<div class="mt-1 text-xs text-fite-text-secondary">Alasan: {{ $s->reject_reason }}</div>@endif
+                                        @if ($s->status === 'rescheduled' && $s->proposed_at)<div class="mt-1 text-xs text-fite-text-secondary">Usulan: {{ TanggalWib::singkat($s->proposed_at) }}</div>@endif
+                                    </td>
+                                    <td class="p-4 whitespace-nowrap">
+                                        @if ($isMhs && $s->status === 'pending' && $s->requested_by === $actor->userId)
+                                            <x-ui.button size="sm" variant="ghost-danger" wire:click="batalJadwal({{ $s->id }})" wire:confirm="Batalkan pengajuan jadwal ini?">Batalkan</x-ui.button>
+                                        @elseif ($actor->isSupervisor() && $s->status === 'pending' && $s->lecturer_id === $actor->userId)
+                                            <x-ui.button size="sm" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
+                                            <x-ui.button size="sm" variant="ghost" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
+                                            <x-ui.button size="sm" variant="ghost-danger" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
+                                        @elseif ($isMhs && $s->status === 'rescheduled')
+                                            <x-ui.button size="sm" wire:click="terimaUsulan({{ $s->id }})">Terima {{ TanggalWib::singkat($s->proposed_at) }}</x-ui.button>
+                                        @elseif ($isMhs && $s->status === 'confirmed' && ! $punyaMom && $s->scheduled_at->lte($sekarang->copy()->addDay()))
+                                            <x-ui.button size="sm" variant="secondary" wire:click="bukaMom({{ $s->id }})">Unggah MoM</x-ui.button>
+                                        @else
+                                            <span class="text-xs text-fite-text-secondary">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6" class="p-8 text-center text-fite-text-secondary">Belum ada jadwal bimbingan.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if ($actor->ctx === 'p2')
+                    <p class="mt-3 text-xs text-fite-text-secondary">Jadwal yang ditujukan kepada Pembimbing 1 hanya dapat dikonfirmasi Pembimbing 1.</p>
+                @endif
+            </section>
+
+            {{-- ===== MoM (FR-M04-02..04) ===== --}}
+            <section class="mt-10 border-t border-fite-border pt-8">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-lg font-semibold text-fite-text">MoM (notulen sesi)</h2>
+                    @if ($isMhs)
+                        <x-ui.button wire:click="bukaMom" icon="arrow-up-tray" :disabled="count($sesiTanpaMom) === 0"
+                            title="{{ count($sesiTanpaMom) === 0 ? 'Belum ada sesi terkonfirmasi tanpa MoM' : '' }}">Unggah MoM</x-ui.button>
+                    @endif
+                </div>
+
+                @if ($isMhs && $openActions->isNotEmpty())
+                    <div class="mt-4 rounded-xl border border-fite-border bg-white p-5 shadow-fite-card">
+                        <p class="font-semibold text-fite-text">Action item terbuka (Rencana Tindak Lanjut)</p>
+                        <ul class="mt-2 space-y-1">
+                            @foreach ($openActions as $a)
+                                <li class="flex items-center gap-2 text-sm" wire:key="ai-{{ $a['item']->id }}">
+                                    <input type="checkbox" class="size-5 accent-fite-primary" wire:click="tandaiTindak({{ $a['item']->id }}, true)" aria-label="Tandai selesai: {{ $a['item']->description }}">
+                                    {{ $a['item']->description }} <span class="text-xs text-fite-text-secondary">· MoM {{ $a['mom']->code() }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <div class="mt-4 space-y-4">
+                    @forelse ($mom as $m)
+                        @php($hadir = $m->attendances->where('participant_type', 'member'))
+                        @php($narasumber = $m->attendances->where('participant_type', 'lecturer'))
+                        <article wire:key="mom-{{ $m->id }}" @class(['rounded-xl border bg-white p-5 shadow-fite-card', 'border-[#FDA4AF]' => $isMhs && $m->status === 'returned', 'border-fite-border' => ! ($isMhs && $m->status === 'returned')])>
+                            <div class="flex flex-wrap justify-between gap-3">
+                                <div>
+                                    <p class="font-semibold text-fite-text">MoM {{ $m->code() }} <span class="text-xs font-normal text-fite-text-secondary">· minggu ke-{{ $m->week_number }}, bimbingan ke-{{ $m->sequence_number }}</span></p>
+                                    <p class="mt-0.5 text-xs text-fite-text-secondary">{{ TanggalWib::pendek($m->meeting_date) }} · {{ str_replace(':', '.', substr((string) $m->start_time, 0, 5)) }}–{{ str_replace(':', '.', substr((string) $m->end_time, 0, 5)) }} · {{ $m->place_mode }} · diunggah {{ $label($m->submitted_by) }}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    @include('modul1-guidance::partials.status', ['s' => $m->status])
+                                    @if ($m->status === 'approved')<x-ui.badge-status status="x" tone="muted">Terkunci</x-ui.badge-status>@endif
+                                </div>
+                            </div>
+                            <div class="mt-3 grid gap-3 text-[13px] md:grid-cols-3">
+                                <div>
+                                    <p class="text-xs text-fite-text-secondary">Kehadiran anggota</p>
+                                    @foreach ($hadir as $h)
+                                        <div>{{ $label($h->user_id) }}: <b>{{ ['present' => 'Hadir', 'excused' => 'Izin', 'absent' => 'Tidak hadir'][$h->attendance_status] }}</b></div>
+                                    @endforeach
+                                </div>
+                                <div>
+                                    <p class="text-xs text-fite-text-secondary">Dosen narasumber</p>
+                                    @foreach ($narasumber as $h)<div>{{ $label($h->user_id) }}</div>@endforeach
+                                </div>
+                                <div>
+                                    <p class="text-xs text-fite-text-secondary">Form MoM</p>
+                                    <livewire:modul1-files::file-link :file-id="$m->file_id" variant="tautan" :preview="true" :key="'mom-file-'.$m->id.'-'.$m->file_id" />
+                                </div>
+                            </div>
+                            @if ($m->actionItems->isNotEmpty())
+                                <p class="mt-3 text-[13px]"><span class="text-xs text-fite-text-secondary">Rencana tindak lanjut:</span>
+                                    {{ $m->actionItems->map(fn ($a) => ($a->status === 'done' ? '✓ ' : '○ ').$a->description)->join(' · ') }}</p>
+                            @endif
+                            @if ($m->status === 'approved' && $m->approved_at)
+                                <p class="mt-3 text-xs text-[#166534]">Disetujui {{ $label($m->approved_by) }} · {{ TanggalWib::singkat($m->approved_at) }} (pengganti tanda tangan “Menyetujui”)</p>
+                            @endif
+                            @if ($m->return_note)
+                                <div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan Pembimbing Utama:</b> {{ $m->return_note }}</div>
+                            @endif
+                            @if ($m->cancel_reason)
+                                <div class="mt-3 rounded-lg bg-[#F1F5F9] px-3 py-2 text-[13px]"><b>Dibatalkan Koordinator:</b> {{ $m->cancel_reason }} – tidak dihitung bimbingan valid.</div>
+                            @endif
+                            @if (($isP1 && $m->status === 'pending') || ($isKoor && $m->status === 'approved') || ($isMhs && $m->status === 'returned'))
+                                <div class="mt-4 flex flex-wrap gap-3">
+                                    @if ($isP1 && $m->status === 'pending')
+                                        <x-ui.button variant="success" wire:click="bukaTanggapan({{ $m->id }}, 'setujui-mom')">Setujui</x-ui.button>
+                                        <x-ui.button variant="secondary" wire:click="bukaTanggapan({{ $m->id }}, 'kembalikan-mom')">Kembalikan</x-ui.button>
+                                    @endif
+                                    @if ($isKoor && $m->status === 'approved')
+                                        <x-ui.button variant="danger" wire:click="bukaTanggapan({{ $m->id }}, 'batal-mom')">Batalkan MoM</x-ui.button>
+                                    @endif
+                                    @if ($isMhs && $m->status === 'returned')
+                                        <x-ui.button wire:click="bukaMom(null, {{ $m->id }})">Unggah ulang MoM</x-ui.button>
+                                    @endif
+                                </div>
+                            @endif
+                            @if ($actor->ctx === 'p2' && $m->status === 'pending')
+                                <p class="mt-3 text-xs text-fite-text-secondary">Menunggu persetujuan Pembimbing 1. Anda hanya melihat.</p>
+                            @endif
+                        </article>
+                    @empty
+                        <x-ui.empty-state title="Belum ada MoM" description="MoM diunggah setelah sesi bimbingan dikonfirmasi pembimbing." />
+                    @endforelse
+                </div>
+            </section>
+        @endif
+    </x-modul1.ruang-kelompok>
+
+    {{-- ===== Modal ===== --}}
+    <x-ui.modal name="ajukan-jadwal" title="Ajukan jadwal bimbingan">
+        <div class="space-y-3">
+            <flux:input type="datetime-local" wire:model="jadwalWaktu" label="Tanggal & jam" />
+            <flux:select wire:model="jadwalDosen" label="Pembimbing tujuan">
+                <flux:select.option value="">Pilih pembimbing</flux:select.option>
+                @foreach ($pembimbing as $l)
+                    <flux:select.option value="{{ $l->lecturerId }}">{{ $l->name }} ({{ $l->role->value === 'primary_supervisor' ? 'Pembimbing 1' : 'Pembimbing 2' }})</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:select wire:model="jadwalMode" label="Mode">
+                <flux:select.option value="offline">Luring</flux:select.option>
+                <flux:select.option value="online">Daring</flux:select.option>
+            </flux:select>
+            <flux:input wire:model="jadwalTempat" label="Tempat / tautan" placeholder="mis. Ruang dosen GD 5 atau tautan Meet" />
+            <flux:textarea wire:model="jadwalAgenda" label="Agenda" rows="2" />
+        </div>
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'ajukan-jadwal')">Batal</x-ui.button>
+            <x-ui.button wire:click="ajukanJadwal" wire:loading.attr="disabled">Ajukan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="usul-jadwal" title="Usulkan waktu lain">
+        <flux:input type="datetime-local" wire:model="usulanWaktu" label="Waktu usulan" />
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'usul-jadwal')">Batal</x-ui.button>
+            <x-ui.button wire:click="usulkan">Kirim usulan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="tolak-jadwal" title="Tolak jadwal?">
+        <p class="mb-3 text-fite-text-secondary">Kelompok menerima alasan penolakan.</p>
+        <flux:textarea wire:model="alasan" label="Alasan" rows="3" />
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'tolak-jadwal')">Batal</x-ui.button>
+            <x-ui.button variant="danger" wire:click="tolak">Tolak</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="setujui-mom" title="Setujui MoM?">
+        <p>MoM terkunci, nama dan waktu Anda tercatat sebagai pengganti tanda tangan, dan anggota yang hadir mendapat +1 bimbingan valid.</p>
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-mom')">Batal</x-ui.button>
+            <x-ui.button variant="success" wire:click="setujuiMom">Setujui</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="kembalikan-mom" title="Kembalikan MoM">
+        <p class="mb-3 text-fite-text-secondary">Kelompok memperbaiki dan mengunggah ulang.</p>
+        <flux:textarea wire:model="alasan" label="Catatan" rows="3" />
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-mom')">Batal</x-ui.button>
+            <x-ui.button wire:click="kembalikanMom">Kembalikan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="batal-mom" title="Batalkan MoM yang sudah disetujui?">
+        <p class="mb-3 text-fite-text-secondary">MoM berstatus Dibatalkan dan tidak dihitung bimbingan valid. Anggota dan pembimbing diberi notifikasi.</p>
+        <flux:textarea wire:model="alasan" label="Alasan" rows="3" />
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'batal-mom')">Batal</x-ui.button>
+            <x-ui.button variant="danger" wire:click="batalkanMom">Batalkan MoM</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="unggah-mom" :title="$momUlang ? 'Unggah ulang MoM' : 'Unggah MoM (Form MoM)'" width="max-w-[640px]">
+        <div class="max-h-[65vh] space-y-3 overflow-y-auto pe-1">
+            <flux:select wire:model="momJadwal" label="Sesi terkonfirmasi" :disabled="(bool) $momUlang">
+                <flux:select.option value="">Pilih sesi</flux:select.option>
+                @foreach ($sesiTanpaMom as $s)
+                    <flux:select.option value="{{ $s->id }}">{{ TanggalWib::singkat($s->scheduled_at) }} · {{ $s->agenda }}</flux:select.option>
+                @endforeach
+                @if ($momUlang)
+                    <flux:select.option value="{{ $momJadwal }}">Sesi MoM yang dikembalikan</flux:select.option>
+                @endif
+            </flux:select>
+            <p class="rounded-lg bg-[#F8FAFC] px-3 py-2 text-[13px]">#sekuens dihitung sistem; minggu ke- mengikuti tanggal sesi. Tanggal paling lama 7 hari lalu.</p>
+            <div class="grid grid-cols-3 gap-2">
+                <flux:input type="date" wire:model="momTanggal" label="Tanggal" />
+                <flux:input type="time" wire:model="momMulai" label="Mulai" />
+                <flux:input type="time" wire:model="momSelesai" label="Selesai" />
+            </div>
+            <flux:input wire:model="momTempat" label="Tempat / mode" />
+            <div>
+                <p class="mb-1 text-sm font-medium text-fite-text">Kehadiran anggota</p>
+                @foreach ($group->members as $m)
+                    <div class="flex items-center justify-between gap-2 py-1">
+                        <span>{{ $m->name }}</span>
+                        <select wire:model="momHadir.{{ $m->studentId }}" class="h-9 w-40 rounded-lg border border-fite-input px-2 text-sm" aria-label="Kehadiran {{ $m->name }}">
+                            <option value="present">Hadir</option><option value="excused">Izin</option><option value="absent">Tidak hadir</option>
+                        </select>
+                    </div>
+                @endforeach
+                @error('momHadir')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+            </div>
+            <div>
+                <p class="mb-1 text-sm font-medium text-fite-text">Dosen narasumber</p>
+                @foreach ($pembimbing as $l)
+                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-fite-primary" wire:model="momDosen" value="{{ $l->lecturerId }}"> {{ $l->name }}</label>
+                @endforeach
+                @error('momDosen')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+            </div>
+            <flux:textarea wire:model="momTindak" label="Rencana tindak lanjut (opsional, maks. 3 – satu per baris)" rows="2" />
+            <div>
+                <label class="mb-1 block text-sm font-medium text-fite-text" for="mom-file">File Form MoM terisi</label>
+                <input id="mom-file" type="file" wire:model="momFile" accept=".pdf,.docx" class="block w-full text-sm">
+                <p class="mt-1 text-xs text-fite-text-secondary">PDF/DOCX · maks 10 MB{{ $momUlang ? ' · kosongkan untuk memakai file sebelumnya' : '' }}</p>
+                @error('momFile')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+            </div>
+        </div>
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'unggah-mom')">Batal</x-ui.button>
+            <x-ui.button wire:click="kirimMom" wire:loading.attr="disabled" wire:target="kirimMom,momFile">Kirim MoM</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+</div>

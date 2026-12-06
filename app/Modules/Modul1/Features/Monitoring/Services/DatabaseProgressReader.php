@@ -14,6 +14,7 @@ use App\Contracts\Modul1\Progress\GuidanceProgress;
 use App\Contracts\Modul1\Progress\ProgressReader;
 use App\Contracts\Modul1\Timeline\TimelineWindowService;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,7 @@ final class DatabaseProgressReader implements ProgressReader
         private readonly GroupReader $groupReader,
         private readonly ConfigurationReader $config,
         private readonly TimelineWindowService $timeline,
+        private readonly GuidanceProgressReader $guidance,
     ) {}
 
     public function forStudent(int $userId): ?GroupProgress
@@ -122,8 +124,9 @@ final class DatabaseProgressReader implements ProgressReader
         } catch (Throwable) {
             $min = self::DEFAULT_MINIMUM;
         }
-        $mom = DB::table('minutes_of_meetings')->where('ta_group_id', $g->id)->where('status', 'approved');
-        $lastGuidance = (clone $mom)->max('meeting_date');
+        // Kemajuan kelompok = anggota dengan bimbingan valid paling sedikit (syarat maju berlaku per mahasiswa).
+        $valid = $g->members === [] ? 0 : min(array_map(fn ($m) => $this->guidance->validCount($g->id, $m->studentId), $g->members));
+        $lastGuidance = $this->guidance->lastApprovedMeeting($g->id)?->format('Y-m-d');
         $lastReport = DB::table('weekly_activity_reports')->where('ta_group_id', $g->id)->where('status', 'approved')->max('submitted_at');
 
         return new GroupProgress(
@@ -133,7 +136,7 @@ final class DatabaseProgressReader implements ProgressReader
             currentTitle: $g->currentTitle,
             roomStage: $g->roomStage,
             supervisorsPublished: $g->supervisorsPublished,
-            guidance: new GuidanceProgress((clone $mom)->count(), $min),
+            guidance: new GuidanceProgress($valid, $min),
             lastGuidanceAt: $lastGuidance ? new DateTimeImmutable((string) $lastGuidance) : null,
             lastWeeklyReportAt: $lastReport ? new DateTimeImmutable((string) $lastReport) : null,
             missingWeeklyReports: 0, // dihitung fitur Laporan Mingguan (belum dibangun)

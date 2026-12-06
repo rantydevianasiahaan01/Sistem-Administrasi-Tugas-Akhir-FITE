@@ -1,0 +1,79 @@
+{{--
+    Kepala + tab Ruang Kelompok (HTML v6 PageRoom R-01..R-09): kode kelompok, tahap, peran, judul, anggota, pembimbing,
+    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Kesiapan.
+    Tab yang route-nya belum terdaftar tidak ditampilkan; tab tahap c terkunci sebelum pembimbing dipublikasikan.
+
+    <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="bimbingan" :counts="['bimbingan' => 2]">isi</x-modul1.ruang-kelompok>
+--}}
+@props(['group', 'actor', 'active' => 'ringkasan', 'counts' => []])
+
+@php
+    use Illuminate\Support\Facades\Route;
+
+    $pub = $group->supervisorsPublished;
+    $lect = collect($group->lecturers);
+    $p1 = $lect->first(fn ($l) => $l->role->value === 'primary_supervisor');
+    $p2 = $lect->first(fn ($l) => $l->role->value === 'secondary_supervisor');
+    $stage = $pub ? 'c' : ($group->currentTitle || $group->roomStage === 'b' ? 'b' : 'a');
+    $stageLabel = ['a' => 'Tahap a · Terbentuk', 'b' => 'Tahap b · Judul diajukan', 'c' => 'Tahap c · Bimbingan aktif'][$stage];
+    $canTitle = in_array($actor->ctx, ['student', 'coordinator'], true);
+    $tabs = array_filter([
+        'ringkasan' => ['Ringkasan', 'm1.groups.workspace', false, true],
+        'usulan' => ['Usulan Judul', 'm1.groups.title', false, $canTitle],
+        'bimbingan' => ['Bimbingan & MoM', 'm1.groups.sessions', true, true],
+        'la' => ['LA Mingguan', 'm1.groups.weekly-reports', true, true],
+        'dokumen' => ['Dokumen', 'm1.groups.documents', true, true],
+        'kesiapan' => ['Kesiapan', 'm1.groups.readiness', true, true],
+    ], fn ($t) => $t[3] && Route::has($t[1]));
+@endphp
+
+<div class="space-y-5">
+    <x-ui.page-header :title="'Kelompok TA · '.$group->name" />
+
+    <section class="flex flex-col justify-between gap-4 rounded-xl border border-fite-border bg-white p-5 shadow-fite-card md:flex-row md:items-start">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold text-fite-text">{{ $group->officialCode }}</span>
+                <x-ui.badge-status status="x" :tone="$stage === 'c' ? 'success' : 'info'">{{ $stageLabel }}</x-ui.badge-status>
+                @if ($actor->label() !== '')
+                    <x-ui.badge-status status="x" tone="neutral">{{ $actor->label() }}</x-ui.badge-status>
+                @endif
+            </div>
+            <p @class(['mt-1.5 text-[15px]', 'font-medium text-fite-text' => $group->currentTitle, 'text-fite-text-secondary' => ! $group->currentTitle])>
+                {{ $group->currentTitle ?? 'Judul belum disetujui' }}
+            </p>
+            <p class="mt-1.5 text-xs text-fite-text-secondary">Anggota: {{ collect($group->members)->pluck('name')->join(', ') }}</p>
+        </div>
+        <div class="shrink-0 text-[13px] md:text-right">
+            <p class="text-xs text-fite-text-secondary">Pembimbing Utama</p>
+            <p class="font-medium text-fite-text">{{ $pub && $p1 ? $p1->name : '—' }}</p>
+            @if ($pub && $p2)
+                <p class="mt-2 text-xs text-fite-text-secondary">Pembimbing Pendamping</p>
+                <p class="font-medium text-fite-text">{{ $p2->name }}</p>
+            @endif
+        </div>
+    </section>
+
+    <nav class="flex gap-1 overflow-x-auto border-b border-fite-border" role="tablist" aria-label="Ruang kelompok">
+        @foreach ($tabs as $key => [$label, $route, $stageC])
+            @if ($stageC && ! $pub)
+                <span class="-mb-px flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm text-fite-muted"
+                      title="Aktif setelah pembimbing dipublikasikan" aria-disabled="true">
+                    {{ $label }} <flux:icon.lock-closed variant="micro" class="size-3.5" />
+                </span>
+            @else
+                <a href="{{ route($route, ['group' => $group->id]) }}" wire:navigate role="tab" @if ($key === $active) aria-selected="true" aria-current="page" @endif
+                   @class(['-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm',
+                       'border-fite-primary font-semibold text-fite-primary' => $key === $active,
+                       'border-transparent text-fite-text-secondary hover:text-fite-text' => $key !== $active])>
+                    {{ $label }}
+                    @if (($counts[$key] ?? 0) > 0)
+                        <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#DC2626] px-1.5 text-[11px] font-semibold leading-none text-white" aria-label="{{ $counts[$key] }} perlu tindakan">{{ $counts[$key] }}</span>
+                    @endif
+                </a>
+            @endif
+        @endforeach
+    </nav>
+
+    <div>{{ $slot }}</div>
+</div>
