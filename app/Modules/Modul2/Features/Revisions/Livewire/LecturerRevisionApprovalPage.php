@@ -224,6 +224,7 @@ final class LecturerRevisionApprovalPage extends Component
                 'lecturers' => $workspace->lecturers($revision),
                 'minutes' => $workspace->minutes($revision),
                 'submissions' => $workspace->submissions($revision),
+                'notifications' => $workspace->notifications($revision),
                 'decisions' => $workspace->decisions($revision),
                 'menunggu' => $workspace->awaitsDecisionOf($revision, $lecturer->id),
                 'role' => $workspace->lecturerRole($revision, $lecturer->id),

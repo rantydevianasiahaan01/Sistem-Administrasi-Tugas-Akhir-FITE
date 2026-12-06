@@ -22,6 +22,7 @@ use Livewire\Livewire;
  *
  * Kunci bindings.php:
  *  - 'bind'        => [Kontrak::class => Implementasi::class]
+ *  - 'commands'    => [Perintah::class]                    (artisan, dijadwalkan di routes/console.php)
  *  - 'file_access' => [ResolverHakUnduh::class]           (tag modul1.file_access)
  *  - 'policies'    => [Model::class => Policy::class]      (Gate::policy)
  *  - 'listeners'   => [Event::class => [Listener::class]]  (Event::listen)
@@ -55,6 +56,9 @@ final class Modul2ServiceProvider extends ServiceProvider
             $this->featureBindings[] = $b;
             foreach ($b['bind'] ?? [] as $abstract => $concrete) {
                 $this->app->bind($abstract, $concrete);
+            }
+            if (! empty($b['commands'])) {
+                $this->commands($b['commands']);
             }
             if (! empty($b['file_access'])) {
                 // Tag yang sama dengan Modul 1 supaya Files Modul 1 ikut memeriksa resolver Modul 2.
