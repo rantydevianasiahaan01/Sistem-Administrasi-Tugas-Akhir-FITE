@@ -65,7 +65,7 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['koordinator', '/jadwal-sidang', 'Penjadwalan Seminar/Sidang'],
     ['koordinator', '/nilai-akhir', 'Nilai Akhir · S1IF'],
     ['koordinator', '/nilai-akhir/TAIF-1', 'Nilai Akhir · TAIF-1'],
-    ['koordinator', '/kunci-nilai', 'Belum ada nilai terkunci.'],
+    // /kunci-nilai kini halaman asli Kelompok 5 (PR #84, F08.9), diuji di tests/Features/Modul2/Assessment/ScoreLockPageTest.php.
     ['koordinator', '/laporan', 'Monitoring & Statistik'],
     ['koordinator', '/ekspor', 'Ekspor Rekap & Nilai'],
     ['mhs_kelompok', '/nilai-saya', 'Nilai & Kelulusan'],
