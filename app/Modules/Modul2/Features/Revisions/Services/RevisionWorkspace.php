@@ -8,8 +8,11 @@ use App\Models\User;
 use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet as FeedbackSheetData;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus;
+use App\Modules\Modul2\Features\Assessment\Models\AssessmentResult;
 use App\Modules\Modul2\Features\Assessment\Models\FeedbackSheet;
 use App\Modules\Modul2\Features\Assessment\Models\MinutesSubmission;
+use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision;
+use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalResult;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionResponse;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionSubmissionRecord;
@@ -17,6 +20,7 @@ use App\Modules\Modul2\Features\Revisions\Data\RevisionSubmissionResult;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Models\RevisionSubmission;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -226,6 +230,99 @@ final class RevisionWorkspace
             ])->save();
 
             return $submission;
+        });
+    }
+
+    /**
+     * Revisi pada jadwal yang lembar masukannya dikirim dosen ini (dosen penilai pada kelompok tersebut), terbaru dulu.
+     *
+     * @return Collection<int, Revision>
+     */
+    public function forLecturer(int $lecturerId): Collection
+    {
+        $schedules = FeedbackSheet::query()
+            ->where('lecturer_id', $lecturerId)
+            ->where('status', FeedbackSheetStatus::Submitted->value)
+            ->pluck('assessment_schedule_id')->unique();
+
+        $resultIds = AssessmentResult::query()->whereIn('assessment_schedule_id', $schedules)->pluck('id');
+
+        return Revision::query()->whereIn('assessment_result_id', $resultIds)->orderByDesc('id')->get();
+    }
+
+    /** Peran dosen pada revisi (dari lembar masukannya), atau null bila bukan dosen penilai kelompok ini. */
+    public function lecturerRole(Revision $revision, int $lecturerId): ?string
+    {
+        return FeedbackSheet::query()
+            ->where('assessment_schedule_id', $revision->assessmentResult->assessment_schedule_id)
+            ->where('lecturer_id', $lecturerId)
+            ->where('status', FeedbackSheetStatus::Submitted->value)
+            ->value('lecturer_role');
+    }
+
+    /**
+     * Peran yang wajib menyetujui: peran pemilik lembar masukan aktif.
+     *
+     * @return list<string>
+     */
+    public function requiredRoles(Revision $revision): array
+    {
+        return array_values(array_column($this->lecturers($revision), 'role'));
+    }
+
+    /**
+     * Keputusan pada kiriman terakhir menurut peran (putaran berjalan).
+     *
+     * @return array<string, RevisionApprovalDecision>
+     */
+    public function decisionsByRole(Revision $revision): array
+    {
+        $latest = $revision->submissions()->orderByDesc('version')->first();
+        $byRole = [];
+
+        foreach ($latest?->approvals ?? [] as $approval) {
+            $byRole[$approval->lecturer_role] = $approval->decision;
+        }
+
+        return $byRole;
+    }
+
+    /** Menunggu keputusan dosen ini: revisi berjalan, sudah ada kiriman, dan dosen belum memutuskan pada kiriman itu. */
+    public function awaitsDecisionOf(Revision $revision, int $lecturerId): bool
+    {
+        if ($revision->status !== RevisionStatus::InProgress) {
+            return false;
+        }
+
+        $latest = $revision->submissions()->orderByDesc('version')->first();
+
+        return $latest !== null && ! $latest->approvals()->where('lecturer_id', $lecturerId)->exists();
+    }
+
+    public function pendingCountFor(int $lecturerId): int
+    {
+        return $this->forLecturer($lecturerId)->filter(fn (Revision $r): bool => $this->awaitsDecisionOf($r, $lecturerId))->count();
+    }
+
+    /** Simpan keputusan dosen pada kiriman terakhir dan perbarui status revisi (F09.3). */
+    public function saveDecision(Revision $revision, RevisionApprovalResult $result): void
+    {
+        DB::transaction(function () use ($revision, $result): void {
+            $latest = $revision->submissions()->orderByDesc('version')->firstOrFail();
+
+            $latest->approvals()->create([
+                'lecturer_id' => $result->lecturerId,
+                'lecturer_role' => $result->lecturerRole,
+                'decision' => $result->decision,
+                'note' => $result->note,
+                'decided_at' => $result->decidedAt,
+            ]);
+
+            $revision->forceFill([
+                'status' => $result->to,
+                'completed_at' => $result->completedAt,
+                'decision_history' => [...($revision->decision_history ?? []), $result->historyEntry],
+            ])->save();
         });
     }
 
