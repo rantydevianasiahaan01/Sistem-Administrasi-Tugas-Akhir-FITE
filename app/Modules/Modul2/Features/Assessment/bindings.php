@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceFileAccess;
+use App\Modules\Modul2\Features\Assessment\Services\FeedbackFileAccess;
 
 // Implementasi kontrak yang disediakan fitur ini.
 // 'bind'        => [Kontrak::class => Implementasi::class]
@@ -11,5 +12,6 @@ return [
     'bind' => [],
     'file_access' => [
         AttendanceFileAccess::class, // pindaian daftar hadir (F08.2)
+        FeedbackFileAccess::class, // berkas lembar masukan (F08.3)
     ],
 ];
