@@ -332,6 +332,17 @@ class ContractSampleSeeder extends Seeder
                     ['mom_id' => $id, 'user_id' => $g['primary'], 'participant_type' => 'lecturer', 'attendance_status' => 'present'],
                 ], timestamps: false);
             }
+            // Formulir bimbingan TA-I disetujui Koordinator untuk kelompok yang bimbingannya sudah mencukupi (FR-M04-07).
+            if ($g['guidance'] >= 8) {
+                foreach ($g['members'] as $i => $m) {
+                    $fileId = 5000 + $groupId * 10 + $i;
+                    $this->file($fileId, $m, $groupId, null, "Formulir_Bimbingan_{$g['code']}_TA1_".($i + 1).'.pdf', 'formulir', 1);
+                    $this->insert('guidance_forms', [[
+                        'ta_group_id' => $groupId, 'student_id' => $m, 'phase' => 'ta_1', 'file_id' => $fileId, 'status' => 'approved',
+                        'validated_by' => S::K1, 'validated_at' => '2026-11-20 10:00:00',
+                    ]]);
+                }
+            }
         }
     }
 
