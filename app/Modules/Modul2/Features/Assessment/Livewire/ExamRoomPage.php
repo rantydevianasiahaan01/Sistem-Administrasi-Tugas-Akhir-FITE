@@ -25,6 +25,7 @@ use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
+use App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
@@ -432,6 +433,12 @@ final class ExamRoomPage extends Component
             return 'Berita acara dikirim setelah seluruh lembar feedback dosen terkirim (menunggu: '.implode(', ', array_column($belum, 'label')).').';
         }
 
+        $nilaiBelum = $workspace->pendingAssessorRoles($room['stageName'], $this->scheduleId);
+
+        if ($nilaiBelum !== []) {
+            return 'Berita acara dikirim setelah seluruh nilai dosen terkunci (menunggu: '.implode(', ', array_map(fn (string $role): string => ExamRoomWorkspace::FEEDBACK_LABELS[$role], $nilaiBelum)).').';
+        }
+
         return null;
     }
 
@@ -488,7 +495,7 @@ final class ExamRoomPage extends Component
         }
     }
 
-    public function render(ExamRoomWorkspace $workspace, GroupAccessGate $gate, ExamScoreWorkspace $scores): View
+    public function render(ExamRoomWorkspace $workspace, GroupAccessGate $gate, ExamScoreWorkspace $scores, ScoreRecapWorkspace $recap): View
     {
         $room = $this->room($workspace);
         $role = (string) $this->role($workspace);
@@ -570,6 +577,7 @@ final class ExamRoomPage extends Component
             'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),
             'namaBaContoh' => $this->namaBaContoh($room['stageShort'], $group->officialCode),
             'hasilOpsi' => AssessmentOutcome::cases(),
+            'rekap' => $this->tab === 'keputusan' ? $recap->recap($room, $scores->students($room['groupId'])) : null,
             'bagianRubrik' => $bagian,
             'mahasiswa' => $mahasiswa,
             'lembarNilai' => $bagian === [] ? [] : $scores->sheets($this->scheduleId, (int) auth()->id()),

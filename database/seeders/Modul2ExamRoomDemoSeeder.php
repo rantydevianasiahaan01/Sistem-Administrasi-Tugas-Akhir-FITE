@@ -67,12 +67,18 @@ class Modul2ExamRoomDemoSeeder extends Seeder
                 ['C · Tanya jawab', 50, 'Kemampuan menjawab: definisi masalah, studi literatur'],
             ]);
 
+            // Porsi NS sesuai Figma: pembimbing 15% masing-masing, penguji 35% masing-masing.
+            DB::table('component_assessor_shares')->where('assessment_component_id', $ns->id)->whereIn('assessor_role', ['examiner_1', 'examiner_2'])->update(['share' => 35]);
+
             if (! DB::table('component_assessor_shares')->where('assessment_component_id', $ns->id)->where('assessor_role', 'supervisor')->exists()) {
                 DB::table('component_assessor_shares')->insert(['assessment_component_id' => $ns->id, 'assessor_role' => 'supervisor', 'share' => 15]);
             }
         }
 
         if ($nb !== null) {
+            // NB = rata-rata dua pembimbing: porsi 50% masing-masing.
+            DB::table('component_assessor_shares')->where('assessment_component_id', $nb->id)->where('assessor_role', 'supervisor')->update(['share' => 50]);
+
             $this->butir($nb, [
                 ['A · Personality & nilai diri', 20, 'Antusiasme, motivasi, inisiatif, kemandirian, ketekunan'],
                 ['B1 · Proses bimbingan', 20, 'Berinteraksi dan berdiskusi dengan pembimbing'],
