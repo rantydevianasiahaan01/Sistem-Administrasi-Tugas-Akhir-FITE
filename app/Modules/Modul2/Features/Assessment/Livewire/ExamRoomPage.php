@@ -13,7 +13,10 @@ use App\Contracts\Modul1\Files\FileStoreRequest;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentOutcome;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet;
+use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
+use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
@@ -54,6 +57,16 @@ final class ExamRoomPage extends Component
 
     public bool $konfirmasiFeedback = false;
 
+    /** @var TemporaryUploadedFile|null */
+    public $berkasBa = null;
+
+    public bool $baContoh = false;
+
+    public bool $konfirmasiBa = false;
+
+    /** Nilai AssessmentOutcome yang dipilih Ketua Sidang sesuai berita acara. */
+    public string $hasil = 'passed_with_revision';
+
     public ?string $galat = null;
 
     public ?string $berhasil = null;
@@ -76,6 +89,10 @@ final class ExamRoomPage extends Component
         if ($scenario === 'reset' && $this->demoAllowed()) {
             $workspace->resetFeedback($this->scheduleId, (int) auth()->id());
         }
+
+        if ($scenario === 'reset' && $this->demoAllowed() && $this->role($workspace) === 'supervisor_1') {
+            $workspace->resetMinutes($this->scheduleId);
+        }
     }
 
     public function pilihTab(string $tab): void
@@ -83,6 +100,7 @@ final class ExamRoomPage extends Component
         $this->tab = in_array($tab, self::TABS, true) ? $tab : 'daftar-hadir';
         $this->batalKonfirmasi();
         $this->batalKonfirmasiFeedback();
+        $this->batalKonfirmasiBa();
     }
 
     public function updatedBerkas(): void
@@ -225,6 +243,147 @@ final class ExamRoomPage extends Component
         $this->berhasil = 'Lembar feedback terkirim.';
     }
 
+    public function updatedBerkasBa(): void
+    {
+        $this->baContoh = false;
+        $this->galat = null;
+        $this->berhasil = null;
+        $this->validateOnly('berkasBa');
+        $this->konfirmasiBa = true;
+    }
+
+    public function gunakanBaContoh(ExamRoomWorkspace $workspace): void
+    {
+        abort_unless($this->demoAllowed(), 403);
+        $this->ketuaSidang($workspace);
+
+        $this->reset('berkasBa');
+        $this->resetValidation('berkasBa');
+        $this->galat = null;
+        $this->berhasil = null;
+        $this->baContoh = true;
+        $this->konfirmasiBa = true;
+    }
+
+    public function batalKonfirmasiBa(): void
+    {
+        $this->konfirmasiBa = false;
+        $this->baContoh = false;
+        $this->reset('berkasBa');
+    }
+
+    /** F08.6: Ketua Sidang mengirim berita acara dan memilih hasil; unggah ulang membentuk versi baru. */
+    public function kirimBa(ExamRoomWorkspace $workspace, AssessmentMinutesService $service, FileStorageService $files, GroupAccessGate $gate): void
+    {
+        $this->galat = null;
+        $this->berhasil = null;
+        $room = $this->ketuaSidang($workspace);
+        $this->validateOnly('berkasBa');
+        $this->validateOnly('hasil');
+
+        $syarat = $this->syaratBeritaAcara($workspace, $room);
+
+        if ($syarat !== null) {
+            $this->galat = $syarat;
+            $this->konfirmasiBa = false;
+
+            return;
+        }
+
+        $latest = $workspace->latestMinutes($this->scheduleId);
+        $number = $workspace->minutesNumber($room['groupId'], $this->scheduleId, $room['stageName'], $room['stageShort']);
+        $outcome = AssessmentOutcome::from($this->hasil);
+        $pending = $workspace->pendingAssessorRoles($room['stageName'], $this->scheduleId);
+
+        // Uji aturan lebih dulu agar berkas tidak tersimpan bila berita acara tidak dapat dikirim.
+        try {
+            $service->submit($workspace->decision($this->scheduleId), $latest['record'] ?? null, $number, $outcome, 0, $pending, (int) auth()->id());
+        } catch (RuleViolationException $e) {
+            $this->galat = $e->reasons[0]->message ?? $e->getMessage();
+            $this->konfirmasiBa = false;
+
+            return;
+        }
+
+        $upload = $this->baContoh
+            ? $this->sampleFile($this->namaBaContoh($room['stageShort'], $gate->summary($room['groupId'])->officialCode), 'application/pdf')
+            : $this->berkasBa;
+
+        $metadata = $files->store($upload, new FileStoreRequest(
+            uploadedBy: (int) auth()->id(),
+            kind: 'berita_acara',
+            rule: new FileRule(['pdf', 'jpg', 'jpeg', 'png'], 10),
+            groupId: $room['groupId'],
+            stageId: $room['stageId'],
+        ));
+
+        $minutes = $service->submit($workspace->decision($this->scheduleId), $latest['record'] ?? null, $number, $outcome, $metadata->id, $pending, (int) auth()->id());
+        $workspace->saveMinutes($this->scheduleId, $minutes);
+
+        $this->konfirmasiBa = false;
+        $this->reset('berkasBa', 'baContoh');
+        $this->berhasil = 'Berita acara terkirim. Menunggu konfirmasi dosen lain.';
+    }
+
+    /** F08.6: Pembimbing 2 dan penguji mengonfirmasi berita acara terbaru; konfirmasi terakhir menetapkan keputusan. */
+    public function konfirmasiBeritaAcara(ExamRoomWorkspace $workspace, AssessmentMinutesService $service): void
+    {
+        $this->galat = null;
+        $this->berhasil = null;
+        $room = $this->room($workspace);
+        $role = (string) $workspace->roleOf($room['groupId'], (int) auth()->id());
+        $confirmerRole = MinutesConfirmerRole::tryFrom($role);
+        abort_if($confirmerRole === null, 403, 'Ketua Sidang mengirim berita acara, bukan mengonfirmasinya.');
+
+        $latest = $workspace->latestMinutes($this->scheduleId);
+
+        if ($latest === null) {
+            $this->galat = 'Berita acara belum dikirim oleh Ketua Sidang.';
+
+            return;
+        }
+
+        try {
+            $outcome = $service->confirm(
+                $workspace->decision($this->scheduleId),
+                $latest['record'],
+                $latest['confirmations'],
+                (int) auth()->id(),
+                $confirmerRole,
+            );
+        } catch (RuleViolationException $e) {
+            $this->galat = $e->reasons[0]->message ?? $e->getMessage();
+
+            return;
+        }
+
+        $workspace->saveConfirmation($this->scheduleId, $latest['id'], $outcome->confirmation, $outcome->decision);
+
+        $this->berhasil = $outcome->isComplete()
+            ? 'Berita acara dikonfirmasi lengkap. Keputusan: '.$outcome->decision->outcome->label().'.'
+            : 'Konfirmasi tercatat. Menunggu dosen lain.';
+    }
+
+    /**
+     * Syarat Ketua Sidang boleh mengirim berita acara: daftar hadir dan keempat lembar feedback sudah terkirim.
+     *
+     * @param  array{groupId: int, stageName: string}  $room
+     */
+    private function syaratBeritaAcara(ExamRoomWorkspace $workspace, array $room): ?string
+    {
+        if ($workspace->latestAttendance($this->scheduleId) === null) {
+            return 'Berita acara dikirim setelah daftar hadir terkirim.';
+        }
+
+        $belum = array_filter($workspace->feedbackOverview($room['groupId'], $this->scheduleId), fn (array $row): bool => $row['record'] === null);
+
+        if ($belum !== []) {
+            return 'Berita acara dikirim setelah seluruh lembar feedback dosen terkirim (menunggu: '.implode(', ', array_column($belum, 'label')).').';
+        }
+
+        return null;
+    }
+
     /** Pratinjau berkas lewat URL bertanda tangan (hak akses dicek FileAccessService). */
     public function pratinjau(int $fileId, FileAccessService $files, ExamRoomWorkspace $workspace): void
     {
@@ -251,12 +410,20 @@ final class ExamRoomPage extends Component
         $feedbackSaya = $workspace->latestFeedbackData($this->scheduleId, (int) auth()->id());
         $feedbackTerkirim = $feedbackSaya !== null;
 
+        $minutes = $workspace->latestMinutes($this->scheduleId);
+        $decision = $workspace->decision($this->scheduleId);
+        $isKetua = $role === 'supervisor_1';
+        $konfirmasiSaya = $minutes !== null && collect($minutes['confirmations'])->contains(fn ($c): bool => $c->lecturerId === (int) auth()->id());
+        $keputusanSelesai = $keputusan || ($isKetua ? $minutes !== null : $konfirmasiSaya);
+        $tanpaRevisi = $decision !== null && ! $decision->opensRevision();
+        $revisiSelesai = $revision === 'completed' || $tanpaRevisi;
+
         $tahapAnda = match (true) {
             ! $terkirim => 'Daftar hadir',
             ! $feedbackTerkirim && ! $keputusan => 'Pelaksanaan & masukan',
-            ! $keputusan => 'Keputusan & berita acara',
-            $revision === null || $revision !== 'completed' => 'Revisi',
-            default => 'Selesai',
+            ! $keputusanSelesai => 'Keputusan & berita acara',
+            $revisiSelesai => 'Selesai',
+            default => 'Revisi',
         };
 
         // Status tab: selesai | berjalan | belum
@@ -270,14 +437,14 @@ final class ExamRoomPage extends Component
                 default => 'belum',
             },
             'keputusan' => match (true) {
-                $keputusan => 'selesai',
+                $keputusanSelesai => 'selesai',
                 $feedbackTerkirim => 'berjalan',
                 default => 'belum',
             },
-            'revisi' => match ($revision) {
-                'completed' => 'selesai',
-                null => 'belum',
-                default => 'berjalan',
+            'revisi' => match (true) {
+                $revisiSelesai => 'selesai',
+                $keputusanSelesai => 'berjalan',
+                default => 'belum',
             },
         ];
 
@@ -286,7 +453,7 @@ final class ExamRoomPage extends Component
             'group' => $group,
             'role' => $role,
             'roleLabel' => ExamRoomWorkspace::ROLE_LABELS[$role],
-            'isKetua' => $role === 'supervisor_1',
+            'isKetua' => $isKetua,
             'ketuaName' => $workspace->lecturerName($room['groupId'], 'supervisor_1'),
             'stages' => $workspace->stages($room['groupId']),
             'attendance' => $attendance,
@@ -301,6 +468,15 @@ final class ExamRoomPage extends Component
             )),
             'namaFeedback' => $this->feedbackContoh ? 'berkas-contoh' : $this->berkasFeedback?->getClientOriginalName(),
             'namaFeedbackContoh' => $this->namaFeedbackContoh($role, $room['stageShort'], $group->officialCode),
+            'feedbackSemua' => $workspace->feedbackOverview($room['groupId'], $this->scheduleId),
+            'minutes' => $minutes,
+            'decision' => $decision,
+            'konfirmasiSaya' => $konfirmasiSaya,
+            'nomorBa' => $workspace->minutesNumber($room['groupId'], $this->scheduleId, $room['stageName'], $room['stageShort']),
+            'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),
+            'namaBaContoh' => $this->namaBaContoh($room['stageShort'], $group->officialCode),
+            'hasilOpsi' => AssessmentOutcome::cases(),
+            'kurangBa' => $isKetua ? $this->syaratBeritaAcara($workspace, $room) : null,
         ]);
     }
 
@@ -310,6 +486,8 @@ final class ExamRoomPage extends Component
         return [
             'berkas' => $this->berkasContoh ? ['nullable'] : ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
             'berkasFeedback' => $this->feedbackContoh ? ['nullable'] : ['required', 'file', 'mimes:pdf,docx', 'max:10240'],
+            'berkasBa' => $this->baContoh ? ['nullable'] : ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'hasil' => ['required', 'in:passed_without_revision,passed_with_revision,failed_retake'],
         ];
     }
 
@@ -320,6 +498,11 @@ final class ExamRoomPage extends Component
             'berkas.required' => 'Berkas daftar hadir wajib diunggah.',
             'berkas.mimes' => 'Daftar hadir harus berformat PDF, JPG, atau PNG.',
             'berkas.max' => 'Ukuran berkas daftar hadir maksimal 10 MB.',
+            'berkasBa.required' => 'Berkas berita acara wajib diunggah.',
+            'berkasBa.mimes' => 'Berita acara harus berformat PDF, JPG, atau PNG.',
+            'berkasBa.max' => 'Ukuran berita acara maksimal 10 MB.',
+            'hasil.required' => 'Hasil sesuai berita acara wajib dipilih.',
+            'hasil.in' => 'Hasil yang dipilih tidak valid.',
             'berkasFeedback.required' => 'Berkas lembar feedback wajib diunggah.',
             'berkasFeedback.mimes' => 'Lembar feedback harus berformat PDF atau DOCX.',
             'berkasFeedback.max' => 'Ukuran lembar feedback maksimal 10 MB.',
@@ -354,6 +537,11 @@ final class ExamRoomPage extends Component
         abort_unless($workspace->roleOf($room['groupId'], (int) auth()->id()) === 'supervisor_1', 403, 'Hanya Ketua Sidang yang dapat mengunggah daftar hadir.');
 
         return $room;
+    }
+
+    private function namaBaContoh(string $stageShort, string $code): string
+    {
+        return "Berita_Acara_{$stageShort}_{$code}_terisi.pdf";
     }
 
     private function namaFeedbackContoh(string $role, string $stageShort, string $code): string

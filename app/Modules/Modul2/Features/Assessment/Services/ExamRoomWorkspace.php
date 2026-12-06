@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\Assessment\Services;
 
+use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
 use App\Modules\Modul2\Features\Assessment\Data\AttendanceSheet as AttendanceSheetData;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet as FeedbackSheetData;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus;
+use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmation as MinutesConfirmationData;
+use App\Modules\Modul2\Features\Assessment\Data\MinutesSubmission as MinutesSubmissionData;
+use App\Modules\Modul2\Features\Assessment\Models\AssessmentResult;
 use App\Modules\Modul2\Features\Assessment\Models\AttendanceSheet;
 use App\Modules\Modul2\Features\Assessment\Models\FeedbackSheet;
+use App\Modules\Modul2\Features\Assessment\Models\MinutesConfirmation;
+use App\Modules\Modul2\Features\Assessment\Models\MinutesSubmission;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Memuat dan menyimpan data halaman Ruang Ujian (M08) dari PostgreSQL.
@@ -248,6 +255,153 @@ final class ExamRoomWorkspace
             version: $model->version,
             status: $model->status,
             submittedAt: $model->submitted_at === null ? null : CarbonImmutable::instance($model->submitted_at)->toDateTimeImmutable(),
+        );
+    }
+
+    /** Keputusan akhir jadwal ini, bila berita acara sudah dikonfirmasi lengkap. */
+    public function decision(int $scheduleId): ?AssessmentDecision
+    {
+        $result = AssessmentResult::query()->where('assessment_schedule_id', $scheduleId)->first();
+
+        if ($result === null) {
+            return null;
+        }
+
+        return new AssessmentDecision(
+            minutesVersion: (int) MinutesSubmission::query()->whereKey($result->minutes_submission_id)->value('version'),
+            minutesNumber: (string) $result->minutes_number,
+            outcome: $result->outcome,
+            decidedBy: $result->decided_by,
+            decidedAt: CarbonImmutable::instance($result->decided_at)->toDateTimeImmutable(),
+        );
+    }
+
+    /**
+     * Berita acara terbaru beserta nama berkas, pengunggah, dan konfirmasi pada versi itu.
+     *
+     * @return array{id: int, record: MinutesSubmissionData, fileName: string, uploaderName: string, confirmations: list<MinutesConfirmationData>, confirmedAt: array<int, \DateTimeImmutable>}|null
+     */
+    public function latestMinutes(int $scheduleId): ?array
+    {
+        $model = MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->orderByDesc('version')->first();
+
+        if ($model === null) {
+            return null;
+        }
+
+        $confirmations = $model->confirmations()->get()->map(fn (MinutesConfirmation $c): MinutesConfirmationData => new MinutesConfirmationData(
+            version: $model->version,
+            lecturerId: $c->lecturer_id,
+            lecturerRole: $c->lecturer_role,
+            confirmedAt: CarbonImmutable::instance($c->confirmed_at)->toDateTimeImmutable(),
+        ))->all();
+
+        return [
+            'id' => $model->id,
+            'record' => $this->minutesToData($model),
+            'fileName' => (string) DB::table('files')->where('id', $model->file_id)->value('original_name'),
+            'uploaderName' => (string) DB::table('users')->where('id', $model->submitted_by)->value('name'),
+            'confirmations' => $confirmations,
+        ];
+    }
+
+    /** Nomor berita acara yang sudah dipakai jadwal ini, atau nomor berikutnya (urut per tahap, prodi, dan tahun). */
+    public function minutesNumber(int $groupId, int $scheduleId, string $stageName, string $stageShort): string
+    {
+        $existing = MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->orderByDesc('version')->value('minutes_number');
+
+        if (is_string($existing)) {
+            return $existing;
+        }
+
+        $program = (string) DB::table('ta_groups as g')->join('study_programs as p', 'p.id', '=', 'g.study_program_id')->where('g.id', $groupId)->value('p.code');
+        $now = CarbonImmutable::now('Asia/Jakarta');
+        $romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][$now->month - 1];
+        $kode = 'BA-'.Str::upper($stageShort);
+        $sufiks = "/{$kode}/{$program}/{$romawi}/{$now->year}";
+
+        $urut = MinutesSubmission::query()->where('minutes_number', 'like', '%/'.$kode.'/'.$program.'/%/'.$now->year)->distinct()->count('minutes_number') + 1;
+
+        return sprintf('%03d', $urut).$sufiks;
+    }
+
+    /**
+     * Peran penilai yang lembar nilainya belum terkunci. Seminar Proposal tidak memiliki nilai angka.
+     *
+     * @return list<string>
+     */
+    public function pendingAssessorRoles(string $stageName, int $scheduleId): array
+    {
+        if ($stageName === 'Seminar Proposal') {
+            return [];
+        }
+
+        $locked = DB::table('score_sheets')->where('assessment_schedule_id', $scheduleId)->where('status', 'locked')->pluck('assessor_role')->all();
+
+        return array_values(array_diff(array_keys(self::ROLE_LABELS), $locked));
+    }
+
+    /** Menyimpan versi berita acara baru hasil AssessmentMinutesService::submit. */
+    public function saveMinutes(int $scheduleId, MinutesSubmissionData $minutes): MinutesSubmission
+    {
+        return MinutesSubmission::query()->create([
+            'assessment_schedule_id' => $scheduleId,
+            'version' => $minutes->version,
+            'minutes_number' => $minutes->minutesNumber,
+            'outcome' => $minutes->outcome,
+            'file_id' => $minutes->fileId,
+            'submitted_by' => $minutes->submittedBy,
+            'submitted_at' => $minutes->submittedAt,
+        ]);
+    }
+
+    /** Menyimpan konfirmasi dan, bila lengkap, keputusan akhir dalam satu transaksi. */
+    public function saveConfirmation(int $scheduleId, int $submissionId, MinutesConfirmationData $confirmation, ?AssessmentDecision $decision): void
+    {
+        DB::transaction(function () use ($scheduleId, $submissionId, $confirmation, $decision): void {
+            MinutesConfirmation::query()->create([
+                'minutes_submission_id' => $submissionId,
+                'lecturer_id' => $confirmation->lecturerId,
+                'lecturer_role' => $confirmation->lecturerRole,
+                'confirmed_at' => $confirmation->confirmedAt,
+            ]);
+
+            if ($decision !== null) {
+                AssessmentResult::query()->create([
+                    'assessment_schedule_id' => $scheduleId,
+                    'outcome' => $decision->outcome,
+                    'minutes_number' => $decision->minutesNumber,
+                    'minutes_submission_id' => $submissionId,
+                    'decided_by' => $decision->decidedBy,
+                    'decided_at' => $decision->decidedAt,
+                ]);
+            }
+        });
+    }
+
+    /** Hanya lingkungan lokal/pengujian: hapus berita acara dan konfirmasinya agar demo dapat diulang. */
+    public function resetMinutes(int $scheduleId): void
+    {
+        DB::transaction(function () use ($scheduleId): void {
+            $revisionIds = DB::table('revisions as r')->join('assessment_results as a', 'a.id', '=', 'r.assessment_result_id')
+                ->where('a.assessment_schedule_id', $scheduleId)->pluck('r.id');
+
+            if ($revisionIds->isEmpty()) {
+                AssessmentResult::query()->where('assessment_schedule_id', $scheduleId)->delete();
+                MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->delete();
+            }
+        });
+    }
+
+    private function minutesToData(MinutesSubmission $model): MinutesSubmissionData
+    {
+        return new MinutesSubmissionData(
+            version: $model->version,
+            minutesNumber: $model->minutes_number,
+            outcome: $model->outcome,
+            fileId: $model->file_id,
+            submittedBy: $model->submitted_by,
+            submittedAt: CarbonImmutable::instance($model->submitted_at)->toDateTimeImmutable(),
         );
     }
 }

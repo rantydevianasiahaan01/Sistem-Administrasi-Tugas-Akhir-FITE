@@ -185,11 +185,49 @@
         </div>
     @elseif ($tab === 'pelaksanaan')
         @include('modul2-assessment::livewire.partials.tab-feedback')
+    @elseif ($tab === 'keputusan' && ! $terkirim)
+        <div class="rounded-xl bg-[#E8F1FC] px-6 py-5 text-[#004C99]">
+            <p class="text-base font-semibold">Menunggu daftar hadir dari Ketua Sidang</p>
+            <p class="mt-1 text-sm">Berita acara dibuka setelah Ketua Sidang{{ $ketuaName ? " ({$ketuaName})" : '' }} mengunggah daftar hadir.</p>
+        </div>
+    @elseif ($tab === 'keputusan')
+        @include('modul2-assessment::livewire.partials.tab-keputusan')
     @else
         <section class="{{ $kartu }} p-6">
             <h2 class="text-lg font-semibold leading-7 text-fite-text">{{ $tabs[$tab] }}</h2>
             <p class="mt-1 text-sm text-fite-text-secondary">Bagian ini belum tersedia pada versi ini.</p>
         </section>
+    @endif
+
+    {{-- Konfirmasi kirim berita acara --}}
+    @if ($konfirmasiBa && $namaBa)
+        <div class="fixed inset-x-0 bottom-0 top-16 z-30 flex items-start justify-center bg-black/40 p-4 pt-24 md:top-[72px] lg:left-[260px]" wire:keydown.escape.window="batalKonfirmasiBa">
+            <div role="dialog" aria-modal="true" aria-labelledby="judul-kirim-ba" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
+                <h2 id="judul-kirim-ba" class="text-lg font-semibold leading-7 text-fite-text">Kirim berita acara</h2>
+                <div class="mt-3 flex items-center gap-3 rounded-lg border border-fite-border bg-white px-3.5 py-3">
+                    <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
+                    <div class="min-w-0">
+                        <p class="truncate text-sm font-medium text-fite-text">{{ $baContoh ? $namaBaContoh : $namaBa }}</p>
+                        <p class="text-xs text-fite-text-secondary">{{ $baContoh ? 'Berkas contoh (demo) · hasil pengisian template di luar sistem' : 'Berkas pilihan Anda · hasil pengisian template di luar sistem' }}</p>
+                    </div>
+                </div>
+                <label for="hasil-ba" class="mt-4 block text-sm font-medium text-fite-text">Hasil sesuai berita acara <span class="text-[#DC3545]">*</span></label>
+                <select id="hasil-ba" wire:model="hasil" class="mt-1.5 h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus-visible:outline-2 focus-visible:outline-fite-primary">
+                    @foreach ($hasilOpsi as $opsi)
+                        <option value="{{ $opsi->value }}">{{ $opsi->label() }}</option>
+                    @endforeach
+                </select>
+                @error('hasil')
+                    <p role="alert" class="mt-1.5 text-xs text-[#B02A37]">{{ $message }}</p>
+                @enderror
+                <p class="mt-2 text-xs text-fite-text-secondary">Dipakai sistem untuk melanjutkan alur (revisi, selesai, atau tindak lanjut). Rincian keputusan ada di berkas berita acara.</p>
+                <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, mahasiswa dan seluruh dosen panitia dapat melihat berkas ini.</p>
+                <div class="mt-4 flex justify-end gap-3 border-t border-fite-border pt-3.5">
+                    <x-ui.button variant="secondary" wire:click="batalKonfirmasiBa">Batal</x-ui.button>
+                    <x-ui.button wire:click="kirimBa" wire:loading.attr="disabled" wire:target="kirimBa">Kirim</x-ui.button>
+                </div>
+            </div>
+        </div>
     @endif
 
     {{-- Konfirmasi kirim lembar feedback --}}
