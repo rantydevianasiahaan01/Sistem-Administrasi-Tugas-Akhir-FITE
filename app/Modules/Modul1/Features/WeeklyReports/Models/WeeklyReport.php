@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\WeeklyReports\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,7 +38,7 @@ final class WeeklyReport extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['return_note' => EncryptedText::class, 'cancel_reason' => EncryptedText::class,
             'period_start' => 'immutable_date', 'period_end' => 'immutable_date', 'is_late' => 'boolean',
             'submitted_at' => 'immutable_datetime', 'approved_at' => 'immutable_datetime',
         ];

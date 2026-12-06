@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Providers;
 
+use App\Shared\Console\EncryptColumns;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,8 @@ final class SharedServiceProvider extends ServiceProvider
         if (! $this->app->runningInConsole()) {
             return;
         }
+
+        $this->commands([EncryptColumns::class]); // FR-M00-11
 
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $command = (string) $event->command;

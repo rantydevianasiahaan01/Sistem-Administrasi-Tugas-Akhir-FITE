@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\WeeklyReports\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -28,6 +29,6 @@ final class LaFeedback extends Model
 
     protected function casts(): array
     {
-        return ['content' => 'encrypted', 'created_at' => 'immutable_datetime'];
+        return ['content' => EncryptedText::class, 'created_at' => 'immutable_datetime'];
     }
 }

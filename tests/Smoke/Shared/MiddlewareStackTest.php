@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Modul1\Modul1ServiceProvider;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
@@ -100,4 +101,26 @@ it('CORS mengizinkan origin dari env untuk /api', function () {
         'HTTP_ORIGIN' => 'http://localhost:8000',
         'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
     ])->assertHeader('Access-Control-Allow-Origin', 'http://localhost:8000');
+});
+
+describe('CSRF (FR-M00-12)', function () {
+    it('grup web memasang PreventRequestForgery dan form login membawa token', function () {
+        expect(app('router')->getMiddlewareGroups()['web'])
+            ->toContain(PreventRequestForgery::class);
+        $this->get('/login')->assertOk()->assertSee('name="_token"', false);
+    });
+
+    it('POST web tanpa token ditolak 419 bila pengecualian tes dimatikan', function () {
+        Route::middleware('web')->post('_uji/csrf', fn () => 'ok');
+        $mw = new class(app(), app('encrypter')) extends PreventRequestForgery
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        };
+        app()->instance(PreventRequestForgery::class, $mw);
+
+        $this->post('/_uji/csrf')->assertStatus(419);
+    });
 });

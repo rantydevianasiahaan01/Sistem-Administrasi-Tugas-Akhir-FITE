@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Documents\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,6 @@ final class DocumentReview extends Model
 
     protected function casts(): array
     {
-        return ['reviewed_at' => 'immutable_datetime'];
+        return ['comment' => EncryptedText::class, 'reviewed_at' => 'immutable_datetime'];
     }
 }

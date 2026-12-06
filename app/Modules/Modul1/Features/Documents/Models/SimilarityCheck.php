@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Documents\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -37,7 +38,7 @@ final class SimilarityCheck extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['note' => EncryptedText::class,
             'validated_at' => 'immutable_datetime', 'validation_history' => 'array',
             'turnitin_passed' => 'boolean', 'genai_passed' => 'boolean',
         ];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Guidance\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -32,7 +33,7 @@ final class GuidanceForm extends Model
 
     protected function casts(): array
     {
-        return ['validated_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
+        return ['revision_note' => EncryptedText::class, 'validated_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime'];
     }
 
     public static function phaseLabel(string $phase): string

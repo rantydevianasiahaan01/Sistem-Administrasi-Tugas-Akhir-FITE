@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Guidance\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,7 +43,7 @@ final class MeetingMinute extends Model
 
     protected function casts(): array
     {
-        return [
+        return ['return_note' => EncryptedText::class, 'cancel_reason' => EncryptedText::class,
             'meeting_date' => 'immutable_date',
             'approved_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
