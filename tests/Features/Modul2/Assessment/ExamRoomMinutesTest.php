@@ -246,7 +246,7 @@ it('menahan berita acara tahap bernilai sampai penilaian terkunci', function ():
     siapkanBeritaAcara($r);
     $this->actingAs(dosenBa($r, 'supervisor_1'));
 
-    ruangBa($r)->set('berkasBa', pindaianBa())->call('kirimBa')->assertSee('Penilaian belum lengkap');
+    ruangBa($r)->set('berkasBa', pindaianBa())->call('kirimBa')->assertSee('seluruh nilai dosen terkunci');
 
     expect(MinutesSubmission::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0);
 });

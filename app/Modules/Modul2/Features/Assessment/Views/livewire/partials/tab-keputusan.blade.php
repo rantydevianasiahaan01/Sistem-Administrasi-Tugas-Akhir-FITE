@@ -1,4 +1,4 @@
-{{-- F08.6: Keputusan & berita acara. Figma: M08 › 107:461 (Ketua Sidang, unggah & keputusan), 108:533 (terkirim, menunggu konfirmasi), 118:993 / 118:2957 / 120:2377 (Pembimbing 2 dan penguji mengonfirmasi). Memakai variabel halaman induk. --}}
+{{-- F08.6 + F08.5: Keputusan & berita acara, rekap nilai sementara (Figma 114:639, 114:868). Figma F08.6: M08 › 107:461 (Ketua Sidang, unggah & keputusan), 108:533 (terkirim, menunggu konfirmasi), 118:993 / 118:2957 / 120:2377 (Pembimbing 2 dan penguji mengonfirmasi). Memakai variabel halaman induk. --}}
 @php
     $namaKetua = $ketuaName ?? 'Ketua Sidang';
     $namaTemplatBa = "Template_Berita_Acara_{$room['stageShort']}_{$group->officialCode}.pdf";
@@ -42,7 +42,53 @@
                 </div>
             </li>
         @endforeach
+        @if ($rekap)
+            @foreach (\App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::FEEDBACK_LABELS as $peranNilai => $labelNilai)
+                <li wire:key="syarat-nilai-{{ $peranNilai }}" class="flex items-start gap-2.5">
+                    @if ($rekap['locked'][$peranNilai])
+                        <span class="mt-0.5 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-[#28A745] text-[10px] font-bold text-white">✓</span>
+                    @else
+                        <span class="mt-0.5 inline-flex size-[18px] shrink-0 rounded-full border-2 border-[#F59E0B]"></span>
+                    @endif
+                    <div>
+                        <p class="text-sm font-medium text-fite-text">Nilai {{ $labelNilai }}</p>
+                        <p class="text-xs text-fite-text-secondary">{{ $rekap['locked'][$peranNilai] ? 'Terkunci' : 'Belum dikirim' }}</p>
+                    </div>
+                </li>
+            @endforeach
+        @endif
     </ul>
+
+    @if ($rekap)
+        @php
+            $angkaRekap = fn (?float $n): string => $n === null ? 'Belum dinilai' : number_format($n, 2, ',', '.');
+        @endphp
+        <h3 class="mt-6 text-sm font-medium text-fite-text">Rekap nilai sementara (informasi bagi panitia)</h3>
+        <table class="mt-2 w-full text-left">
+            <thead>
+                <tr class="bg-[#F8FAFC] text-xs font-medium text-fite-text-secondary">
+                    <th scope="col" class="px-4 py-3 font-medium">Mahasiswa</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium">{{ $rekap['labelNs'] }} ({{ rtrim(rtrim(number_format($rekap['weightNs'], 2, ',', ''), '0'), ',') }}%)</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium">{{ $rekap['labelNb'] }} ({{ rtrim(rtrim(number_format($rekap['weightNb'], 2, ',', ''), '0'), ',') }}%)</th>
+                    <th scope="col" class="px-4 py-3 text-right font-medium">Nilai sementara</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($rekap['rows'] as $baris)
+                    <tr wire:key="rekap-{{ $baris['id'] }}" class="border-t border-fite-border text-sm text-fite-text">
+                        <th scope="row" class="px-4 py-3.5 font-normal">{{ $baris['name'] }}</th>
+                        <td class="px-4 py-3.5 text-right {{ $baris['ns'] === null ? 'text-xs text-fite-text-secondary' : '' }}">{{ $angkaRekap($baris['ns']) }}</td>
+                        <td class="px-4 py-3.5 text-right {{ $baris['nb'] === null ? 'text-xs text-fite-text-secondary' : '' }}">{{ $angkaRekap($baris['nb']) }}</td>
+                        <td class="px-4 py-3.5 text-right font-bold {{ $baris['provisional'] === null ? 'text-xs font-normal text-fite-text-secondary' : '' }}">{{ $angkaRekap($baris['provisional']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @if ($rekap['error'])
+            <p role="alert" class="mt-3 text-xs text-[#B02A37]">{{ $rekap['error'] }}</p>
+        @endif
+        <p class="mt-3 text-xs leading-5 text-fite-text-secondary">{{ $rekap['footnote'] }}</p>
+    @endif
 </section>
 
 {{-- Kartu 2: berita acara --}}
