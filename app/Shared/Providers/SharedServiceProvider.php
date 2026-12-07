@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Providers;
 
 use App\Shared\Console\BlockedSchemaCommand;
+use App\Shared\Console\EncryptColumns;
 use App\Shared\Support\RequestMemo;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Events\CommandStarting;
@@ -57,6 +58,8 @@ final class SharedServiceProvider extends ServiceProvider
         if (! $this->app->runningInConsole()) {
             return;
         }
+
+        $this->commands([EncryptColumns::class]); // FR-M00-11
 
         Artisan::starting(function (Artisan $artisan): void {
             foreach (self::BLOCKED_COMMANDS as $name) {

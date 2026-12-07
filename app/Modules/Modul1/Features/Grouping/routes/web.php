@@ -28,3 +28,6 @@ Route::middleware('auth')->controller(SupervisorSkController::class)->prefix('sk
     Route::get('/', 'page')->name('dokumen-resmi.index');
     Route::get('unduh', 'download')->name('supervisors.sk.download');
 });
+
+// Pengajuan perubahan kelompok (FR-M03-09): keputusan Koordinator. Menggantikan prototipe m1.perubahan.index.
+Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('pengajuan-perubahan', 'modul1-grouping::pages.change-requests')->name('perubahan.index'));

@@ -32,7 +32,10 @@ final class SupervisorService implements GroupTitleWriter, SupervisorAssignmentS
 {
     private const SUPERVISOR_ROLES = ['supervisor_1', 'supervisor_2'];
 
-    public function __construct(private readonly NotificationService $notifications) {}
+    public function __construct(
+        private readonly NotificationService $notifications,
+        private readonly SupervisionLoad $load,
+    ) {}
 
     public function assign(
         int $groupId,
@@ -57,6 +60,18 @@ final class SupervisorService implements GroupTitleWriter, SupervisorAssignmentS
             $this->assertLecturer($primaryId, $group->study_program_id, 'primary_id');
             if ($secondaryId !== null) {
                 $this->assertLecturer($secondaryId, $group->study_program_id, 'secondary_id');
+            }
+
+            // Kuota dosen (FR-M03-06 AC2): melebihi kuota hanya dengan alasan yang dicatat.
+            if (trim((string) $quotaOverrideReason) === '') {
+                foreach (array_filter([$primaryId, $secondaryId]) as $lecturerId) {
+                    if ($this->load->exceeds($lecturerId, $groupId)) {
+                        $name = (string) DB::table('users')->where('id', $lecturerId)->value('name');
+                        throw new RuleViolationException("$name sudah mencapai kuota bimbingan.", [
+                            new Reason('quota_exceeded', 'Isi alasan melebihi kuota untuk tetap menetapkan dosen ini.'),
+                        ]);
+                    }
+                }
             }
 
             $now = now();

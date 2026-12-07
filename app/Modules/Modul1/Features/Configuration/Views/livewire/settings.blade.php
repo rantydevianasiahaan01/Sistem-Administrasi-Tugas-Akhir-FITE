@@ -6,7 +6,24 @@
 <div class="space-y-4">
     <x-ui.page-header title="Konfigurasi Prodi" description="Aturan pedoman prodi yang dipakai seluruh fitur, tanpa mengubah kode program.">
         @if ($config) <x-ui.badge-status status="v" tone="info">Konfigurasi v{{ $config->version }}</x-ui.badge-status> @endif
+        @if ($period && $sourcePeriods !== [])
+            <x-ui.button size="sm" variant="secondary" icon="document-duplicate" x-on:click="$dispatch('buka-modal', 'salin-konfigurasi')">Salin dari periode lain</x-ui.button>
+        @endif
     </x-ui.page-header>
+
+    <x-ui.modal name="salin-konfigurasi" title="Salin konfigurasi dari periode lain">
+        <p class="mb-3 text-[13px] text-fite-text-secondary">Menyalin profil &amp; parameter, tahapan (rantai approval, dokumen wajib), syarat kelayakan, komponen &amp; skala nilai, klasifikasi hasil, dan timeline (tanggal digeser mengikuti tanggal mulai periode).</p>
+        <flux:select wire:model="copySource" label="Periode sumber">
+            <flux:select.option value="">Pilih periode</flux:select.option>
+            @foreach ($sourcePeriods as $sp)<flux:select.option value="{{ $sp->id }}">{{ $sp->name }} {{ $sp->semester === 'odd' ? 'Ganjil' : 'Genap' }}</flux:select.option>@endforeach
+        </flux:select>
+        <label class="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" wire:model="copyOverwrite" class="size-4 accent-fite-primary"> Timpa konfigurasi periode aktif yang sudah ada</label>
+        @if ($problem)<p class="mt-2 text-xs text-fite-danger">{{ $problem }}</p>@endif
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'salin-konfigurasi')">Batal</x-ui.button>
+            <x-ui.button wire:click="copyConfig">Salin</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
 
     <x-ui.card class="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 text-xs text-fite-text-secondary">
         <span>Prodi <strong class="text-sm text-fite-text">{{ $programCode }}</strong> (akun Koordinator prodi)</span>

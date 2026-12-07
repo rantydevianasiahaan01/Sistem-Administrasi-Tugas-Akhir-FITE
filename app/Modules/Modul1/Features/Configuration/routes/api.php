@@ -6,6 +6,7 @@ declare(strict_types=1);
 // CP = C/periods/{period}. Prefix api/v1 + nama api.v1.m1. dipasang Modul1ServiceProvider.
 // Otorisasi prodi di Form Request/ConfigurationScope (Koordinator prodi itu; BAAF lihat).
 
+use App\Modules\Modul1\Features\Configuration\Http\Controllers\CopyConfigController;
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\FormTemplateController;
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\ProfileController;
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\RequiredDocumentController;
@@ -20,6 +21,7 @@ Route::prefix('config/study-programs/{studyProgram}')
         Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
 
         Route::prefix('periods/{period}')->whereNumber('period')->group(function () {
+            Route::post('copy-config', CopyConfigController::class)->name('copy-config');
             Route::get('stages', [StageController::class, 'index'])->name('stages.index');
             Route::post('stages', [StageController::class, 'store'])->name('stages.store');
             Route::put('stages/order', [StageController::class, 'reorder'])->name('stages.reorder');

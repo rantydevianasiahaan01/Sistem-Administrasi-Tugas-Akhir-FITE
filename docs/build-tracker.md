@@ -817,14 +817,14 @@ Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M0
 | FR | Fitur | Status | Terblokir oleh |
 |---|---|---|---|
 | M03-13 | Grouping — Anak penguji | ✅ | Dikerjakan bersama M03-12 di `feat/m1-grouping-examiners` (`GET /lecturer/examined-groups`, `/anak-penguji`, menu bersyarat) |
-| M03-06 | Grouping — beban bimbingan | ⬜ siap dimulai | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
-| M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ⛔ | WeeklyReports S5–S6 |
+| M03-06 | Grouping — beban bimbingan | ✅ `SupervisionLoad` (feat/m1-bimbingan) | Prasyarat ada (Titles + penetapan pembimbing di `feat/m1-titles`); `quota_override_reason` sudah disimpan |
+| M04-15 | WeeklyReports/Monitoring — tenggat & pengingat LA | ✅ `la:send-reminders` (feat/m1-bimbingan) | WeeklyReports S5–S6 |
 | M05-06 | Files — pratinjau PDF | 🟡 backend ada; dipakai halaman pengumuman | `POST /files/{file}/preview-url` + `/file/{file}/pratinjau` (inline untuk PDF) dan `<livewire:modul1-files::file-link :preview="true">` sudah ada di `feat/m1-files`. Sisa: penampil PDF di halaman fitur (Documents/Registration) |
 | M04-04 | Guidance — action item | ⛔ | Guidance S5 (MoM) |
-| M03-08 | Titles — ganti judul | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
-| M03-09 | Grouping — ganti pembimbing/anggota | ⬜ siap dimulai | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
-| M03-01 | Titles — topik dosen | ⬜ siap dimulai | Titles S4 ada (`feat/m1-titles`) |
-| M01-08 | Configuration — salin konfigurasi | ⛔ | Configuration, Timeline, Grading, Registration |
+| M03-08 | Titles — ganti judul | ✅ (feat/m1-bimbingan) | Titles S4 ada (`feat/m1-titles`); `GroupTitleWriter` sudah tersedia |
+| M03-09 | Grouping — ganti pembimbing/anggota | ✅ `/pengajuan-perubahan` (feat/m1-bimbingan) | Penetapan + publikasi pembimbing ada (`feat/m1-titles`) |
+| M03-01 | Titles — topik dosen | ✅ `/topik-saya`, `/topik-dosen` (feat/m1-bimbingan) | Titles S4 ada (`feat/m1-titles`) |
+| M01-08 | Configuration — salin konfigurasi | ✅ `ConfigurationCopier` (feat/m1-bimbingan) | Configuration, Timeline, Grading, Registration |
 | M04-11 | Guidance — Google Calendar | ⛔ | Guidance S5, keputusan Q-23 |
 
 ## 4.6 Sprint 7
@@ -882,3 +882,4 @@ Branch `feat/m1-supervisor-sk`, bercabang dari `feat/m1-grade-scale` (Grading M0
 | 5 Des 2026 | Grouping M03-07 selesai di `feat/m1-supervisor-sk` (cabang dari `feat/m1-grade-scale`, belum di-commit/PR): `GET /exports/supervisor-sk` (.xlsx satu baris per mahasiswa, kelompok yang belum dipublikasikan/tanpa P1/tanpa anggota dilewati + header `X-Skipped-Groups`, Koordinator periode prodinya, BAAF `period_id` wajib, 409 bila tidak ada kelompok siap), halaman `/sk-pembimbing` (pratinjau + unduh + tautan Kelola Pengumuman untuk terbit SK PDF). 5 tes lolos; seluruh suite 462 lolos |
 | 7 Des 2026 | PR #48 (UI Figma, halaman Kelola Akun, `ReadinessService`/`DocumentReader`/`ProgressReader` asli oleh Kifran) dan PR #86 (Documents, Grading M01-06/-07, SK Pembimbing) tercatat di `main` `e214099`. `main` ditemukan gagal boot (M27) |
 | 7 Des 2026 | Tahap A dikerjakan di `chore/m1-tahap-a` (belum di-commit/PR): Fase 8 (Pest.php, Arch, kunci kontrak, Smoke platform, kesetaraan Fake vs asli), Fase 11 (README, dev.ps1, ARCHITECTURE, SCHEMA, ADR 0001–0003, CHANGELOG-kontrak, CODEOWNERS, template PR, CI), skrip Fase 12, Pint seluruh repo (M13), M12 untuk Modul 1, perbaikan M27, M28 (pemblokir migrasi di tes; `ta_paperless_test` sempat terhapus lalu dipulihkan), `Prototypes/bindings.php`. Lanjutan 7 Des: S-0.2 ✅ (SRS Markdown terisi, isi Keputusan Struktur Repo dipetakan, tabel kepemilikan di `ARCHITECTURE.md`), `ERD.md` v1.8.2 (M16 ✅), Route API v3.1 (M17, M24 ✅), perbaikan M29 (halaman `/sk-pembimbing` tertimpa prototipe), M30 dicatat. Seluruh suite: 788 tes non-`slow` (7 Des, setelah perbaikan M29): 785 lolos, 3 gagal di luar perubahan Tahap A — `PendaftaranTest` halaman web (PHP lokal tanpa ekstensi `intl` untuk `Number::format`; CI memasang `intl`, M30) dan 2 tes `Modul2/Revisions` milik Kelompok 5 (label "Sisa N hari" selisih satu hari; tes bergantung tanggal/jam). Grup `slow` tidak dijalankan ulang |
+| 7 Des 2026 | `feat/m1-bimbingan` (Kifran) disesuaikan ke `main`: Dokumen, Penilaian, SK Pembimbing memakai versi `main` (PR #86); ditambah Guidance M04-01..05/-07, WeeklyReports M04-06/-12..-15, Monitoring M04-08 + Validasi MoM/LA/Dokumen, Readiness per mahasiswa, Timeline M01-03, enkripsi M00-11, Should M01-08/M03-01/-06/-08/-09; optimasi `RequestMemo` (`docs/performa.md`). 834 tes lulus |

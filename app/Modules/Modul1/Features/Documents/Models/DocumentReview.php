@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Documents\Models;
 
 use App\Models\User;
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,7 +31,7 @@ final class DocumentReview extends Model
 
     protected function casts(): array
     {
-        return ['document_submission_id' => 'integer', 'reviewer_id' => 'integer', 'reviewed_at' => 'immutable_datetime'];
+        return ['document_submission_id' => 'integer', 'reviewer_id' => 'integer', 'reviewed_at' => 'immutable_datetime', 'comment' => EncryptedText::class];
     }
 
     /** @return BelongsTo<User, $this> */

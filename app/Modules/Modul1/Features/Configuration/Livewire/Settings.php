@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Configuration\Livewire;
 
 use App\Contracts\Modul1\Common\ContractException;
+use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\MasterData\PeriodData;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Modules\Modul1\Features\Configuration\Data\ParameterRules;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
+use App\Modules\Modul1\Features\Configuration\Services\ConfigurationCopier;
 use App\Modules\Modul1\Features\Configuration\Services\ConfigurationScope;
 use App\Modules\Modul1\Features\Configuration\Services\ProfileService;
 use App\Modules\Modul1\Features\Configuration\Services\StageService;
@@ -42,6 +44,11 @@ final class Settings extends Component
     public array $stageSteps = ['supervisor', 'coordinator'];
 
     public ?string $notice = null;
+
+    /** Salin konfigurasi (FR-M01-08). */
+    public string $copySource = '';
+
+    public bool $copyOverwrite = false;
 
     public ?string $problem = null;
 
@@ -143,6 +150,30 @@ final class Settings extends Component
         }
     }
 
+    public function copyConfig(ConfigurationCopier $copier, ConfigurationScope $scope): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null && $scope->canEdit($user, (int) $user->study_program_id), 403);
+        $period = $this->period();
+        $this->notice = $this->problem = null;
+        if ($period === null || $this->copySource === '') {
+            $this->problem = 'Pilih periode sumber.';
+
+            return;
+        }
+        try {
+            $n = $copier->copy((int) $user->study_program_id, (int) $this->copySource, $period->id, $this->copyOverwrite);
+        } catch (RuleViolationException $e) {
+            $this->problem = $e->reasons[0]->message ?? $e->getMessage();
+
+            return;
+        }
+        $this->mount(app(ProfileService::class), $scope);
+        $this->notice = "Konfigurasi disalin: {$n['stages']} tahap, {$n['eligibility_requirements']} syarat kelayakan, {$n['assessment_components']} komponen nilai, {$n['grade_scales']} skala nilai, {$n['timeline_activities']} kegiatan timeline.";
+        $this->dispatch('tutup-modal', 'salin-konfigurasi');
+
+    }
+
     public function render(StageService $stages, ProfileService $profiles): View
     {
         $user = Auth::user();
@@ -152,6 +183,8 @@ final class Settings extends Component
             'period' => $period,
             'config' => $period ? $profiles->find($user->study_program_id, $period->id) : null,
             'stages' => $period ? $stages->list($user->study_program_id, $period->id) : collect(),
+            'sourcePeriods' => $period ? array_values(array_filter(app(PeriodReader::class)->forStudyProgram((int) $user->study_program_id),
+                fn ($p) => $p->id !== $period->id)) : [],
             'programCode' => DB::table('study_programs')->where('id', $user->study_program_id)->value('code'),
             'days' => ['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'],
         ]);

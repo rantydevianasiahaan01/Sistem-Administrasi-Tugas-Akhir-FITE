@@ -14,3 +14,7 @@ Route::middleware('auth')->controller(DocumentPageController::class)->prefix('ke
         Route::get('dokumen/{documentSubmission}', 'show')->whereNumber('documentSubmission')->name('documents.show');
         Route::get('similarity', 'similarity')->name('similarity');
     });
+
+// Koordinator · Validasi Dokumen (Figma K10): antrean formulir bimbingan dan Turnitin & GenAI per kelompok.
+// Menggantikan halaman prototipe dengan nama route yang sama (m1.validasi-dokumen.index).
+Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('validasi-dokumen', 'modul1-documents::pages.validation')->name('validasi-dokumen.index'));

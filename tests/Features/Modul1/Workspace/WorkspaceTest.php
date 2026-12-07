@@ -127,7 +127,7 @@ describe('tahap ruang kelompok (AC1–AC2)', function () {
         expect(featuresOf($res)['meeting_minutes']['locked_reason']['code'])->toBe('supervisors_not_published');
     });
 
-    it('tahap c: pembimbing tampil; fitur S5 terkunci "sedang dikembangkan" dan terbuka begitu route-nya ada', function () {
+    it('tahap c: pembimbing tampil; fitur bimbingan, dokumen, dan kesiapan terbuka (route Guidance/Documents/Readiness terdaftar)', function () {
         approveTitle($this);
         publishGroup($this);
 
@@ -136,16 +136,13 @@ describe('tahap ruang kelompok (AC1–AC2)', function () {
             ->assertJsonPath('data.room_stage.steps.2.current', true)
             ->assertJsonPath('data.lecturers.0.role_label', 'Pembimbing 1')
             ->assertJsonPath('data.lecturers.1.name', $this->d2->name);
-        expect(featuresOf($res)['guidance_schedules']['locked_reason']['code'])->toBe('feature_unavailable');
 
-        // Fitur Guidance kelak mendaftarkan m1.groups.sessions → otomatis terbuka
-        Route::get('kelompok/{group}/jadwal', fn () => 'ok')->name('m1.groups.sessions');
-        app('router')->getRoutes()->refreshNameLookups();
-
-        $f = featuresOf(workspaceAs($this, $this->mhs[0])->assertOk());
-        expect($f['guidance_schedules']['open'])->toBeTrue()
-            ->and($f['guidance_schedules']['url'])->toEndWith("/kelompok/{$this->group}/jadwal")
-            ->and($f['guidance_schedules']['locked_reason'])->toBeNull();
+        $f = featuresOf($res);
+        foreach (['guidance_schedules' => 'jadwal', 'meeting_minutes' => 'mom', 'guidance_forms' => 'formulir-bimbingan', 'documents' => 'dokumen', 'similarity' => 'similarity', 'readiness' => 'kesiapan'] as $key => $path) {
+            expect($f[$key]['open'])->toBeTrue()
+                ->and($f[$key]['url'])->toEndWith("/kelompok/{$this->group}/$path")
+                ->and($f[$key]['locked_reason'])->toBeNull();
+        }
     });
 });
 

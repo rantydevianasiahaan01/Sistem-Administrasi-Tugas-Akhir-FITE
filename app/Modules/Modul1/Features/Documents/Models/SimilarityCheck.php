@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Documents\Models;
 
+use App\Shared\Casts\EncryptedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -51,6 +52,7 @@ final class SimilarityCheck extends Model
             'turnitin_proof_file_id' => 'integer', 'genai_proof_file_id' => 'integer', 'validated_by' => 'integer',
             'turnitin_passed' => 'boolean', 'genai_passed' => 'boolean', 'validated_at' => 'immutable_datetime',
             'validation_history' => 'array', 'supervisor_notified_at' => 'immutable_datetime',
+            'note' => EncryptedText::class, // FR-M00-11
         ];
     }
 

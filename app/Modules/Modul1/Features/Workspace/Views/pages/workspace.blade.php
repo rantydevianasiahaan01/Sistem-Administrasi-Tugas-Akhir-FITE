@@ -75,6 +75,10 @@
             </ul>
         </section>
 
+        @if (\Illuminate\Support\Facades\Route::has('m1.perubahan.index'))
+            <livewire:modul1-grouping::group-change-form :group-id="$ws['group']['id']" />
+        @endif
+
         @if ($ws['assessments'] !== [])
             <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
                 <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Kemajuan tahap penilaian</h2>

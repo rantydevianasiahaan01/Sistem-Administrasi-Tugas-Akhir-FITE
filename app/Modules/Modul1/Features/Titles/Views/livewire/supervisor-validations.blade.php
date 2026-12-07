@@ -41,6 +41,9 @@
                                 @endforeach
                             </flux:select>
                         </div>
+                        <div class="w-72">
+                            <flux:input wire:model="quotaReason.{{ $p->id }}" label="Alasan melebihi kuota (bila perlu)" />
+                        </div>
                         <x-ui.button size="sm" wire:click="approve({{ $p->id }})">Setujui</x-ui.button>
                         <x-ui.button size="sm" variant="secondary" wire:click="startReject({{ $p->id }})">Tolak pilihan dosen</x-ui.button>
                     </div>

@@ -322,10 +322,26 @@ class ContractSampleSeeder extends Seeder
                 ]]);
                 $this->insert('minutes_of_meetings', [[
                     'id' => $id, 'ta_group_id' => $groupId, 'guidance_schedule_id' => $id, 'week_number' => $n + 3,
-                    'sequence_number' => 1, 'meeting_date' => $date->format('Y-m-d'), 'start_time' => '10:00', 'end_time' => '11:00',
-                    'place_mode' => 'offline', 'file_id' => $fileId, 'status' => 'approved', 'submitted_by' => $g['members'][0],
+                    'sequence_number' => $n, 'meeting_date' => $date->format('Y-m-d'), 'start_time' => '10:00', 'end_time' => '11:00',
+                    'place_mode' => 'Luring · GD 511', 'file_id' => $fileId, 'status' => 'approved', 'submitted_by' => $g['members'][0],
                     'approved_by' => $g['primary'], 'approved_at' => $date->format('Y-m-d').' 15:00:00',
                 ]]);
+                // Kehadiran: semua anggota hadir + Pembimbing Utama sebagai narasumber (bimbingan valid per mahasiswa, FR-M04-05).
+                $this->insert('mom_attendances', [
+                    ...array_map(fn (int $m) => ['mom_id' => $id, 'user_id' => $m, 'participant_type' => 'member', 'attendance_status' => 'present'], $g['members']),
+                    ['mom_id' => $id, 'user_id' => $g['primary'], 'participant_type' => 'lecturer', 'attendance_status' => 'present'],
+                ], timestamps: false);
+            }
+            // Formulir bimbingan TA-I disetujui Koordinator untuk kelompok yang bimbingannya sudah mencukupi (FR-M04-07).
+            if ($g['guidance'] >= 8) {
+                foreach ($g['members'] as $i => $m) {
+                    $fileId = 5000 + $groupId * 10 + $i;
+                    $this->file($fileId, $m, $groupId, null, "Formulir_Bimbingan_{$g['code']}_TA1_".($i + 1).'.pdf', 'formulir', 1);
+                    $this->insert('guidance_forms', [[
+                        'ta_group_id' => $groupId, 'student_id' => $m, 'phase' => 'ta_1', 'file_id' => $fileId, 'status' => 'approved',
+                        'validated_by' => S::K1, 'validated_at' => '2026-11-20 10:00:00',
+                    ]]);
+                }
             }
         }
     }
