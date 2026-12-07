@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\Assessment\Services;
 
+use App\Contracts\Modul1\Examiners\ExaminerAssignmentService;
+use App\Contracts\Modul1\Fakes\SampleData;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupRole;
 use App\Modules\Modul2\Features\Assessment\Data\AssessmentDecision;
 use App\Modules\Modul2\Features\Assessment\Data\AttendanceSheet as AttendanceSheetData;
 use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheet as FeedbackSheetData;
@@ -49,18 +53,34 @@ final class ExamRoomWorkspace
         'Sidang TA-II' => 'TA-II',
     ];
 
+    /** Urutan baku 4 tahap asesmen pada bar tahap Ruang Ujian. */
+    private const CANONICAL_STAGES = [
+        'Seminar Proposal',
+        'Sidang TA-I',
+        'Seminar Hasil',
+        'Sidang TA-II',
+    ];
+
     /**
      * Konteks satu jadwal: kelompok, tahap, dan waktu ujian; null bila jadwal tidak ada.
      *
-     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool}|null
+     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string}|null
      */
     public function context(int $scheduleId): ?array
     {
-        $row = DB::table('assessment_schedules as s')
-            ->join('assessment_submissions as a', 'a.id', '=', 's.assessment_submission_id')
-            ->join('stages as t', 't.id', '=', 'a.stage_id')
-            ->where('s.id', $scheduleId)
-            ->first(['s.id', 's.exam_date', 'a.ta_group_id', 'a.stage_id', 't.name as stage_name']);
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
+        try {
+            $row = DB::table('assessment_schedules as s')
+                ->join('assessment_submissions as a', 'a.id', '=', 's.assessment_submission_id')
+                ->join('stages as t', 't.id', '=', 'a.stage_id')
+                ->where('s.id', $scheduleId)
+                ->first(['s.id', 's.exam_date', 'a.ta_group_id', 'a.stage_id', 'a.status as submission_status', 't.name as stage_name']);
+        } catch (\Throwable) {
+            return null;
+        }
 
         if ($row === null) {
             return null;
@@ -74,53 +94,240 @@ final class ExamRoomWorkspace
             'stageShort' => self::STAGE_SHORT[$row->stage_name] ?? (string) $row->stage_name,
             'examDate' => (string) $row->exam_date,
             'closed' => $this->isClosed($scheduleId),
+            'submissionStatus' => isset($row->submission_status) ? (string) $row->submission_status : null,
+        ];
+    }
+
+    /**
+     * Konteks Ruang Ujian berdasarkan kelompok (sebelum/sesudah penjadwalan, atau mode simulasi).
+     *
+     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string}|null
+     */
+    public function groupContext(int $groupId, ?int $preferredStageId = null): ?array
+    {
+        if ($groupId <= 0) {
+            return null;
+        }
+
+        if (config('modul1.contracts') !== 'fake') {
+            try {
+                $group = DB::table('ta_groups')->where('id', $groupId)->first(['id', 'study_program_id', 'academic_period_id']);
+                if ($group !== null) {
+                    $stageQuery = DB::table('stages')
+                        ->where('study_program_id', $group->study_program_id)
+                        ->where('academic_period_id', $group->academic_period_id)
+                        ->where('is_active', true);
+
+                    $stage = $preferredStageId !== null
+                        ? (clone $stageQuery)->where('id', $preferredStageId)->first(['id', 'name'])
+                        : null;
+                    $stage ??= $stageQuery->orderBy('order')->first(['id', 'name']);
+
+                    if ($stage !== null) {
+                        $submission = DB::table('assessment_submissions')
+                            ->where('ta_group_id', $groupId)
+                            ->where('stage_id', $stage->id)
+                            ->orderByDesc('attempt_no')
+                            ->first(['id', 'status']);
+
+                        $schedule = $submission !== null
+                            ? DB::table('assessment_schedules')
+                                ->where('assessment_submission_id', $submission->id)
+                                ->orderByDesc('id')
+                                ->first(['id', 'exam_date'])
+                            : null;
+
+                        $scheduleId = $schedule !== null ? (int) $schedule->id : 0;
+                        $stageName = (string) $stage->name;
+
+                        return [
+                            'scheduleId' => $scheduleId,
+                            'groupId' => $groupId,
+                            'stageId' => (int) $stage->id,
+                            'stageName' => $stageName,
+                            'stageShort' => self::STAGE_SHORT[$stageName] ?? $stageName,
+                            'examDate' => $schedule !== null ? (string) $schedule->exam_date : '',
+                            'closed' => $scheduleId > 0 && $this->isClosed($scheduleId),
+                            'submissionStatus' => $submission !== null ? (string) $submission->status : null,
+                        ];
+                    }
+                }
+            } catch (\Throwable) {
+                // Fallback ke kontrak GroupAccessGate bila database tidak aktif.
+            }
+        }
+
+        try {
+            $summary = app(GroupAccessGate::class)->summary($groupId);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $stageId = $preferredStageId ?? ($summary->id === 4 ? SampleData::STAGE_SIDANG : SampleData::STAGE_SEMPRO);
+        $stageName = $stageId === SampleData::STAGE_SIDANG ? 'Sidang TA-II' : 'Seminar Proposal';
+
+        return [
+            'scheduleId' => 0,
+            'groupId' => $summary->id,
+            'stageId' => $stageId,
+            'stageName' => $stageName,
+            'stageShort' => self::STAGE_SHORT[$stageName] ?? $stageName,
+            'examDate' => '',
+            'closed' => false,
+            'submissionStatus' => null,
         ];
     }
 
     /** Peran dosen aktif pada kelompok (supervisor_1, supervisor_2, examiner_1, examiner_2); null bila bukan dosen kelompok. */
     public function roleOf(int $groupId, int $userId): ?string
     {
-        $role = DB::table('group_lecturers')
-            ->where('ta_group_id', $groupId)->where('lecturer_id', $userId)->where('is_active', true)
-            ->value('role');
+        if (config('modul1.contracts') !== 'fake') {
+            try {
+                $role = DB::table('group_lecturers')
+                    ->where('ta_group_id', $groupId)->where('lecturer_id', $userId)->where('is_active', true)
+                    ->value('role');
 
-        return is_string($role) && isset(self::ROLE_LABELS[$role]) ? $role : null;
+                return is_string($role) && isset(self::ROLE_LABELS[$role]) ? $role : null;
+            } catch (\Throwable) {
+                // Fallback ke kontrak GroupAccessGate pada pengujian tanpa tabel database.
+            }
+        }
+
+        try {
+            $roles = app(GroupAccessGate::class)->rolesIn($groupId, $userId);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        foreach ($roles as $role) {
+            $mapped = match ($role) {
+                GroupRole::PrimarySupervisor => 'supervisor_1',
+                GroupRole::SecondarySupervisor => 'supervisor_2',
+                GroupRole::Examiner1 => 'examiner_1',
+                GroupRole::Examiner2 => 'examiner_2',
+                default => null,
+            };
+
+            if ($mapped !== null) {
+                return $mapped;
+            }
+        }
+
+        try {
+            $assignment = app(ExaminerAssignmentService::class)->current($groupId);
+            if ($assignment !== null) {
+                if ($assignment->examiner1Id === $userId) {
+                    return 'examiner_1';
+                }
+                if ($assignment->examiner2Id === $userId) {
+                    return 'examiner_2';
+                }
+            }
+        } catch (\Throwable) {
+            // Abaikan bila layanan penguji belum tersedia.
+        }
+
+        return null;
     }
 
     /** Nama dosen aktif pada satu peran, mis. Ketua Sidang (supervisor_1). */
     public function lecturerName(int $groupId, string $role): ?string
     {
-        $name = DB::table('group_lecturers as g')->join('users as u', 'u.id', '=', 'g.lecturer_id')
-            ->where('g.ta_group_id', $groupId)->where('g.role', $role)->where('g.is_active', true)
-            ->value('u.name');
+        if (config('modul1.contracts') !== 'fake') {
+            try {
+                $name = DB::table('group_lecturers as g')->join('users as u', 'u.id', '=', 'g.lecturer_id')
+                    ->where('g.ta_group_id', $groupId)->where('g.role', $role)->where('g.is_active', true)
+                    ->value('u.name');
 
-        return is_string($name) ? $name : null;
+                return is_string($name) ? $name : null;
+            } catch (\Throwable) {
+                // Fallback ke kontrak GroupAccessGate.
+            }
+        }
+
+        try {
+            $summary = app(GroupAccessGate::class)->summary($groupId);
+            $targetRole = match ($role) {
+                'supervisor_1' => GroupRole::PrimarySupervisor,
+                'supervisor_2' => GroupRole::SecondarySupervisor,
+                'examiner_1' => GroupRole::Examiner1,
+                'examiner_2' => GroupRole::Examiner2,
+                default => null,
+            };
+
+            foreach ($summary->lecturers as $lecturer) {
+                if ($lecturer->role === $targetRole) {
+                    return $lecturer->name;
+                }
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     /** Sidang dianggap ditutup setelah keputusan (berita acara) tersimpan. */
     public function isClosed(int $scheduleId): bool
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return false;
+        }
+
         return DB::table('assessment_results')->where('assessment_schedule_id', $scheduleId)->exists();
     }
 
-    /** Tahap kelompok (satu program dan periode) untuk segmen tahap, berurutan. @return list<array{id: int, name: string}> */
-    public function stages(int $groupId): array
+    /** Tahap kelompok (4 tahap asesmen berurutan) untuk segmen tahap pada Ruang Ujian. @return list<array{id: int, name: string}> */
+    public function stages(int $groupId, ?int $activeStageId = null, ?string $activeStageName = null): array
     {
-        $group = DB::table('ta_groups')->where('id', $groupId)->first(['study_program_id', 'academic_period_id']);
+        $dbStages = [];
 
-        if ($group === null) {
-            return [];
+        if (config('modul1.contracts') !== 'fake') {
+            try {
+                $group = DB::table('ta_groups')->where('id', $groupId)->first(['study_program_id', 'academic_period_id']);
+
+                if ($group !== null) {
+                    $dbStages = DB::table('stages')
+                        ->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)
+                        ->where('is_active', true)->orderBy('order')->get(['id', 'name'])
+                        ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => (string) $row->name])->all();
+                }
+            } catch (\Throwable) {
+                $dbStages = [];
+            }
         }
 
-        return DB::table('stages')
-            ->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)
-            ->where('is_active', true)->orderBy('order')->get(['id', 'name'])
-            ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => (string) $row->name])->all();
+        $byName = [];
+        foreach ($dbStages as $row) {
+            $byName[$row['name']] = $row['id'];
+        }
+        if ($activeStageId !== null && $activeStageName !== null && ! isset($byName[$activeStageName])) {
+            $byName[$activeStageName] = $activeStageId;
+        }
+
+        $result = [];
+        foreach (self::CANONICAL_STAGES as $idx => $name) {
+            $result[] = [
+                'id' => $byName[$name] ?? (-101 - $idx),
+                'name' => $name,
+            ];
+            unset($byName[$name]);
+        }
+
+        foreach ($byName as $extraName => $extraId) {
+            $result[] = ['id' => $extraId, 'name' => $extraName];
+        }
+
+        return $result;
     }
 
     /** Apakah kelompok sudah punya revisi dari keputusan jadwal ini. */
     public function revisionStatus(int $scheduleId): ?string
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $status = DB::table('revisions as r')->join('assessment_results as a', 'a.id', '=', 'r.assessment_result_id')
             ->where('a.assessment_schedule_id', $scheduleId)->value('r.status');
 
@@ -130,6 +337,10 @@ final class ExamRoomWorkspace
     /** Versi terbaru daftar hadir beserta nama berkas dan pengunggahnya; null bila belum ada kiriman. @return array{record: AttendanceSheetData, fileName: string, uploaderName: string}|null */
     public function latestAttendance(int $scheduleId): ?array
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $model = AttendanceSheet::query()->where('assessment_schedule_id', $scheduleId)->orderByDesc('version')->first();
 
         if ($model === null) {
@@ -166,6 +377,10 @@ final class ExamRoomWorkspace
     /** Versi terkirim terbaru milik satu dosen pada jadwal ini (untuk aturan versi dan tampilan). */
     public function latestFeedbackData(int $scheduleId, int $lecturerId): ?FeedbackSheetData
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $model = FeedbackSheet::query()
             ->where('assessment_schedule_id', $scheduleId)->where('lecturer_id', $lecturerId)->where('status', FeedbackSheetStatus::Submitted)
             ->orderByDesc('version')->first();
@@ -180,6 +395,10 @@ final class ExamRoomWorkspace
      */
     public function feedbackOverview(int $groupId, int $scheduleId): array
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return [];
+        }
+
         $rows = [];
 
         foreach (['examiner_1', 'examiner_2', 'supervisor_1', 'supervisor_2'] as $role) {
@@ -261,6 +480,10 @@ final class ExamRoomWorkspace
     /** Keputusan akhir jadwal ini, bila berita acara sudah dikonfirmasi lengkap. */
     public function decision(int $scheduleId): ?AssessmentDecision
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $result = AssessmentResult::query()->where('assessment_schedule_id', $scheduleId)->first();
 
         if ($result === null) {
@@ -283,6 +506,10 @@ final class ExamRoomWorkspace
      */
     public function latestMinutes(int $scheduleId): ?array
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $model = MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->orderByDesc('version')->first();
 
         if ($model === null) {
@@ -308,6 +535,13 @@ final class ExamRoomWorkspace
     /** Nomor berita acara yang sudah dipakai jadwal ini, atau nomor berikutnya (urut per tahap, prodi, dan tahun). */
     public function minutesNumber(int $groupId, int $scheduleId, string $stageName, string $stageShort): string
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            $now = CarbonImmutable::now('Asia/Jakarta');
+            $romawi = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][$now->month - 1];
+
+            return '001/BA-'.Str::upper($stageShort)."/S1IF/{$romawi}/{$now->year}";
+        }
+
         $existing = MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->orderByDesc('version')->value('minutes_number');
 
         if (is_string($existing)) {
@@ -386,6 +620,10 @@ final class ExamRoomWorkspace
      */
     public function revisionInfo(int $scheduleId): ?array
     {
+        if ($scheduleId <= 0 || config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
         $row = DB::table('revisions as r')->join('assessment_results as a', 'a.id', '=', 'r.assessment_result_id')
             ->where('a.assessment_schedule_id', $scheduleId)->first(['r.id', 'r.status', 'r.due_date', 'r.created_at']);
 

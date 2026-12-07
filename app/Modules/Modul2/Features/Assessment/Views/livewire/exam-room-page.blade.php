@@ -34,7 +34,7 @@
                 <p class="text-xs text-fite-text-secondary">Peran Anda ({{ $room['stageName'] }})</p>
                 <span class="{{ $chip }} {{ $peranWarna }} mt-2">{{ $roleLabel }}</span>
             </div>
-            <span @class([$chip, 'mt-3', 'bg-[#ECFEFF] text-[#155E75]' => ! $room['closed'], 'bg-[#F0FDF4] text-[#166534]' => $room['closed']])>{{ $room['closed'] ? 'Selesai' : 'Terjadwal' }}</span>
+            <span class="{{ $chip }} mt-1 {{ $statusHeader['class'] }}">{{ $statusHeader['label'] }}</span>
         </div>
         <div class="mt-4 border-t border-fite-border pt-2.5 text-xs">
             <p><span class="font-bold text-fite-text">Tahap Anda saat ini:</span> <span class="font-semibold text-[#0066CC]">{{ $tahapAnda }}</span></p>
@@ -87,7 +87,9 @@
         <x-ui.alert variant="danger" heading="Tidak dapat dikirim">{{ $galat }}</x-ui.alert>
     @endif
 
-    @if ($tab === 'daftar-hadir')
+    @if ($tab === 'berkas')
+        @include('modul2-assessment::livewire.partials.tab-berkas')
+    @elseif ($tab === 'daftar-hadir')
         <section class="{{ $kartu }} p-6" aria-labelledby="judul-daftar-hadir">
             <h2 id="judul-daftar-hadir" class="text-lg font-semibold leading-7 text-fite-text">Daftar hadir</h2>
             <p class="mt-0.5 text-xs text-fite-text-secondary">
