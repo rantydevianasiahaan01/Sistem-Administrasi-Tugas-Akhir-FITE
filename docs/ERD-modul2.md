@@ -477,6 +477,7 @@ erDiagram
         varchar phase
         bigint assessment_component_id FK
         numeric score
+        varchar note
         bigint entered_by FK
     }
     final_grades {
@@ -1055,6 +1056,7 @@ Fitur `FinalGrades` (M10) · Kelas **NilaiAdministrasi** · UC-26. Nilai adminis
 | `phase` | varchar(10) | tidak | CHECK: ta_1, ta_2 |
 | `assessment_component_id` | bigint | tidak | FK→assessment_components(id); komponen rubrik administrasi |
 | `score` | numeric(5,2) | tidak | Divalidasi terhadap rentang rubrik |
+| `note` | varchar(500) | ya | Catatan alasan (opsional) dari Koordinator TA, mengikuti desain Figma M10 (migrasi `019`, 7 Des 2026) |
 | `entered_by` | bigint | tidak | FK→users(id); Koordinator TA |
 | `created_at` | timestamptz | tidak | Default now() |
 | `updated_at` | timestamptz | tidak | Default now() |

@@ -12,7 +12,7 @@ final class AdministrationScore extends Model
 {
     protected $table = 'administration_scores';
 
-    protected $fillable = ['ta_group_id', 'student_id', 'phase', 'assessment_component_id', 'score', 'entered_by'];
+    protected $fillable = ['ta_group_id', 'student_id', 'phase', 'assessment_component_id', 'score', 'note', 'entered_by'];
 
     protected function casts(): array
     {

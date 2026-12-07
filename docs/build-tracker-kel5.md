@@ -16,10 +16,10 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`–`F08.9` 🟡 (logika, halaman Ruang Ujian & Kunci Nilai, tes v2.1 lolos); `F08.1` dan `F08.10` belum |
 | M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
-| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
+| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.1` 🟡 (logika + halaman Nilai Akhir); `F10.2`, `F10.3` 🟡 (logika + 36 tes) |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 15 fitur 🟡 (F06.5, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 16 fitur 🟡 (F06.5, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -117,7 +117,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | Bagian | Berkas | Status |
 |---|---|---|
 | DTO butir rubrik/hasil penilai/komponen/nilai sementara, `ScoreCalculatorService`, 18 tes Pest | `Assessment/Data/*`, `Assessment/Services/ScoreCalculatorService.php`, `tests/Features/Modul2/Assessment/ScoreCalculatorServiceTest.php` | ✅ |
-| Integrasi dengan `score_sheets`, `score_items` | — | ⛔ menunggu migrasi `schema/` K4 |
+| Integrasi dengan `score_sheets`, `score_items` | `Assessment/Services/ScoreRecapWorkspace.php` | ✅ 6 Des 2026 (PR #83), lihat baris F08.5 di atas |
 
 **F08.6 (5 Des 2026, PR #64 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -213,26 +213,37 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
-| F10.1 | Input nilai administrasi oleh Koordinator | M | 3 | 🟡 | ⬜ |
+| F10.1 | Input nilai administrasi oleh Koordinator | M | 3 | 🟢 | 🟡 |
 | F10.2 | Rekap nilai akhir TA-I dan TA-II sesuai bobot prodi | M | 5 | 🟢 | 🟡 |
 | F10.3 | Konversi angka ke huruf sesuai skala prodi | M | 2 | 🟢 | 🟡 |
 | F10.4 | Finalisasi dan publikasi nilai | M | 3 | 🟡 | ⬜ |
 | F10.5 | Ekspor nilai ke Excel (khusus Koordinator) | M | 3 | 🟡 | ⬜ |
 | F10.6 | Pengajuan sanggahan nilai | S | 3 | 🟢 | ⬜ |
 
+**F10.1 (7 Des 2026, branch `feat/m2-finalgrades-nilai-administrasi`) — 🟡 logika + halaman selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Aturan input (`AdministrationScoreService::prepare()`: skor 0–100 wajib per mahasiswa, catatan maks 500, ditolak bila kegiatan terakhir belum selesai, rubrik belum dikonfigurasi, atau nilai akhir sudah difinalisasi), DTO `AdministrationScoreEntry`, 11 tes Pest (AC-F10.1-01 s.d. -03) | `FinalGrades/Services/AdministrationScoreService.php`, `FinalGrades/Data/AdministrationScoreEntry.php`, `tests/Features/Modul2/FinalGrades/AdministrationScoreServiceTest.php` | ✅ |
+| Halaman Koordinator `/nilai-akhir` (daftar kelompok, kemajuan asesmen, status nilai; Figma M10 › 142:64) dan `/nilai-akhir/{kode}` (kemajuan kelompok, form nilai administrasi TA-I & TA-II, komponen sidang NS/NB dari F08.5; Figma 143:76, 143:400), tersimpan ke `administration_scores`, 13 tes Pest pada PostgreSQL. Menggantikan dua halaman prototipe Kelompok 4 | `FinalGrades/Services/FinalGradeWorkspace.php`, `FinalGrades/Livewire/FinalGradeIndexPage.php`, `FinalGrades/Livewire/FinalGradeGroupPage.php`, `FinalGrades/Views/*`, `FinalGrades/routes/web.php`, `tests/Features/Modul2/FinalGrades/FinalGradePagesTest.php` | ✅ |
+| Kolom `administration_scores.note` (kolom "Catatan alasan" pada desain) | `schema/migrations/20261207000019-m10-catatan-nilai-administrasi.js`, `docs/ERD-modul2.md` | ✅ perlu `bun run db:migrate` |
+| Data contoh: komponen administrasi (bobot 15) + keputusan contoh Sidang TA-II, dan seeder pembatalnya | `database/seeders/Modul2FinalGradeDemoSeeder.php`, `database/seeders/Modul2FinalGradeDemoResetSeeder.php` | ✅ |
+| Beda dari desain, mengikuti PRD/ERD: nilai tidak dikunci saat disimpan (dapat diubah sampai finalisasi, AC-F10.1-03), sehingga tombol berbunyi "Simpan nilai administrasi" dan ada tautan "Ubah" | — | 🟡 perlu konfirmasi tim |
+| Kartu "2 · Rekap nilai akhir & nilai huruf" dan "3 · Finalisasi & publikasi" baru kerangka (F10.2–F10.4); lencana menu "Nilai Akhir" (`FinalGradeWorkspace::readyCount()` sudah tersedia untuk `MenuBadgeCounter` Kelompok 4); Policy terpisah | — | ⬜ |
+
 **F10.2 (3 Des 2026, PR #38 masuk `main`) — 🟡 logika selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Enum fase & DTO komponen, `FinalGradeCalculator`, 13 tes Pest (mendukung komponen baru `examination` F08.8) | `FinalGrades/Data/*`, `FinalGrades/Services/FinalGradeCalculator.php`, `tests/Features/Modul2/FinalGrades/FinalGradeCalculatorTest.php` | ✅ |
-| Penyimpanan `final_grades`, route, Policy Koordinator | — | ⛔ menunggu migrasi `schema/` K4 |
+| Penyimpanan `final_grades`, halaman rekap, Policy Koordinator | — | ⬜ migrasi sudah ada (5 Des 2026); belum dikerjakan |
 
 **F10.3 (3 Des 2026, PR #37 masuk `main`) — 🟡 logika selesai:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Status penilaian & DTO konversi, `GradeConverterService`, 23 tes Pest | `FinalGrades/Data/*`, `FinalGrades/Services/GradeConverterService.php`, `tests/Features/Modul2/FinalGrades/GradeConverterServiceTest.php` | ✅ |
-| Integrasi dengan `final_grades` dan seed skala nilai nyata | — | ⛔ menunggu migrasi `schema/` K4 & seed skala K4 |
+| Integrasi dengan `final_grades` dan skala nilai prodi | — | ⬜ migrasi dan skala nilai sudah ada; belum dikerjakan |
 
 ### M11 — `Graduation` (4 Must, 1 Should, 14 SP)
 
@@ -275,6 +286,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
+| 7 Des 2026 | Pustaka `openspout/openspout` ^5.15 ditambahkan untuk ekspor Excel `F10.5` (dapat dipakai juga untuk `F12.4`); butuh PHP 8.4+ dan ekstensi `zip` |
+| 7 Des 2026 | `F10.1` 🟡: halaman Nilai Akhir Koordinator (daftar kelompok + input nilai administrasi TA-I/TA-II dengan catatan) tersimpan ke PostgreSQL; kolom `administration_scores.note`; 307 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |

@@ -69,6 +69,7 @@ Pelanggaran constraint dari PostgreSQL dipetakan di `bootstrap/app.php`: `23505`
 | `20261205000017-m08-m09-penyesuaian-erd-2-1` | ERD Modul 2 v2.1: attendance_records diganti attendance_sheets; baru minutes_submissions, minutes_confirmations, revision_responses; revision_extensions dihapus; kolom assessment_results, feedback_sheets, revisions, revision_submissions diubah (Modul 2) |
 | `20261206000018-m08-fakta-butir-nilai` | `score_items.evidence` (kolom Fakta butir rubrik, Modul 2) |
 | `20261207000019-m00-akun-peran-dosen-impor-draf` | `users.can_supervise`, `users.can_examine` (dihapus lagi di 020); `user_imports.preview_rows`, `created_accounts`, status `draft`/`cancelled` (impor dua langkah + riwayat) |
+| `20261207000019-m10-catatan-nilai-administrasi` | `administration_scores.note` (catatan alasan nilai administrasi, Modul 2) |
 | `20261207000020-m03-usulan-judul-topik-proposal` | `title_proposals.topic_id` (usulan yang mengambil topik dosen); menghapus `users.can_supervise` / `can_examine` (peran akun kembali Mahasiswa / Dosen / Koordinator TA) |
 
 Per 7 Desember 2026: 82 tabel + `sequelize_meta` di kedua database.
