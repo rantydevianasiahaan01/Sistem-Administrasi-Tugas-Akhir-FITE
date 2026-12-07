@@ -1,7 +1,25 @@
 # Mempercepat aplikasi di laptop (Windows)
 
 Di server Linux, setiap halaman selesai dalam 60–150 ms. Kalau di laptop terasa berat saat pindah menu,
-penyebabnya hampir selalu lingkungan PHP lokal, bukan kode aplikasi. Urutan di bawah dari yang paling berpengaruh.
+penyebabnya hampir selalu lingkungan PHP lokal, bukan kode aplikasi.
+
+## Cara cepat (untuk semua anggota tim, tanpa mengubah php.ini)
+
+```powershell
+.\scripts\dev.ps1          # Docker + PostgreSQL + server cepat
+# atau, bila PostgreSQL sudah jalan:
+composer run serve
+```
+
+Server cepat (`scripts/serve.php`) menjalankan PHP dengan OPcache dan realpath cache aktif lewat parameter `-d`,
+memakai aset hasil build (otomatis `npm install` / `npm run build` bila ada perubahan setelah `git pull`),
+dan tidak menjalankan Vite dev server, `queue:listen`, maupun `pail` yang ikut memperlambat.
+Gunakan `.\scripts\dev.ps1 -Vite` hanya saat sedang mengubah CSS/JS.
+
+`.env.example` kini memakai `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` untuk laptop.
+Bila `.env` Anda dibuat sebelum ini, ubah tiga baris itu juga.
+
+Langkah di bawah ini hanya perlu bila Anda tetap memakai `php artisan serve` atau server lain.
 
 ## 1. Nyalakan OPcache untuk `php artisan serve` (paling berpengaruh, 3–5× lebih cepat)
 
@@ -63,3 +81,7 @@ dengan OPcache aktif dan bisa melayani beberapa permintaan sekaligus.
   disorot, dan status untuk pembaca layar. Aksi tombol yang lebih dari 0,3 detik menampilkan bilah proses tipis.
 - Menu "Kelompok TA" mahasiswa langsung ke ruang kelompok (tanpa *redirect* yang memaksa muat ulang penuh).
 - Halaman Pemetaan Kelompok dari 75 menjadi 38 kueri (data kelompok dimuat sekaligus, konfigurasi prodi dibangun sekali per permintaan).
+- Lencana menu disimpan di cache dengan kunci versi data (`App\Shared\Support\DataVersion`): pindah halaman tanpa
+  perubahan data tidak menghitung ulang ±10 kueri lencana; setiap penulisan data membuat lencana dihitung ulang.
+- Font Inter dibundel lewat npm (`@fontsource-variable/inter`), tidak lagi diambil dari fonts.bunny.net.
+- Batas `throttle:web` dinaikkan dari 60 ke 240 permintaan per menit per pengguna (prefetch menu tidak memicu 429).

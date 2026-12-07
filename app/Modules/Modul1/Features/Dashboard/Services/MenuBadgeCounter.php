@@ -14,7 +14,9 @@ use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
+use App\Shared\Support\DataVersion;
 use App\Shared\Support\RequestMemo;
+use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
@@ -44,7 +46,16 @@ final class MenuBadgeCounter implements MenuBadgeSource
     public function counts(User $user, string $role): array
     {
         // Sidebar desktop dan laci mobile meminta lencana yang sama: hitung sekali per request.
-        return app(RequestMemo::class)->remember("menu.badges.{$user->id}.$role", fn () => $this->compute($user, $role));
+        // Lintas permintaan disimpan di cache dengan kunci versi data: pindah halaman tanpa perubahan data
+        // tidak menghitung ulang ±10 kueri lencana; begitu ada data berubah, versinya naik dan dihitung ulang.
+        return app(RequestMemo::class)->remember("menu.badges.{$user->id}.$role", function () use ($user, $role) {
+            $key = "menu-badges:{$user->id}:$role:v".app(DataVersion::class)->current();
+            try {
+                return Cache::remember($key, now()->addMinutes(5), fn () => $this->compute($user, $role));
+            } catch (Throwable) {
+                return $this->compute($user, $role);
+            }
+        });
     }
 
     /** @return array<string, int> */

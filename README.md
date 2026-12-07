@@ -34,12 +34,12 @@ php artisan key:generate
 Copy-Item schema\.env.example schema\.env
 cd schema; npm install; npm run db:migrate; npm run db:migrate:test; cd ..
 php artisan db:seed                        # prodi, peran, akun demo, data contoh kontrak
-.\scripts\dev.ps1                          # server, antrean, log, Vite
+.\scripts\dev.ps1                          # Docker + PostgreSQL + server cepat (OPcache)
 ```
 
 Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_ENV=local` (lihat `config/modul1.php`, kunci `demo_accounts`).
 
-`scripts\dev.ps1` menyalakan Docker Desktop dan kontainer PostgreSQL bila belum hidup, lalu menjalankan `composer run dev`. Pakai `.\scripts\dev.ps1 -Test` untuk menjalankan tes (Pint + Pest) setelah database siap.
+`scripts\dev.ps1` menyalakan Docker Desktop dan kontainer PostgreSQL bila belum hidup, lalu menjalankan server lokal cepat (`composer run serve` → `scripts/serve.php`: OPcache aktif tanpa mengubah `php.ini`, aset hasil build yang otomatis dibangun ulang bila berubah). Sedang mengubah CSS/JS dan butuh muat ulang otomatis? Pakai `.\scripts\dev.ps1 -Vite` (mode lama, lebih lambat). Pakai `.\scripts\dev.ps1 -Test` untuk menjalankan tes (Pint + Pest) setelah database siap. Tips kecepatan di laptop: `docs/PERFORMA-LOKAL.md`.
 
 ## Pekerjaan sehari-hari
 

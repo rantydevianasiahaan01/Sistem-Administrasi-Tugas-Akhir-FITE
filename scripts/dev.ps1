@@ -6,13 +6,18 @@
     1. Menyalakan Docker Desktop bila daemon belum hidup, lalu menunggu sampai siap.
     2. Menyalakan kontainer PostgreSQL (docker compose up -d) dan menunggu pg_isready.
     3. Opsional: menjalankan migrasi schema/ ke ta_paperless dan ta_paperless_test (-Migrate).
-    4. Menjalankan `composer run dev` (server, antrean, log, Vite), atau tes bila -Test.
+    4. Menjalankan server lokal cepat (scripts/serve.php: OPcache aktif, aset hasil build), atau tes bila -Test.
+       Dengan -Vite: `composer run dev` (server, antrean, log, Vite dev server) untuk mengubah CSS/JS.
 
 .PARAMETER Test
     Jalankan `vendor\bin\pint --test` dan `vendor\bin\pest` (tanpa grup slow) alih-alih server.
 
 .PARAMETER Migrate
     Jalankan `npm run db:migrate` dan `npm run db:migrate:test` di schema/ sebelum langkah 4.
+
+.PARAMETER Vite
+    Jalankan mode lama `composer run dev` (Vite dev server + queue:listen + pail). Lebih lambat; pakai hanya
+    saat sedang mengubah CSS/JS dan butuh muat ulang otomatis.
 
 .PARAMETER DbOnly
     Hanya siapkan Docker + PostgreSQL (dan migrasi bila -Migrate), lalu selesai.
@@ -21,11 +26,13 @@
     .\scripts\dev.ps1
     .\scripts\dev.ps1 -Migrate
     .\scripts\dev.ps1 -Test
+    .\scripts\dev.ps1 -Vite
 #>
 [CmdletBinding()]
 param(
     [switch]$Test,
     [switch]$Migrate,
+    [switch]$Vite,
     [switch]$DbOnly
 )
 
@@ -94,4 +101,13 @@ if ($Test) {
     exit [Math]::Max($pint, $pest)
 }
 
-composer run dev
+if ($Vite) {
+    composer run dev
+} else {
+    Push-Location $root
+    try {
+        php scripts/serve.php
+    } finally {
+        Pop-Location
+    }
+}

@@ -6,6 +6,7 @@ namespace App\Shared\Providers;
 
 use App\Shared\Console\BlockedSchemaCommand;
 use App\Shared\Console\EncryptColumns;
+use App\Shared\Support\DataVersion;
 use App\Shared\Support\RequestMemo;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Events\CommandStarting;
@@ -43,6 +44,7 @@ final class SharedServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(RequestMemo::class);
+        $this->app->scoped(DataVersion::class);
     }
 
     public function boot(): void
@@ -51,8 +53,10 @@ final class SharedServiceProvider extends ServiceProvider
         Event::listen(QueryExecuted::class, function (QueryExecuted $e): void {
             if (RequestMemo::isWrite($e->sql)) {
                 $this->app->make(RequestMemo::class)->flush();
+                $this->app->make(DataVersion::class)->noteWrite($e->sql);
             }
         });
+        $this->app->terminating(fn () => $this->app->make(DataVersion::class)->settle());
         Event::listen(TransactionRolledBack::class, fn () => $this->app->make(RequestMemo::class)->flush());
 
         if (! $this->app->runningInConsole()) {
