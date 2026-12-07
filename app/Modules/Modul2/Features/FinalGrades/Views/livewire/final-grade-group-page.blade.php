@@ -1,4 +1,4 @@
-{{-- F10.1: Nilai Akhir satu kelompok (Koordinator TA). Figma: M10 › 143:76 (isi nilai administrasi), 143:400 (TA-I tersimpan). --}}
+{{-- F10.1–F10.3: Nilai Akhir satu kelompok (Koordinator TA). Figma: M10 › 143:76 (isi nilai administrasi), 143:400 (TA-I tersimpan), 143:755 (rekap & huruf). --}}
 @php
     $angka = fn (?float $nilai): string => $nilai === null ? '—' : rtrim(rtrim(number_format($nilai, 2, ',', '.'), '0'), ',');
     $waktu = fn ($nilai) => str_replace(', ', ' · ', \App\Shared\Support\TanggalWib::tanggalWaktu($nilai));
@@ -8,6 +8,11 @@
     $masukan = 'h-11 rounded-lg border border-fite-input bg-white px-3 text-sm text-fite-text placeholder:text-fite-text-secondary focus:outline-2 focus:outline-offset-1 focus:outline-fite-primary';
     $tautan = 'text-sm font-semibold text-fite-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary';
     $langkah1 = $group['administrationFilled'] ? 'done' : 'current';
+    $langkah2 = match (true) {
+        $group['gradeRecap']['complete'] => 'done',
+        $langkah1 === 'done' => 'current',
+        default => 'todo',
+    };
 @endphp
 
 <div class="mx-auto flex w-full max-w-[1056px] flex-col gap-6">
@@ -51,8 +56,8 @@
 
     <x-ui.stepper :steps="[
         ['label' => 'Nilai administrasi', 'state' => $langkah1],
-        ['label' => 'Rekap & konversi', 'state' => $langkah1 === 'done' ? 'current' : 'todo'],
-        ['label' => 'Finalisasi & kunci', 'state' => 'todo'],
+        ['label' => 'Rekap & konversi', 'state' => $langkah2],
+        ['label' => 'Finalisasi & kunci', 'state' => $langkah2 === 'done' ? 'current' : 'todo'],
         ['label' => 'Publikasi', 'state' => 'todo'],
     ]" />
 
@@ -208,35 +213,119 @@
 
     <x-ui.card class="p-6">
         <div class="flex items-start justify-between gap-3">
-            <h2 class="{{ $judulKartu }}">2 · Rekap nilai akhir &amp; nilai huruf</h2>
-            <x-ui.badge-status tone="muted">Belum tersedia</x-ui.badge-status>
+            <div>
+                <h2 class="{{ $judulKartu }}">2 · Rekap nilai akhir &amp; nilai huruf</h2>
+                <p class="mt-0.5 text-xs text-fite-text-secondary">Nilai akhir dihitung dari bobot komponen pada Konfigurasi Prodi, lalu dikonversi ke huruf sesuai skala nilai prodi.</p>
+            </div>
+            @unless ($group['completed'])
+                <x-ui.badge-status tone="muted">Terkunci</x-ui.badge-status>
+            @endunless
         </div>
         <div class="mt-4 overflow-x-auto">
-            <table class="w-full min-w-[640px] text-left">
+            <table class="w-full min-w-[720px] text-left">
+                <caption class="sr-only">Nilai akhir dan nilai huruf TA-I dan TA-II setiap mahasiswa</caption>
                 <thead>
                     <tr class="{{ $kepala }}">
                         <th scope="col" class="px-4 py-3 font-medium">Mahasiswa</th>
-                        @foreach (['TA-I', 'Huruf', 'TA-II', 'Huruf'] as $judul)
-                            <th scope="col" class="px-4 py-3 text-right font-medium">{{ $judul }}</th>
+                        @foreach ($group['phases'] as $fase)
+                            <th scope="col" class="px-4 py-3 text-right font-medium">{{ $fase['phase']->label() }}</th>
+                            <th scope="col" class="px-4 py-3 text-center font-medium">Huruf<span class="sr-only"> {{ $fase['phase']->label() }}</span></th>
                         @endforeach
+                        <th scope="col" class="px-4 py-3"><span class="sr-only">Rincian</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($group['students'] as $m)
-                        <tr class="border-t border-fite-border text-sm text-fite-text">
+                        @php
+                            $rekapMahasiswa = $group['gradeRecap']['rows'][$m['id']] ?? [];
+                            $terbuka = $telusur === $m['id'];
+                        @endphp
+                        <tr wire:key="rekap-akhir-{{ $m['id'] }}" class="border-t border-fite-border text-sm text-fite-text">
                             <th scope="row" class="px-4 py-3.5 font-normal">
                                 {{ $m['name'] }}
                                 <span class="block text-xs text-fite-text-secondary">{{ $m['username'] }}</span>
                             </th>
-                            @for ($i = 0; $i < 4; $i++)
-                                <td class="px-4 py-3.5 text-right font-bold">—</td>
-                            @endfor
+                            @foreach ($group['phases'] as $kodeFase => $fase)
+                                <td class="px-4 py-3.5 text-right font-bold">{{ $rekapMahasiswa[$kodeFase]['display'] ?? '—' }}</td>
+                                <td class="px-4 py-3.5 text-center font-bold">{{ $rekapMahasiswa[$kodeFase]['letter'] ?? '—' }}</td>
+                            @endforeach
+                            <td class="px-4 py-3.5 text-end">
+                                @if ($group['completed'])
+                                    <button type="button" wire:click="telusuri({{ $m['id'] }})" aria-expanded="{{ $terbuka ? 'true' : 'false' }}" aria-controls="telusur-{{ $m['id'] }}" class="{{ $tautan }}">
+                                        {{ $terbuka ? 'Tutup' : 'Telusuri' }}<span class="sr-only"> nilai {{ $m['name'] }}</span>
+                                    </button>
+                                @endif
+                            </td>
                         </tr>
+                        @if ($terbuka)
+                            <tr wire:key="telusur-{{ $m['id'] }}" id="telusur-{{ $m['id'] }}" class="border-t border-fite-border bg-fite-subtle">
+                                <td colspan="{{ 2 + 2 * count($group['phases']) }}" class="px-4 py-4">
+                                    <div class="grid gap-5 lg:grid-cols-2">
+                                        @foreach ($group['phases'] as $kodeFase => $fase)
+                                            @php
+                                                $rinci = $rekapMahasiswa[$kodeFase] ?? null;
+                                            @endphp
+                                            <div>
+                                                <h3 class="text-sm font-semibold text-fite-text">Asal nilai {{ $fase['phase']->label() }}</h3>
+                                                @if ($rinci === null || ! $rinci['configured'] || $rinci['components'] === [])
+                                                    <p class="mt-1.5 text-xs text-fite-text-secondary">Komponen nilai {{ $fase['phase']->label() }} belum dapat dirinci.</p>
+                                                @else
+                                                    <table class="mt-2 w-full text-left text-xs text-fite-text">
+                                                        <thead>
+                                                            <tr class="text-fite-text-secondary">
+                                                                <th scope="col" class="py-1.5 pr-3 font-medium">Komponen</th>
+                                                                <th scope="col" class="px-3 py-1.5 text-right font-medium">Bobot</th>
+                                                                <th scope="col" class="px-3 py-1.5 text-right font-medium">Nilai</th>
+                                                                <th scope="col" class="py-1.5 pl-3 text-right font-medium">Kontribusi</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            @foreach ($rinci['components'] as $komponen)
+                                                                <tr class="border-t border-fite-border">
+                                                                    <th scope="row" class="py-1.5 pr-3 font-normal">
+                                                                        {{ $komponen['name'] }}
+                                                                        @if ($komponen['source'])
+                                                                            <span class="block text-fite-text-secondary">{{ $komponen['source'] }}</span>
+                                                                        @endif
+                                                                    </th>
+                                                                    <td class="px-3 py-1.5 text-right">{{ $angka($komponen['weight']) }}%</td>
+                                                                    <td class="px-3 py-1.5 text-right">{{ $komponen['available'] ? $angka($komponen['score']) : 'Belum tersedia' }}</td>
+                                                                    <td class="py-1.5 pl-3 text-right">{{ $angka($komponen['weighted']) }}</td>
+                                                                </tr>
+                                                            @endforeach
+                                                            <tr class="border-t border-fite-border font-semibold">
+                                                                <th scope="row" colspan="3" class="py-1.5 pr-3">Nilai akhir {{ $fase['phase']->label() }}</th>
+                                                                <td class="py-1.5 pl-3 text-right">{{ $angka($rinci['raw']) }}</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                    @if ($rinci['complete'])
+                                                        <p class="mt-2 text-xs text-fite-text-secondary">Ditampilkan sebagai <strong class="text-fite-text">{{ $rinci['display'] }}</strong> (dibulatkan ke atas) · huruf <strong class="text-fite-text">{{ $rinci['letter'] }}</strong> · {{ $rinci['passed'] ? 'Lulus' : 'Tidak lulus' }}</p>
+                                                    @else
+                                                        <p class="mt-2 text-xs text-fite-text-secondary">Belum dihitung karena komponen berikut belum tersedia: {{ implode(', ', $rinci['missing']) }}.</p>
+                                                    @endif
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
                     @endforeach
                 </tbody>
             </table>
         </div>
-        <p class="mt-3 text-xs text-fite-text-secondary">Rekap nilai akhir dan konversi ke nilai huruf belum tersedia pada versi ini (F10.2 dan F10.3).</p>
+
+        @if (! $group['completed'])
+            <x-ui.alert class="mt-4" variant="info">Rekap nilai akhir dibuka setelah kelompok menyelesaikan {{ $group['finalStage'] }}.</x-ui.alert>
+        @else
+            @foreach ($group['gradeRecap']['errors'] as $pesan)
+                <x-ui.alert class="mt-4" variant="warning">{{ $pesan }}</x-ui.alert>
+            @endforeach
+            @foreach ($group['gradeRecap']['missing'] as $kodeFase => $kurang)
+                <x-ui.alert class="mt-4" variant="warning">Nilai akhir {{ $group['phases'][$kodeFase]['phase']->label() }} belum dihitung. Komponen yang belum tersedia: {{ implode(', ', $kurang) }}.</x-ui.alert>
+            @endforeach
+        @endif
     </x-ui.card>
 
     <x-ui.card class="p-6">
@@ -244,7 +333,7 @@
             <h2 class="{{ $judulKartu }}">3 · Finalisasi &amp; publikasi</h2>
             <x-ui.badge-status tone="muted">Belum tersedia</x-ui.badge-status>
         </div>
-        <p class="mt-3 text-sm text-fite-text-secondary">Finalisasi mengunci nilai akhir. Syarat: {{ $group['finalStage'] }} selesai dan nilai administrasi setiap fase terisi.</p>
+        <p class="mt-3 text-sm text-fite-text-secondary">Finalisasi mengunci nilai akhir. Syarat: {{ $group['finalStage'] }} selesai, nilai administrasi setiap fase terisi, dan rekap nilai akhir lengkap.</p>
         <button type="button" disabled class="mt-4 inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-lg bg-fite-disabled px-5 text-sm font-semibold text-fite-text-secondary">
             <img src="{{ asset('images/modul2/nilai-akhir/kunci-nonaktif.svg') }}" alt="" class="size-5">Finalisasi &amp; kunci nilai
         </button>
