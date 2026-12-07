@@ -7,6 +7,7 @@ namespace App\Shared\Navigation;
 use App\Contracts\Modul1\MasterData\PeriodData;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\AccountType;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 
@@ -77,8 +78,9 @@ final class CurrentRole
 
         // Figma K01–K42: akun Koordinator TA bersubjudul dosen pemegang akun saat ini.
         if ($role === 'koordinator' && isset($user->id)) {
-            $holder = DB::table('coordinator_account_holders as h')->join('users as u', 'u.id', '=', 'h.lecturer_id')
-                ->where('h.coordinator_user_id', $user->id)->whereNull('h.ended_at')->orderByDesc('h.started_at')->value('u.name');
+            $holder = app(RequestMemo::class)->remember("coordinator.holder.{$user->id}", fn () => DB::table('coordinator_account_holders as h')
+                ->join('users as u', 'u.id', '=', 'h.lecturer_id')
+                ->where('h.coordinator_user_id', $user->id)->whereNull('h.ended_at')->orderByDesc('h.started_at')->value('u.name'));
             if ($holder) {
                 return 'Pemegang: '.$holder;
             }

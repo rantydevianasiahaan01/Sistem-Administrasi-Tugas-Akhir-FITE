@@ -10,6 +10,7 @@ use App\Contracts\Modul1\Documents\SimilarityResult;
 use App\Contracts\Modul1\Documents\SubmissionStatus;
 use App\Contracts\Modul1\Documents\SubmittedDocument;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Shared\Support\RequestMemo;
 
 /**
  * Implementasi asli kontrak publik DocumentReader (Spesifikasi Kontrak §3.10): seluruh item checklist
@@ -21,9 +22,17 @@ final class DatabaseDocumentReader implements DocumentReader
     public function __construct(
         private readonly GroupAccessGate $groups,
         private readonly DocumentSubmissionService $submissions,
+        private readonly RequestMemo $memo,
     ) {}
 
     public function forStage(int $groupId, int $stageId): array
+    {
+        // Lencana menu & kesiapan meminta checklist yang sama berkali-kali per halaman: muat sekali per request.
+        return $this->memo->remember("documents.$groupId.$stageId", fn () => $this->load($groupId, $stageId));
+    }
+
+    /** @return list<SubmittedDocument> */
+    private function load(int $groupId, int $stageId): array
     {
         try {
             $items = $this->submissions->checklist($this->groups->summary($groupId), $stageId);

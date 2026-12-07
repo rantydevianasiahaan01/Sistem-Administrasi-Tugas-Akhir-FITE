@@ -8,15 +8,16 @@ use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalSummary;
 use App\Modules\Modul1\Features\Titles\Data\ProposalStatus;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
+use App\Shared\Support\RequestMemo;
 
 /** Implementasi TitleProposalReader (kontrak internal → Workspace). */
 final class DatabaseTitleProposalReader implements TitleProposalReader
 {
     public function activeForGroup(int $groupId): ?TitleProposalSummary
     {
-        $p = TitleProposal::query()->with('selector:id,name')
-            ->where('ta_group_id', $groupId)->whereIn('status', ProposalStatus::activeValues())
-            ->first();
+        $p = app(RequestMemo::class)->perGroup('title.active', $groupId, fn (array $ids) => TitleProposal::query()->with('selector:id,name')
+            ->whereIn('ta_group_id', $ids)->whereIn('status', ProposalStatus::activeValues())->orderBy('id')
+            ->get()->unique('ta_group_id')->keyBy('ta_group_id')->all());
 
         return $p === null ? null : $this->toSummary($p);
     }

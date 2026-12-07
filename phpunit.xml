@@ -35,6 +35,7 @@
         <env name="DB_URL" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="CACHE_LIMITER_STORE" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="MODUL1_CONTRACTS" value="auto"/>
         <env name="PULSE_ENABLED" value="false"/>

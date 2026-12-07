@@ -6,6 +6,7 @@ namespace App\Modules\Modul1\Features\Grouping\Services;
 
 use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
 use App\Modules\Modul1\Contracts\Grouping\GroupPeriodRef;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -15,18 +16,22 @@ use Illuminate\Support\Facades\DB;
  */
 final class GroupConfigSourceService implements GroupConfigSource
 {
+    public function __construct(private readonly RequestMemo $memo) {}
+
     public function periodOf(int $groupId): ?GroupPeriodRef
     {
-        $row = DB::table('ta_groups')->select('id', 'study_program_id', 'academic_period_id')->where('id', $groupId)->first();
+        return $this->memo->remember("group.period.$groupId", function () use ($groupId) {
+            $row = DB::table('ta_groups')->select('id', 'study_program_id', 'academic_period_id')->where('id', $groupId)->first();
 
-        return $row ? new GroupPeriodRef((int) $row->id, (int) $row->study_program_id, (int) $row->academic_period_id) : null;
+            return $row ? new GroupPeriodRef((int) $row->id, (int) $row->study_program_id, (int) $row->academic_period_id) : null;
+        });
     }
 
     public function configSnapshotOf(int $groupId): ?array
     {
-        $json = DB::table('ta_groups')->where('id', $groupId)->value('config_snapshot');
-
-        return $json === null ? null : (array) json_decode((string) $json, true, 512, JSON_THROW_ON_ERROR);
+        return $this->memo->perGroup('group.config', $groupId, fn (array $ids) => DB::table('ta_groups')->whereIn('id', $ids)
+            ->whereNotNull('config_snapshot')->pluck('config_snapshot', 'id')
+            ->map(fn ($json) => (array) json_decode((string) $json, true, 512, JSON_THROW_ON_ERROR))->all());
     }
 
     public function periodHasGroups(int $periodId): bool
