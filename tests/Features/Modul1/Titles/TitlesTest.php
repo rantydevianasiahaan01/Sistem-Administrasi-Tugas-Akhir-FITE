@@ -54,6 +54,7 @@ function proposalBody(array $override = []): array
         'title' => 'Sistem Deteksi Penyakit Daun Kopi',
         'description' => 'Klasifikasi citra daun kopi memakai CNN untuk petani di Sumatera Utara.',
         'field' => 'Kecerdasan Buatan',
+        'proposal' => proposalPdf(),
     ];
 }
 
@@ -320,10 +321,11 @@ describe('halaman Livewire', function () {
     it('alur penuh lewat UI: ajukan → ambil → setujui → publikasikan', function () {
         $this->actingAs($this->mhs[0]);
         Livewire::test(GroupTitle::class, ['groupId' => $this->group])
-            ->call('submit')->assertHasErrors(['title', 'description', 'field'])
+            ->call('submit')->assertHasErrors(['title', 'description', 'field', 'proposal'])
             ->set('title', 'Sistem Deteksi Penyakit Daun Kopi')
             ->set('description', 'Klasifikasi citra daun kopi memakai CNN untuk petani.')
             ->set('field', 'Kecerdasan Buatan')
+            ->set('proposal', proposalPdf())
             ->call('submit')->assertHasNoErrors()
             ->assertSee('Menunggu dosen')
             ->assertDontSee('Ajukan usulan judul');
@@ -332,6 +334,7 @@ describe('halaman Livewire', function () {
         $this->actingAs($this->d1);
         Livewire::test(LecturerProposals::class)
             ->assertSee('Sistem Deteksi Penyakit Daun Kopi')
+            ->assertSee(app(GroupAccessGate::class)->summary($this->group)->officialCode)
             ->call('claim', $id)
             ->assertSet('notice', 'Usulan "Sistem Deteksi Penyakit Daun Kopi" Anda ambil. Menunggu validasi Koordinator.')
             ->assertSee('Menunggu validasi Koordinator');

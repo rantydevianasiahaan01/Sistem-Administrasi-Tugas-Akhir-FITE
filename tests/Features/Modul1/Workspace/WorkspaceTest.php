@@ -53,7 +53,7 @@ function approveTitle($test): int
     $id = (int) $test->postJson("/api/v1/groups/{$test->group}/title-proposals", [
         'title' => 'Sistem Deteksi Penyakit Daun Kopi',
         'description' => 'Klasifikasi citra daun kopi memakai CNN untuk petani.',
-        'field' => 'Kecerdasan Buatan',
+        'field' => 'Kecerdasan Buatan', 'proposal' => proposalPdf(),
     ])->assertCreated()->json('data.id');
     Sanctum::actingAs($test->d1, ['modul1:*']);
     $test->postJson("/api/v1/title-proposals/$id/claim")->assertOk();
@@ -104,7 +104,7 @@ describe('tahap ruang kelompok (AC1–AC2)', function () {
     it('usulan judul tampil bagi anggota dan Koordinator (status dan dosen pengambil)', function () {
         Sanctum::actingAs($this->mhs[0], ['modul1:*']);
         $id = (int) $this->postJson("/api/v1/groups/{$this->group}/title-proposals", [
-            'title' => 'Aplikasi Presensi Berbasis QR Code', 'description' => 'Presensi kuliah memakai kode QR dinamis.', 'field' => 'Rekayasa Perangkat Lunak',
+            'title' => 'Aplikasi Presensi Berbasis QR Code', 'description' => 'Presensi kuliah memakai kode QR dinamis.', 'field' => 'Rekayasa Perangkat Lunak', 'proposal' => proposalPdf(),
         ])->assertCreated()->json('data.id');
         Sanctum::actingAs($this->d1, ['modul1:*']);
         $this->postJson("/api/v1/title-proposals/$id/claim")->assertOk();

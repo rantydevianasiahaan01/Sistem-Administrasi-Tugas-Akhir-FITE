@@ -23,4 +23,12 @@ interface TitleProposalReader
      * @param  list<int>  $groupIds
      */
     public function countByStatus(array $groupIds, string $status): int;
+
+    /**
+     * Jumlah usulan menunggu dosen yang boleh dilihat dosen ini: judul usulan kelompok sendiri ditambah usulan
+     * yang mengambil topik milik dosen ini (usulan bertopik dosen lain tidak dihitung).
+     *
+     * @param  list<int>  $groupIds
+     */
+    public function countPendingForLecturer(array $groupIds, int $lecturerId): int;
 }

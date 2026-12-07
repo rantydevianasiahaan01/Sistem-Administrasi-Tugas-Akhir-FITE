@@ -27,7 +27,7 @@
     </div>
 
     @if ($period)
-        <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+        <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
             <table class="w-full min-w-[860px] text-sm">
                 <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
                     <tr>@foreach (['Minggu', 'Tanggal minggu', 'Kegiatan', 'Jendela normal', 'Jendela tambahan'] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach @if ($canEdit)<th class="p-4"></th>@endif</tr>

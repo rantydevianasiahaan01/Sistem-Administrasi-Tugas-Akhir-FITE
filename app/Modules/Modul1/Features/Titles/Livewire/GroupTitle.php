@@ -18,10 +18,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /** Judul kelompok (FR-M03-03, -08; topik dosen M03-01): usulan, ganti judul (diputuskan pembimbing), riwayat. */
 final class GroupTitle extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public int $groupId;
 
@@ -30,6 +33,12 @@ final class GroupTitle extends Component
     public string $description = '';
 
     public string $field = '';
+
+    /** Proposal singkat (PDF, wajib) — masukan 7 Des 2026. */
+    public $proposal = null;
+
+    /** Topik dosen yang diambil; null = judul usulan kelompok sendiri. */
+    public ?int $topicId = null;
 
     public ?string $notice = null;
 
@@ -58,24 +67,47 @@ final class GroupTitle extends Component
         Gate::authorize('create', [TitleProposal::class, $group]);
         $this->notice = null;
         $this->problems = [];
-        $data = $this->validate(TitleProposalRequest::rulesFor(), [], TitleProposalRequest::attributesFor());
+        $rules = TitleProposalRequest::rulesFor();
+        unset($rules['topic_id']);
+        $data = $this->validate($rules, [
+            'proposal.required' => 'Lampirkan proposal dalam format PDF.',
+            'proposal.mimes' => 'Proposal harus berformat PDF.',
+            'proposal.max' => 'Ukuran proposal maksimal 10 MB.',
+        ], TitleProposalRequest::attributesFor());
 
         try {
-            $proposals->submit($group, auth()->user(), $data);
+            $proposals->submit($group, auth()->user(), $data, $this->proposal, $this->topicId);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $k => $m) {
+                $this->addError($k === 'topic' ? 'topicId' : $k, $m[0]);
+            }
+
+            return;
         } catch (RuleViolationException $e) {
             $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
 
             return;
         }
-        $this->reset(['title', 'description', 'field']);
-        $this->notice = 'Usulan judul terkirim. Dosen prodi dapat mengambilnya.';
+        $fromTopic = $this->topicId !== null;
+        $this->reset(['title', 'description', 'field', 'proposal', 'topicId']);
+        $this->notice = $fromTopic
+            ? 'Usulan terkirim ke dosen pemilik topik. Proposal dapat dipratinjau dosen tersebut.'
+            : 'Usulan judul terkirim. Semua dosen prodi dapat melihat dan mengambilnya.';
     }
 
+    /** Ambil topik dosen: judul/bidang/deskripsi diisi dari topik dan usulan hanya dikirim ke dosen pemilik topik. */
     public function useTopic(int $topicId, TopicService $topics): void
     {
         $t = $topics->open($this->group()->studyProgramId)->firstWhere('id', $topicId);
         abort_if($t === null, 404);
-        [$this->title, $this->field, $this->description] = [$t->title, $t->field, $t->description];
+        [$this->title, $this->field, $this->description, $this->topicId] = [$t->title, (string) $t->field, (string) $t->description, $t->id];
+        $this->resetErrorBag();
+    }
+
+    /** Batal mengambil topik: kembali ke usulan judul sendiri. */
+    public function clearTopic(): void
+    {
+        $this->reset(['title', 'description', 'field', 'topicId']);
     }
 
     public function requestChange(TitleChangeService $changes): void
@@ -124,7 +156,8 @@ final class GroupTitle extends Component
             'changes' => $changes->forGroup($group->id),
             'canRequestChange' => $isMember && $group->currentTitle !== null && $group->supervisorsPublished,
             'canDecide' => $changes->canDecide($group->id, (int) auth()->id()),
-            'topics' => $canSubmit && ! $hasActive && $group->currentTitle === null ? $topics->open($group->studyProgramId) : collect(),
+            'topics' => $canSubmit && ! $hasActive && $group->currentTitle === null ? $topics->available($group->studyProgramId, $group->id) : collect(),
+            'chosenTopic' => $this->topicId !== null ? $topics->open($group->studyProgramId)->firstWhere('id', $this->topicId) : null,
         ]);
     }
 

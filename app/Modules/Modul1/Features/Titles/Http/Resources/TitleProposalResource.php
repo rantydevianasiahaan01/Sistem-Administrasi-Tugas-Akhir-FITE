@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Titles\Http\Resources;
 
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
 use Illuminate\Http\Request;
@@ -30,10 +31,16 @@ final class TitleProposalResource extends JsonResource
             'status' => $p->status->value,
             'status_label' => $p->status->label(),
             'submitted_at' => $p->submitted_at?->toIso8601String(),
+            'proposal_file_id' => $p->short_proposal_file_id,
+            'topic' => $p->topic_id !== null ? ['id' => $p->topic_id, 'title' => $p->topic?->title] : null,
         ];
 
         if ($request->user()?->account_type === AccountType::Lecturer) {
-            return $base + ['claimed_by_me' => $p->selected_by === $request->user()->id];
+            // Dosen hanya melihat kode kelompok, bukan identitas pengusul (masukan 7 Des 2026).
+            return $base + [
+                'group_code' => app(GroupAccessGate::class)->summary($p->ta_group_id)->officialCode,
+                'claimed_by_me' => $p->selected_by === $request->user()->id,
+            ];
         }
 
         return $base + [

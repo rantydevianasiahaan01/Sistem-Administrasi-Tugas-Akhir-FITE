@@ -9,7 +9,7 @@
             <button type="button" wire:click="$set('status', '{{ $k }}')" @class(['rounded-full border px-3 py-1.5 text-sm', 'border-fite-primary bg-fite-nav-active font-medium text-fite-primary' => $status === $k, 'border-fite-border text-fite-text-secondary' => $status !== $k])>{{ $l }}@if ($k !== '') ({{ $counts[$k] ?? 0 }})@endif</button>
         @endforeach
     </div>
-    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[860px] text-sm">
             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary"><tr>@foreach (['Topik', 'Dosen', 'Bidang', 'Status', ''] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr></thead>
             <tbody>
@@ -21,7 +21,7 @@
                         <td class="p-4"><x-ui.badge-status status="x" :tone="Topic::STATUS[$t->status][0]">{{ Topic::STATUS[$t->status][1] }}</x-ui.badge-status></td>
                         <td class="whitespace-nowrap p-4">
                             @if ($t->status === 'pending')
-                                <x-ui.button size="sm" wire:click="verifikasi({{ $t->id }})">Verifikasi</x-ui.button>
+                                <x-ui.button size="sm" wire:click="verifikasi({{ $t->id }})" wire:confirm="Verifikasi topik ini? Topik akan terbuka untuk mahasiswa.">Verifikasi</x-ui.button>
                                 <x-ui.button size="sm" variant="ghost-danger" wire:click="bukaTolak({{ $t->id }})">Tolak</x-ui.button>
                             @elseif ($t->status === 'verified')
                                 <x-ui.button size="sm" variant="secondary" wire:click="tutup({{ $t->id }})" wire:confirm="Tutup topik ini?">Tutup</x-ui.button>

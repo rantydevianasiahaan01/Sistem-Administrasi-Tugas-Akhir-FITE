@@ -51,14 +51,15 @@ it('akun Koordinator kedua yang aktif untuk prodi sama ditolak 409 (AC9)', funct
     ])->assertStatus(409);
 });
 
-it('ubah peran: kemampuan dosen bebas diubah; jenis akun terkunci bila sudah punya data TA (422)', function () {
+it('ubah peran: boleh selama akun belum punya data TA; peran tak dikenal dan akun sendiri ditolak', function () {
     $dosen = Seed::user(AccountType::Lecturer, $this->if);
     $mhs = Seed::user(AccountType::Student, $this->if);
     Seed::registration($mhs->id, Seed::period($this->if), [], 'eligible');
     Sanctum::actingAs($this->baaf, ['modul1:*']);
 
-    $this->putJson("/api/v1/admin/users/{$dosen->id}/role", ['role' => 'dosen_penguji'])->assertOk()
-        ->assertJsonPath('data.account_role', 'dosen_penguji')->assertJsonPath('data.can_supervise', false);
+    $this->putJson("/api/v1/admin/users/{$dosen->id}/role", ['role' => 'mahasiswa'])->assertOk()
+        ->assertJsonPath('data.role', 'mahasiswa');
+    $this->putJson("/api/v1/admin/users/{$dosen->id}/role", ['role' => 'dosen_penguji'])->assertUnprocessable();
     $this->putJson("/api/v1/admin/users/{$mhs->id}/role", ['role' => 'dosen'])
         ->assertUnprocessable()->assertJsonValidationErrors('role');
     $this->putJson("/api/v1/admin/users/{$this->baaf->id}/role", ['role' => 'dosen'])->assertForbidden();

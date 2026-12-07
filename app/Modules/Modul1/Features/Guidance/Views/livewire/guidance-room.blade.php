@@ -51,7 +51,7 @@
                         <x-ui.button x-on:click="$dispatch('buka-modal', 'ajukan-jadwal')" icon="plus">Ajukan jadwal</x-ui.button>
                     @endif
                 </div>
-                <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+                <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
                     <table class="w-full min-w-[860px] text-sm">
                         <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
                             <tr>@foreach (['Waktu', 'Mode & tempat', 'Agenda', 'Pembimbing tujuan', 'Status', 'Aksi'] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr>

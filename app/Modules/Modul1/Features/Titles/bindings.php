@@ -7,6 +7,7 @@ use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
 use App\Modules\Modul1\Features\Titles\Policies\TitleProposalPolicy;
 use App\Modules\Modul1\Features\Titles\Services\DatabaseTitleProposalReader;
+use App\Modules\Modul1\Features\Titles\Services\TitleFileAccess;
 
 return [
     'bind' => [
@@ -15,5 +16,5 @@ return [
     'policies' => [
         TitleProposal::class => TitleProposalPolicy::class,
     ],
-    'file_access' => [],
+    'file_access' => [TitleFileAccess::class],
 ];

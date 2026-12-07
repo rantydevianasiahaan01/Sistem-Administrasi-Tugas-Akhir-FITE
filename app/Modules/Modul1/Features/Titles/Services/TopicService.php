@@ -10,6 +10,8 @@ use App\Contracts\Modul1\Notifications\NotificationData;
 use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\Titles\Data\ProposalStatus;
+use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
 use App\Modules\Modul1\Features\Titles\Models\Topic;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -91,6 +93,20 @@ final class TopicService
     }
 
     /** Topik terverifikasi dan terbuka untuk mahasiswa (Route API GET /topics). @return Collection<int, Topic> */
+    /**
+     * Topik terverifikasi yang belum sedang diajukan kelompok lain (satu topik untuk satu kelompok).
+     *
+     * @return Collection<int, Topic>
+     */
+    public function available(int $programId, ?int $exceptGroupId = null): Collection
+    {
+        $taken = TitleProposal::query()->whereNotNull('topic_id')->whereIn('status', ProposalStatus::activeValues())
+            ->when($exceptGroupId !== null, fn ($q) => $q->where('ta_group_id', '!=', $exceptGroupId))
+            ->pluck('topic_id')->all();
+
+        return $this->open($programId)->reject(fn (Topic $t) => in_array($t->id, $taken, true))->values();
+    }
+
     public function open(int $programId): Collection
     {
         return Topic::query()->with('lecturer')->where('study_program_id', $programId)->where('status', 'verified')->orderBy('title')->get();

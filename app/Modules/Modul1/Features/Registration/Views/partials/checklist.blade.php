@@ -19,7 +19,7 @@
         return $i['min_value'].(str_contains(mb_strtolower((string) $i['name']), 'sks') ? ' sks' : '');
     };
 @endphp
-<div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+<div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
     <table class="w-full min-w-[680px] text-sm">
         <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
             <tr>

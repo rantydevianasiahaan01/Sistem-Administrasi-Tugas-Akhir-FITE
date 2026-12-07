@@ -13,7 +13,7 @@
                         <h2 class="text-lg font-semibold text-fite-text">{{ $x['stage']->name }} <span class="text-sm font-normal text-fite-text-secondary">· {{ $x['stage']->phase === 'ta_2' ? 'TA-II' : 'TA-I' }}</span></h2>
                         <x-ui.badge-status status="x" :tone="$r->ready ? 'success' : 'danger'">{{ $r->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status>
                     </div>
-                    <div class="mt-4 overflow-x-auto">
+                    <div class="mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
                         <table class="w-full min-w-[760px] text-sm">
                             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
                                 <tr>

@@ -3,6 +3,7 @@
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Common\Reason;
 use App\Shared\Http\Middleware\ForceHttps;
+use App\Shared\Http\Middleware\SecurityHeaders;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Global, paling awal (Route API §18.1 langkah 1). Nonaktif sampai S6.
         $middleware->prepend(ForceHttps::class);
+        // Header keamanan dasar untuk semua respons (NFR-06).
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,

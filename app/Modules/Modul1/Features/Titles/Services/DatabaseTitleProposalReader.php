@@ -8,6 +8,7 @@ use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalSummary;
 use App\Modules\Modul1\Features\Titles\Data\ProposalStatus;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
+use App\Modules\Modul1\Features\Titles\Models\Topic;
 use App\Shared\Support\RequestMemo;
 
 /** Implementasi TitleProposalReader (kontrak internal → Workspace). */
@@ -39,6 +40,19 @@ final class DatabaseTitleProposalReader implements TitleProposalReader
         }
 
         return TitleProposal::query()->whereIn('ta_group_id', $groupIds)->where('status', $status)->count();
+    }
+
+    public function countPendingForLecturer(array $groupIds, int $lecturerId): int
+    {
+        if ($groupIds === []) {
+            return 0;
+        }
+
+        return TitleProposal::query()->whereIn('ta_group_id', $groupIds)
+            ->where('status', ProposalStatus::PendingLecturer->value)
+            ->where(fn ($q) => $q->whereNull('topic_id')
+                ->orWhereIn('topic_id', Topic::query()->select('id')->where('lecturer_id', $lecturerId)))
+            ->count();
     }
 
     private function toSummary(TitleProposal $p): TitleProposalSummary

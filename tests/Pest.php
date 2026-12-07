@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /*
@@ -20,3 +21,9 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)->in('Contracts', 'Smoke');
 
 pest()->extend(TestCase::class)->use(DatabaseTransactions::class)->in('Features/Modul1');
+
+/** Berkas proposal PDF palsu untuk usulan judul (wajib sejak masukan 7 Des 2026). */
+function proposalPdf(string $name = 'Proposal.pdf'): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n".$name);
+}

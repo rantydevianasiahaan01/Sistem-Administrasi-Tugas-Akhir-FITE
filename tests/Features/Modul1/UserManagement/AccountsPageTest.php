@@ -100,5 +100,5 @@ it('tampilan sesuai Figma B02: judul Akun Pengguna, tanpa tab Pemegang akun Koor
     $mhs = Seed::user(AccountType::Student, $this->if);
     Livewire::test(Accounts::class)->call('edit', $mhs->id)
         ->assertSee('Ubah akun')->assertSee($mhs->username.' · NIM/NIP tidak dapat diubah')
-        ->assertSee('Dosen Pembimbing')->assertSee('Dosen Penguji');
+        ->assertSee('Koordinator TA')->assertDontSee('Dosen Pembimbing');
 });

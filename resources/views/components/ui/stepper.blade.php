@@ -5,9 +5,9 @@
 --}}
 @props(['steps' => []])
 
-<ol {{ $attributes->class('flex items-center gap-3') }}>
+<ol {{ $attributes->class('flex flex-wrap items-center gap-x-3 gap-y-2') }}>
     @foreach ($steps as $s)
-        <li class="flex items-center gap-2 {{ $loop->last ? '' : 'flex-1' }}">
+        <li class="flex items-center gap-2 {{ $loop->last ? '' : 'sm:flex-1' }}" @if ($s['state'] === 'current') aria-current="step" @endif>
             <span @class([
                 'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
                 'bg-fite-success text-white' => $s['state'] === 'done',
@@ -16,7 +16,7 @@
             ])>@if ($s['state'] === 'done')<flux:icon.check variant="micro" class="size-3" />@else{{ $loop->iteration }}@endif</span>
             <span class="whitespace-nowrap text-xs text-fite-text">{{ $s['label'] }}</span>
             @unless ($loop->last)
-                <span class="hidden h-px flex-1 bg-fite-border sm:block"></span>
+                <span class="hidden h-px flex-1 bg-fite-border sm:block" aria-hidden="true"></span>
             @endunless
         </li>
     @endforeach

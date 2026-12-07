@@ -38,7 +38,6 @@ app()->booted(function () {
         'validasi-mom.index' => ['validasi-mom', 'koordinator-validasi-mom', 'koordinator'],
         'validasi-dokumen.index' => ['validasi-dokumen', 'koordinator-validasi-dokumen', 'koordinator'],
         // BAAF
-        'dokumen-resmi.index' => ['sk-pembimbing', 'baaf-sk-pembimbing', 'baaf'],
     ];
 
     // Modul 2 (milik Kelompok 5): nama route dan URL mengikuti docs/Rancangan_Route_API_Modul1_Modul2_v3.md

@@ -5,7 +5,7 @@
     <div class="mb-6 mt-4 rounded-lg bg-white px-4 py-3 text-xs leading-5 text-fite-text shadow-fite-card">
         Alur: Mahasiswa unggah → Pembimbing Utama menyetujui → <strong>Koordinator TA memantau, memberi feedback LA, dan dapat membatalkan MoM/LA</strong> (MoM batal tidak dihitung bimbingan valid).
     </div>
-    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[760px] text-sm">
             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
                 <tr>

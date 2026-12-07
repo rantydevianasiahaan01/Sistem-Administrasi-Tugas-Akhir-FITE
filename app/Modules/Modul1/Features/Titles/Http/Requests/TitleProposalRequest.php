@@ -30,6 +30,8 @@ final class TitleProposalRequest extends FormRequest
             'title' => ['required', 'string', 'min:10', 'max:255'],
             'description' => ['required', 'string', 'min:20', 'max:5000'],
             'field' => ['required', 'string', 'max:150'],
+            'proposal' => ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'topic_id' => ['nullable', 'integer'],
         ];
     }
 

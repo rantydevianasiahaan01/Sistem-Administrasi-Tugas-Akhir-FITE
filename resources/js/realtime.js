@@ -1,4 +1,4 @@
-// Waktu realtime & notifikasi toast (masukan 7 Des 2026 no. 1 dan 12).
+// Waktu relatif WIB & notifikasi toast (masukan 7 Des 2026).
 
 // <x-ui.waktu>: keterangan relatif yang terus diperbarui tanpa memuat ulang halaman.
 const relatif = (iso) => {
@@ -27,22 +27,6 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    // Jam header: tanggal & jam WIB berjalan.
-    window.Alpine.data('fiteJam', () => ({
-        teks: '',
-        init() {
-            const f = new Intl.DateTimeFormat('id-ID', {
-                weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
-                hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta',
-            });
-            const tick = () => (this.teks = `${f.format(new Date()).replace(/\./g, ':')} WIB`);
-            tick();
-            this.timer = setInterval(tick, 1000);
-        },
-        destroy() {
-            clearInterval(this.timer);
-        },
-    }));
 });
 
 // Toast untuk setiap pesan sukses/gagal komponen Livewire (properti `notice` / `problem`), supaya hasil aksi
@@ -56,6 +40,7 @@ document.addEventListener('livewire:init', () => {
                 if (!window.Flux?.toast) return;
                 if (typeof w?.notice === 'string' && w.notice !== '') window.Flux.toast({ text: w.notice, variant: 'success' });
                 if (typeof w?.problem === 'string' && w.problem !== '') window.Flux.toast({ text: w.problem, variant: 'danger' });
+                if (Array.isArray(w?.problems) && w.problems.length) window.Flux.toast({ text: w.problems.join(' '), variant: 'danger' });
             });
         });
     });

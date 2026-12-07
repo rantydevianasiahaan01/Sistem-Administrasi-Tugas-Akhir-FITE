@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Titles\Http\Controllers;
 
 use App\Contracts\Modul1\Groups\GroupSummary;
-use App\Modules\Modul1\Features\Titles\Data\ProposalStatus;
 use App\Modules\Modul1\Features\Titles\Http\Requests\TitleProposalRequest;
 use App\Modules\Modul1\Features\Titles\Http\Resources\TitleProposalResource;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
@@ -34,7 +33,9 @@ final class TitleProposalController
     {
         Gate::authorize('create', [TitleProposal::class, $group]);
 
-        $proposal = $this->proposals->submit($group, $request->user(), $request->validated());
+        $data = $request->validated();
+        $proposal = $this->proposals->submit($group, $request->user(), $data, $request->file('proposal'),
+            isset($data['topic_id']) ? (int) $data['topic_id'] : null);
 
         return (new TitleProposalResource($proposal->load('submitter')))->response()->setStatusCode(Response::HTTP_CREATED);
     }
@@ -44,16 +45,14 @@ final class TitleProposalController
     {
         Gate::authorize('viewAny', TitleProposal::class);
 
-        return TitleProposalResource::collection(
-            $this->proposals->inProgram((int) $request->user()->study_program_id, ProposalStatus::PendingLecturer),
-        );
+        return TitleProposalResource::collection($this->proposals->pendingFor($request->user()));
     }
 
     public function show(TitleProposal $titleProposal): TitleProposalResource
     {
         Gate::authorize('view', $titleProposal);
 
-        return new TitleProposalResource($titleProposal->load(['submitter', 'selector', 'validator']));
+        return new TitleProposalResource($titleProposal->load(['submitter', 'selector', 'validator', 'topic']));
     }
 
     /** POST /title-proposals/{titleProposal}/claim (AC3, FOR UPDATE). */

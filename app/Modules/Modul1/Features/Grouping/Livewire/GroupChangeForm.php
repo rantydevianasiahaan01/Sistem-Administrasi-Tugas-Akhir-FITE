@@ -68,7 +68,7 @@ final class GroupChangeForm extends Component
         $g = $gate->summary($this->groupId);
         $uid = (int) Auth::id();
         $canRequest = $g->supervisorsPublished && ($gate->isMember($g->id, $uid) || $gate->isPrimarySupervisor($g->id, $uid) || $gate->isSecondarySupervisor($g->id, $uid));
-        $lecturers = $canRequest ? User::query()->where('account_type', AccountType::Lecturer)->where('can_supervise', true)->where('study_program_id', $g->studyProgramId)
+        $lecturers = $canRequest ? User::query()->where('account_type', AccountType::Lecturer)->where('study_program_id', $g->studyProgramId)
             ->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
         $candidates = $canRequest && $this->type === 'member_change' && $this->action === 'add'
             ? DB::table('ta_registrations as r')->join('users as u', 'u.id', '=', 'r.student_id')

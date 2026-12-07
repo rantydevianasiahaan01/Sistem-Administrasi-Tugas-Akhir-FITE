@@ -54,9 +54,6 @@ final class DatabaseExaminerAssignmentService implements ExaminerAssignmentServi
             if (! $ok) {
                 throw ValidationException::withMessages([$field => 'Penguji harus dosen aktif di prodi kelompok.']);
             }
-            if (! User::query()->whereKey($id)->where('can_examine', true)->exists()) {
-                throw ValidationException::withMessages([$field => 'Dosen ini terdaftar sebagai Dosen Pembimbing saja, bukan penguji. Ubah perannya di Akun Pengguna (BAAF).']);
-            }
         }
 
         $result = DB::transaction(function () use ($group, $examiner1Id, $examiner2Id, $actorId) {

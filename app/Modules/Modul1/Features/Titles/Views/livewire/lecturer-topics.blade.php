@@ -4,7 +4,7 @@
         <x-ui.button icon="plus" wire:click="baru">Tawarkan topik</x-ui.button>
     </x-ui.page-header>
     @if ($notice !== '')<x-ui.alert variant="success" class="mb-4">{{ $notice }}</x-ui.alert>@endif
-    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[760px] text-sm">
             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary"><tr>@foreach (['Topik', 'Bidang', 'Status', ''] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr></thead>
             <tbody>

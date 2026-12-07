@@ -8,7 +8,7 @@
             <button type="button" wire:click="$set('status', '{{ $k }}')" @class(['rounded-full border px-3 py-1.5 text-sm', 'border-fite-primary bg-fite-nav-active font-medium text-fite-primary' => $status === $k, 'border-fite-border text-fite-text-secondary' => $status !== $k])>{{ $l }}</button>
         @endforeach
     </div>
-    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[900px] text-sm">
             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary"><tr>@foreach (['Kelompok', 'Jenis', 'Usulan', 'Alasan', 'Status', ''] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr></thead>
             <tbody>

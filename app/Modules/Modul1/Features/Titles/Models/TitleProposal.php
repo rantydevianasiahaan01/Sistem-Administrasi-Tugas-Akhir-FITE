@@ -33,7 +33,7 @@ final class TitleProposal extends Model
 {
     protected $table = 'title_proposals';
 
-    protected $fillable = ['ta_group_id', 'title', 'description', 'field', 'short_proposal_file_id', 'status', 'submitted_by', 'submitted_at'];
+    protected $fillable = ['ta_group_id', 'title', 'description', 'field', 'short_proposal_file_id', 'topic_id', 'status', 'submitted_by', 'submitted_at'];
 
     protected $attributes = ['status' => 'pending_lecturer'];
 
@@ -41,6 +41,8 @@ final class TitleProposal extends Model
     {
         return [
             'ta_group_id' => 'integer',
+            'topic_id' => 'integer',
+            'short_proposal_file_id' => 'integer',
             'status' => ProposalStatus::class,
             'submitted_by' => 'integer',
             'selected_by' => 'integer',
@@ -61,6 +63,12 @@ final class TitleProposal extends Model
     public function selector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'selected_by');
+    }
+
+    /** Topik dosen yang diambil (null = judul usulan kelompok sendiri). @return BelongsTo<Topic, $this> */
+    public function topic(): BelongsTo
+    {
+        return $this->belongsTo(Topic::class);
     }
 
     /** @return BelongsTo<User, $this> */

@@ -6,6 +6,9 @@ namespace App\Modules\Modul1\Features\Titles\Services;
 
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Files\FileRule;
+use App\Contracts\Modul1\Files\FileStorageService;
+use App\Contracts\Modul1\Files\FileStoreRequest;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\Groups\GroupRole;
 use App\Contracts\Modul1\Groups\GroupSummary;
@@ -17,8 +20,11 @@ use App\Modules\Modul1\Contracts\Grouping\GroupTitleWriter;
 use App\Modules\Modul1\Contracts\Grouping\SupervisorAssignmentService;
 use App\Modules\Modul1\Features\Titles\Data\ProposalStatus;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
+use App\Modules\Modul1\Features\Titles\Models\Topic;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Alur usulan judul dan validasi pembimbing (FR-M03-03, FR-M03-04; Route API v3 §7.2–7.3).
@@ -40,13 +46,20 @@ final class TitleProposalService
         private readonly SupervisorAssignmentService $supervisors,
         private readonly GroupTitleWriter $titles,
         private readonly NotificationService $notifications,
+        private readonly FileStorageService $files,
     ) {}
+
+    /** Proposal singkat: PDF, maks. 10 MB (masukan 7 Des 2026: usulan judul wajib melampirkan proposal). */
+    public static function proposalRule(): FileRule
+    {
+        return new FileRule(['pdf'], 10);
+    }
 
     /** @return Collection<int, TitleProposal> usulan aktif dulu, lalu riwayat terbaru */
     public function forGroup(int $groupId): Collection
     {
         return TitleProposal::query()->where('ta_group_id', $groupId)
-            ->with(['submitter:id,name,username', 'selector:id,name', 'validator:id,name'])
+            ->with(['submitter:id,name,username', 'selector:id,name', 'validator:id,name', 'topic:id,title'])
             ->orderByRaw("CASE WHEN status IN ('pending_lecturer','selected','approved') THEN 0 ELSE 1 END")
             ->orderByDesc('submitted_at')->orderByDesc('id')
             ->get();
@@ -63,9 +76,40 @@ final class TitleProposalService
         return TitleProposal::query()
             ->whereIn('ta_group_id', $this->groupReader->groupIdsInProgram($studyProgramId))
             ->where('status', $status->value)
-            ->with(['selector:id,name'])
+            ->with(['selector:id,name', 'topic:id,title,lecturer_id'])
             ->orderBy('submitted_at')->orderBy('id')
             ->get();
+    }
+
+    /**
+     * Usulan menunggu dosen yang boleh dilihat dosen ini (masukan 7 Des 2026): usulan judul sendiri tampil ke semua dosen
+     * prodi, usulan yang mengambil topik dosen hanya tampil ke dosen pemilik topik tersebut.
+     *
+     * @return Collection<int, TitleProposal>
+     */
+    public function pendingFor(User $lecturer): Collection
+    {
+        return TitleProposal::query()
+            ->whereIn('ta_group_id', $this->groupReader->groupIdsInProgram((int) $lecturer->study_program_id))
+            ->where('status', ProposalStatus::PendingLecturer->value)
+            ->where(fn ($q) => $q->whereNull('topic_id')
+                ->orWhereIn('topic_id', Topic::query()->select('id')->where('lecturer_id', $lecturer->id)))
+            ->with(['topic:id,title,lecturer_id'])
+            ->orderBy('submitted_at')->orderBy('id')
+            ->get();
+    }
+
+    /** Dosen ini boleh melihat / memutuskan usulan tersebut sebagai calon pembimbing? */
+    public function visibleToLecturer(TitleProposal $p, User $lecturer): bool
+    {
+        if ($p->selected_by === $lecturer->id) {
+            return true;
+        }
+        if ($p->topic_id !== null) {
+            return Topic::query()->whereKey($p->topic_id)->where('lecturer_id', $lecturer->id)->exists();
+        }
+
+        return true;
     }
 
     /** @return Collection<int, TitleProposal> usulan yang diambil dosen ini (menunggu validasi/disetujui) */
@@ -73,33 +117,74 @@ final class TitleProposalService
     {
         return TitleProposal::query()->where('selected_by', $lecturerId)
             ->whereIn('status', [ProposalStatus::Selected->value, ProposalStatus::Approved->value])
+            ->with('topic:id,title')
             ->orderByDesc('selected_at')->get();
     }
 
-    /** @param array{title: string, description: string, field: string} $data */
-    public function submit(GroupSummary $group, User $actor, array $data): TitleProposal
+    /**
+     * Ajukan usulan judul (judul sendiri, atau mengambil topik dosen bila $topicId diisi) beserta proposal PDF wajib.
+     *
+     * @param  array{title: string, description: string, field: string}  $data
+     */
+    public function submit(GroupSummary $group, User $actor, array $data, ?UploadedFile $proposal = null, ?int $topicId = null): TitleProposal
     {
+        if ($proposal === null) {
+            throw ValidationException::withMessages(['proposal' => 'Proposal (PDF) wajib dilampirkan.']);
+        }
+        $this->files->validate($proposal, self::proposalRule());
         if ($this->activeFor($group->id) !== null) {
             throw new RuleViolationException('Kelompok ini sudah punya usulan judul yang aktif.', [
                 new Reason('active_proposal_exists', 'Tunggu keputusan dosen atau Koordinator atas usulan yang ada.'),
             ]);
         }
+        $topic = null;
+        if ($topicId !== null) {
+            $topic = Topic::query()->whereKey($topicId)->where('study_program_id', $group->studyProgramId)->where('status', 'verified')->first();
+            if ($topic === null) {
+                throw ValidationException::withMessages(['topic' => 'Topik dosen tidak tersedia lagi. Pilih topik lain atau ajukan judul sendiri.']);
+            }
+            $taken = TitleProposal::query()->where('topic_id', $topic->id)->where('ta_group_id', '!=', $group->id)
+                ->whereIn('status', ProposalStatus::activeValues())->exists();
+            if ($taken) {
+                throw new RuleViolationException('Topik ini sedang diajukan kelompok lain.', [
+                    new Reason('topic_taken', 'Satu topik dosen hanya untuk satu kelompok. Pilih topik lain atau tunggu keputusan dosen.'),
+                ]);
+            }
+        }
 
-        return TitleProposal::query()->create([
-            'ta_group_id' => $group->id,
-            'title' => trim($data['title']),
-            'description' => trim($data['description']),
-            'field' => trim($data['field']),
-            'status' => ProposalStatus::PendingLecturer->value,
-            'submitted_by' => $actor->id,
-            'submitted_at' => now(),
-        ])->refresh();
+        $created = DB::transaction(function () use ($group, $actor, $data, $proposal, $topic) {
+            $meta = $this->files->store($proposal, new FileStoreRequest(uploadedBy: $actor->id, kind: 'Proposal_Judul',
+                rule: self::proposalRule(), groupId: $group->id));
+
+            return TitleProposal::query()->create([
+                'ta_group_id' => $group->id,
+                'title' => trim($data['title']),
+                'description' => trim($data['description']),
+                'field' => trim($data['field']),
+                'short_proposal_file_id' => $meta->id,
+                'topic_id' => $topic?->id,
+                'status' => ProposalStatus::PendingLecturer->value,
+                'submitted_by' => $actor->id,
+                'submitted_at' => now(),
+            ]);
+        });
+
+        if ($topic !== null) {
+            $this->notifications->notify($topic->lecturer_id, new NotificationData(
+                type: 'topic_proposal_submitted', title: "Topik Anda diajukan kelompok {$group->officialCode}",
+                body: "Usulan \"{$created->title}\" mengambil topik \"{$topic->title}\". Pratinjau proposal lalu ambil atau tolak.",
+                routeName: 'm1.title-proposals.index', dedupeKey: "topic-proposal:{$created->id}",
+            ));
+        }
+
+        return $created->refresh();
     }
 
     public function claim(TitleProposal $proposal, User $lecturer): TitleProposal
     {
         $proposal = DB::transaction(function () use ($proposal, $lecturer) {
             $locked = TitleProposal::query()->lockForUpdate()->findOrFail($proposal->id);
+            $this->assertTopicOwner($locked, $lecturer);
             if ($locked->status !== ProposalStatus::PendingLecturer) {
                 throw new RuleViolationException('Usulan judul ini sudah diambil atau tidak lagi menunggu dosen.', [
                     new Reason('proposal_taken', 'Pilih usulan lain yang masih menunggu dosen.'),
@@ -120,8 +205,9 @@ final class TitleProposalService
 
     public function decline(TitleProposal $proposal, User $lecturer, string $reason): TitleProposal
     {
-        $proposal = DB::transaction(function () use ($proposal, $reason) {
+        $proposal = DB::transaction(function () use ($proposal, $reason, $lecturer) {
             $locked = TitleProposal::query()->lockForUpdate()->findOrFail($proposal->id);
+            $this->assertTopicOwner($locked, $lecturer);
             $this->assertStatus($locked, ProposalStatus::PendingLecturer, 'proposal_not_pending', 'Usulan judul ini tidak lagi menunggu dosen.');
             $locked->forceFill(['status' => ProposalStatus::Rejected->value, 'rejection_reason' => trim($reason)])->save();
 
@@ -147,6 +233,9 @@ final class TitleProposalService
                 'status' => ProposalStatus::Approved->value, 'validated_by' => $coordinator->id,
                 'validated_at' => now(), 'validation_note' => null,
             ])->save();
+            if ($locked->topic_id !== null) {
+                Topic::query()->whereKey($locked->topic_id)->update(['status' => 'closed', 'updated_at' => now()]); // topik sudah dipakai
+            }
 
             return $locked;
         });
@@ -179,6 +268,15 @@ final class TitleProposalService
     public function studyProgramOf(TitleProposal $proposal): int
     {
         return $this->groups->summary($proposal->ta_group_id)->studyProgramId;
+    }
+
+    private function assertTopicOwner(TitleProposal $p, User $lecturer): void
+    {
+        if (! $this->visibleToLecturer($p, $lecturer)) {
+            throw new RuleViolationException('Usulan ini mengambil topik dosen lain.', [
+                new Reason('not_topic_owner', 'Hanya dosen pemilik topik yang dapat mengambil atau menolak usulan ini.'),
+            ]);
+        }
     }
 
     private function assertStatus(TitleProposal $p, ProposalStatus $expected, string $code, string $message): void

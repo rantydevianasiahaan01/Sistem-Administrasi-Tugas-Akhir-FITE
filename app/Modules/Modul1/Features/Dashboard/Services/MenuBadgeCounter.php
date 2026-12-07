@@ -54,7 +54,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
             return match ($role) {
                 'koordinator' => $this->coordinator($user),
                 'dosen' => ($user->study_program_id === null ? [] : [
-                    'usulan' => $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer'),
+                    'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
                 'mahasiswa' => $this->student($user),
                 default => [],

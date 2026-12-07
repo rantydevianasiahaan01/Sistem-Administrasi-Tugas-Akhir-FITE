@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Implementasi asli kontrak publik AnnouncementService (Spesifikasi Kontrak §3.8): buat, lampirkan,
- * dan terbitkan sekaligus. Dipakai untuk SK Pembimbing (Grouping M03-07) dan SK Penguji / berita
+ * dan terbitkan sekaligus. Dipakai untuk SK Penguji / berita
  * acara Modul 2 (F07.5).
  *
  * - Pelaku: Koordinator atau BAAF aktif, selain itu NotAuthorizedException.

@@ -1,6 +1,6 @@
 {{--
     Akun Pengguna (Figma "PERUBAHAN · HTML v6" B02 + modal B02_02): tab Daftar akun · Impor akun dari Excel.
-    Revisi 7 Des 2026: peran Dosen Pembimbing / Dosen Penguji, ubah peran, BAAF tidak dapat mengubah/menonaktifkan
+    Revisi 7 Des 2026: peran Mahasiswa / Dosen / Koordinator TA, ubah peran, BAAF tidak dapat mengubah/menonaktifkan
     akunnya sendiri (hanya reset sandi), impor dua langkah (draf → konfirmasi) + riwayat impor, waktu realtime.
 --}}
 @php
@@ -9,9 +9,7 @@
     $idLabel = ['mahasiswa' => 'NIM', 'koordinator' => 'Nama pengguna', 'baaf' => 'Nama pengguna'][$formRole] ?? 'NIP';
     $roleHint = [
         'mahasiswa' => 'Mahasiswa mendaftar TA, bergabung ke kelompok, dan mengunggah dokumen.',
-        'dosen' => 'Dosen dapat ditugaskan sebagai pembimbing maupun penguji.',
-        'dosen_pembimbing' => 'Dosen hanya ditawarkan sebagai Pembimbing 1/2 saat Koordinator TA menetapkan pembimbing.',
-        'dosen_penguji' => 'Dosen hanya ditawarkan sebagai Penguji saat Koordinator TA menetapkan penguji.',
+        'dosen' => 'Dosen dapat ditetapkan Koordinator TA sebagai pembimbing maupun penguji kelompok.',
         'koordinator' => 'Akun khusus Koordinator TA satu prodi. Satu prodi hanya boleh punya satu akun Koordinator aktif.',
         'baaf' => 'Biro Administrasi Akademik tingkat fakultas, tanpa prodi.',
     ][$formRole] ?? '';
@@ -62,20 +60,24 @@
                     <form wire:submit="save" class="space-y-4 px-6 py-5">
                         <fieldset>
                             <legend class="mb-2 text-sm font-medium text-fite-text">Peran</legend>
-                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                @foreach ($roles as $value => $label)
-                                    @php($dikunci = $lockedType !== null && AccountRole::type($value) !== $lockedType)
-                                    <label wire:key="peran-{{ $value }}" @class(['flex items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px] leading-[18px]',
-                                        'border-fite-primary bg-fite-nav-active font-medium text-fite-primary' => $formRole === $value,
-                                        'cursor-pointer border-fite-border text-fite-text hover:border-fite-primary' => $formRole !== $value && ! $dikunci,
-                                        'cursor-not-allowed border-fite-border bg-[#F8FAFC] text-fite-text-secondary' => $dikunci])>
-                                        <input type="radio" wire:model.live="formRole" value="{{ $value }}" class="mt-0.5 accent-fite-primary" @disabled($dikunci)>
-                                        <span>{{ $value === 'dosen' ? 'Dosen' : $label }}@if ($value === 'dosen')<span class="block text-[11px] font-normal text-fite-text-secondary">pembimbing &amp; penguji</span>@endif</span>
-                                    </label>
-                                @endforeach
-                            </div>
-                            <p class="mt-2 text-xs text-fite-text-secondary">{{ $roleHint }}</p>
-                            @if ($lockedType !== null)<p class="mt-1 text-xs text-[#92400E]">{{ $roleLock }}</p>@endif
+                            @if ($editingBaaf)
+                                <p class="rounded-lg border border-fite-border bg-[#F8FAFC] px-3 py-2.5 text-[13px]">BAAF · peran akun BAAF tidak dapat diubah.</p>
+                            @else
+                                <div class="grid grid-cols-3 gap-2">
+                                    @foreach ($roles as $value => $label)
+                                        @php($dikunci = $lockedType !== null && AccountRole::type($value) !== $lockedType)
+                                        <label wire:key="peran-{{ $value }}" @class(['flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2.5 text-[13px] leading-[18px]',
+                                            'border-fite-primary bg-fite-nav-active font-medium text-fite-primary' => $formRole === $value,
+                                            'cursor-pointer border-fite-border text-fite-text hover:border-fite-primary' => $formRole !== $value && ! $dikunci,
+                                            'cursor-not-allowed border-fite-border bg-[#F8FAFC] text-fite-text-secondary' => $dikunci])>
+                                            <input type="radio" wire:model.live="formRole" value="{{ $value }}" class="accent-fite-primary" @disabled($dikunci)>
+                                            <span>{{ $label }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <p class="mt-2 text-xs text-fite-text-secondary">{{ $roleHint }}</p>
+                                @if ($lockedType !== null)<p class="mt-1 text-xs text-[#92400E]">{{ $roleLock }}</p>@endif
+                            @endif
                             @error('formRole') <p class="mt-1 text-xs text-fite-danger">{{ $message }}</p> @enderror
                         </fieldset>
                         <div class="grid gap-4 sm:grid-cols-2">
@@ -154,10 +156,11 @@
                     <td><p class="font-medium">{{ $u->name }}@if ($u->id === $me->id) <span class="ms-1 rounded-full bg-fite-nav-active px-2 py-0.5 text-[11px] font-medium text-fite-primary">Anda</span>@endif</p><p class="text-xs text-fite-text-secondary">{{ $u->username }}</p></td>
                     <td>
                         <p>{{ AccountRole::label($u) }}</p>
-                        @if ($u->account_type === \App\Models\AccountType::Lecturer)
+                        @if ($tugas !== [])
+                            {{-- Penugasan nyata dari data kelompok: BAAF dapat melihat siapa yang sedang membimbing / menguji. --}}
                             <div class="mt-1 flex flex-wrap gap-1">
-                                @if ($u->can_supervise)<span class="whitespace-nowrap rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-medium text-[#004C99]" title="Kelompok yang sedang dibimbing">Pembimbing{{ isset($tugas['pembimbing']) ? ' ('.$tugas['pembimbing'].')' : '' }}</span>@endif
-                                @if ($u->can_examine)<span class="whitespace-nowrap rounded-full bg-[#ECFEFF] px-2 py-0.5 text-[11px] font-medium text-[#155E75]" title="Kelompok yang sedang diuji">Penguji{{ isset($tugas['penguji']) ? ' ('.$tugas['penguji'].')' : '' }}</span>@endif
+                                @isset($tugas['pembimbing'])<span class="whitespace-nowrap rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-medium text-[#004C99]">Membimbing {{ $tugas['pembimbing'] }} kelompok</span>@endisset
+                                @isset($tugas['penguji'])<span class="whitespace-nowrap rounded-full bg-[#ECFEFF] px-2 py-0.5 text-[11px] font-medium text-[#155E75]">Menguji {{ $tugas['penguji'] }} kelompok</span>@endisset
                             </div>
                         @endif
                     </td>
@@ -181,7 +184,7 @@
                 </tr>
             @endforeach
         </x-ui.table>
-        <p class="text-[12.5px] text-fite-text-secondary">Akun dinonaktifkan, tidak dihapus. Angka pada Pembimbing/Penguji = jumlah kelompok yang sedang ditangani.</p>
+        <p class="text-[12.5px] text-fite-text-secondary">Akun dinonaktifkan, tidak dihapus. Membimbing/Menguji = jumlah kelompok yang sedang ditangani dosen (ditetapkan Koordinator TA).</p>
         <div>{{ $users->links() }}</div>
     @endif
 
@@ -191,7 +194,7 @@
             <h2 class="text-[17px] font-semibold text-fite-text">Impor akun dari Excel</h2>
             <ol class="mt-2 list-decimal space-y-1 ps-5 text-sm text-fite-text-secondary">
                 <li>Unduh template. Kolomnya sama dengan Daftar akun: <strong class="text-fite-text">NIM/NIP · Nama · Peran · Prodi · Kelas</strong> (maks. 500 baris).</li>
-                <li>Peran: <em>Mahasiswa</em>, <em>Dosen</em>, <em>Dosen Pembimbing</em>, atau <em>Dosen Penguji</em>. Prodi: kode prodi, mis. S1IF.</li>
+                <li>Peran: <em>Mahasiswa</em>, <em>Dosen</em>, atau <em>Koordinator TA</em>. Prodi: kode prodi, mis. S1IF.</li>
                 <li>Unggah berkas → periksa <strong class="text-fite-text">draf</strong> → konfirmasi. NIM/NIP yang sudah terdaftar dilewati, tidak ditimpa.</li>
                 <li>Unduh daftar kata sandi awal (hanya sekali), lalu serahkan langsung ke pemilik akun.</li>
             </ol>
@@ -240,7 +243,7 @@
                 </x-ui.table>
                 <div class="mt-4 flex flex-wrap justify-end gap-2">
                     <x-ui.button variant="secondary" wire:click="cancelImport" wire:confirm="Batalkan draf ini? Tidak ada akun yang dibuat.">Batalkan draf</x-ui.button>
-                    <x-ui.button wire:click="confirmImport" wire:loading.attr="disabled" wire:target="confirmImport" :disabled="$pv->where('status', 'ok')->isEmpty()">
+                    <x-ui.button wire:click="confirmImport" wire:confirm="Buat akun untuk semua baris yang valid? Akun yang sudah dibuat tidak dapat dibatalkan lewat impor." wire:loading.attr="disabled" wire:target="confirmImport" :disabled="$pv->where('status', 'ok')->isEmpty()">
                         Impor {{ $pv->where('status', 'ok')->count() }} akun
                     </x-ui.button>
                 </div>

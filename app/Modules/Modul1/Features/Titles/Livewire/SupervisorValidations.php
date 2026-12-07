@@ -96,7 +96,7 @@ final class SupervisorValidations extends Component
         return view('modul1-titles::livewire.supervisor-validations', [
             'queue' => $queue,
             'groupNames' => $queue->mapWithKeys(fn (TitleProposal $p) => [$p->id => $gate->summary($p->ta_group_id)->name]),
-            'lecturers' => User::query()->where('account_type', AccountType::Lecturer->value)->where('can_supervise', true)
+            'lecturers' => User::query()->where('account_type', AccountType::Lecturer->value)
                 ->where('is_active', true)->where('study_program_id', $programId)->orderBy('name')->get(['id', 'name']),
         ]);
     }

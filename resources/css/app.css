@@ -207,3 +207,39 @@ select:focus[data-flux-control] {
     counter-increment: none;
     content: '';
 }
+
+/*
+ * Kenyamanan & aksesibilitas (NFR-16, NFR-17):
+ * - Wadah gulir tabel jadi blok penampung sehingga teks sr-only (posisi absolut) di dalam tabel tidak lolos
+ *   dari pemotongan dan membuat seluruh halaman bisa digeser ke samping di layar 360 px.
+ * - Indikator fokus keyboard yang jelas untuk semua elemen interaktif.
+ * - Di layar sentuh, tombol & kontrol formulir minimal 44 px tingginya.
+ * - Hormati preferensi "kurangi gerakan".
+ */
+.overflow-x-auto,
+.overflow-auto {
+    position: relative;
+}
+.fite-konten :is(a, button, [role='button'], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-fite-primary);
+    outline-offset: 2px;
+}
+@media (pointer: coarse) {
+    .fite-konten :is(button, [role='button'], select, input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+        min-height: 44px;
+    }
+    .fite-konten input:is([type='checkbox'], [type='radio']) {
+        min-width: 20px;
+        min-height: 20px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

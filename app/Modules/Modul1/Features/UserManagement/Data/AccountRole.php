@@ -8,23 +8,25 @@ use App\Models\AccountType;
 use App\Models\User;
 
 /**
- * Pilihan peran di Akun Pengguna (BAAF). Jenis akun tetap AccountType; "Dosen Pembimbing" dan "Dosen Penguji" adalah
- * akun Dosen dengan kemampuan users.can_supervise / can_examine. Penugasan nyata per kelompok tetap di group_lecturers.
+ * Peran akun di Akun Pengguna (BAAF). Pilihan saat membuat/mengubah akun: Mahasiswa, Dosen, Koordinator TA.
+ * Dosen tidak dibedakan menjadi pembimbing/penguji di akun: siapa membimbing atau menguji ditentukan Koordinator TA
+ * per kelompok (group_lecturers). Akun BAAF tetap ada (dibuat saat instalasi), tetapi tidak dibuat dari halaman ini.
  */
 final class AccountRole
 {
-    /** @var array<string, array{label: string, type: AccountType, supervise: bool, examine: bool}> */
+    /** @var array<string, array{label: string, type: AccountType}> */
     public const OPTIONS = [
-        'mahasiswa' => ['label' => 'Mahasiswa', 'type' => AccountType::Student, 'supervise' => false, 'examine' => false],
-        'dosen' => ['label' => 'Dosen (pembimbing & penguji)', 'type' => AccountType::Lecturer, 'supervise' => true, 'examine' => true],
-        'dosen_pembimbing' => ['label' => 'Dosen Pembimbing', 'type' => AccountType::Lecturer, 'supervise' => true, 'examine' => false],
-        'dosen_penguji' => ['label' => 'Dosen Penguji', 'type' => AccountType::Lecturer, 'supervise' => false, 'examine' => true],
-        'koordinator' => ['label' => 'Koordinator TA', 'type' => AccountType::Coordinator, 'supervise' => false, 'examine' => false],
-        'baaf' => ['label' => 'BAAF', 'type' => AccountType::Baaf, 'supervise' => false, 'examine' => false],
+        'mahasiswa' => ['label' => 'Mahasiswa', 'type' => AccountType::Student],
+        'dosen' => ['label' => 'Dosen', 'type' => AccountType::Lecturer],
+        'koordinator' => ['label' => 'Koordinator TA', 'type' => AccountType::Coordinator],
+        'baaf' => ['label' => 'BAAF', 'type' => AccountType::Baaf],
     ];
 
-    /** Peran yang boleh diisi lewat impor Excel (Koordinator TA dan BAAF dibuat satu per satu). */
-    public const IMPORTABLE = ['mahasiswa', 'dosen', 'dosen_pembimbing', 'dosen_penguji'];
+    /** Peran yang dapat dipilih BAAF saat membuat atau mengubah akun (masukan 7 Des 2026 malam). */
+    public const SELECTABLE = ['mahasiswa', 'dosen', 'koordinator'];
+
+    /** Peran yang boleh diisi lewat impor Excel. */
+    public const IMPORTABLE = ['mahasiswa', 'dosen', 'koordinator'];
 
     /** @return list<string> */
     public static function keys(): array
@@ -37,43 +39,24 @@ final class AccountRole
         return (self::OPTIONS[$key] ?? throw new \InvalidArgumentException("Peran tidak dikenal: $key"))['type'];
     }
 
-    /** @return array{can_supervise: bool, can_examine: bool} */
-    public static function capabilities(string $key): array
-    {
-        $o = self::OPTIONS[$key];
-
-        return ['can_supervise' => $o['supervise'], 'can_examine' => $o['examine']];
-    }
-
     public static function of(User $user): string
     {
-        return match ($user->account_type) {
-            AccountType::Lecturer => match (true) {
-                $user->can_supervise && ! $user->can_examine => 'dosen_pembimbing',
-                ! $user->can_supervise && $user->can_examine => 'dosen_penguji',
-                default => 'dosen',
-            },
-            default => (string) $user->account_type->roleName(),
-        };
+        return (string) $user->account_type->roleName();
     }
 
     public static function label(User $user): string
     {
-        $key = self::of($user);
-
-        return $key === 'dosen' ? 'Dosen' : self::OPTIONS[$key]['label'];
+        return self::OPTIONS[self::of($user)]['label'] ?? $user->account_type->label();
     }
 
-    /** Teks peran dari berkas impor → kunci peran. */
+    /** Teks peran dari berkas impor → kunci peran. "Dosen Pembimbing/Penguji" diperlakukan sebagai Dosen. */
     public static function fromText(string $text): ?string
     {
         $t = trim(preg_replace('/\s+/', ' ', mb_strtolower(str_replace(['_', '-'], ' ', $text))) ?? '');
 
         return match ($t) {
             'mahasiswa', 'mhs' => 'mahasiswa',
-            'dosen', 'dosen pembimbing dan penguji', 'dosen pembimbing & penguji' => 'dosen',
-            'dosen pembimbing', 'pembimbing' => 'dosen_pembimbing',
-            'dosen penguji', 'penguji' => 'dosen_penguji',
+            'dosen', 'dosen pembimbing', 'dosen penguji', 'pembimbing', 'penguji' => 'dosen',
             'koordinator', 'koordinator ta' => 'koordinator',
             'baaf' => 'baaf',
             default => null,

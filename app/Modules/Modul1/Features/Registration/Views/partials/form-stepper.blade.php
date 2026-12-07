@@ -9,9 +9,9 @@
         default => [['Daftar', 'current'], ['Verifikasi', 'todo'], ['Layak', 'todo'], ['Dipetakan', 'todo']],
     };
 @endphp
-<ol class="flex items-center gap-3" aria-label="Langkah pendaftaran">
+<ol class="flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Langkah pendaftaran">
     @foreach ($langkah as $i => [$label, $state])
-        <li @class(['flex items-center gap-2', 'flex-1' => ! $loop->last])>
+        <li @class(['flex items-center gap-2', 'sm:flex-1' => ! $loop->last]) @if ($state === 'current') aria-current="step" @endif>
             <span @class(['flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
                 'bg-fite-success text-white' => $state === 'done',
                 'bg-fite-primary text-white' => $state === 'current',
@@ -21,7 +21,7 @@
             </span>
             <span @class(['whitespace-nowrap text-[13px]', 'font-medium text-fite-text' => $state !== 'todo', 'text-fite-text-secondary' => $state === 'todo'])>{{ $label }}</span>
             @unless ($loop->last)
-                <span @class(['h-px flex-1', 'bg-fite-success' => $state === 'done', 'bg-fite-divider' => $state !== 'done'])></span>
+                <span aria-hidden="true" @class(['hidden h-px flex-1 sm:block', 'bg-fite-success' => $state === 'done', 'bg-fite-divider' => $state !== 'done'])></span>
             @endunless
         </li>
     @endforeach

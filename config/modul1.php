@@ -136,7 +136,6 @@ return [
                 ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation', 'badge' => 'pembimbing'],
                 ['label' => 'Penguji', 'route' => 'm2.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
-                ['label' => 'SK Pembimbing', 'route' => 'm1.dokumen-resmi.index'],
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
@@ -183,7 +182,6 @@ return [
                 ['label' => 'Arsip Digital', 'route' => 'm2.graduation.archive'],
             ]],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],
-            ['label' => 'SK Pembimbing', 'icon' => 'document-text', 'route' => 'm1.dokumen-resmi.index'],
             ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'children' => [
                 ['label' => 'Ekspor Rekap & Jadwal', 'route' => 'm2.exports.index'],
             ]],

@@ -132,7 +132,7 @@ final class Accounts extends Component
                         $fail('NIM/NIP sudah terdaftar sebagai akun '.reset($taken).'.');
                     }
                 }],
-                'formRole' => ['required', Rule::in(AccountRole::keys())],
+                'formRole' => ['required', Rule::in(AccountRole::SELECTABLE)],
                 'formProgram' => [Rule::requiredIf($needsProgram), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
                 'formClass' => ['nullable', 'string', 'max:20'],
             ], $this->messages(), $this->attributesLabels());
@@ -160,7 +160,8 @@ final class Accounts extends Component
             $user = $this->target($this->editingId);
             $this->validate([
                 'name' => ['required', 'string', 'max:150'],
-                'formRole' => ['required', Rule::in(AccountRole::keys())],
+                // Akun BAAF lain hanya dapat diubah namanya; peran lain dipilih dari Mahasiswa/Dosen/Koordinator TA.
+                'formRole' => ['required', Rule::in($user->isBaaf() ? ['baaf'] : AccountRole::SELECTABLE)],
                 'formProgram' => [Rule::requiredIf($needsProgram), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
                 'formClass' => ['nullable', 'string', 'max:20'],
             ], $this->messages(), $this->attributesLabels());
@@ -304,17 +305,13 @@ final class Accounts extends Component
         $users = User::query()
             ->where('account_type', '<>', AccountType::Service->value)
             ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
-            ->when($this->role !== '', fn ($q) => match ($this->role) {
-                'dosen_pembimbing' => $q->where('account_type', AccountType::Lecturer->value)->where('can_supervise', true),
-                'dosen_penguji' => $q->where('account_type', AccountType::Lecturer->value)->where('can_examine', true),
-                default => $q->where('account_type', AccountRole::type($this->role)->value),
-            })
+            ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
             ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
             ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'))
             ->orderBy('account_type')->orderBy('name')
             ->paginate(15);
 
-        // Penugasan nyata dosen di kelompok TA (masukan 6): jumlah kelompok sebagai pembimbing / penguji, satu query.
+        // Penugasan nyata dosen di kelompok TA: jumlah kelompok yang sedang dibimbing / diuji, satu query.
         $assignments = [];
         foreach (DB::table('group_lecturers')->whereIn('lecturer_id', $users->getCollection()->pluck('id'))->where('is_active', true)
             ->selectRaw("lecturer_id, case when role in ('supervisor_1','supervisor_2') then 'pembimbing' else 'penguji' end as kind, count(distinct ta_group_id) as n")
@@ -332,9 +329,9 @@ final class Accounts extends Component
             'programCodes' => $programs->pluck('code', 'id'),
             'import' => $this->importId ? UserImport::query()->find($this->importId) : null,
             'history' => $this->tab === 'impor' ? $imports->history() : collect(),
-            'roles' => array_map(fn ($o) => $o['label'], AccountRole::OPTIONS),
-            'filterRoles' => ['mahasiswa' => 'Mahasiswa', 'dosen' => 'Semua dosen', 'dosen_pembimbing' => 'Dosen Pembimbing',
-                'dosen_penguji' => 'Dosen Penguji', 'koordinator' => 'Koordinator TA', 'baaf' => 'BAAF'],
+            'roles' => array_map(fn ($k) => AccountRole::OPTIONS[$k]['label'], array_combine(AccountRole::SELECTABLE, AccountRole::SELECTABLE)),
+            'filterRoles' => array_map(fn ($o) => $o['label'], AccountRole::OPTIONS),
+            'editingBaaf' => (bool) $editing?->isBaaf(),
             'roleLock' => $roleLock = $editing ? $accounts->roleLockReason($editing) : null,
             'lockedType' => $roleLock !== null ? $editing->account_type : null, // jenis akun terkunci: hanya kemampuan dosen yang boleh diubah
             'me' => $this->actor(),

@@ -150,7 +150,7 @@ final class DashboardBuilder
         }
 
         $pendingTitles = $user->study_program_id === null ? 0
-            : $this->titles->countByStatus($this->groups->groupIdsInProgram($user->study_program_id), 'pending_lecturer');
+            : $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id);
 
         $data['cards'] = [
             $this->card('supervised_groups', $supervised, "$supervised kelompok bimbingan", 'Pantau kemajuan dan dokumen kelompok yang Anda bimbing.', 'm1.lecturer.supervised'),

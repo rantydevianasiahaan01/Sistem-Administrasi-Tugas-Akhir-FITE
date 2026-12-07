@@ -27,11 +27,17 @@
                             <p class="text-sm text-fite-text-secondary">{{ $groupNames[$p->id] ?? '' }} · {{ $p->field }}</p>
                             <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">{{ $p->title }}</h2>
                             <p class="text-sm">Dosen pengambil (calon Pembimbing 1): <span class="font-medium">{{ $p->selector?->name }}</span></p>
+                            @if ($p->topic)<p class="text-xs text-fite-text-secondary">Dari topik dosen: {{ $p->topic->title }}</p>@endif
+                            @if ($p->short_proposal_file_id)
+                                <div class="mt-1 flex items-center gap-2 text-sm"><span class="text-fite-text-secondary">Proposal:</span>
+                                    <livewire:modul1-files::file-link :file-id="$p->short_proposal_file_id" variant="tautan" :preview="true" :key="'sv-file-'.$p->id" />
+                                </div>
+                            @endif
                         </div>
                     </div>
 
                     <div class="mt-4 flex flex-wrap items-end gap-3">
-                        <div class="w-72">
+                        <div class="w-full sm:w-72">
                             <flux:select wire:model="secondary.{{ $p->id }}" label="Pembimbing 2 (opsional)">
                                 <flux:select.option value="">Tanpa Pembimbing 2</flux:select.option>
                                 @foreach ($lecturers as $l)
@@ -41,10 +47,10 @@
                                 @endforeach
                             </flux:select>
                         </div>
-                        <div class="w-72">
+                        <div class="w-full sm:w-72">
                             <flux:input wire:model="quotaReason.{{ $p->id }}" label="Alasan melebihi kuota (bila perlu)" />
                         </div>
-                        <x-ui.button size="sm" wire:click="approve({{ $p->id }})">Setujui</x-ui.button>
+                        <x-ui.button size="sm" wire:click="approve({{ $p->id }})" wire:confirm="Tetapkan dosen pengambil sebagai Pembimbing 1 kelompok ini?">Setujui</x-ui.button>
                         <x-ui.button size="sm" variant="secondary" wire:click="startReject({{ $p->id }})">Tolak pilihan dosen</x-ui.button>
                     </div>
 

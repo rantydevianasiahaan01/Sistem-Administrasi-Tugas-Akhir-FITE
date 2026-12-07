@@ -71,7 +71,7 @@
                 <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari kelompok, nama, atau NIM" aria-label="Cari kelompok, nama, atau NIM" />
             </div>
         </div>
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
             <table class="w-full min-w-[920px] text-sm">
                 <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
                     <tr>

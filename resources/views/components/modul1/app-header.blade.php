@@ -46,9 +46,6 @@
 
         <div class="flex-1"></div>
 
-        {{-- Jam berjalan WIB (masukan 12): waktu realtime di header desktop. --}}
-        <span x-data="fiteJam" x-text="teks" class="hidden text-xs tabular-nums text-white/85 xl:inline" aria-live="off"></span>
-
         {{-- Figma K01–K42: penanda prodi · periode untuk Koordinator TA --}}
         @if ($periodeKoor)
             <flux:dropdown position="bottom" align="end" class="me-4 hidden md:block">

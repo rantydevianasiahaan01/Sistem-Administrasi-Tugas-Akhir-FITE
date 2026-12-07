@@ -27,7 +27,7 @@
                                 @endunless
                             </span>
                             <span class="block text-sm text-fite-text-secondary">{{ $n->data['body'] ?? '' }}</span>
-                            <span class="block text-xs text-fite-text-secondary">{{ \App\Shared\Support\TanggalWib::tanggalWaktu($n->created_at) }}</span>
+                            <x-ui.waktu :at="$n->created_at" class="block text-xs text-fite-text-secondary" />
                         </span>
                     </button>
                 </li>

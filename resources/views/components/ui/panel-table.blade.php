@@ -19,7 +19,7 @@
         <p class="mt-1.5 text-[12.5px] text-fite-text-secondary">{{ $description }}</p>
     @endif
 
-    <div class="mt-4 overflow-x-auto">
+    <div class="mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="min-w-full text-sm text-fite-text">
             <thead class="bg-fite-subtle">
                 <tr>

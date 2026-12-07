@@ -34,7 +34,7 @@ class User extends Authenticatable
     protected $fillable = [
         'username', 'name', 'account_type', 'password', 'study_program_id', 'class',
         'is_active', 'must_change_password', 'password_reset_by', 'password_reset_at',
-        'password_reset_identity', 'can_supervise', 'can_examine',
+        'password_reset_identity',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -46,8 +46,6 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
-            'can_supervise' => 'boolean',
-            'can_examine' => 'boolean',
             'password_reset_at' => 'immutable_datetime',
         ];
     }

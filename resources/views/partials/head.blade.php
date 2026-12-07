@@ -11,6 +11,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#0066CC">
+@auth
+    {{-- Lama sesi idle (menit) untuk peringatan sebelum sesi berakhir (NFR-08, resources/js/sesi.js). --}}
+    <meta name="fite-sesi-menit" content="{{ (int) config('session.lifetime') }}">
+@endauth
 
 @include('partials.tema')
 

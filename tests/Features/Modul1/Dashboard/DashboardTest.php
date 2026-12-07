@@ -56,7 +56,7 @@ function publishedGroup($test): void
 {
     Sanctum::actingAs($test->mhs[0], ['modul1:*']);
     $id = (int) $test->postJson("/api/v1/groups/{$test->group}/title-proposals", [
-        'title' => 'Sistem Deteksi Penyakit Daun Kopi', 'description' => 'Klasifikasi citra daun kopi memakai CNN.', 'field' => 'Kecerdasan Buatan',
+        'title' => 'Sistem Deteksi Penyakit Daun Kopi', 'description' => 'Klasifikasi citra daun kopi memakai CNN.', 'field' => 'Kecerdasan Buatan', 'proposal' => proposalPdf(),
     ])->assertCreated()->json('data.id');
     Sanctum::actingAs($test->d1, ['modul1:*']);
     $test->postJson("/api/v1/title-proposals/$id/claim")->assertOk();
@@ -121,7 +121,7 @@ describe('per peran', function () {
 
         Sanctum::actingAs($this->mhs[0], ['modul1:*']);
         $id = (int) $this->postJson("/api/v1/groups/{$this->group}/title-proposals", [
-            'title' => 'Aplikasi Presensi Berbasis QR Code', 'description' => 'Presensi kuliah memakai kode QR dinamis.', 'field' => 'RPL',
+            'title' => 'Aplikasi Presensi Berbasis QR Code', 'description' => 'Presensi kuliah memakai kode QR dinamis.', 'field' => 'RPL', 'proposal' => proposalPdf(),
         ])->assertCreated()->json('data.id');
         Sanctum::actingAs($this->d1, ['modul1:*']);
         $this->postJson("/api/v1/title-proposals/$id/claim")->assertOk();

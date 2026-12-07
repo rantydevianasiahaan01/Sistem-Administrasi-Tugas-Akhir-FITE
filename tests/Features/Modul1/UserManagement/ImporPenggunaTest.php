@@ -45,7 +45,7 @@ it('baris valid tersimpan, baris salah ditolak dengan nomor dan alasan (AC2)', f
         ['0309198801', 'Bu Ranti', 'Dosen Pembimbing', 'IF', ''],  // baris 3 valid
         ['sudahada', 'Ganda DB', 'Mahasiswa', 'IF', ''],           // baris 4 ditolak
         ['11s20001', 'Ganda file', 'Mahasiswa', 'IF', ''],         // baris 5 ditolak
-        ['koor.x', 'Koordinator', 'Koordinator TA', 'IF', ''],     // baris 6 ditolak
+        ['baaf.x', 'BAAF', 'BAAF', 'IF', ''],                       // baris 6 ditolak (BAAF tidak lewat impor)
         ['11s20009', 'Prodi salah', 'Mahasiswa', 'XX', ''],        // baris 7 ditolak
     ])], ['Accept' => 'application/json'])->assertStatus(202);
 

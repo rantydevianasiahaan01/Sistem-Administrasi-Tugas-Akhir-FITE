@@ -72,7 +72,6 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
 ]);
 
 it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
-    $this->actingAs($this->users['mahasiswa'])->get('/sk-pembimbing')->assertForbidden();
     $this->actingAs($this->users['mahasiswa'])->get('/nilai-akhir')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/ekspor')->assertForbidden();
     // BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai (Figma revisi HTML v6).

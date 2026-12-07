@@ -23,7 +23,7 @@
     @if ($empty)
         <x-ui.empty-state :title="$emptyTitle" :description="$emptyDescription" class="border-0" />
     @else
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
             <table class="min-w-full text-sm text-fite-text">
                 <thead class="bg-fite-subtle">
                     <tr>

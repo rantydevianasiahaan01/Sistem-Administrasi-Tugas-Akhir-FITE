@@ -83,9 +83,8 @@ final class UserImportService
     {
         return [
             ['11s20001', 'Contoh Mahasiswa', 'Mahasiswa', 'S1IF', '13IF1'],
-            ['0309198801', 'Contoh Dosen Pembimbing', 'Dosen Pembimbing', 'S1IF', ''],
-            ['0309198802', 'Contoh Dosen Penguji', 'Dosen Penguji', 'S1IF', ''],
-            ['0309198803', 'Contoh Dosen', 'Dosen', 'S1IF', ''],
+            ['11s20002', 'Contoh Mahasiswa Dua', 'Mahasiswa', 'S1IF', '13IF2'],
+            ['0309198801', 'Contoh Dosen', 'Dosen', 'S1IF', ''],
         ];
     }
 
@@ -277,6 +276,9 @@ final class UserImportService
         };
         $usernames = array_map(fn ($r) => mb_strtolower($pick($r['values'], 'username')), $rows);
         $existing = $this->accounts->registeredUsernames($usernames);
+        // Satu akun Koordinator TA aktif per prodi: prodi yang sudah punya, dan yang sudah dipakai baris sebelumnya di berkas.
+        $coordinatorPrograms = array_flip(array_map('intval', User::query()->where('account_type', AccountType::Coordinator->value)
+            ->where('is_active', true)->pluck('study_program_id')->filter()->all()));
 
         $seen = [];
         $out = [];
@@ -311,12 +313,18 @@ final class UserImportService
                 $reasons[] = 'Nama maksimal 150 karakter.';
             }
             if ($role === null) {
-                $reasons[] = 'Peran harus Mahasiswa, Dosen, Dosen Pembimbing, atau Dosen Penguji.';
+                $reasons[] = 'Peran harus Mahasiswa, Dosen, atau Koordinator TA.';
             } elseif (! in_array($role, AccountRole::IMPORTABLE, true)) {
-                $reasons[] = 'Akun Koordinator TA dan BAAF dibuat satu per satu lewat tombol Buat akun, tidak lewat impor.';
+                $reasons[] = 'Akun BAAF tidak dibuat lewat impor.';
             }
             if ($code === '' || ! isset($programs[$code])) {
                 $reasons[] = 'Prodi tidak dikenal (contoh: S1IF, S1SI, S1TE).';
+            } elseif ($role === 'koordinator') {
+                if (isset($coordinatorPrograms[$programs[$code]])) {
+                    $reasons[] = "Prodi {$code} sudah punya akun Koordinator TA aktif (satu per prodi).";
+                } elseif ($reasons === []) {
+                    $coordinatorPrograms[$programs[$code]] = true;
+                }
             }
             if (mb_strlen($class) > 20) {
                 $reasons[] = 'Kelas maksimal 20 karakter.';
@@ -382,8 +390,6 @@ final class UserImportService
                         'username' => $row['username'],
                         'name' => $row['name'],
                         'account_type' => $row['type']->value,
-                        'can_supervise' => AccountRole::capabilities($row['role'])['can_supervise'],
-                        'can_examine' => AccountRole::capabilities($row['role'])['can_examine'],
                         'password' => Hash::driver('bcrypt')->make($plain, ['rounds' => $rounds]),
                         'study_program_id' => $row['study_program_id'],
                         'class' => $row['class'],

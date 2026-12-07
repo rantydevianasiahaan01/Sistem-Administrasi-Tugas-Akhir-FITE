@@ -11,7 +11,7 @@
             <flux:select.option value="semua">Semua kelompok tahap c</flux:select.option>
         </flux:select>
     </div>
-    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[760px] text-sm">
             <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
                 <tr>@foreach (['Kelompok', 'Formulir bimbingan', 'Turnitin & GenAI', 'Aksi'] as $h)<th class="p-4 font-medium">{{ $h }}</th>@endforeach</tr>

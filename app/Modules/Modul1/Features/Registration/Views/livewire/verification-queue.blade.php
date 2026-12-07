@@ -20,7 +20,7 @@
         </div>
     </div>
 
-    <div class="mt-3 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card">
+    <div class="mt-3 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
         <table class="w-full min-w-[700px] text-sm">
             <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
                 <tr>

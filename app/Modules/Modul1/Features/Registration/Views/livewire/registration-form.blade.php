@@ -14,7 +14,7 @@
     $periodeLabel = $period ? $period->name.' '.$semester : '—';
     $chip = $registration === null ? 'Belum Mendaftar' : $registration['status_label'];
     $chipTone = match ($status) { 'eligible' => 'success', 'pending' => 'warning', 'needs_fix', 'ineligible' => 'danger', default => 'muted' };
-    $noReg = $registration ? 'REG-'.\Illuminate\Support\Carbon::parse($registration['submitted_at'] ?? now())->format('Y').'-'.($programCode ? preg_replace('/^S1/', '', $programCode) : 'TA').'-'.str_pad((string) $registration['id'], 4, '0', STR_PAD_LEFT) : null;
+    $noReg = $registration ? 'REG-'.\Illuminate\Support\Carbon::parse($registration['submitted_at'] ?? now())->setTimezone('Asia/Jakarta')->format('Y').'-'.($programCode ? preg_replace('/^S1/', '', $programCode) : 'TA').'-'.str_pad((string) $registration['id'], 4, '0', STR_PAD_LEFT) : null;
 
     // Kartu syarat: item pendaftaran bila sudah ada, atau syarat aktif periode bila belum mendaftar.
     $kartu = $registration

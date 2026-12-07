@@ -49,7 +49,7 @@ final class UserAccountService
 
         $plain = $this->passwords->generate();
 
-        $user = DB::transaction(function () use ($data, $role, $type, $programId, $plain, $username): User {
+        $user = DB::transaction(function () use ($data, $type, $programId, $plain, $username): User {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'username' => $username,
@@ -59,7 +59,7 @@ final class UserAccountService
                 'class' => $type === AccountType::Student ? ($data['class'] ?? null) : null,
                 'is_active' => true,
                 'must_change_password' => true,
-            ] + AccountRole::capabilities($role));
+            ]);
             $user->assignRole($type->roleName());
 
             return $user;
@@ -136,8 +136,8 @@ final class UserAccountService
             ]);
         }
 
-        DB::transaction(function () use ($user, $role, $target) {
-            $user->forceFill(AccountRole::capabilities($role))->save();
+        DB::transaction(function () use ($user, $target) {
+            $user->save();
             $user->syncRoles([$target->roleName()]);
         });
 

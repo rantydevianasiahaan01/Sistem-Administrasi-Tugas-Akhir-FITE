@@ -7,14 +7,11 @@ declare(strict_types=1);
 
 use App\Models\AccountType;
 use App\Models\User;
-use App\Modules\Modul1\Features\Grouping\Services\SupervisorService;
 use App\Modules\Modul1\Features\UserManagement\Livewire\Accounts;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
 
@@ -32,18 +29,14 @@ beforeEach(function () {
     $this->actingAs($this->baaf);
 });
 
-it('membuat Dosen Pembimbing dan Dosen Penguji; daftar menampilkan kemampuan dan filter per peran', function () {
-    foreach (['0301' => 'dosen_pembimbing', '0302' => 'dosen_penguji'] as $nip => $role) {
-        Livewire::test(Accounts::class)->call('create')->set('formRole', $role)->set('username', $nip)
-            ->set('name', "Dosen $nip")->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
-    }
-    $p = User::query()->where('username', '0301')->sole();
-    $u = User::query()->where('username', '0302')->sole();
-    expect($p->account_type)->toBe(AccountType::Lecturer)->and($p->can_supervise)->toBeTrue()->and($p->can_examine)->toBeFalse()
-        ->and($u->can_supervise)->toBeFalse()->and($u->can_examine)->toBeTrue()->and($u->hasRole('dosen'))->toBeTrue();
-
-    Livewire::test(Accounts::class)->set('role', 'dosen_pembimbing')->assertSee('Dosen 0301')->assertDontSee('Dosen 0302');
-    Livewire::test(Accounts::class)->set('role', 'dosen_penguji')->assertSee('Dosen 0302')->assertDontSee('Dosen 0301');
+it('pilihan peran saat membuat akun hanya Mahasiswa, Dosen, dan Koordinator TA', function () {
+    Livewire::test(Accounts::class)->call('create')
+        ->assertSee('value="mahasiswa"', false)->assertSee('value="dosen"', false)->assertSee('value="koordinator"', false)
+        ->assertDontSee('wire:model.live="formRole" value="baaf"', false)->assertDontSee('Dosen Pembimbing')->assertDontSee('Dosen Penguji')
+        ->set('formRole', 'baaf')->set('username', 'baaf.x')->set('name', 'X')->call('save')->assertHasErrors('formRole');
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'dosen')->set('username', '0301')
+        ->set('name', 'Dosen 0301')->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
+    expect(User::query()->where('username', '0301')->sole()->account_type)->toBe(AccountType::Lecturer);
 });
 
 it('NIM/NIP terdaftar ditolak walau beda huruf besar/kecil atau nol di depan', function () {
@@ -54,11 +47,7 @@ it('NIM/NIP terdaftar ditolak walau beda huruf besar/kecil atau nol di depan', f
     expect(app(UserAccountService::class)->registeredUsernames(['309198801', 'baru']))->toBe(['309198801' => '0309198801']);
 });
 
-it('ubah peran lewat tombol Ubah: dosen → dosen penguji; jenis akun terkunci bila sudah ada data TA', function () {
-    $d = Seed::user(AccountType::Lecturer, $this->if);
-    Livewire::test(Accounts::class)->call('edit', $d->id)->set('formRole', 'dosen_penguji')->call('save')->assertHasNoErrors();
-    expect($d->refresh()->can_supervise)->toBeFalse();
-
+it('ubah peran lewat tombol Ubah: mahasiswa → dosen; jenis akun terkunci bila sudah ada data TA', function () {
     $m = Seed::user(AccountType::Student, $this->if);
     Livewire::test(Accounts::class)->call('edit', $m->id)->set('formRole', 'dosen')->set('formProgram', (string) $this->if)
         ->call('save')->assertHasNoErrors();
@@ -85,10 +74,10 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
     $page = Livewire::test(Accounts::class)->set('tab', 'impor')->set('importFile', berkasAkun([
         ['11S20001', 'Nama Timpa', 'Mahasiswa', 'IF', ''],          // terdaftar → dilewati
         ['11s20002', 'Rachel', 'Mahasiswa', 'IF', '13IF1'],         // siap
-        ['0309198811', 'Bu Ranti', 'Dosen Pembimbing', 'IF', ''],   // siap
-        ['0309198812', 'Pak Joko', 'Dosen Penguji', 'S1IF', ''],    // siap (S1IF = IF)
+        ['0309198811', 'Bu Ranti', 'Dosen', 'IF', ''],              // siap
+        ['0309198812', 'Pak Joko', 'Dosen Penguji', 'S1IF', ''],    // siap sebagai Dosen (S1IF = IF)
         ['11s20002', 'Ganda file', 'Mahasiswa', 'IF', ''],          // ganda di berkas → dilewati
-        ['koor.x', 'Koordinator', 'Koordinator TA', 'IF', ''],      // bermasalah
+        ['baaf.x', 'BAAF', 'BAAF', 'IF', ''],                       // bermasalah: BAAF tidak lewat impor
     ]))->call('startImport')->assertHasNoErrors()->assertSee('Draf impor')->assertSee('3 siap dibuat')->assertSee('Impor 3 akun');
 
     $draft = UserImport::query()->latest('id')->first();
@@ -97,8 +86,7 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
     $page->call('confirmImport')->assertSee('3 akun dibuat');
     expect($lama->refresh()->name)->toBe('Nama Asli')
         ->and(User::query()->where('username', '11s20001')->count())->toBe(1)
-        ->and(User::query()->where('username', '0309198811')->value('can_examine'))->toBeFalse()
-        ->and(User::query()->where('username', '0309198812')->value('can_supervise'))->toBeFalse()
+        ->and(User::query()->where('username', '0309198812')->sole()->account_type)->toBe(AccountType::Lecturer)
         ->and(array_column($draft->refresh()->created_accounts, 'username'))->toBe(['11s20002', '0309198811', '0309198812']);
 
     // Impor ulang berkas yang sama: semuanya sudah terdaftar, tidak ada akun ganda.
@@ -117,17 +105,15 @@ it('draf dapat dibatalkan tanpa membuat akun; template .csv mengikuti kolom daft
         ->and(UserImport::query()->latest('id')->value('status'))->toBe('cancelled');
 
     $csv = $this->get(route('m1.akun.import-template', ['format' => 'csv']))->assertOk()->streamedContent();
-    expect($csv)->toContain('NIM/NIP,Nama,Peran,Prodi,Kelas')->toContain('Dosen Penguji');
+    expect($csv)->toContain('NIM/NIP,Nama,Peran,Prodi,Kelas')->toContain('Dosen')->not->toContain('Dosen Penguji');
 });
 
-it('penetapan pembimbing menolak dosen yang hanya penguji', function () {
-    $penguji = Seed::user(AccountType::Lecturer, $this->if);
-    $penguji->forceFill(['can_supervise' => false])->save();
-    $koor = Seed::user(AccountType::Coordinator, $this->if);
-    $period = Seed::period($this->if);
-    $g = Seed::group($this->if, $period, $koor->id, [], 'TAIF-1');
-
-    expect(fn () => app(SupervisorService::class)->assign($g, $penguji->id, null, $koor->id))
-        ->toThrow(ValidationException::class);
-    expect(DB::table('group_lecturers')->where('ta_group_id', $g)->count())->toBe(0);
+it('impor Koordinator TA: hanya satu aktif per prodi', function () {
+    Seed::user(AccountType::Coordinator, $this->if);
+    $te = Seed::program('TE');
+    Livewire::test(Accounts::class)->set('tab', 'impor')->set('importFile', berkasAkun([
+        ['koor.if2', 'Koor IF Kedua', 'Koordinator TA', 'IF', ''],   // IF sudah punya
+        ['koor.te', 'Koor TE', 'Koordinator TA', 'TE', ''],          // siap
+        ['koor.te2', 'Koor TE Ganda', 'Koordinator TA', 'TE', ''],   // ganda di berkas
+    ]))->call('startImport')->assertSee('1 siap dibuat')->assertSee('sudah punya akun Koordinator TA aktif');
 });
