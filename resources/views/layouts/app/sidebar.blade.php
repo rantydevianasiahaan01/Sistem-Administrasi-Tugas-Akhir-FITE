@@ -54,6 +54,10 @@
 
         <x-modul1.bottom-nav />
 
+        {{-- Indikator memuat (resources/js/navigasi.js): bilah proses aksi + status untuk pembaca layar. --}}
+        <div id="fite-proses" aria-hidden="true"></div>
+        <p id="fite-status-navigasi" class="sr-only" role="status" aria-live="polite"></p>
+
         {{-- Notifikasi toast untuk hasil setiap aksi (resources/js/realtime.js, masukan 7 Des 2026 no. 1). --}}
         <flux:toast position="top end" class="pt-16 lg:pt-[72px]" />
 

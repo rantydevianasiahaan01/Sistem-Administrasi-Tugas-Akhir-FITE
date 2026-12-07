@@ -9,8 +9,10 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
+use App\Modules\Modul1\Features\Grouping\Services\DatabaseGroupAccessGate;
 use App\Modules\Modul1\Features\Grouping\Services\GroupService;
 use App\Modules\Modul1\Features\Grouping\Services\SupervisorService;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -97,6 +99,11 @@ final class Groups extends Component
             ->when($this->periodId !== null, fn ($q) => $q->where('academic_period_id', $this->periodId))
             ->orderByDesc('academic_period_id')->orderBy('sequence_number')
             ->pluck('id');
+        // Muat semua kelompok, anggota, pembimbing, dan usulan sekaligus (bukan satu per kelompok).
+        app(RequestMemo::class)->listGroups($ids->all());
+        if ($gate instanceof DatabaseGroupAccessGate) {
+            $gate->expect($ids->all());
+        }
 
         $rows = $ids->map(function (int $id) use ($gate, $titles) {
             return ['g' => $gate->summary($id), 'p' => $titles->activeForGroup($id)];

@@ -62,7 +62,7 @@
                     {{ $label }} <flux:icon.lock-closed variant="micro" class="size-3.5" />
                 </span>
             @else
-                <a href="{{ route($route, ['group' => $group->id]) }}" wire:navigate role="tab" @if ($key === $active) aria-selected="true" aria-current="page" @endif
+                <a href="{{ route($route, ['group' => $group->id]) }}" wire:navigate.hover role="tab" @if ($key === $active) aria-selected="true" aria-current="page" @endif
                    @class(['-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm',
                        'border-fite-primary font-semibold text-fite-primary' => $key === $active,
                        'border-transparent text-fite-text-secondary hover:text-fite-text' => $key !== $active])>

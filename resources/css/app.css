@@ -243,3 +243,64 @@ select:focus[data-flux-control] {
         transition-duration: 0.01ms !important;
     }
 }
+
+/*
+ * Indikator memuat (masukan 8 Des 2026: pindah halaman terasa berat tanpa indikator).
+ * - Bilah progres navigasi Livewire (#nprogress) diwarnai kuning agar terlihat di atas header biru.
+ * - Selama pindah halaman: isi konten diredupkan dan kursor "memuat".
+ * - #fite-proses: bilah tipis berjalan untuk aksi tombol Livewire yang lebih dari 300 ms.
+ */
+#nprogress .bar {
+    background: #fbbf24 !important;
+    height: 4px !important;
+    z-index: 2000 !important;
+}
+#nprogress .peg {
+    box-shadow: 0 0 10px #fbbf24, 0 0 5px #fbbf24 !important;
+}
+html.fite-memuat,
+html.fite-memuat * {
+    cursor: progress !important;
+}
+/* Menu yang baru diklik langsung tampak terpilih selagi halaman dimuat. */
+[data-fite-dipilih] {
+    background: var(--color-fite-tint, #eef5fd) !important;
+    color: var(--color-fite-primary) !important;
+    font-weight: 600;
+}
+:is(aside, nav):has([data-fite-dipilih]) [aria-current='page']:not([data-fite-dipilih]) {
+    background: transparent !important;
+    color: var(--color-fite-text) !important;
+    font-weight: 400 !important;
+}
+html.fite-memuat main {
+    opacity: 0.55;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+#fite-proses {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 1999;
+    height: 4px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+#fite-proses.aktif {
+    opacity: 1;
+}
+#fite-proses::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 35%;
+    background: #fbbf24;
+    animation: fite-proses 1s ease-in-out infinite;
+}
+@keyframes fite-proses {
+    from { left: -35%; }
+    to { left: 100%; }
+}

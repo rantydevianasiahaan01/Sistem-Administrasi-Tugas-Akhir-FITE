@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Navigation;
 
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Models\AccountType;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -117,6 +118,20 @@ final class Menu
         }
 
         $ready = Route::has($item['route']);
+
+        // "Kelompok TA" mahasiswa langsung ke ruang kelompoknya: tanpa redirect /kelompok-saya,
+        // sehingga pindah halaman tetap lewat wire:navigate (tidak memuat ulang seluruh halaman).
+        if ($ready && $item['route'] === 'm1.kelompok.index' && Route::has('m1.groups.workspace')) {
+            $groups = auth()->user()?->account_type === AccountType::Student ? app(GroupAccessGate::class)->summariesFor((int) auth()->id()) : [];
+            $group = collect($groups)->sortByDesc(fn ($g) => $g->periodId)->first();
+            if ($group !== null) {
+                return $item + [
+                    'href' => route('m1.groups.workspace', ['group' => $group->id]),
+                    'ready' => true,
+                    'current' => request()->routeIs('m1.kelompok.*', 'm1.groups.*'),
+                ];
+            }
+        }
 
         return $item + [
             'href' => $ready ? route($item['route']) : '#',

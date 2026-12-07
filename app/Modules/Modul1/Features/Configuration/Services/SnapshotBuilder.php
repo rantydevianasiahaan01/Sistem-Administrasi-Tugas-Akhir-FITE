@@ -9,6 +9,7 @@ use App\Modules\Modul1\Contracts\Configuration\SnapshotPayload;
 use App\Modules\Modul1\Contracts\Grading\GradingConfigReader;
 use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Contracts\Container\Container;
 
 /**
@@ -23,9 +24,16 @@ final class SnapshotBuilder implements ConfigurationSnapshotBuilder
     public function __construct(
         private readonly ProfileService $profiles,
         private readonly Container $app,
+        private readonly RequestMemo $memo,
     ) {}
 
+    /** Dibangun sekali per request (memo dikosongkan otomatis setiap ada penulisan ke basis data). */
     public function current(int $studyProgramId, int $periodId): SnapshotPayload
+    {
+        return $this->memo->remember("config.current.$studyProgramId.$periodId", fn () => $this->build($studyProgramId, $periodId));
+    }
+
+    private function build(int $studyProgramId, int $periodId): SnapshotPayload
     {
         $config = $this->profiles->find($studyProgramId, $periodId);
         if ($config === null) {
