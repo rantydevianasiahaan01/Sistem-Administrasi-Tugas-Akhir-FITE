@@ -59,7 +59,9 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['koordinator', '/pengajuan-sidang', 'Approval Pengajuan'],
     ['koordinator', '/pengajuan-sidang?tahap=ta1', 'Menunggu approval · Sidang TA-I'],
     ['koordinator', '/jadwal-sidang', 'Penjadwalan Seminar/Sidang'],
-    ['koordinator', '/nilai-akhir', 'Nilai Akhir · S1IF'],
+    // /nilai-akhir dan /nilai-akhir/{kelompok} kini halaman asli Kelompok 5 (F10.1); judul memakai kode prodi dari data (di sini "IF").
+    // Rinciannya diuji di tests/Features/Modul2/FinalGrades/FinalGradePagesTest.php.
+    ['koordinator', '/nilai-akhir', 'Nilai Akhir · IF'],
     ['koordinator', '/nilai-akhir/TAIF-1', 'Nilai Akhir · TAIF-1'],
     // /kunci-nilai kini halaman asli Kelompok 5 (PR #84, F08.9), diuji di tests/Features/Modul2/Assessment/ScoreLockPageTest.php.
     ['koordinator', '/laporan', 'Monitoring & Statistik'],

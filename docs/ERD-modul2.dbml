@@ -499,6 +499,7 @@ Table administration_scores {
   phase varchar(10) [not null, note: 'CHECK: ta_1, ta_2']
   assessment_component_id bigint [not null, note: 'FK→assessment_components(id); komponen rubrik administrasi']
   score numeric(5,2) [not null, note: 'Divalidasi terhadap rentang rubrik']
+  note varchar(500) [null, note: 'Catatan alasan (opsional) dari Koordinator TA']
   entered_by bigint [not null, note: 'FK→users(id); Koordinator TA']
   created_at timestamptz [not null, default: `now()`, note: 'Default now()']
   updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
