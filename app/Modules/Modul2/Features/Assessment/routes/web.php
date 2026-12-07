@@ -2,10 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Modul1\Groups\GroupSummary;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function (): void {
-    // Ruang Ujian per jadwal: daftar hadir (F08.2), lembar masukan (F08.3), berita acara (F08.6).
+    // Ruang Ujian berdasarkan kelompok (akses pratinjau berkas sebelum/sesudah jadwal terbit — F08.1 / F06).
+    Route::get('ruang-ujian/kelompok/{group}', fn (GroupSummary|int $group) => view('modul2-assessment::pages.exam-room-group', [
+        'group' => $group instanceof GroupSummary ? $group->id : (int) $group,
+    ]))
+        ->whereNumber('group')
+        ->name('exam-room.group');
+
+    // Ruang Ujian per jadwal: berkas sidang (F08.1), daftar hadir (F08.2), lembar masukan (F08.3), berita acara (F08.6).
     Route::get('ruang-ujian/{schedule}', fn (int $schedule) => view('modul2-assessment::pages.exam-room', ['schedule' => $schedule]))
         ->whereNumber('schedule')
         ->name('exam-room.show');

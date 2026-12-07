@@ -6,6 +6,7 @@ namespace App\Modules\Modul2\Features\Assessment\Livewire;
 
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Fakes\SampleData;
 use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Files\FileRule;
 use App\Contracts\Modul1\Files\FileStorageService;
@@ -23,6 +24,7 @@ use App\Modules\Modul2\Features\Assessment\Data\MinutesConfirmerRole;
 use App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus;
 use App\Modules\Modul2\Features\Assessment\Services\AssessmentMinutesService;
 use App\Modules\Modul2\Features\Assessment\Services\AttendanceSheetService;
+use App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
@@ -48,10 +50,21 @@ final class ExamRoomPage extends Component
 
     private const TABS = ['ringkasan', 'berkas', 'daftar-hadir', 'pelaksanaan', 'keputusan', 'revisi'];
 
-    public int $scheduleId;
+    public int $scheduleId = 0;
+
+    public ?int $groupId = null;
 
     #[Url(as: 'tab', except: 'daftar-hadir')]
     public string $tab = 'daftar-hadir';
+
+    #[Url(as: 'simulasi', except: '')]
+    public string $simulasi = '';
+
+    public ?string $pratinjauBerkasSidangKey = null;
+
+    public ?string $pratinjauBerkasSidangUrl = null;
+
+    public ?string $pratinjauBerkasSidangWaktu = null;
 
     /** @var TemporaryUploadedFile|null */
     public $berkas = null;
@@ -89,40 +102,66 @@ final class ExamRoomPage extends Component
 
     public ?string $berhasil = null;
 
-    public function mount(int $scheduleId, ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
-    {
-        $this->scheduleId = $scheduleId;
-        $this->room($workspace);
+    public function mount(
+        ?int $scheduleId = null,
+        ?int $groupId = null,
+        ?ExamRoomWorkspace $workspace = null,
+        ?ExamScoreWorkspace $scores = null,
+        ?ExamDefenseFilesService $defenseFiles = null,
+    ): void {
+        $workspace ??= app(ExamRoomWorkspace::class);
+        $scores ??= app(ExamScoreWorkspace::class);
+        $defenseFiles ??= app(ExamDefenseFilesService::class);
 
-        if (! in_array($this->tab, self::TABS, true)) {
+        if ($scheduleId !== null) {
+            $this->scheduleId = $scheduleId;
+        }
+        if ($groupId !== null) {
+            $this->groupId = $groupId;
+        }
+
+        $room = $this->room($workspace);
+        if ($this->scheduleId <= 0 && $room['scheduleId'] > 0) {
+            $this->scheduleId = $room['scheduleId'];
+        }
+        if ($this->groupId === null) {
+            $this->groupId = $room['groupId'];
+        }
+
+        $sim = $this->activeSimulasi();
+        if (request()->query('tab') === null && ($sim !== '' || $room['scheduleId'] <= 0)) {
+            $this->tab = 'berkas';
+        } elseif (! in_array($this->tab, self::TABS, true)) {
             $this->tab = 'daftar-hadir';
         }
 
         $scenario = request()->query('demo');
 
-        if ($scenario === 'reset' && $this->demoAllowed() && $this->role($workspace) === 'supervisor_1') {
-            $workspace->resetAttendance($this->scheduleId);
-        }
-
         if ($scenario === 'reset' && $this->demoAllowed()) {
-            $workspace->resetFeedback($this->scheduleId, (int) auth()->id());
-            $scores->reset($this->scheduleId, (int) auth()->id());
-        }
+            $defenseFiles->resetPreviews($room['groupId'], $room['stageId'], (int) auth()->id());
 
-        if ($scenario === 'reset' && $this->demoAllowed() && $this->role($workspace) === 'supervisor_1') {
-            $workspace->resetMinutes($this->scheduleId);
+            if ($this->scheduleId > 0 && config('modul1.contracts') !== 'fake') {
+                if ($this->role($workspace) === 'supervisor_1') {
+                    $workspace->resetAttendance($this->scheduleId);
+                    $workspace->resetMinutes($this->scheduleId);
+                }
+                $workspace->resetFeedback($this->scheduleId, (int) auth()->id());
+                $scores->reset($this->scheduleId, (int) auth()->id());
+            }
         }
 
         // Nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal memperbaiki lalu mengirim ulang.
-        foreach ($scores->sheets($this->scheduleId, (int) auth()->id()) as $byStudent) {
-            foreach ($byStudent as $studentId => $sheet) {
-                if ($sheet['status'] !== ScoreLockStatus::Unlocked) {
-                    continue;
-                }
+        if ($this->scheduleId > 0 && config('modul1.contracts') !== 'fake') {
+            foreach ($scores->sheets($this->scheduleId, (int) auth()->id()) as $byStudent) {
+                foreach ($byStudent as $studentId => $sheet) {
+                    if ($sheet['status'] !== ScoreLockStatus::Unlocked) {
+                        continue;
+                    }
 
-                foreach ($sheet['items'] as $componentId => $item) {
-                    $this->nilai[$studentId][$componentId] = $item['score'];
-                    $this->fakta[$studentId][$componentId] = $item['evidence'] ?? '';
+                    foreach ($sheet['items'] as $componentId => $item) {
+                        $this->nilai[$studentId][$componentId] = $item['score'];
+                        $this->fakta[$studentId][$componentId] = $item['evidence'] ?? '';
+                    }
                 }
             }
         }
@@ -134,6 +173,59 @@ final class ExamRoomPage extends Component
         $this->batalKonfirmasi();
         $this->batalKonfirmasiFeedback();
         $this->batalKonfirmasiBa();
+        $this->tutupPratinjauBerkasSidang();
+    }
+
+    /**
+     * F08.1 / F06: Membuka modal pratinjau berkas sidang (read-only), menandai berkas telah dipratinjau,
+     * dan mencatat aksi pratinjau pada audit trail.
+     */
+    public function bukaPratinjauBerkasSidang(
+        string $fileKey,
+        ExamRoomWorkspace $workspace,
+        GroupAccessGate $gate,
+        ExamDefenseFilesService $defenseFiles,
+    ): void {
+        $room = $this->room($workspace);
+        $role = (string) $workspace->roleOf($room['groupId'], (int) auth()->id());
+        $sim = $this->activeSimulasi();
+
+        if (! $defenseFiles->hasSubmission($room['groupId'], $room['stageId'], $room['submissionStatus'], $sim)) {
+            $this->galat = 'Berkas sidang belum tersedia karena mahasiswa belum mengajukan.';
+
+            return;
+        }
+
+        $group = $gate->summary($room['groupId']);
+        $result = $defenseFiles->recordPreview(
+            group: $group,
+            stageId: $room['stageId'],
+            stageName: $room['stageName'],
+            scheduleId: $room['scheduleId'] > 0 ? $room['scheduleId'] : null,
+            userId: (int) auth()->id(),
+            userName: (string) auth()->user()?->name,
+            role: $role,
+            roleLabel: ExamRoomWorkspace::ROLE_LABELS[$role],
+            fileKey: $fileKey,
+        );
+
+        if ($result === null) {
+            $this->galat = 'Berkas sidang tidak ditemukan.';
+
+            return;
+        }
+
+        $this->galat = null;
+        $this->pratinjauBerkasSidangKey = $result['file']->key;
+        $this->pratinjauBerkasSidangUrl = $result['signedUrl'];
+        $this->pratinjauBerkasSidangWaktu = $result['previewedAtWib'];
+    }
+
+    public function tutupPratinjauBerkasSidang(): void
+    {
+        $this->pratinjauBerkasSidangKey = null;
+        $this->pratinjauBerkasSidangUrl = null;
+        $this->pratinjauBerkasSidangWaktu = null;
     }
 
     public function updatedBerkas(): void
@@ -510,58 +602,95 @@ final class ExamRoomPage extends Component
         }
     }
 
-    public function render(ExamRoomWorkspace $workspace, GroupAccessGate $gate, ExamScoreWorkspace $scores, ScoreRecapWorkspace $recap): View
-    {
+    public function render(
+        ExamRoomWorkspace $workspace,
+        GroupAccessGate $gate,
+        ExamScoreWorkspace $scores,
+        ScoreRecapWorkspace $recap,
+        ExamDefenseFilesService $defenseFiles,
+    ): View {
         $room = $this->room($workspace);
         $role = (string) $this->role($workspace);
-        $bagian = $scores->sections($room, $role);
+        $hasDbSchedule = $room['scheduleId'] > 0 && config('modul1.contracts') !== 'fake';
+        $bagian = $hasDbSchedule ? $scores->sections($room, $role) : [];
         $mahasiswa = $bagian === [] ? [] : $scores->students($room['groupId']);
-        $attendance = $workspace->latestAttendance($this->scheduleId);
-        $revision = $workspace->revisionStatus($this->scheduleId);
+        $attendance = $workspace->latestAttendance($room['scheduleId']);
+        $revision = $workspace->revisionStatus($room['scheduleId']);
         $group = $gate->summary($room['groupId']);
+
+        $sim = $this->activeSimulasi();
+        $berkasTersedia = $defenseFiles->hasSubmission($room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
+        $statusHeader = $defenseFiles->statusBadge($room['closed'], $room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
+        $berkasSidang = $berkasTersedia
+            ? $defenseFiles->filesFor($group, $room['stageId'], $room['stageName'], (int) auth()->id())
+            : [];
+        $jumlahBerkasDipratinjau = count(array_filter($berkasSidang, static fn ($f): bool => $f->previewed));
+        $semuaBerkasDipratinjau = $berkasTersedia && $berkasSidang !== [] && $jumlahBerkasDipratinjau === count($berkasSidang);
+
+        $berkasPratinjauAktif = null;
+        if ($this->pratinjauBerkasSidangKey !== null) {
+            foreach ($berkasSidang as $row) {
+                if ($row->key === $this->pratinjauBerkasSidangKey) {
+                    $berkasPratinjauAktif = $row;
+                    break;
+                }
+            }
+        }
 
         $terkirim = $attendance !== null;
         $keputusan = $room['closed'];
-        $feedbackSaya = $workspace->latestFeedbackData($this->scheduleId, (int) auth()->id());
+        $feedbackSaya = $workspace->latestFeedbackData($room['scheduleId'], (int) auth()->id());
         $feedbackTerkirim = $feedbackSaya !== null;
 
-        $minutes = $workspace->latestMinutes($this->scheduleId);
-        $decision = $workspace->decision($this->scheduleId);
+        $minutes = $workspace->latestMinutes($room['scheduleId']);
+        $decision = $workspace->decision($room['scheduleId']);
         $isKetua = $role === 'supervisor_1';
         $konfirmasiSaya = $minutes !== null && collect($minutes['confirmations'])->contains(fn ($c): bool => $c->lecturerId === (int) auth()->id());
         $keputusanSelesai = $keputusan || ($isKetua ? $minutes !== null : $konfirmasiSaya);
         $tanpaRevisi = $decision !== null && ! $decision->opensRevision();
         $revisiSelesai = $revision === 'completed' || $tanpaRevisi;
 
-        $tahapAnda = match (true) {
-            ! $terkirim => 'Daftar hadir',
-            ! $feedbackTerkirim && ! $keputusan => 'Pelaksanaan & masukan',
-            ! $keputusanSelesai => 'Keputusan & berita acara',
-            $revisiSelesai => 'Selesai',
-            default => 'Revisi',
-        };
+        if ($statusHeader['beforeSchedule']) {
+            $tahapAnda = 'Ringkasan';
+            $status = [
+                'ringkasan' => 'berjalan',
+                'berkas' => $semuaBerkasDipratinjau ? 'selesai' : 'belum',
+                'daftar-hadir' => 'belum',
+                'pelaksanaan' => 'belum',
+                'keputusan' => 'belum',
+                'revisi' => 'belum',
+            ];
+        } else {
+            $tahapAnda = match (true) {
+                ! $terkirim => 'Daftar hadir',
+                ! $feedbackTerkirim && ! $keputusan => 'Pelaksanaan & masukan',
+                ! $keputusanSelesai => 'Keputusan & berita acara',
+                $revisiSelesai => 'Selesai',
+                default => 'Revisi',
+            };
 
-        // Status tab: selesai | berjalan | belum
-        $status = [
-            'ringkasan' => 'selesai',
-            'berkas' => 'selesai',
-            'daftar-hadir' => $terkirim ? 'selesai' : 'berjalan',
-            'pelaksanaan' => match (true) {
-                $keputusan, $feedbackTerkirim => 'selesai',
-                $terkirim => 'berjalan',
-                default => 'belum',
-            },
-            'keputusan' => match (true) {
-                $keputusanSelesai => 'selesai',
-                $feedbackTerkirim => 'berjalan',
-                default => 'belum',
-            },
-            'revisi' => match (true) {
-                $revisiSelesai => 'selesai',
-                $keputusanSelesai => 'berjalan',
-                default => 'belum',
-            },
-        ];
+            // Status tab: selesai | berjalan | belum
+            $status = [
+                'ringkasan' => 'selesai',
+                'berkas' => ($semuaBerkasDipratinjau || $keputusan) ? 'selesai' : 'belum',
+                'daftar-hadir' => $terkirim ? 'selesai' : 'berjalan',
+                'pelaksanaan' => match (true) {
+                    $keputusan, $feedbackTerkirim => 'selesai',
+                    $terkirim => 'berjalan',
+                    default => 'belum',
+                },
+                'keputusan' => match (true) {
+                    $keputusanSelesai => 'selesai',
+                    $feedbackTerkirim => 'berjalan',
+                    default => 'belum',
+                },
+                'revisi' => match (true) {
+                    $revisiSelesai => 'selesai',
+                    $keputusanSelesai => 'berjalan',
+                    default => 'belum',
+                },
+            ];
+        }
 
         return view('modul2-assessment::livewire.exam-room-page', [
             'room' => $room,
@@ -570,35 +699,40 @@ final class ExamRoomPage extends Component
             'roleLabel' => ExamRoomWorkspace::ROLE_LABELS[$role],
             'isKetua' => $isKetua,
             'ketuaName' => $workspace->lecturerName($room['groupId'], 'supervisor_1'),
-            'stages' => $workspace->stages($room['groupId']),
+            'stages' => $workspace->stages($room['groupId'], $room['stageId'], $room['stageName']),
             'attendance' => $attendance,
             'tahapAnda' => $tahapAnda,
             'status' => $status,
+            'statusHeader' => $statusHeader,
+            'berkasTersedia' => $berkasTersedia,
+            'berkasSidang' => $berkasSidang,
+            'jumlahBerkasDipratinjau' => $jumlahBerkasDipratinjau,
+            'berkasPratinjauAktif' => $berkasPratinjauAktif,
             'demo' => $this->demoAllowed(),
             'namaBerkas' => $this->berkasContoh ? 'berkas-contoh' : $this->berkas?->getClientOriginalName(),
             'feedbackSaya' => $feedbackTerkirim ? $this->feedbackSayaDetail($workspace, $feedbackSaya) : null,
             'feedbackLain' => array_values(array_filter(
-                $workspace->feedbackOverview($room['groupId'], $this->scheduleId),
+                $workspace->feedbackOverview($room['groupId'], $room['scheduleId']),
                 fn (array $row): bool => $row['lecturerId'] !== (int) auth()->id(),
             )),
             'namaFeedback' => $this->feedbackContoh ? 'berkas-contoh' : $this->berkasFeedback?->getClientOriginalName(),
             'namaFeedbackContoh' => $this->namaFeedbackContoh($role, $room['stageShort'], $group->officialCode),
-            'feedbackSemua' => $workspace->feedbackOverview($room['groupId'], $this->scheduleId),
+            'feedbackSemua' => $workspace->feedbackOverview($room['groupId'], $room['scheduleId']),
             'minutes' => $minutes,
             'decision' => $decision,
-            'revisiInfo' => $workspace->revisionInfo($this->scheduleId),
+            'revisiInfo' => $workspace->revisionInfo($room['scheduleId']),
             'konfirmasiSaya' => $konfirmasiSaya,
-            'nomorBa' => $workspace->minutesNumber($room['groupId'], $this->scheduleId, $room['stageName'], $room['stageShort']),
+            'nomorBa' => $workspace->minutesNumber($room['groupId'], $room['scheduleId'], $room['stageName'], $room['stageShort']),
             'namaBa' => $this->baContoh ? 'berkas-contoh' : $this->berkasBa?->getClientOriginalName(),
             'namaBaContoh' => $this->namaBaContoh($room['stageShort'], $group->officialCode),
             'hasilOpsi' => AssessmentOutcome::cases(),
-            'rekap' => $this->tab === 'keputusan' ? $recap->recap($room, $scores->students($room['groupId'])) : null,
+            'rekap' => ($this->tab === 'keputusan' && $hasDbSchedule) ? $recap->recap($room, $scores->students($room['groupId'])) : null,
             'bagianRubrik' => $bagian,
             'mahasiswa' => $mahasiswa,
-            'lembarNilai' => $bagian === [] ? [] : $scores->sheets($this->scheduleId, (int) auth()->id()),
+            'lembarNilai' => $bagian === [] ? [] : $scores->sheets($room['scheduleId'], (int) auth()->id()),
             'totalNilai' => $bagian === [] ? [] : $scores->previewTotals($bagian, $mahasiswa, $this->nilai),
             'dataBimbingan' => $bagian !== [] && str_starts_with($role, 'supervisor') ? $scores->guidance($room['groupId'], $room['stageId'], $mahasiswa) : null,
-            'kurangBa' => $isKetua ? $this->syaratBeritaAcara($workspace, $room) : null,
+            'kurangBa' => ($isKetua && $hasDbSchedule) ? $this->syaratBeritaAcara($workspace, $room) : null,
         ]);
     }
 
@@ -632,19 +766,39 @@ final class ExamRoomPage extends Component
     }
 
     /**
-     * Konteks jadwal untuk dosen kelompok; 404 bila jadwal tidak ada, 403 bila bukan dosen kelompok.
+     * Konteks jadwal atau kelompok untuk dosen kelompok; 404 bila jadwal/kelompok tidak ada, 403 bila bukan dosen kelompok.
      *
-     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool}
+     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string}
      */
     private function room(ExamRoomWorkspace $workspace): array
     {
         $user = auth()->user();
         abort_unless($user instanceof User && $user->account_type === AccountType::Lecturer, 403);
 
-        $room = $workspace->context($this->scheduleId) ?? abort(404, 'Jadwal tidak ditemukan.');
+        if ($this->groupId !== null && $this->scheduleId <= 0) {
+            $room = $workspace->groupContext($this->groupId);
+        } else {
+            $room = $workspace->context($this->scheduleId);
+            if ($room === null && $this->activeSimulasi() !== '' && $this->scheduleId > 0) {
+                $room = $workspace->groupContext($this->scheduleId, SampleData::STAGE_SEMPRO);
+            }
+        }
+
+        $room ?? abort(404, 'Jadwal tidak ditemukan.');
         abort_if($workspace->roleOf($room['groupId'], $user->id) === null, 403, 'Anda bukan dosen penilai kelompok ini.');
 
         return $room;
+    }
+
+    private function activeSimulasi(): string
+    {
+        if (! $this->demoAllowed()) {
+            return '';
+        }
+
+        $candidate = strtolower(trim($this->simulasi !== '' ? $this->simulasi : (string) request()->query('simulasi', '')));
+
+        return in_array($candidate, ['kosong', 'berkas'], true) ? $candidate : '';
     }
 
     private function role(ExamRoomWorkspace $workspace): ?string

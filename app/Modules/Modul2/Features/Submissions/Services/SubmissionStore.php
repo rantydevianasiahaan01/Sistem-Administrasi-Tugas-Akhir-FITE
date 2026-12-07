@@ -38,6 +38,10 @@ final class SubmissionStore
 
     private const KEY_SUPERVISOR_DECISIONS = 'modul2.submissions.supervisor_decisions.v2';
 
+    private const KEY_EXAM_FILE_PREVIEWS = 'modul2.submissions.exam_previews.v2';
+
+    private const KEY_EXAM_PREVIEW_AUDIT_LOGS = 'modul2.submissions.exam_preview_audit.v2';
+
     private const KEY_NEXT_ID = 'modul2.submissions.next_id.v2';
 
     /** Kunci lama berbasis serialisasi objek PHP yang dibersihkan otomatis bila masih tersisa. */
@@ -60,6 +64,12 @@ final class SubmissionStore
 
     /** @var list<SupervisorDecisionRecord> */
     private array $memorySupervisorDecisions = [];
+
+    /** @var array<string, list<string>> */
+    private array $memoryExamFilePreviews = [];
+
+    /** @var list<array<string, mixed>> */
+    private array $memoryExamPreviewAuditLogs = [];
 
     private int $memoryNextId = 1001;
 
@@ -183,12 +193,75 @@ final class SubmissionStore
         return $map[$groupId] ?? null;
     }
 
+    /**
+     * Menandai satu berkas sidang telah dipratinjau oleh dosen tertentu pada Ruang Ujian (F08.1).
+     */
+    public function markExamFilePreviewed(int $groupId, int $stageId, int $userId, string $fileKey): void
+    {
+        $map = $this->readExamFilePreviews();
+        $scope = "{$groupId}:{$stageId}:{$userId}";
+        $existing = $map[$scope] ?? [];
+
+        if (! in_array($fileKey, $existing, true)) {
+            $existing[] = $fileKey;
+            $map[$scope] = array_values($existing);
+            $this->writeExamFilePreviews($map);
+        }
+    }
+
+    /**
+     * Daftar kunci berkas sidang yang sudah dipratinjau dosen pada kelompok & tahap tertentu.
+     *
+     * @return list<string>
+     */
+    public function previewedExamFileKeys(int $groupId, int $stageId, int $userId): array
+    {
+        $map = $this->readExamFilePreviews();
+
+        return $map["{$groupId}:{$stageId}:{$userId}"] ?? [];
+    }
+
+    public function resetExamFilePreviews(int $groupId, int $stageId, int $userId): void
+    {
+        $map = $this->readExamFilePreviews();
+        unset($map["{$groupId}:{$stageId}:{$userId}"]);
+        $this->writeExamFilePreviews($map);
+    }
+
+    /**
+     * Mencatat aksi pratinjau berkas sidang oleh pembimbing/penguji ke log audit trail.
+     *
+     * @param  array<string, scalar|null>  $entry
+     */
+    public function appendExamPreviewAuditLog(array $entry): void
+    {
+        $logs = $this->readExamPreviewAuditLogs();
+        array_unshift($logs, $entry);
+        $this->writeExamPreviewAuditLogs($logs);
+    }
+
+    /**
+     * Mengambil catatan audit trail pratinjau berkas sidang untuk kelompok (dan opsional tahap) tertentu.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function examPreviewAuditLogs(int $groupId, ?int $stageId = null): array
+    {
+        return array_values(array_filter(
+            $this->readExamPreviewAuditLogs(),
+            static fn (array $row): bool => (int) ($row['groupId'] ?? 0) === $groupId
+                && ($stageId === null || (int) ($row['stageId'] ?? 0) === $stageId),
+        ));
+    }
+
     public function clear(): void
     {
         $this->memoryRecords = [];
         $this->memoryGateLogs = [];
         $this->memoryActiveStage = [];
         $this->memorySupervisorDecisions = [];
+        $this->memoryExamFilePreviews = [];
+        $this->memoryExamPreviewAuditLogs = [];
         $this->memoryNextId = 1001;
 
         $allKeys = [
@@ -196,6 +269,8 @@ final class SubmissionStore
             self::KEY_GATE_LOGS,
             self::KEY_ACTIVE_STAGE,
             self::KEY_SUPERVISOR_DECISIONS,
+            self::KEY_EXAM_FILE_PREVIEWS,
+            self::KEY_EXAM_PREVIEW_AUDIT_LOGS,
             self::KEY_NEXT_ID,
             ...self::LEGACY_KEYS,
         ];
@@ -890,5 +965,76 @@ final class SubmissionStore
         }
 
         return new DateTimeImmutable;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function readExamFilePreviews(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryExamFilePreviews;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_EXAM_FILE_PREVIEWS);
+        $map = [];
+        foreach ($decoded as $scope => $keys) {
+            if (! is_string($scope) || ! is_array($keys)) {
+                continue;
+            }
+            $cleanKeys = [];
+            foreach ($keys as $k) {
+                if (is_string($k) && $k !== '' && ! in_array($k, $cleanKeys, true)) {
+                    $cleanKeys[] = $k;
+                }
+            }
+            $map[$scope] = $cleanKeys;
+        }
+
+        return $map;
+    }
+
+    /**
+     * @param  array<string, list<string>>  $map
+     */
+    private function writeExamFilePreviews(array $map): void
+    {
+        $this->memoryExamFilePreviews = $map;
+
+        if ($this->useFileCache() || $this->hasSession()) {
+            $this->writeJsonPayload(self::KEY_EXAM_FILE_PREVIEWS, $map);
+        }
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function readExamPreviewAuditLogs(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryExamPreviewAuditLogs;
+        }
+
+        $decoded = $this->readJsonPayload(self::KEY_EXAM_PREVIEW_AUDIT_LOGS);
+        $logs = [];
+        foreach ($decoded as $row) {
+            if (is_array($row)) {
+                $logs[] = $row;
+            }
+        }
+
+        return $logs;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $logs
+     */
+    private function writeExamPreviewAuditLogs(array $logs): void
+    {
+        $this->memoryExamPreviewAuditLogs = $logs;
+
+        if ($this->useFileCache() || $this->hasSession()) {
+            $this->writeJsonPayload(self::KEY_EXAM_PREVIEW_AUDIT_LOGS, $logs);
+        }
     }
 }
