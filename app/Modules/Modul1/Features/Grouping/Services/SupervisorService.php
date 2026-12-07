@@ -175,10 +175,15 @@ final class SupervisorService implements GroupTitleWriter, SupervisorAssignmentS
 
     private function assertLecturer(int $userId, int $studyProgramId, string $field): void
     {
-        $user = User::query()->find($userId, ['id', 'account_type', 'study_program_id', 'is_active']);
+        $user = User::query()->find($userId, ['id', 'account_type', 'study_program_id', 'is_active', 'can_supervise']);
         if ($user === null || $user->account_type !== AccountType::Lecturer || ! $user->is_active || $user->study_program_id !== $studyProgramId) {
             throw ValidationException::withMessages([
                 $field => 'Pembimbing harus dosen aktif dari prodi kelompok ini.',
+            ]);
+        }
+        if (! $user->can_supervise) {
+            throw ValidationException::withMessages([
+                $field => 'Dosen ini terdaftar sebagai Dosen Penguji saja, bukan pembimbing. Ubah perannya di Akun Pengguna (BAAF).',
             ]);
         }
     }

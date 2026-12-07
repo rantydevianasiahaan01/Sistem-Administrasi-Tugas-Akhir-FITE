@@ -8,12 +8,14 @@
         </tr>
     </x-ui.table>
     Bila tidak ada baris, kirim :empty="true" agar tampil state kosong.
+    Kolom "No" ditambahkan otomatis (CSS .fite-konten di app.css); tabel berhalaman kirim :start="$p->firstItem()".
 --}}
 @props([
     'headers' => [],
     'empty' => false,
     'emptyTitle' => 'Belum ada data',
     'emptyDescription' => null,
+    'start' => 1, // nomor baris pertama (tabel berhalaman: $paginator->firstItem())
 ])
 
 {{-- Figma "figma-proyek" > tabel B02: kartu radius 12, kepala #F8FAFC 12/500 #4B5563, baris garis #E0E6ED --}}
@@ -32,7 +34,7 @@
                         @endforeach
                     </tr>
                 </thead>
-                <tbody class="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-t [&_tr]:border-fite-divider">
+                <tbody class="[&_td]:px-4 [&_td]:py-3 [&_tr]:border-t [&_tr]:border-fite-divider" style="--fite-no-awal: {{ max(0, (int) $start - 1) }}">
                     {{ $slot }}
                 </tbody>
             </table>

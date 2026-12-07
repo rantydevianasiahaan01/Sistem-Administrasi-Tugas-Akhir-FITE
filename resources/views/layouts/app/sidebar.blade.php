@@ -41,7 +41,7 @@
             </aside>
 
             <div class="flex min-h-[calc(100dvh-72px)] min-w-0 flex-1 flex-col pb-24 lg:pb-0">
-                <div class="flex-1">
+                <div class="fite-konten flex-1">
                     {{ $slot }}
                 </div>
 
@@ -53,6 +53,9 @@
         </div>
 
         <x-modul1.bottom-nav />
+
+        {{-- Notifikasi toast untuk hasil setiap aksi (resources/js/realtime.js, masukan 7 Des 2026 no. 1). --}}
+        <flux:toast position="top end" class="pt-16 lg:pt-[72px]" />
 
         @fluxScripts
     </body>

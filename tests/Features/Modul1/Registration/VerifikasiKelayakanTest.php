@@ -135,3 +135,16 @@ it('BAAF melihat tetapi tidak dapat memutuskan; Koordinator prodi lain 403 (AC4)
     $this->getJson('/api/v1/registrations')->assertForbidden();
     expect(DB::table('ta_registrations')->where('id', $this->reg)->value('status'))->toBe('pending');
 });
+
+it('halaman Koordinator mengurutkan pendaftaran terbaru di atas dan diperbarui otomatis (masukan 13)', function () {
+    $lama = Seed::user(AccountType::Student, $this->if);
+    $baru = Seed::user(AccountType::Student, $this->if);
+    $idLama = Seed::registration($lama->id, $this->period, [], 'pending');
+    $idBaru = Seed::registration($baru->id, $this->period, [], 'eligible');
+    DB::table('ta_registrations')->where('id', $idLama)->update(['submitted_at' => now()->subDays(2)]);
+    DB::table('ta_registrations')->where('id', $idBaru)->update(['submitted_at' => now()->subMinutes(5)]);
+
+    $html = $this->actingAs($this->koor)->get(route('m1.registrations.queue'))->assertOk()->assertSee('wire:poll.15s.visible', false)->getContent();
+    expect(strpos($html, e($baru->name)))->toBeLessThan(strpos($html, e($lama->name)))
+        ->and($html)->toContain('x-data="fiteWaktu(');
+});

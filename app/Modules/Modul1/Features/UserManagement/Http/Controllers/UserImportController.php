@@ -13,15 +13,21 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Impor pengguna Excel (Route API v3 §4.2; FR-M00-03 AC1, AC2, AC5; T4-32). */
 final class UserImportController extends Controller
 {
     public function __construct(private readonly UserImportService $imports) {}
 
-    public function template(Request $request): BinaryFileResponse
+    public function template(Request $request): BinaryFileResponse|StreamedResponse
     {
         Gate::authorize('import', User::class);
+
+        if ($request->query('format') === 'csv') {
+            return response()->streamDownload(fn () => print ($this->imports->templateCsv()), 'template-impor-pengguna.csv',
+                ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
 
         return response()->download($this->imports->templatePath(), 'template-impor-pengguna.xlsx')
             ->deleteFileAfterSend();

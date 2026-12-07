@@ -9,6 +9,7 @@ use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Auth\SessionTerminator;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use App\Modules\Modul1\Features\UserManagement\Data\CreatedAccount;
 use App\Modules\Modul1\Features\UserManagement\Models\CoordinatorAccountHolder;
 use Carbon\CarbonImmutable;
@@ -34,26 +35,31 @@ final class UserAccountService
      */
     public function create(array $data, User $actor): CreatedAccount
     {
-        $type = AccountType::fromRoleName($data['role']);
+        $role = $data['role'];
+        $type = AccountRole::type($role);
         $programId = $type === AccountType::Baaf ? null : ($data['study_program_id'] ?? null);
+        $username = mb_strtolower(trim($data['username']));
 
+        if (($taken = $this->registeredUsernames([$username])) !== []) {
+            throw ValidationException::withMessages(['username' => "NIM/NIP {$username} sudah terdaftar sebagai akun {$taken[$username]}."]);
+        }
         if ($type === AccountType::Coordinator) {
             $this->assertNoOtherActiveCoordinator((int) $programId);
         }
 
         $plain = $this->passwords->generate();
 
-        $user = DB::transaction(function () use ($data, $type, $programId, $plain): User {
+        $user = DB::transaction(function () use ($data, $role, $type, $programId, $plain, $username): User {
             $user = User::query()->create([
                 'name' => $data['name'],
-                'username' => $data['username'],
+                'username' => $username,
                 'account_type' => $type,
                 'password' => $plain,
                 'study_program_id' => $programId,
                 'class' => $type === AccountType::Student ? ($data['class'] ?? null) : null,
                 'is_active' => true,
                 'must_change_password' => true,
-            ]);
+            ] + AccountRole::capabilities($role));
             $user->assignRole($type->roleName());
 
             return $user;
@@ -62,7 +68,97 @@ final class UserAccountService
         return new CreatedAccount($user->refresh(), $plain);
     }
 
-    /** @param array{name?:string, class?:string|null, study_program_id?:int|null} $data */
+    /**
+     * NIM/NIP yang sudah terdaftar (masukan 9): pembanding tanpa beda huruf besar/kecil dan, untuk NIM/NIP angka,
+     * tanpa beda nol di depan (Excel sering membuang "0" pada NIP). Hasil: username yang dicari → username terdaftar.
+     *
+     * @param  list<string>  $usernames
+     * @return array<string, string>
+     */
+    public function registeredUsernames(array $usernames): array
+    {
+        $norm = fn (string $u) => ctype_digit($u) ? (ltrim($u, '0') ?: '0') : mb_strtolower($u);
+        $wanted = [];
+        foreach ($usernames as $u) {
+            $u = mb_strtolower(trim($u));
+            if ($u !== '') {
+                $wanted[$norm($u)][] = $u;
+            }
+        }
+        if ($wanted === []) {
+            return [];
+        }
+        $keys = array_map('strval', array_keys($wanted));
+        $found = [];
+        User::query()
+            ->where(fn ($q) => $q->whereIn(DB::raw('lower(username)'), $keys)
+                ->orWhere(fn ($w) => $w->whereRaw("username ~ '^[0-9]+$'")
+                    ->whereIn(DB::raw("coalesce(nullif(ltrim(username, '0'), ''), '0')"), $keys)))
+            ->pluck('username')
+            ->each(function (string $existing) use ($norm, $wanted, &$found) {
+                foreach ($wanted[$norm(mb_strtolower($existing))] ?? [] as $u) {
+                    $found[$u] = $existing;
+                }
+            });
+
+        return $found;
+    }
+
+    /**
+     * Ubah peran (masukan 10). Kemampuan dosen (pembimbing/penguji) selalu boleh diubah. Jenis akun hanya boleh
+     * berganti bila akun belum punya data TA pada peran lamanya, agar riwayat kelompok/penilaian tidak rusak.
+     */
+    public function changeRole(User $user, string $role, ?User $actor = null, ?int $studyProgramId = null): User
+    {
+        if (! array_key_exists($role, AccountRole::OPTIONS)) {
+            throw ValidationException::withMessages(['role' => 'Peran tidak dikenal.']);
+        }
+        if ($actor !== null && $actor->id === $user->id) {
+            throw ValidationException::withMessages(['role' => 'Anda tidak dapat mengubah peran akun Anda sendiri.']);
+        }
+        $target = AccountRole::type($role);
+
+        if ($target !== $user->account_type) {
+            if (($reason = $this->roleLockReason($user)) !== null) {
+                throw ValidationException::withMessages(['role' => $reason]);
+            }
+            $programId = $target === AccountType::Baaf ? null : ($studyProgramId ?? $user->study_program_id);
+            if ($target !== AccountType::Baaf && $programId === null) {
+                throw ValidationException::withMessages(['study_program_id' => 'Pilih prodi untuk peran ini.']);
+            }
+            if ($target === AccountType::Coordinator) {
+                $this->assertNoOtherActiveCoordinator((int) $programId, $user->id);
+            }
+            $user->forceFill([
+                'account_type' => $target,
+                'study_program_id' => $programId,
+                'class' => $target === AccountType::Student ? $user->class : null,
+            ]);
+        }
+
+        DB::transaction(function () use ($user, $role, $target) {
+            $user->forceFill(AccountRole::capabilities($role))->save();
+            $user->syncRoles([$target->roleName()]);
+        });
+
+        return $user->refresh();
+    }
+
+    /** Alasan jenis akun tidak boleh diganti (sudah punya data TA), atau null bila boleh. */
+    public function roleLockReason(User $user): ?string
+    {
+        return match ($user->account_type) {
+            AccountType::Student => DB::table('ta_registrations')->where('student_id', $user->id)->exists()
+                || DB::table('group_members')->where('student_id', $user->id)->exists()
+                ? 'Mahasiswa ini sudah punya pendaftaran/kelompok TA, sehingga jenis akunnya tidak dapat diganti.' : null,
+            AccountType::Lecturer => DB::table('group_lecturers')->where('lecturer_id', $user->id)->exists()
+                ? 'Dosen ini sudah pernah ditugaskan ke kelompok TA. Ubah kemampuan pembimbing/penguji saja, atau buat akun baru.' : null,
+            AccountType::Coordinator => DB::table('ta_groups')->where('created_by', $user->id)->exists()
+                ? 'Akun Koordinator ini sudah mengelola kelompok TA, sehingga jenis akunnya tidak dapat diganti.' : null,
+            default => null,
+        };
+    }
+
     public function update(User $user, array $data): User
     {
         if (array_key_exists('study_program_id', $data)
@@ -109,31 +205,6 @@ final class UserAccountService
         if (! $active) {
             $this->sessions->terminateAll($user->id);
         }
-
-        return $user;
-    }
-
-    /**
-     * ERD v1.8.1 [D1]: account_type tetap sejak akun dibuat; satu akun = satu peran global.
-     * Endpoint PUT /admin/users/{user}/role tetap ada (Route API v3 §4.2) untuk menyamakan
-     * peran spatie dengan account_type, tetapi tidak dapat memindahkan akun ke peran lain.
-     */
-    public function changeRole(User $user, string $role): User
-    {
-        $target = AccountType::fromRoleName($role);
-
-        if ($target === AccountType::Coordinator && ! $user->isCoordinator()) {
-            throw ValidationException::withMessages([
-                'role' => 'Satu akun Koordinator aktif per prodi; buat akun terpisah.',
-            ]);
-        }
-        if ($target !== $user->account_type) {
-            throw ValidationException::withMessages([
-                'role' => 'Peran akun tidak dapat diubah setelah akun dibuat. Nonaktifkan akun ini lalu buat akun baru dengan peran yang benar.',
-            ]);
-        }
-
-        $user->syncRoles([$target->roleName()]); // memperbaiki peran spatie yang tidak sinkron
 
         return $user;
     }

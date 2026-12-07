@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\UserManagement\Livewire;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Modules\Modul1\Features\UserManagement\Services\UserImportService;
@@ -16,25 +17,29 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 /**
- * Kelola Akun BAAF (Figma B02; FR-M00-02 akun, FR-M00-03 reset kata sandi, impor Excel, pemegang
- * akun Koordinator). Memakai UserAccountService/UserImportService yang sama dengan API /admin/users.
- * Kata sandi awal/reset hanya tampil sekali di layar ($credential) dan diserahkan langsung oleh BAAF.
+ * Akun Pengguna (BAAF, FR-M00-03; Figma B02 + modal B02_02).
+ * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, reset kata sandi. Akun BAAF sendiri hanya bisa direset.
+ * Tab Impor: unggah .xlsx/.csv → draf pratinjau → konfirmasi; riwayat impor beserta akun yang dibuat.
  */
 final class Accounts extends Component
 {
     use WithFileUploads;
     use WithPagination;
 
+    #[Url]
     public string $tab = 'daftar';
 
     // Filter daftar
+    #[Url(as: 'cari')]
     public string $search = '';
 
+    #[Url(as: 'peran')]
     public string $role = '';
 
     public string $program = '';
@@ -68,6 +73,8 @@ final class Accounts extends Component
 
     public ?int $importId = null;
 
+    public ?int $historyOpen = null;
+
     /** @var array{title: string, username: string, password: string}|null tampil sekali */
     public ?array $credential = null;
 
@@ -78,6 +85,8 @@ final class Accounts extends Component
     public function mount(): void
     {
         Gate::authorize('viewAny', User::class);
+        // Draf impor terakhir yang belum dikonfirmasi langsung ditampilkan lagi.
+        $this->importId = UserImport::query()->where('imported_by', $this->actor()->id)->where('status', 'draft')->latest('id')->value('id');
     }
 
     public function updating(string $field): void
@@ -101,7 +110,7 @@ final class Accounts extends Component
         $this->editingId = $user->id;
         $this->name = $user->name;
         $this->username = $user->username;
-        $this->formRole = (string) $user->account_type->roleName();
+        $this->formRole = AccountRole::of($user);
         $this->formProgram = (string) ($user->study_program_id ?? '');
         $this->formClass = (string) ($user->class ?? '');
         $this->showForm = true;
@@ -111,14 +120,20 @@ final class Accounts extends Component
     {
         $this->notice = $this->problem = null;
         $this->username = mb_strtolower(trim($this->username));
+        $needsProgram = AccountRole::type($this->formRole) !== AccountType::Baaf;
 
         if ($this->editingId === null) {
             Gate::authorize('create', User::class);
             $this->validate([
                 'name' => ['required', 'string', 'max:150'],
-                'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', Rule::unique('users', 'username')],
-                'formRole' => ['required', Rule::in(AccountType::assignableRoleNames())],
-                'formProgram' => [Rule::requiredIf($this->formRole !== 'baaf'), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
+                'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', function ($attr, $value, $fail) use ($accounts) {
+                    // NIM/NIP sudah terdaftar (termasuk beda huruf besar/kecil atau nol di depan) → tolak, jangan gandakan.
+                    if (($taken = $accounts->registeredUsernames([(string) $value])) !== []) {
+                        $fail('NIM/NIP sudah terdaftar sebagai akun '.reset($taken).'.');
+                    }
+                }],
+                'formRole' => ['required', Rule::in(AccountRole::keys())],
+                'formProgram' => [Rule::requiredIf($needsProgram), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
                 'formClass' => ['nullable', 'string', 'max:20'],
             ], $this->messages(), $this->attributesLabels());
 
@@ -127,29 +142,47 @@ final class Accounts extends Component
                     'name' => $this->name,
                     'username' => $this->username,
                     'role' => $this->formRole,
-                    'study_program_id' => $this->formRole === 'baaf' ? null : (int) $this->formProgram,
+                    'study_program_id' => $needsProgram ? (int) $this->formProgram : null,
                     'class' => $this->formClass ?: null,
                 ], $this->actor());
+            } catch (ValidationException $e) {
+                $this->addError('username', collect($e->errors())->flatten()->first());
+
+                return;
             } catch (RuleViolationException $e) {
                 $this->problem = $e->getMessage();
 
                 return;
             }
             $this->credential = ['title' => 'Akun dibuat', 'username' => $created->user->username, 'password' => $created->plainPassword];
-            $this->notice = "Akun {$created->user->name} dibuat. Serahkan kata sandi awal secara langsung; pengguna wajib menggantinya saat login pertama.";
+            $this->notice = "Akun {$created->user->name} dibuat sebagai ".AccountRole::label($created->user).'. Serahkan kata sandi awal secara langsung; pengguna wajib menggantinya saat login pertama.';
         } else {
             $user = $this->target($this->editingId);
             $this->validate([
                 'name' => ['required', 'string', 'max:150'],
-                'formProgram' => [Rule::requiredIf(! $user->isBaaf()), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
+                'formRole' => ['required', Rule::in(AccountRole::keys())],
+                'formProgram' => [Rule::requiredIf($needsProgram), 'nullable', 'integer', Rule::exists('study_programs', 'id')],
                 'formClass' => ['nullable', 'string', 'max:20'],
             ], $this->messages(), $this->attributesLabels());
-            $accounts->update($user, array_filter([
-                'name' => $this->name,
-                'study_program_id' => $user->isBaaf() ? null : (int) $this->formProgram,
-                'class' => $this->formClass ?: null,
-            ], fn ($v, $k) => $k !== 'study_program_id' || $v !== null, ARRAY_FILTER_USE_BOTH));
-            $this->notice = "Akun {$user->name} diperbarui.";
+            try {
+                if ($this->formRole !== AccountRole::of($user)) {
+                    $user = $accounts->changeRole($user, $this->formRole, $this->actor(), $needsProgram ? (int) $this->formProgram : null);
+                }
+                $accounts->update($user, array_filter([
+                    'name' => $this->name,
+                    'study_program_id' => $needsProgram ? (int) $this->formProgram : null,
+                    'class' => $this->formClass ?: null,
+                ], fn ($v, $k) => $k !== 'study_program_id' || $v !== null, ARRAY_FILTER_USE_BOTH));
+            } catch (ValidationException $e) {
+                $this->addError('formRole', collect($e->errors())->flatten()->first());
+
+                return;
+            } catch (RuleViolationException $e) {
+                $this->problem = $e->getMessage();
+
+                return;
+            }
+            $this->notice = "Akun {$user->name} diperbarui (".AccountRole::label($user->refresh()).').';
         }
         $this->closePanels(keepCredential: true);
     }
@@ -170,14 +203,15 @@ final class Accounts extends Component
 
     public function startReset(int $id): void
     {
-        $this->target($id);
+        $user = User::query()->findOrFail($id);
+        Gate::authorize('resetPassword', $user);
         $this->closePanels();
         $this->resetId = $id;
     }
 
     public function confirmReset(UserAccountService $accounts): void
     {
-        $user = $this->target((int) $this->resetId);
+        $user = User::query()->findOrFail((int) $this->resetId);
         Gate::authorize('resetPassword', $user);
         $this->validate([
             'identityVerified' => ['accepted'],
@@ -190,17 +224,69 @@ final class Accounts extends Component
         $this->closePanels(keepCredential: true);
     }
 
+    /** Langkah 1 impor: baca berkas menjadi draf pratinjau (belum membuat akun). */
     public function startImport(UserImportService $imports): void
     {
         Gate::authorize('import', User::class);
+        $this->notice = $this->problem = null;
         $this->validate([
             'importFile' => ['required', 'file', 'max:5120', 'extensions:xlsx,csv'],
         ], ['importFile.required' => 'Pilih berkas .xlsx atau .csv.', 'importFile.extensions' => 'File harus .xlsx atau .csv.']);
 
-        $import = $imports->start($this->importFile, $this->actor());
-        $this->importId = $import->id;
+        try {
+            $draft = $imports->draft($this->importFile, $this->actor());
+        } catch (ValidationException $e) {
+            $this->addError('importFile', collect($e->errors())->flatten()->first());
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('importFile', 'Berkas tidak dapat dibaca. Pastikan memakai template .xlsx/.csv dari halaman ini.');
+
+            return;
+        }
+        $this->importId = $draft->id;
         $this->importFile = null;
-        $this->notice = 'Impor dimulai. Status di bawah diperbarui otomatis.';
+        $ready = $draft->total_rows - $draft->failed_count;
+        $this->notice = "Draf impor disimpan: {$ready} akun siap dibuat dari {$draft->total_rows} baris. Periksa lalu konfirmasi.";
+    }
+
+    /** Langkah 2 impor: buat akun dari baris yang siap. */
+    public function confirmImport(UserImportService $imports): void
+    {
+        Gate::authorize('import', User::class);
+        $this->notice = $this->problem = null;
+        $import = UserImport::query()->findOrFail((int) $this->importId);
+        try {
+            $imports->confirm($import, $this->actor());
+        } catch (RuleViolationException $e) {
+            $this->problem = $e->getMessage();
+
+            return;
+        }
+        $this->historyOpen = $import->id;
+        $this->notice = "Impor selesai: {$import->success_count} akun dibuat, {$import->failed_count} baris dilewati. Unduh kata sandi awal sekarang (hanya sekali).";
+    }
+
+    public function cancelImport(UserImportService $imports): void
+    {
+        Gate::authorize('import', User::class);
+        if ($this->importId) {
+            $imports->cancel(UserImport::query()->findOrFail($this->importId));
+        }
+        $this->importId = null;
+        $this->notice = 'Draf impor dibatalkan. Tidak ada akun yang dibuat.';
+    }
+
+    public function openDraft(int $id): void
+    {
+        $this->importId = $id;
+        $this->tab = 'impor';
+    }
+
+    public function toggleHistory(int $id): void
+    {
+        $this->historyOpen = $this->historyOpen === $id ? null : $id;
     }
 
     public function closePanels(bool $keepCredential = false): void
@@ -213,25 +299,44 @@ final class Accounts extends Component
         $this->resetValidation();
     }
 
-    public function render(): View
+    public function render(UserImportService $imports, UserAccountService $accounts): View
     {
         $users = User::query()
             ->where('account_type', '<>', AccountType::Service->value)
             ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
-            ->when($this->role !== '', fn ($q) => $q->where('account_type', AccountType::fromRoleName($this->role)->value))
+            ->when($this->role !== '', fn ($q) => match ($this->role) {
+                'dosen_pembimbing' => $q->where('account_type', AccountType::Lecturer->value)->where('can_supervise', true),
+                'dosen_penguji' => $q->where('account_type', AccountType::Lecturer->value)->where('can_examine', true),
+                default => $q->where('account_type', AccountRole::type($this->role)->value),
+            })
             ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
             ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'))
             ->orderBy('account_type')->orderBy('name')
             ->paginate(15);
 
+        // Penugasan nyata dosen di kelompok TA (masukan 6): jumlah kelompok sebagai pembimbing / penguji, satu query.
+        $assignments = [];
+        foreach (DB::table('group_lecturers')->whereIn('lecturer_id', $users->getCollection()->pluck('id'))->where('is_active', true)
+            ->selectRaw("lecturer_id, case when role in ('supervisor_1','supervisor_2') then 'pembimbing' else 'penguji' end as kind, count(distinct ta_group_id) as n")
+            ->groupByRaw('1, 2')->get() as $a) {
+            $assignments[(int) $a->lecturer_id][$a->kind] = (int) $a->n;
+        }
+
         $programs = DB::table('study_programs')->orderBy('code')->get(['id', 'code', 'name']);
+        $editing = $this->editingId ? User::query()->find($this->editingId) : null;
 
         return view('modul1-user-management::livewire.accounts', [
             'users' => $users,
+            'assignments' => $assignments,
             'programs' => $programs,
             'programCodes' => $programs->pluck('code', 'id'),
             'import' => $this->importId ? UserImport::query()->find($this->importId) : null,
-            'roles' => ['mahasiswa' => 'Mahasiswa', 'dosen' => 'Dosen', 'koordinator' => 'Koordinator TA', 'baaf' => 'BAAF'],
+            'history' => $this->tab === 'impor' ? $imports->history() : collect(),
+            'roles' => array_map(fn ($o) => $o['label'], AccountRole::OPTIONS),
+            'filterRoles' => ['mahasiswa' => 'Mahasiswa', 'dosen' => 'Semua dosen', 'dosen_pembimbing' => 'Dosen Pembimbing',
+                'dosen_penguji' => 'Dosen Penguji', 'koordinator' => 'Koordinator TA', 'baaf' => 'BAAF'],
+            'roleLock' => $roleLock = $editing ? $accounts->roleLockReason($editing) : null,
+            'lockedType' => $roleLock !== null ? $editing->account_type : null, // jenis akun terkunci: hanya kemampuan dosen yang boleh diubah
             'me' => $this->actor(),
         ]);
     }
@@ -254,8 +359,7 @@ final class Accounts extends Component
     protected function messages(): array
     {
         return [
-            'username.regex' => 'Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.',
-            'username.unique' => 'Username sudah terdaftar.',
+            'username.regex' => 'NIM/NIP 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.',
             'formProgram.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
         ];
     }
@@ -263,6 +367,6 @@ final class Accounts extends Component
     /** @return array<string, string> */
     private function attributesLabels(): array
     {
-        return ['name' => 'nama', 'formRole' => 'peran', 'formProgram' => 'prodi', 'formClass' => 'kelas'];
+        return ['name' => 'nama', 'username' => 'NIM/NIP', 'formRole' => 'peran', 'formProgram' => 'prodi', 'formClass' => 'kelas'];
     }
 }

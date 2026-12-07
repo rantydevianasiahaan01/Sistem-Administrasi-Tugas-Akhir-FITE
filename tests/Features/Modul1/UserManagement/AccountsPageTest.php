@@ -64,7 +64,10 @@ it('ubah nama, nonaktifkan lalu aktifkan; tidak bisa menonaktifkan diri sendiri'
     Livewire::test(Accounts::class)->call('toggleActive', $this->mhs->id)->assertSee('diaktifkan');
     expect($this->mhs->refresh()->is_active)->toBeTrue();
 
-    Livewire::test(Accounts::class)->call('toggleActive', $this->baaf->id)->assertSee('tidak dapat menonaktifkan akun Anda sendiri');
+    // BAAF tidak dapat mengubah / menonaktifkan akunnya sendiri; tombolnya pun tidak tampil (hanya Reset sandi).
+    Livewire::test(Accounts::class)->call('toggleActive', $this->baaf->id)->assertForbidden();
+    Livewire::test(Accounts::class)->call('edit', $this->baaf->id)->assertForbidden();
+    Livewire::test(Accounts::class)->call('startReset', $this->baaf->id)->assertOk()->assertSee('(akun Anda)');
 });
 
 it('reset kata sandi wajib verifikasi identitas', function () {
@@ -96,6 +99,6 @@ it('tampilan sesuai Figma B02: judul Akun Pengguna, tanpa tab Pemegang akun Koor
 
     $mhs = Seed::user(AccountType::Student, $this->if);
     Livewire::test(Accounts::class)->call('edit', $mhs->id)
-        ->assertSee('Ubah akun '.$mhs->username)
-        ->assertSee('Koordinator TA memakai akun khusus terpisah.');
+        ->assertSee('Ubah akun')->assertSee($mhs->username.' · NIM/NIP tidak dapat diubah')
+        ->assertSee('Dosen Pembimbing')->assertSee('Dosen Penguji');
 });

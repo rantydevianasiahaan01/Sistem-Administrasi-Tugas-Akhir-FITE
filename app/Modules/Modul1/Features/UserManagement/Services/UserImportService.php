@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Services;
 
+use App\Contracts\Modul1\Common\Reason;
+use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use App\Modules\Modul1\Features\UserManagement\Jobs\ProcessUserImport;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Shared\Spreadsheet\SpreadsheetReader;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 use Throwable;
 
@@ -33,13 +38,16 @@ use Throwable;
  */
 final class UserImportService
 {
-    public const HEADERS = ['username', 'nama', 'peran', 'kode_prodi', 'kelas'];
+    /** Kolom template = kolom Daftar akun (masukan 7): NIM/NIP · Nama · Peran · Prodi · Kelas. */
+    public const TEMPLATE_HEADERS = ['NIM/NIP', 'Nama', 'Peran', 'Prodi', 'Kelas'];
 
-    private const ROLE_MAP = [
-        'mahasiswa' => AccountType::Student,
-        'dosen' => AccountType::Lecturer,
-        'dosen pembimbing' => AccountType::Lecturer,
-        'dosen penguji' => AccountType::Lecturer,
+    /** Nama kolom yang diterima (sudah dinormalkan pembaca): template baru maupun lama. */
+    private const COLUMN_ALIASES = [
+        'username' => ['nim_nip', 'nim', 'nip', 'username', 'nama_pengguna'],
+        'nama' => ['nama', 'name', 'nama_lengkap'],
+        'peran' => ['peran', 'role'],
+        'kode_prodi' => ['prodi', 'kode_prodi', 'program_studi'],
+        'kelas' => ['kelas', 'class'],
     ];
 
     public function __construct(
@@ -47,19 +55,105 @@ final class UserImportService
         private readonly SpreadsheetWriter $writer,
         private readonly PasswordGenerator $passwords,
         private readonly PeriodReader $periods,
+        private readonly UserAccountService $accounts,
     ) {}
 
     /** @return string path .xlsx sementara */
     public function templatePath(): string
     {
-        return $this->writer->write(
-            ['Username', 'Nama', 'Peran', 'Kode Prodi', 'Kelas'],
-            [
-                ['11s20001', 'Contoh Mahasiswa', 'Mahasiswa', 'IF', '13IF1'],
-                ['0309198801', 'Contoh Dosen', 'Dosen Pembimbing', 'IF', ''],
-            ],
-            'Impor Pengguna',
-        );
+        return $this->writer->write(self::TEMPLATE_HEADERS, self::templateRows(), 'Impor Pengguna');
+    }
+
+    /** Template .csv (pemisah koma, UTF-8 dengan BOM agar terbaca benar di Excel). */
+    public function templateCsv(): string
+    {
+        $out = fopen('php://temp', 'r+');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, self::TEMPLATE_HEADERS, ',', '"', '');
+        foreach (self::templateRows() as $r) {
+            fputcsv($out, $r, ',', '"', '');
+        }
+        rewind($out);
+
+        return (string) stream_get_contents($out);
+    }
+
+    /** @return list<list<string>> */
+    private static function templateRows(): array
+    {
+        return [
+            ['11s20001', 'Contoh Mahasiswa', 'Mahasiswa', 'S1IF', '13IF1'],
+            ['0309198801', 'Contoh Dosen Pembimbing', 'Dosen Pembimbing', 'S1IF', ''],
+            ['0309198802', 'Contoh Dosen Penguji', 'Dosen Penguji', 'S1IF', ''],
+            ['0309198803', 'Contoh Dosen', 'Dosen', 'S1IF', ''],
+        ];
+    }
+
+    /**
+     * Langkah 1 impor lewat halaman (masukan 8): baca berkas dan simpan sebagai DRAF berisi pratinjau tiap baris.
+     * Belum ada akun yang dibuat sampai draf dikonfirmasi.
+     */
+    public function draft(UploadedFile $file, User $actor): UserImport
+    {
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'xlsx');
+        $rows = $this->reader->read($file->getRealPath(), $ext);
+        if (count($rows) > 500) {
+            throw ValidationException::withMessages(['importFile' => 'Maksimal 500 baris per impor.']);
+        }
+        if ($rows === []) {
+            throw ValidationException::withMessages(['importFile' => 'Berkas tidak berisi baris data di bawah judul kolom.']);
+        }
+        $preview = $this->preview($rows);
+
+        return UserImport::query()->create([
+            'imported_by' => $actor->id,
+            'file_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+            'status' => 'draft',
+            'total_rows' => count($rows),
+            'success_count' => 0,
+            'failed_count' => count(array_filter($preview, fn ($r) => $r['status'] !== 'ok')),
+            'preview_rows' => $preview,
+        ]);
+    }
+
+    /** Langkah 2: buat akun untuk baris "siap" dari draf. NIM/NIP yang sudah terdaftar dilewati, tidak ditimpa. */
+    public function confirm(UserImport $import, User $actor): UserImport
+    {
+        if ($import->status !== 'draft') {
+            throw new RuleViolationException('Draf impor ini sudah diproses.', [new Reason('not_draft', 'Draf impor ini sudah diproses atau dibatalkan.')]);
+        }
+        // Validasi ulang terhadap database terkini: akun bisa saja dibuat orang lain sejak draf disimpan.
+        $rows = array_map(fn ($r) => ['row' => $r['row'], 'values' => $r['values']], $import->preview_rows ?? []);
+        $preview = $this->preview($rows);
+        $valid = array_map(fn ($r) => $r['record'], array_values(array_filter($preview, fn ($r) => $r['status'] === 'ok')));
+        $credentials = $this->insert($valid);
+
+        if ($credentials !== []) {
+            Storage::disk('local')->put($this->credentialsPath($import), Crypt::encryptString(json_encode($credentials, JSON_THROW_ON_ERROR)));
+        }
+        $import->forceFill([
+            'status' => 'done',
+            'preview_rows' => $preview,
+            'success_count' => count($valid),
+            'failed_count' => count($preview) - count($valid),
+            'failed_rows' => $this->failedFrom($preview),
+            'created_accounts' => array_map(fn ($r) => ['username' => $r['username'], 'name' => $r['name'], 'role' => $r['role']], $valid),
+        ])->save();
+
+        return $import;
+    }
+
+    public function cancel(UserImport $import): void
+    {
+        if ($import->status === 'draft') {
+            $import->forceFill(['status' => 'cancelled'])->save();
+        }
+    }
+
+    /** @return Collection<int, UserImport> riwayat impor terbaru di atas */
+    public function history(int $limit = 20)
+    {
+        return UserImport::query()->with('importer:id,name')->where('status', '!=', 'cancelled')->latest('id')->limit($limit)->get();
     }
 
     /** Menyimpan file unggahan lalu menjadwalkan pemrosesan (202 + import_id). */
@@ -86,7 +180,9 @@ final class UserImportService
 
         try {
             $rows = $this->reader->read(Storage::disk('local')->path($source), $extension);
-            [$valid, $failed] = $this->validateRows($rows);
+            $preview = $this->preview($rows);
+            $valid = array_map(fn ($r) => $r['record'], array_values(array_filter($preview, fn ($r) => $r['status'] === 'ok')));
+            $failed = $this->failedFrom($preview);
             $credentials = $this->insert($valid);
 
             if ($credentials !== []) {
@@ -101,6 +197,8 @@ final class UserImportService
                 'success_count' => count($valid),
                 'failed_count' => count($failed),
                 'failed_rows' => $failed,
+                'preview_rows' => $preview,
+                'created_accounts' => array_map(fn ($r) => ['username' => $r['username'], 'name' => $r['name'], 'role' => $r['role']], $valid),
                 'status' => 'done',
             ])->save();
         } catch (Throwable $e) {
@@ -155,89 +253,103 @@ final class UserImportService
     }
 
     /**
+     * Pratinjau tiap baris: status ok (akan dibuat), exists (NIM/NIP sudah terdaftar → dilewati, tidak ditimpa), atau error.
+     *
      * @param  list<array{row:int, values:array<string,string>}>  $rows
-     * @return array{0: list<array<string,mixed>>, 1: list<array{row:int, reasons:list<string>}>}
+     * @return list<array{row:int, values:array<string,string>, username:string, name:string, role:?string, role_label:string,
+     *     program:string, class:string, status:string, reasons:list<string>, record:?array<string,mixed>}>
      */
-    private function validateRows(array $rows): array
+    private function preview(array $rows): array
     {
         $programs = [];
         foreach ($this->periods->studyPrograms(false) as $p) {
             $programs[strtoupper($p->code)] = $p->id;
+            $programs[strtoupper(preg_replace('/^S1/i', '', $p->code) ?? '')] ??= $p->id; // "IF" = "S1IF"
         }
-
-        $usernames = array_values(array_filter(array_map(
-            fn ($r) => mb_strtolower(trim($r['values']['username'] ?? '')),
-            $rows,
-        )));
-        $existing = $usernames === [] ? [] : array_flip(
-            User::query()->whereIn('username', $usernames)->pluck('username')->all()
-        );
-
-        $seen = [];
-        $valid = [];
-        $failed = [];
-
-        foreach ($rows as $r) {
-            $v = $r['values'];
-            $reasons = [];
-
-            $username = mb_strtolower(trim($v['username'] ?? ''));
-            $name = trim($v['nama'] ?? '');
-            $roleText = mb_strtolower(trim($v['peran'] ?? ''));
-            $code = strtoupper(trim($v['kode_prodi'] ?? ''));
-            $class = trim($v['kelas'] ?? '');
-
-            if ($username === '') {
-                $reasons[] = 'Username wajib diisi.';
-            } elseif (! preg_match('/^[a-z0-9._-]{3,30}$/', $username)) {
-                $reasons[] = 'Username 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
-            } elseif (isset($existing[$username])) {
-                $reasons[] = 'Username sudah terdaftar.';
-            } elseif (isset($seen[$username])) {
-                $reasons[] = "Username ganda di file (sama dengan baris {$seen[$username]}).";
+        $pick = function (array $v, string $field): string {
+            foreach (self::COLUMN_ALIASES[$field] as $alias) {
+                if (isset($v[$alias]) && trim((string) $v[$alias]) !== '') {
+                    return trim((string) $v[$alias]);
+                }
             }
 
+            return '';
+        };
+        $usernames = array_map(fn ($r) => mb_strtolower($pick($r['values'], 'username')), $rows);
+        $existing = $this->accounts->registeredUsernames($usernames);
+
+        $seen = [];
+        $out = [];
+        foreach ($rows as $r) {
+            $v = $r['values'];
+            $username = mb_strtolower($pick($v, 'username'));
+            $name = $pick($v, 'nama');
+            $roleText = $pick($v, 'peran');
+            $code = strtoupper($pick($v, 'kode_prodi'));
+            if (! isset($programs[$code]) && isset($programs[preg_replace('/^S1/', '', $code) ?? ''])) {
+                $code = preg_replace('/^S1/', '', $code) ?? $code; // "S1IF" juga cocok dengan kode "IF"
+            }
+            $class = $pick($v, 'kelas');
+            $role = AccountRole::fromText($roleText);
+            $reasons = [];
+            $status = 'ok';
+
+            if ($username === '') {
+                $reasons[] = 'NIM/NIP wajib diisi.';
+            } elseif (! preg_match('/^[a-z0-9._-]{3,30}$/', $username)) {
+                $reasons[] = 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
+            } elseif (isset($existing[$username])) {
+                $status = 'exists';
+                $reasons[] = "Sudah terdaftar sebagai akun {$existing[$username]} — dilewati, tidak ditimpa.";
+            } elseif (isset($seen[$username])) {
+                $status = 'exists';
+                $reasons[] = "NIM/NIP ganda di berkas (sama dengan baris {$seen[$username]}) — dilewati.";
+            }
             if ($name === '') {
                 $reasons[] = 'Nama wajib diisi.';
             } elseif (mb_strlen($name) > 150) {
                 $reasons[] = 'Nama maksimal 150 karakter.';
             }
-
-            $type = self::ROLE_MAP[$roleText] ?? null;
-            if ($type === null) {
-                $reasons[] = in_array($roleText, ['koordinator', 'koordinator ta', 'baaf'], true)
-                    ? 'Akun Koordinator TA dan BAAF tidak dibuat lewat impor.'
-                    : 'Peran harus Mahasiswa, Dosen, Dosen Pembimbing, atau Dosen Penguji.';
+            if ($role === null) {
+                $reasons[] = 'Peran harus Mahasiswa, Dosen, Dosen Pembimbing, atau Dosen Penguji.';
+            } elseif (! in_array($role, AccountRole::IMPORTABLE, true)) {
+                $reasons[] = 'Akun Koordinator TA dan BAAF dibuat satu per satu lewat tombol Buat akun, tidak lewat impor.';
             }
-
             if ($code === '' || ! isset($programs[$code])) {
-                $reasons[] = 'Kode prodi tidak dikenal (contoh: IF, SI, TE).';
+                $reasons[] = 'Prodi tidak dikenal (contoh: S1IF, S1SI, S1TE).';
             }
-
             if (mb_strlen($class) > 20) {
                 $reasons[] = 'Kelas maksimal 20 karakter.';
             }
-
             if ($username !== '' && ! isset($seen[$username])) {
                 $seen[$username] = $r['row'];
             }
-
-            if ($reasons !== []) {
-                $failed[] = ['row' => $r['row'], 'reasons' => $reasons];
-
-                continue;
+            if ($status === 'ok' && $reasons !== []) {
+                $status = 'error';
+            } elseif ($status === 'exists' && count($reasons) > 1) {
+                $status = 'error';
             }
 
-            $valid[] = [
-                'username' => $username,
-                'name' => $name,
-                'type' => $type,
-                'study_program_id' => $programs[$code],
-                'class' => $type === AccountType::Student && $class !== '' ? $class : null,
+            $out[] = [
+                'row' => $r['row'], 'values' => $v, 'username' => $username, 'name' => $name, 'role' => $role,
+                'role_label' => $role !== null ? AccountRole::OPTIONS[$role]['label'] : ($roleText !== '' ? $roleText : '—'),
+                'program' => $code, 'class' => $class, 'status' => $status, 'reasons' => $reasons,
+                'record' => $status === 'ok' ? [
+                    'username' => $username, 'name' => $name, 'role' => $role, 'type' => AccountRole::type($role),
+                    'study_program_id' => $programs[$code],
+                    'class' => AccountRole::type($role) === AccountType::Student && $class !== '' ? $class : null,
+                ] : null,
             ];
         }
 
-        return [$valid, $failed];
+        return $out;
+    }
+
+    /** @param list<array<string,mixed>> $preview @return list<array{row:int, reasons:list<string>}> */
+    private function failedFrom(array $preview): array
+    {
+        return array_values(array_map(fn ($r) => ['row' => $r['row'], 'reasons' => $r['reasons']],
+            array_filter($preview, fn ($r) => $r['status'] !== 'ok')));
     }
 
     /**
@@ -249,6 +361,9 @@ final class UserImportService
      */
     private function insert(array $valid): array
     {
+        // Pengaman terakhir (masukan 9): jangan pernah menimpa / menggandakan NIM/NIP yang sudah ada.
+        $taken = $this->accounts->registeredUsernames(array_column($valid, 'username'));
+        $valid = array_values(array_filter($valid, fn ($r) => ! isset($taken[$r['username']])));
         if ($valid === []) {
             return [];
         }
@@ -267,6 +382,8 @@ final class UserImportService
                         'username' => $row['username'],
                         'name' => $row['name'],
                         'account_type' => $row['type']->value,
+                        'can_supervise' => AccountRole::capabilities($row['role'])['can_supervise'],
+                        'can_examine' => AccountRole::capabilities($row['role'])['can_examine'],
                         'password' => Hash::driver('bcrypt')->make($plain, ['rounds' => $rounds]),
                         'study_program_id' => $row['study_program_id'],
                         'class' => $row['class'],

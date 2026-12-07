@@ -170,3 +170,40 @@ select:focus[data-flux-control] {
 }
 
 [x-cloak] { display: none !important; }
+
+/*
+ * Nomor baris otomatis di setiap tabel aplikasi (masukan 7 Des 2026 no. 4). CSS saja, jadi tetap benar saat Livewire
+ * memperbarui isi tabel. Kolom "No" disisipkan sebagai sel semu di awal tiap baris. Tabel berhalaman memberi titik
+ * awal lewat --fite-no-awal (x-ui.table :start). Tidak berlaku untuk tabel atau baris bertanda data-no-number dan
+ * baris penuh (colspan) seperti keadaan kosong.
+ */
+.fite-konten table:not([data-no-number]) > tbody {
+    counter-reset: fite-baris var(--fite-no-awal, 0);
+}
+.fite-konten table:not([data-no-number]) > thead > tr::before,
+.fite-konten table:not([data-no-number]) > tbody > tr::before {
+    display: table-cell;
+    width: 1%;
+    padding-inline: 16px 4px;
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fite-text-secondary);
+}
+.fite-konten table:not([data-no-number]) > thead > tr::before {
+    content: 'No';
+    vertical-align: middle;
+    font-size: 12px;
+    font-weight: 500;
+}
+.fite-konten table:not([data-no-number]) > tbody > tr::before {
+    counter-increment: fite-baris;
+    content: counter(fite-baris);
+    padding-block: 12px;
+    vertical-align: inherit; /* ikut perataan baris (tengah, atau atas untuk baris align-top) */
+    font-size: 13px;
+}
+.fite-konten table:not([data-no-number]) > tbody > tr:is([data-no-number], :has(> td[colspan]))::before {
+    counter-increment: none;
+    content: '';
+}

@@ -1,5 +1,6 @@
-{{-- Figma K02 / HTML v6 #/koor/pendaftaran: "Antrean Verifikasi Pendaftaran" → "Antrean kelayakan". --}}
-<div>
+{{-- Figma K02 / HTML v6 #/koor/pendaftaran: "Antrean Verifikasi Pendaftaran" → "Antrean kelayakan".
+     Terbaru di atas dan diperbarui otomatis tiap 15 detik (masukan 12–13). --}}
+<div wire:poll.15s.visible>
     <x-ui.page-header title="Antrean Verifikasi Pendaftaran" :description="'Pendaftaran TA prodi '.($prodi ?? 'Anda').' periode aktif.'" />
 
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -30,12 +31,12 @@
                     <th class="p-4 text-right font-medium">Aksi</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody style="--fite-no-awal: {{ max(0, ($page->firstItem() ?? 1) - 1) }}">
                 @forelse ($page as $r)
                     <tr wire:key="reg-{{ $r->id }}" @class(['border-t border-fite-divider', 'bg-fite-tint/40' => $r->status === 'pending'])>
                         <td class="p-4 font-medium text-fite-text">{{ $r->student?->name }}</td>
                         <td class="p-4">{{ $r->student?->username }}</td>
-                        <td class="p-4 text-xs text-fite-text-secondary">{{ \App\Shared\Support\TanggalWib::singkat($r->submitted_at) }}</td>
+                        <td class="p-4 text-xs text-fite-text-secondary"><x-ui.waktu :at="$r->submitted_at" /></td>
                         <td class="p-4"><x-ui.badge-status :status="$r->status" dot /></td>
                         <td class="p-4 text-right">
                             @if ($r->status === 'pending' && auth()->user()->can('verify', $r))

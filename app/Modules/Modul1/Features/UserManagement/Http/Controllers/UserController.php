@@ -79,7 +79,8 @@ final class UserController extends Controller
 
     public function updateRole(ChangeUserRoleRequest $request, User $user): UserResource
     {
-        return new UserResource($this->accounts->changeRole($user, $request->string('role')->toString()));
+        return new UserResource($this->accounts->changeRole($user, $request->string('role')->toString(), $request->user(),
+            $request->integer('study_program_id') ?: null));
     }
 
     public function resetPassword(ResetPasswordRequest $request, User $user): JsonResponse

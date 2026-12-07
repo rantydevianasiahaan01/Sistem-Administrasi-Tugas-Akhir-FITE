@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\UserManagement\Http\Resources;
 
 use App\Models\User;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +20,9 @@ final class UserResource extends JsonResource
             'username' => $this->username,
             'name' => $this->name,
             'role' => $this->account_type->roleName(),
+            'account_role' => AccountRole::of($this->resource), // termasuk dosen_pembimbing / dosen_penguji
+            'can_supervise' => (bool) $this->can_supervise,
+            'can_examine' => (bool) $this->can_examine,
             'role_label' => $this->account_type->label(),
             'study_program_id' => $this->study_program_id,
             'class' => $this->class,

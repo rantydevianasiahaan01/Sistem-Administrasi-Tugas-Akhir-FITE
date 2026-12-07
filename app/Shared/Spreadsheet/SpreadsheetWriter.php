@@ -63,7 +63,8 @@ final class SpreadsheetWriter
 
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            .'<cols><col min="1" max="'.max(1, count($headers)).'" width="24" customWidth="1"/></cols><sheetData>';
+            // style="2" = format Teks untuk seluruh kolom: nilai yang diketik pengguna (NIM/NIP berawalan 0) tidak diubah jadi angka.
+            .'<cols><col min="1" max="'.max(1, count($headers)).'" width="24" customWidth="1" style="2"/></cols><sheetData>';
         $xml .= $this->row(1, $headers, 1);
         foreach (array_values($rows) as $i => $row) {
             $xml .= $this->row($i + 2, $row, 2);

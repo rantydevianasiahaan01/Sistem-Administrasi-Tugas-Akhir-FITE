@@ -131,6 +131,9 @@ final class GroupChangeService
             if ($l === null || $l->account_type !== AccountType::Lecturer || ! $l->is_active || $l->study_program_id !== $programId) {
                 $fail('Dosen pengganti harus dosen aktif prodi ini.');
             }
+            if (! $l->can_supervise) {
+                $fail('Dosen pengganti terdaftar sebagai Dosen Penguji saja, bukan pembimbing.');
+            }
             $other = GroupLecturer::query()->where('ta_group_id', $groupId)->where('is_active', true)
                 ->whereIn('role', ['supervisor_1', 'supervisor_2'])->where('role', '!=', $p['role'])->value('lecturer_id');
             $current = GroupLecturer::query()->where('ta_group_id', $groupId)->where('is_active', true)->where('role', $p['role'])->value('lecturer_id');

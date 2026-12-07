@@ -28,9 +28,10 @@ final class UserManagementPolicy
         return $this->isBaaf($actor);
     }
 
+    /** Ubah data, peran, dan status akun. BAAF tidak dapat mengubah atau menonaktifkan akunnya sendiri (masukan 11). */
     public function update(User $actor, User $target): bool
     {
-        return $this->isBaaf($actor) && ! $this->isServiceAccount($target);
+        return $this->isBaaf($actor) && ! $this->isServiceAccount($target) && $actor->id !== $target->id;
     }
 
     public function assignRole(User $actor, User $target): bool
@@ -38,9 +39,10 @@ final class UserManagementPolicy
         return $this->update($actor, $target);
     }
 
+    /** Reset kata sandi: satu-satunya tindakan BAAF yang juga boleh untuk akunnya sendiri. */
     public function resetPassword(User $actor, User $target): bool
     {
-        return $this->update($actor, $target);
+        return $this->isBaaf($actor) && ! $this->isServiceAccount($target);
     }
 
     public function import(User $actor): bool

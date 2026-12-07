@@ -30,7 +30,7 @@ final class DatabaseExaminerCandidateProvider implements ExaminerCandidateProvid
             ->whereIn('role', ['supervisor_1', 'supervisor_2'])->pluck('lecturer_id')->all();
 
         $lecturers = User::query()
-            ->where('account_type', AccountType::Lecturer)->where('is_active', true)
+            ->where('account_type', AccountType::Lecturer)->where('is_active', true)->where('can_examine', true)
             ->where('study_program_id', $group->study_program_id)
             ->whereNotIn('id', $supervisors)
             ->orderBy('name')->orderBy('id')

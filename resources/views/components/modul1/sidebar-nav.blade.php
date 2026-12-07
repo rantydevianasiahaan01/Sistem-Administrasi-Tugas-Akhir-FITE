@@ -8,6 +8,14 @@
 @php
     $role = \App\Shared\Navigation\CurrentRole::for(auth()->user());
     $roleLabel = config("modul1.roles.$role", ucfirst($role));
+    // Dosen yang hanya pembimbing / hanya penguji (diatur BAAF di Akun Pengguna) ditampilkan dengan peran spesifiknya.
+    if ($role === 'dosen' && auth()->user() !== null) {
+        $roleLabel = match (true) {
+            auth()->user()->can_supervise && ! auth()->user()->can_examine => 'Dosen Pembimbing',
+            ! auth()->user()->can_supervise && auth()->user()->can_examine => 'Dosen Penguji',
+            default => $roleLabel,
+        };
+    }
     $items = \App\Shared\Navigation\Menu::for($role);
 
     $rowBase = 'flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary';

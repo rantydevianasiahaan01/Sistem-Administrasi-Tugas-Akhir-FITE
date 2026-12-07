@@ -32,7 +32,8 @@ it('template impor dapat diunduh dan memuat kolom yang benar', function () {
     $res = $this->get('/api/v1/admin/user-imports/template')->assertOk();
 
     $rows = (new SpreadsheetReader)->read($res->baseResponse->getFile()->getPathname(), 'xlsx');
-    expect(array_keys($rows[0]['values']))->toBe(['username', 'nama', 'peran', 'kode_prodi', 'kelas']);
+    // Kolom template = kolom Daftar akun: NIM/NIP · Nama · Peran · Prodi · Kelas.
+    expect(array_keys($rows[0]['values']))->toBe(['nim_nip', 'nama', 'peran', 'prodi', 'kelas']);
 });
 
 it('baris valid tersimpan, baris salah ditolak dengan nomor dan alasan (AC2)', function () {
@@ -55,7 +56,7 @@ it('baris valid tersimpan, baris salah ditolak dengan nomor dan alasan (AC2)', f
         ->and($summary['success_count'])->toBe(2)
         ->and($summary['failed_count'])->toBe(4)
         ->and(array_column($summary['failed_rows'], 'row'))->toBe([4, 5, 6, 7])
-        ->and($summary['failed_rows'][0]['reasons'])->toContain('Username sudah terdaftar.')
+        ->and(implode(' ', $summary['failed_rows'][0]['reasons']))->toContain('Sudah terdaftar sebagai akun sudahada')
         ->and(User::query()->where('username', '11s20001')->first()?->hasRole('mahasiswa'))->toBeTrue()
         ->and(User::query()->where('username', '0309198801')->first()?->account_type)->toBe(AccountType::Lecturer);
 });

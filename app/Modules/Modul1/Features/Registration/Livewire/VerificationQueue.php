@@ -45,7 +45,7 @@ final class VerificationQueue extends Component
         $status = in_array($this->status, TaRegistration::STATUSES, true) ? $this->status : 'all';
 
         return view('modul1-registration::livewire.verification-queue', [
-            'page' => $service->queue(Auth::user(), ['status' => $status, 'search' => $this->search, 'per_page' => 20]),
+            'page' => $service->queue(Auth::user(), ['status' => $status, 'search' => $this->search, 'per_page' => 20, 'sort' => 'terbaru']),
             'labels' => array_diff_key(RegistrationPresenter::STATUS_LABELS, ['draft' => 1]),
             'status' => $status,
             'prodi' => explode(' · ', CurrentRole::periodeKoordinator(Auth::user())['label'] ?? '')[0] ?: null,

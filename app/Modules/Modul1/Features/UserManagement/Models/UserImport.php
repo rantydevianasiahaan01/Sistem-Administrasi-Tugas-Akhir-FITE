@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Models;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Batch impor Excel oleh BAAF (UC-M00-12). Model privat fitur UserManagement.
@@ -23,17 +25,30 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class UserImport extends Model
 {
+    public const STATUS = [
+        'draft' => ['warning', 'Draf · belum diimpor'], 'queued' => ['info', 'Diproses…'], 'done' => ['success', 'Selesai'],
+        'failed' => ['danger', 'Gagal'], 'cancelled' => ['neutral', 'Dibatalkan'],
+    ];
+
+    /** @return BelongsTo<User, $this> */
+    public function importer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'imported_by');
+    }
+
     protected $table = 'user_imports';
 
     protected $fillable = [
         'imported_by', 'file_name', 'total_rows', 'success_count', 'failed_count',
-        'failed_rows', 'status', 'credentials_downloaded_at', 'credentials_purged_at',
+        'failed_rows', 'status', 'credentials_downloaded_at', 'credentials_purged_at', 'preview_rows', 'created_accounts',
     ];
 
     protected function casts(): array
     {
         return [
             'failed_rows' => 'array',
+            'preview_rows' => 'array',
+            'created_accounts' => 'array',
             'credentials_downloaded_at' => 'immutable_datetime',
             'credentials_purged_at' => 'immutable_datetime',
         ];

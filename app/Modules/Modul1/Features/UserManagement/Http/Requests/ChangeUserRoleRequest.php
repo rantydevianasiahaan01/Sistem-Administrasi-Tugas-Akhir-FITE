@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\UserManagement\Http\Requests;
 
-use App\Models\AccountType;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +19,9 @@ final class ChangeUserRoleRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['role' => ['required', Rule::in(AccountType::assignableRoleNames())]];
+        return [
+            'role' => ['required', Rule::in(AccountRole::keys())],
+            'study_program_id' => ['nullable', 'integer', Rule::exists('study_programs', 'id')],
+        ];
     }
 }

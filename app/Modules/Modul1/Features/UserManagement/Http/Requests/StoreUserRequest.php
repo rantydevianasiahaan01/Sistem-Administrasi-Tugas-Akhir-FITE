@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\UserManagement\Http\Requests;
 
 use App\Contracts\Modul1\MasterData\PeriodReader;
-use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +37,7 @@ final class StoreUserRequest extends FormRequest
                     }
                 },
             ],
-            'role' => ['required', Rule::in(AccountType::assignableRoleNames())],
+            'role' => ['required', Rule::in(AccountRole::keys())],
             'study_program_id' => [
                 Rule::requiredIf(fn () => $this->input('role') !== 'baaf'),
                 Rule::prohibitedIf(fn () => $this->input('role') === 'baaf'),

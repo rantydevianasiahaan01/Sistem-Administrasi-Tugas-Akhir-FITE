@@ -20,9 +20,14 @@
     {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
          tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
     <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-4 lg:ps-5 lg:pe-5">
-        <a href="{{ route('m1.dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3 lg:w-[227px] lg:shrink-0">
-            <x-modul1.logo class="h-9 lg:h-11" />
-            <span class="truncate text-sm font-semibold leading-tight lg:whitespace-normal lg:text-[17px] lg:leading-[21px]">
+        {{-- Saat sidebar diciutkan (desktop), area judul ikut menyempit ke lebar rail 72 px: hanya logo Del yang tampil
+             dan tombol menu bergeser ke tepi rail (masukan 7 Des 2026 no. 2). --}}
+        <a href="{{ route('m1.dashboard') }}" wire:navigate
+            class="flex min-w-0 items-center gap-3 overflow-hidden transition-[width] duration-200 lg:w-[227px] lg:shrink-0"
+            :class="ciut && 'lg:w-[40px]! lg:gap-0'">
+            <x-modul1.logo class="h-9 shrink-0 lg:h-11" />
+            <span class="truncate text-sm font-semibold leading-tight transition-opacity duration-150 lg:whitespace-normal lg:text-[17px] lg:leading-[21px]"
+                :class="ciut && 'lg:w-0 lg:opacity-0'">
                 Sistem Administrasi<br class="hidden lg:block"> TA FITE
             </span>
         </a>
@@ -40,6 +45,9 @@
         </button>
 
         <div class="flex-1"></div>
+
+        {{-- Jam berjalan WIB (masukan 12): waktu realtime di header desktop. --}}
+        <span x-data="fiteJam" x-text="teks" class="hidden text-xs tabular-nums text-white/85 xl:inline" aria-live="off"></span>
 
         {{-- Figma K01–K42: penanda prodi · periode untuk Koordinator TA --}}
         @if ($periodeKoor)

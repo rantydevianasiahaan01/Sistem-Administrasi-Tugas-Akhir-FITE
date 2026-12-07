@@ -45,13 +45,16 @@ final class RegistrationVerificationService
             // 'all' = semua yang sudah diajukan (Figma K02 "Antrean kelayakan"): menunggu verifikasi di atas.
             ->when(($filters['status'] ?? 'pending') === 'all',
                 fn ($q) => $q->where('status', '<>', 'draft')
-                    ->orderByRaw("case status when 'pending' then 0 when 'needs_fix' then 1 else 2 end"),
+                    ->when(($filters['sort'] ?? null) !== 'terbaru', fn ($o) => $o->orderByRaw("case status when 'pending' then 0 when 'needs_fix' then 1 else 2 end")),
                 fn ($q) => $q->where('status', $filters['status'] ?? 'pending'))
             ->when(isset($filters['search']) && $filters['search'] !== '', function ($q) use ($filters) {
                 $term = '%'.mb_strtolower($filters['search']).'%';
                 $q->whereHas('student', fn ($s) => $s->whereRaw('lower(name) like ?', [$term])->orWhere('username', 'like', $term));
             })
-            ->orderBy('submitted_at')->orderBy('id'); // antrean: yang lebih dulu mengajukan di atas
+            // API: antrean, yang lebih dulu mengajukan di atas. Halaman Koordinator (sort=terbaru): terbaru di atas (masukan 13).
+            ->when(($filters['sort'] ?? null) === 'terbaru',
+                fn ($q) => $q->orderByDesc('submitted_at')->orderByDesc('id'),
+                fn ($q) => $q->orderBy('submitted_at')->orderBy('id'));
 
         return $q->paginate(min((int) ($filters['per_page'] ?? 20), 100));
     }
