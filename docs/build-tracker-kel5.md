@@ -275,6 +275,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F09.2` 🟡: halaman `/revisi` kini membaca dan menyimpan ke PostgreSQL (kiriman, tanggapan, berkas); data awal dari `Modul2RevisionDemoSeeder`; 195 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.3` 🟡: halaman dosen `/persetujuan-revisi` (setujui atau kembalikan) tersimpan ke PostgreSQL; 202 tes Modul 2 lolos |
 | 6 Des 2026 | `F09.4` 🟡: Ketua Sidang dapat menetapkan dan mengubah tenggat revisi dari halaman dosen; 205 tes Modul 2 lolos |
+| 7 Des 2026 | Pustaka `openspout/openspout` ^5.15 ditambahkan untuk ekspor Excel `F10.5` (dapat dipakai juga untuk `F12.4`); butuh PHP 8.4+ dan ekstensi `zip` |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
