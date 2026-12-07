@@ -15,7 +15,7 @@
         [2, 'Publikasikan kelompok', null, true, null],
         [3, 'Dosen memilih usulan', $flow['menunggu'] ? $flow['menunggu'].' menunggu' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
         [4, 'Validasi pembimbing', $flow['validasi'] ? $flow['validasi'].' perlu validasi' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
-        [5, 'Publikasikan pembimbing', $flow['siap'] ? $flow['siap'].' siap' : null, false, '#daftar-kelompok'],
+        [5, 'Publikasikan pembimbing', $flow['siap'] ? $flow['siap'].' siap' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation').'#siap-publikasi' : '#daftar-kelompok'],
     ];
 @endphp
 <div>
@@ -146,10 +146,8 @@
                                                 <p>Setelah dipublikasikan, pembimbing dan anggota menerima notifikasi, ruang kelompok tahap C terbuka, dan bimbingan dapat dimulai.</p>
                                                 <ul class="mt-3 divide-y divide-fite-divider rounded-lg border border-fite-border text-[13px]">
                                                     <li class="px-3 py-2"><b>{{ $g->name }}</b> · {{ $g->currentTitle }}</li>
-                                                    @foreach ($g->lecturers as $l)
-                                                        @if (in_array($l->role->value, ['primary_supervisor', 'secondary_supervisor'], true))
-                                                            <li class="px-3 py-2">{{ $l->role->value === 'primary_supervisor' ? 'Pembimbing 1' : 'Pembimbing 2' }} · {{ $l->name }}</li>
-                                                        @endif
+                                                    @foreach ($assigned[$g->id] ?? [] as $l)
+                                                        <li class="px-3 py-2">{{ $l['role'] === 'supervisor_1' ? 'Pembimbing 1' : 'Pembimbing 2' }} · {{ $l['name'] }}</li>
                                                     @endforeach
                                                 </ul>
                                                 <x-slot:footer>

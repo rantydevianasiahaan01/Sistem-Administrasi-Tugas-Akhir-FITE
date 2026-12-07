@@ -27,4 +27,28 @@ interface SupervisorAssignmentService
         ?int $sourceProposalId = null,
         ?string $quotaOverrideReason = null,
     ): void;
+
+    /**
+     * Publikasikan pembimbing beberapa kelompok sekaligus (FR-M03-04 AC4). Kelompok prodi lain atau yang
+     * belum punya Pembimbing 1 dilewati dan dilaporkan, tidak menggagalkan yang lain.
+     *
+     * @param  list<int>  $groupIds
+     * @return array{published: list<int>, skipped: list<array{group_id: int, code: string, message: string}>}
+     */
+    public function publishMany(int $studyProgramId, array $groupIds): array;
+
+    /**
+     * Beban bimbingan dosen pada periode kelompok tsb. (FR-M03-06), tidak termasuk kelompok itu sendiri.
+     *
+     * @return array{load: int, quota: int|null, per: string, full: bool}
+     */
+    public function loadFor(int $lecturerId, int $groupId): array;
+
+    /**
+     * Pembimbing aktif yang sudah ditetapkan (termasuk yang belum dipublikasikan), Pembimbing 1 lebih dulu.
+     *
+     * @param  list<int>  $groupIds
+     * @return array<int, list<array{name: string, role: string}>> groupId => daftar pembimbing (role supervisor_1|supervisor_2)
+     */
+    public function assignedSupervisors(array $groupIds): array;
 }

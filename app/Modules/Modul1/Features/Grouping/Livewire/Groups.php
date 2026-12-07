@@ -124,6 +124,9 @@ final class Groups extends Component
         return view('modul1-grouping::livewire.groups', [
             'rows' => $rows->values(),
             'flow' => $flow,
+            // Pembimbing yang sudah ditetapkan tapi belum dipublikasikan (ringkasan kelompok baru memuatnya setelah publikasi).
+            'assigned' => app(SupervisorService::class)->assignedSupervisors(
+                $rows->filter(fn ($r) => $r['p']?->status === 'approved' && ! $r['g']->supervisorsPublished)->map(fn ($r) => $r['g']->id)->values()->all()),
             'max' => $max,
             'available' => $available,
             'canCreate' => Gate::allows('create', Group::class),

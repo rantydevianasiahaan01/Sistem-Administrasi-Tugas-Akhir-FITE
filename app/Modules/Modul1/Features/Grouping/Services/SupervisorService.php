@@ -168,6 +168,32 @@ final class SupervisorService implements GroupTitleWriter, SupervisorAssignmentS
         return $result;
     }
 
+    public function loadFor(int $lecturerId, int $groupId): array
+    {
+        $quota = $this->load->quotaForGroup($groupId);
+        $period = (int) DB::table('ta_groups')->where('id', $groupId)->value('academic_period_id');
+        $l = $this->load->load($lecturerId, $period, $groupId);
+        $per = $quota['per'] ?? 'group';
+        $load = $per === 'student' ? $l['students'] : $l['groups'];
+
+        return ['load' => $load, 'quota' => $quota['count'] ?? null, 'per' => $per,
+            'full' => $quota !== null && $this->load->exceeds($lecturerId, $groupId)];
+    }
+
+    public function assignedSupervisors(array $groupIds): array
+    {
+        if ($groupIds === []) {
+            return [];
+        }
+
+        return DB::table('group_lecturers as gl')->join('users as u', 'u.id', '=', 'gl.lecturer_id')
+            ->whereIn('gl.ta_group_id', $groupIds)->where('gl.is_active', true)->whereIn('gl.role', self::SUPERVISOR_ROLES)
+            ->orderBy('gl.role')->get(['gl.ta_group_id', 'gl.role', 'u.name'])
+            ->groupBy('ta_group_id')
+            ->map(fn ($rows) => $rows->map(fn ($r) => ['name' => (string) $r->name, 'role' => (string) $r->role])->values()->all())
+            ->all();
+    }
+
     public function hasPrimary(int $groupId): bool
     {
         return GroupLecturer::query()->where('ta_group_id', $groupId)->where('role', 'supervisor_1')->where('is_active', true)->exists();
