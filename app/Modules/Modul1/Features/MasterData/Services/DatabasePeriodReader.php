@@ -8,6 +8,7 @@ use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\MasterData\PeriodData;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Contracts\Modul1\MasterData\StudyProgramData;
+use App\Shared\Support\RequestMemo;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -18,45 +19,52 @@ use Illuminate\Support\Facades\DB;
  */
 final class DatabasePeriodReader implements PeriodReader
 {
+    public function __construct(private readonly RequestMemo $memo) {}
+
     public function activePeriod(int $studyProgramId): ?PeriodData
     {
-        $row = DB::table('academic_periods')
-            ->where('study_program_id', $studyProgramId)->where('status', 'active')->first();
+        return $this->memo->remember("period.active.$studyProgramId", function () use ($studyProgramId) {
+            $row = DB::table('academic_periods')
+                ->where('study_program_id', $studyProgramId)->where('status', 'active')->first();
 
-        return $row ? $this->period($row) : null;
+            return $row ? $this->period($row) : null;
+        });
     }
 
     public function find(int $periodId): ?PeriodData
     {
-        $row = DB::table('academic_periods')->where('id', $periodId)->first();
+        return $this->memo->remember("period.$periodId", function () use ($periodId) {
+            $row = DB::table('academic_periods')->where('id', $periodId)->first();
 
-        return $row ? $this->period($row) : null;
+            return $row ? $this->period($row) : null;
+        });
     }
 
     public function forStudyProgram(int $studyProgramId): array
     {
-        return DB::table('academic_periods')
+        return $this->memo->remember("period.program.$studyProgramId", fn () => DB::table('academic_periods')
             ->where('study_program_id', $studyProgramId)
             ->orderByDesc('start_date')->get()
-            ->map(fn ($r) => $this->period($r))->values()->all();
+            ->map(fn ($r) => $this->period($r))->values()->all());
     }
 
     public function studyProgram(int $studyProgramId): StudyProgramData
     {
-        $row = DB::table('study_programs')->where('id', $studyProgramId)->first();
-        if ($row === null) {
-            throw new ResourceNotFoundException("Prodi $studyProgramId tidak ditemukan.");
-        }
+        $program = $this->memo->remember("program.$studyProgramId", function () use ($studyProgramId) {
+            $row = DB::table('study_programs')->where('id', $studyProgramId)->first();
 
-        return $this->program($row);
+            return $row ? $this->program($row) : null;
+        });
+
+        return $program ?? throw new ResourceNotFoundException("Prodi $studyProgramId tidak ditemukan.");
     }
 
     public function studyPrograms(bool $activeOnly = true): array
     {
-        return DB::table('study_programs')
+        return $this->memo->remember('programs.'.($activeOnly ? 'active' : 'all'), fn () => DB::table('study_programs')
             ->when($activeOnly, fn ($q) => $q->where('is_active', true))
             ->orderBy('code')->get()
-            ->map(fn ($r) => $this->program($r))->values()->all();
+            ->map(fn ($r) => $this->program($r))->values()->all());
     }
 
     private function period(object $r): PeriodData

@@ -18,6 +18,7 @@ use App\Contracts\Modul1\Configuration\StageConfig;
 use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
 use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
+use App\Shared\Support\RequestMemo;
 
 /**
  * Implementasi asli kontrak publik ConfigurationReader (Spesifikasi Kontrak v1.0 §3.5).
@@ -31,9 +32,17 @@ use App\Modules\Modul1\Features\Configuration\Models\Stage;
  */
 final class SnapshotConfigurationReader implements ConfigurationReader
 {
-    public function __construct(private readonly GroupConfigSource $groups) {}
+    public function __construct(
+        private readonly GroupConfigSource $groups,
+        private readonly RequestMemo $memo,
+    ) {}
 
     public function snapshotForGroup(int $groupId): GroupConfigSnapshot
+    {
+        return $this->memo->remember("config.snapshot.$groupId", fn () => $this->build($groupId));
+    }
+
+    private function build(int $groupId): GroupConfigSnapshot
     {
         $snap = $this->groups->configSnapshotOf($groupId);
         if ($snap === null) {
@@ -87,6 +96,12 @@ final class SnapshotConfigurationReader implements ConfigurationReader
     }
 
     public function requiredDocumentsForStage(int $groupId, int $stageId): array
+    {
+        return $this->memo->remember("config.docs.$groupId.$stageId", fn () => $this->loadRequiredDocuments($groupId, $stageId));
+    }
+
+    /** @return list<RequiredDocumentDto> */
+    private function loadRequiredDocuments(int $groupId, int $stageId): array
     {
         $ref = $this->groups->periodOf($groupId);
         if ($ref === null) {

@@ -12,4 +12,7 @@ interface GroupReader
 {
     /** @return list<int> id kelompok di prodi itu (opsional: satu periode), urut id */
     public function groupIdsInProgram(int $studyProgramId, ?int $periodId = null): array;
+
+    /** Jumlah kelompok yang judulnya sudah ada tetapi pembimbingnya belum dipublikasikan (lencana Koordinator). */
+    public function countAwaitingSupervisors(int $studyProgramId, int $periodId): int;
 }

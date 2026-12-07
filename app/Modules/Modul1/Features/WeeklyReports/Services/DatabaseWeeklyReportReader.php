@@ -7,12 +7,16 @@ namespace App\Modules\Modul1\Features\WeeklyReports\Services;
 use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
+use App\Shared\Support\RequestMemo;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 
 final class DatabaseWeeklyReportReader implements WeeklyReportReader
 {
-    public function __construct(private readonly WeeklyReportService $reports) {}
+    public function __construct(
+        private readonly WeeklyReportService $reports,
+        private readonly RequestMemo $memo,
+    ) {}
 
     public function currentWeek(GroupSummary $group): int
     {
@@ -21,14 +25,18 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
 
     public function lastSubmittedAt(int $groupId): ?DateTimeImmutable
     {
-        $at = WeeklyReport::query()->where('ta_group_id', $groupId)->where('status', '!=', 'cancelled')->max('submitted_at');
+        $at = $this->memo->perGroup('la.last', $groupId, fn (array $ids) => WeeklyReport::query()
+            ->whereIn('ta_group_id', $ids)->where('status', '!=', 'cancelled')
+            ->groupBy('ta_group_id')->selectRaw('ta_group_id, max(submitted_at) as d')->pluck('d', 'ta_group_id')->all());
 
         return $at ? new DateTimeImmutable((string) $at) : null;
     }
 
     public function missingWeeks(GroupSummary $group): array
     {
-        $done = WeeklyReport::query()->where('ta_group_id', $group->id)->whereIn('status', ['pending', 'approved'])->pluck('week_number')->all();
+        $done = $this->memo->perGroup('la.done', $group->id, fn (array $ids) => WeeklyReport::query()
+            ->whereIn('ta_group_id', $ids)->whereIn('status', ['pending', 'approved'])->get(['ta_group_id', 'week_number'])
+            ->groupBy('ta_group_id')->map(fn ($rs) => $rs->pluck('week_number')->map(fn ($w) => (int) $w)->all())->all(), []);
         $now = CarbonImmutable::now('Asia/Jakarta');
         $missing = [];
         for ($w = 1; $w <= $this->reports->currentWeek($group); $w++) {

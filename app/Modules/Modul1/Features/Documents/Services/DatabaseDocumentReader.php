@@ -10,6 +10,7 @@ use App\Contracts\Modul1\Documents\SimilarityResult;
 use App\Contracts\Modul1\Documents\SubmissionStatus;
 use App\Contracts\Modul1\Documents\SubmittedDocument;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,9 +24,16 @@ final class DatabaseDocumentReader implements DocumentReader
     public function __construct(
         private readonly ConfigurationReader $config,
         private readonly GroupAccessGate $groups,
+        private readonly RequestMemo $memo,
     ) {}
 
     public function forStage(int $groupId, int $stageId): array
+    {
+        return $this->memo->remember("documents.$groupId.$stageId", fn () => $this->load($groupId, $stageId));
+    }
+
+    /** @return array<mixed> */
+    private function load(int $groupId, int $stageId): array
     {
         $required = $this->config->requiredDocumentsForStage($groupId, $stageId);
         if ($required === []) {

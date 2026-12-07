@@ -14,6 +14,7 @@ use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
+use App\Shared\Support\RequestMemo;
 use Throwable;
 
 /**
@@ -42,6 +43,13 @@ final class MenuBadgeCounter implements MenuBadgeSource
 
     public function counts(User $user, string $role): array
     {
+        // Sidebar desktop dan laci mobile meminta lencana yang sama: hitung sekali per request.
+        return app(RequestMemo::class)->remember("menu.badges.{$user->id}.$role", fn () => $this->compute($user, $role));
+    }
+
+    /** @return array<string, int> */
+    private function compute(User $user, string $role): array
+    {
         try {
             return match ($role) {
                 'koordinator' => $this->coordinator($user),
@@ -64,11 +72,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
             return [];
         }
         $ids = $this->groups->groupIdsInProgram($user->study_program_id, $period->id);
-        $ready = 0;
-        foreach ($ids as $id) {
-            $g = $this->gate->summary($id);
-            $ready += ($g->currentTitle !== null && ! $g->supervisorsPublished) ? 1 : 0;
-        }
+        $ready = $this->groups->countAwaitingSupervisors($user->study_program_id, $period->id);
 
         return [
             'pendaftaran' => $this->registrations->pendingCount($period->id),

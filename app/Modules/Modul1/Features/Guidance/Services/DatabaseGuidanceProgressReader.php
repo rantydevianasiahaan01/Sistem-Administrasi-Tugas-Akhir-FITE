@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\Guidance\Services;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
+use App\Shared\Support\RequestMemo;
 use DateTimeImmutable;
 
 final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
@@ -14,6 +15,7 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
     public function __construct(
         private readonly GuidanceProgressService $progress,
         private readonly GuidanceFormService $forms,
+        private readonly RequestMemo $memo,
     ) {}
 
     public function validCount(int $groupId, int $studentId): int
@@ -42,13 +44,19 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
 
     public function approvedMomCodes(int $groupId, int $week): array
     {
-        return MeetingMinute::query()->where('ta_group_id', $groupId)->where('week_number', $week)->where('status', 'approved')
-            ->orderBy('sequence_number')->get()->map(fn (MeetingMinute $m) => $m->code())->values()->all();
+        // Semua MoM disetujui kelompok sekali per request, lalu dipilah per minggu (halaman LA memanggil per minggu).
+        $byWeek = $this->memo->remember("guidance.codes.$groupId", fn () => MeetingMinute::query()
+            ->where('ta_group_id', $groupId)->where('status', 'approved')->orderBy('sequence_number')->get()
+            ->groupBy('week_number')->map(fn ($ms) => $ms->map(fn (MeetingMinute $m) => $m->code())->values()->all())->all());
+
+        return $byWeek[$week] ?? [];
     }
 
     public function lastApprovedMeeting(int $groupId): ?DateTimeImmutable
     {
-        $d = MeetingMinute::query()->where('ta_group_id', $groupId)->where('status', 'approved')->max('meeting_date');
+        $d = $this->memo->perGroup('guidance.last', $groupId, fn (array $ids) => MeetingMinute::query()
+            ->whereIn('ta_group_id', $ids)->where('status', 'approved')
+            ->groupBy('ta_group_id')->selectRaw('ta_group_id, max(meeting_date) as d')->pluck('d', 'ta_group_id')->all());
 
         return $d ? new DateTimeImmutable((string) $d) : null;
     }

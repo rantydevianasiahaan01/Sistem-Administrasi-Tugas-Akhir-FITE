@@ -15,6 +15,7 @@ use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -91,9 +92,12 @@ final class GuidanceFormService
 
     public function approvedFor(int $groupId, int $studentId, string $phase): bool
     {
-        return GuidanceForm::query()->where('ta_group_id', $groupId)->where('phase', $phase)
-            ->where(fn ($q) => $q->where('student_id', $studentId)->orWhereNull('student_id'))
-            ->where('status', 'approved')->exists();
+        // Formulir disetujui kelompok sekali per request: [fase][student_id|0] (0 = formulir kelompok).
+        $approved = app(RequestMemo::class)->remember("guidance.forms.$groupId", fn () => GuidanceForm::query()
+            ->where('ta_group_id', $groupId)->where('status', 'approved')->get(['phase', 'student_id'])
+            ->groupBy('phase')->map(fn ($fs) => $fs->pluck('student_id')->map(fn ($id) => (int) $id)->flip()->all())->all());
+
+        return isset($approved[$phase][$studentId]) || isset($approved[$phase][0]);
     }
 
     private function decide(RoomActor $actor, GuidanceForm $form, bool $ok, string $note): void

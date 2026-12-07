@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Guidance\Services;
 
 use App\Contracts\Modul1\Groups\GroupSummary;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -13,15 +14,30 @@ use Illuminate\Support\Facades\DB;
  */
 final class GuidanceProgressService
 {
-    public function __construct(private readonly GuidanceCalendar $calendar) {}
+    public function __construct(
+        private readonly GuidanceCalendar $calendar,
+        private readonly RequestMemo $memo,
+    ) {}
 
     public function validCount(int $groupId, int $studentId): int
     {
-        return DB::table('minutes_of_meetings as m')
-            ->join('mom_attendances as a', 'a.mom_id', '=', 'm.id')
-            ->where('m.ta_group_id', $groupId)->where('m.status', 'approved')
-            ->where('a.user_id', $studentId)->where('a.participant_type', 'member')->where('a.attendance_status', 'present')
-            ->count();
+        return $this->validCounts($groupId)[$studentId] ?? 0;
+    }
+
+    /** Bimbingan valid semua mahasiswa kelompok dalam satu query (dimemo per request). @return array<int, int> */
+    public function validCounts(int $groupId): array
+    {
+        return $this->memo->perGroup('guidance.valid', $groupId, function (array $ids) {
+            $out = [];
+            foreach (DB::table('minutes_of_meetings as m')->join('mom_attendances as a', 'a.mom_id', '=', 'm.id')
+                ->whereIn('m.ta_group_id', $ids)->where('m.status', 'approved')
+                ->where('a.participant_type', 'member')->where('a.attendance_status', 'present')
+                ->groupBy('m.ta_group_id', 'a.user_id')->selectRaw('m.ta_group_id, a.user_id, count(*) as n')->get() as $r) {
+                $out[(int) $r->ta_group_id][(int) $r->user_id] = (int) $r->n;
+            }
+
+            return $out;
+        }, []);
     }
 
     /** @return list<array{student_id:int, name:string, username:string, valid_count:int, minimum:int}> */
