@@ -3,7 +3,8 @@
     $statusNilai = [
         'blocked' => ['muted', 'Belum dapat diproses'],
         'ready' => ['warning', 'Siap input nilai'],
-        'administration_filled' => ['success', 'Nilai administrasi terisi'],
+        'administration_filled' => ['info', 'Nilai administrasi terisi'],
+        'recap_ready' => ['success', 'Siap difinalisasi'],
         'published' => ['success', 'Dipublikasikan'],
     ];
     $titik = ['done' => 'bg-fite-success', 'current' => 'bg-fite-primary', 'todo' => 'bg-fite-danger'];
