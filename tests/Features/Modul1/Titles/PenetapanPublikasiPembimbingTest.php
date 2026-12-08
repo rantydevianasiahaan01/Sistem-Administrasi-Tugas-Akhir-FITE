@@ -52,7 +52,7 @@ it('menampilkan alur 5 langkah dan bagian A dengan dosen pengambil serta bebanny
         ->assertSee('Validasi pembimbing')->assertSee('2 perlu validasi')
         ->assertSee('Perlu validasi')->assertSee('Deteksi Hama Daun Kopi')->assertSee($this->d1->name)
         ->assertSee('beban 0')
-        ->assertSee('Siap dipublikasikan')->assertSee('Kelompok muncul di sini setelah divalidasi pada langkah A.')
+        ->assertSee('Siap dipublikasikan')->assertSee('Kelompok muncul di sini setelah pembimbingnya disetujui pada langkah A.')
         ->assertSee('Sudah dipublikasikan');
 });
 
@@ -89,7 +89,7 @@ it('publikasi massal di bagian B mengaktifkan bimbingan dan memindahkan kelompok
 
     expect(DB::table('ta_groups')->whereIn('id', [$this->g1, $this->g2])->where('is_published', true)->where('room_stage', 'c')->count())->toBe(2)
         ->and(DB::table('notifications')->where('notifiable_id', $this->d1->id)->where('data', 'like', '%supervisors_published%')->exists())->toBeTrue();
-    $c->assertSee('Belum ada. Kelompok muncul di sini setelah divalidasi pada langkah A.');
+    $c->assertSee('Tidak ada yang menunggu publikasi.');
 });
 
 it('hanya Koordinator prodi yang boleh membuka dan memublikasikan', function () {

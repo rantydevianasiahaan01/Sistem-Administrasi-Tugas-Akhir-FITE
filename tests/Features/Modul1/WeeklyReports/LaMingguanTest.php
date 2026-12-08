@@ -227,3 +227,22 @@ it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke
     Livewire::test(GroupMonitoring::class)->call('ingatkan', $this->group)->assertSee('Pengingat dikirim');
     expect(DB::table('notifications')->whereIn('notifiable_id', [$this->mhs1->id, $this->p1->id])->where('data', 'like', '%inactivity_reminder%')->count())->toBe(2);
 });
+
+it('Pemantauan tanpa kotak "Aturan aktif"; kartu ringkasan menyaring status; tenggat LA tampil (revisi 8 Des 2026)', function () {
+    $this->actingAs($this->koor)->get(route('m1.monitoring.index'))->assertOk()
+        ->assertDontSee('Aturan aktif')->assertDontSee('Cara sistem menangani kelompok tidak aktif')
+        ->assertSee('Tenggat LA mingguan')->assertSee('WIB');
+
+    $this->actingAs($this->koor);
+    Livewire::test(GroupMonitoring::class)
+        ->call('saring', 'aktif')->assertSet('status', 'aktif')->assertDontSee('TAIF-3')->assertSee('Tidak ada kelompok yang cocok')
+        ->call('saring', 'aktif')->assertSet('status', '')->assertSee('TAIF-3')
+        ->call('saring', 'tidak_aktif')->call('resetFilter')->assertSet('status', '')->assertSet('pembimbing', '');
+});
+
+it('Beranda Koordinator menampilkan kesehatan bimbingan, alur mahasiswa, dan beban pembimbing (revisi 8 Des 2026)', function () {
+    $this->actingAs($this->koor)->get('/dashboard')->assertOk()
+        ->assertSee('Kesehatan bimbingan')->assertSee('Paling lama tanpa aktivitas')->assertSee('TAIF-3')
+        ->assertSee('Alur mahasiswa periode ini')->assertSee('Bimbingan aktif')
+        ->assertSee('Beban pembimbing')->assertSee($this->p1->name);
+});

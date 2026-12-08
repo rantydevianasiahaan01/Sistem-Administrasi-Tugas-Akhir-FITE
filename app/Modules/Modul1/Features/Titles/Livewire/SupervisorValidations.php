@@ -136,6 +136,8 @@ final class SupervisorValidations extends Component
                 'siap' => $ready->count(),
             ],
             'queue' => $queue,
+            // Prototipe v6: "Menunggu dosen memilih (n)" — usulan terkirim yang belum diambil dosen.
+            'waiting' => $active->filter(fn (TitleProposal $p) => $p->status === ProposalStatus::PendingLecturer)->values(),
             'ready' => $ready,
             'published' => $published,
             'names' => $summaries->mapWithKeys(fn (GroupSummary $g) => [$g->id => $g->name]),

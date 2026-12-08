@@ -45,6 +45,7 @@
                     <input
                         id="username" name="username" value="{{ old('username') }}" type="text"
                         placeholder="NIM / NIP" autocomplete="username" required autofocus
+                        autocapitalize="none" autocorrect="off" spellcheck="false"
                         @if ($pesan) aria-invalid="true" aria-describedby="pesan-login" @endif
                         @class([
                             'mt-2 h-10 w-full rounded-lg border bg-white px-3 text-sm text-fite-text placeholder:text-fite-placeholder focus:border-fite-primary focus:ring-2 focus:ring-fite-primary/20 focus:outline-none',

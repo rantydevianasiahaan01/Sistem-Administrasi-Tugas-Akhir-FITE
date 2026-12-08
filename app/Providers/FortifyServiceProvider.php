@@ -30,7 +30,7 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => view('modul1-auth::login'));
 
-        // Username huruf kecil, akun nonaktif ditolak (FR-M00-01). Gagal = 422 di kolom username.
+        // Username peka huruf besar/kecil, akun nonaktif ditolak (FR-M00-01). Gagal = 422 di kolom username.
         Fortify::authenticateUsing(fn (Request $request) => app(AccountAuthenticator::class)->attempt(
             (string) $request->input('username'),
             (string) $request->input('password'),

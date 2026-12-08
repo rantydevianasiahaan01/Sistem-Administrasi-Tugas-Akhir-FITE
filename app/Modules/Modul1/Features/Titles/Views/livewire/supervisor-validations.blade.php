@@ -63,7 +63,10 @@
         </div>
 
         @if ($queue->isEmpty())
-            <p class="ms-11 mt-3 text-sm text-fite-text-secondary">Belum ada. Usulan muncul di sini setelah dosen menekan <strong>Ambil</strong> pada usulan judul kelompok.</p>
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-fite-input bg-white/60 px-4 py-4 text-sm text-fite-text-secondary">
+                <flux:icon.check-circle class="size-5 shrink-0 text-fite-success" />
+                <span>Tidak ada yang perlu divalidasi. Usulan muncul di sini setelah dosen menekan <strong class="text-fite-text">Ambil</strong> pada usulan judul kelompok.</span>
+            </div>
         @else
             <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel perlu validasi">
                 <table class="w-full min-w-[760px] text-sm" data-no-number>
@@ -156,7 +159,10 @@
         </div>
 
         @if ($ready->isEmpty())
-            <p class="ms-11 mt-3 text-sm text-fite-text-secondary">Belum ada. Kelompok muncul di sini setelah divalidasi pada langkah A.</p>
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-fite-input bg-white/60 px-4 py-4 text-sm text-fite-text-secondary">
+                <flux:icon.check-circle class="size-5 shrink-0 text-fite-success" />
+                <span>Tidak ada yang menunggu publikasi. Kelompok muncul di sini setelah pembimbingnya disetujui pada langkah A.</span>
+            </div>
         @else
             <div class="mt-4 rounded-xl border border-fite-primary bg-white shadow-fite-card"
                  x-data="{ semua: @js($ready->pluck('id')->map(fn ($id) => (string) $id)->all()) }">
@@ -212,13 +218,19 @@
         <div class="flex items-start gap-3">
             <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-sm font-semibold text-[#15803D]">C</span>
             <div>
-                <h2 id="judul-c" class="text-[19px] font-semibold text-fite-text">Sudah dipublikasikan</h2>
+                <h2 id="judul-c" class="flex items-center gap-2 text-[19px] font-semibold text-fite-text">
+                    Sudah dipublikasikan
+                    @if ($published->isNotEmpty())<span class="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-xs font-semibold text-[#15803D]">{{ $published->count() }}</span>@endif
+                </h2>
                 <p class="text-[13px] text-fite-text-secondary">Bimbingan aktif.</p>
             </div>
         </div>
 
         @if ($published->isEmpty())
-            <p class="ms-11 mt-3 text-sm text-fite-text-secondary">Belum ada kelompok dengan pembimbing yang dipublikasikan.</p>
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-fite-input bg-white/60 px-4 py-4 text-sm text-fite-text-secondary">
+                <flux:icon.information-circle class="size-5 shrink-0 text-fite-text-secondary" />
+                <span>Belum ada kelompok dengan pembimbing yang dipublikasikan.</span>
+            </div>
         @else
             <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel sudah dipublikasikan">
                 <table class="w-full min-w-[700px] text-sm" data-no-number>
@@ -227,6 +239,7 @@
                             <th class="px-4 py-3">Kelompok</th>
                             <th class="px-4 py-3">Judul</th>
                             <th class="px-4 py-3">Pembimbing</th>
+                            <th class="px-4 py-3"><span class="sr-only">Aksi</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-fite-divider">
@@ -239,6 +252,9 @@
                                         <p @class(['text-fite-text' => $loop->first, 'text-[13px] text-fite-text-secondary' => ! $loop->first])>{{ $l['name'] }} <span class="sr-only">({{ $peran($l) }})</span></p>
                                     @endforeach
                                 </td>
+                                <td class="px-4 py-4 text-right whitespace-nowrap">
+                                    <x-ui.button size="sm" variant="link" :href="route('m1.groups.sessions', ['group' => $g->id])">Buka ruang</x-ui.button>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -246,4 +262,28 @@
             </div>
         @endif
     </section>
+
+    {{-- Prototipe v6: "Menunggu dosen memilih (n)" --}}
+    <details class="group rounded-xl border border-fite-border bg-white shadow-fite-card" @if ($waiting->isEmpty()) aria-disabled="true" @endif>
+        <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-semibold text-fite-text">
+            <flux:icon.chevron-right class="size-4 text-fite-text-secondary transition group-open:rotate-90" />
+            Menunggu dosen memilih ({{ $waiting->count() }})
+            <span class="ms-auto text-xs font-normal text-fite-text-secondary">Usulan terkirim yang belum diambil dosen</span>
+        </summary>
+        @if ($waiting->isEmpty())
+            <p class="border-t border-fite-divider px-5 py-4 text-sm text-fite-text-secondary">Tidak ada usulan yang menunggu dosen.</p>
+        @else
+            <ul class="divide-y divide-fite-divider border-t border-fite-divider">
+                @foreach ($waiting as $p)
+                    <li wire:key="tunggu-{{ $p->id }}" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                        <span class="w-24 shrink-0 font-semibold text-fite-text">{{ $names[$p->ta_group_id] ?? '—' }}</span>
+                        <span class="min-w-0 flex-1 text-fite-text">{{ $p->title }}
+                            @if ($p->topic)<span class="ms-1 rounded-full bg-fite-tint px-2 py-0.5 text-[11px] font-semibold text-fite-primary">topik dosen</span>@endif
+                        </span>
+                        <span class="text-xs text-fite-text-secondary">diajukan <x-ui.waktu :at="$p->submitted_at" :absolut="false" class="inline" /></span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </details>
 </div>

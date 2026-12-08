@@ -22,8 +22,11 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Contracts\Monitoring\GroupActivityReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use DateTimeImmutable;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Carbon;
@@ -56,6 +59,9 @@ final class DashboardBuilder
         private readonly AssessmentStatusProvider $assessments,
         private readonly Router $router,
         private readonly AnnouncementFeed $announcements,
+        private readonly GroupActivityReader $activity,
+        private readonly GuidanceProgressReader $guidance,
+        private readonly WeeklyReportReader $reports,
     ) {}
 
     /** @return array<string, mixed> */
@@ -175,9 +181,17 @@ final class DashboardBuilder
         $grouped = 0;
         $readyNames = [];
         $selectedNotes = []; // HTML v6: "TAIF-4 dipilih Samuel Pardede, S.T., M.Kom."
+        $titled = 0;
+        $published = [];
         foreach ($groupIds as $id) {
             $g = $this->gate->summary($id);
             $grouped += count($g->members);
+            if ($g->currentTitle !== null) {
+                $titled += count($g->members);
+            }
+            if ($g->supervisorsPublished) {
+                $published[] = $g;
+            }
             if ($g->currentTitle !== null && ! $g->supervisorsPublished) {
                 $readyToPublish++;
                 $readyNames[] = $g->name;
@@ -190,6 +204,9 @@ final class DashboardBuilder
         $pendingRegistrations = $this->registrations->pendingCount($period->id);
         $ungrouped = max(0, $this->registrations->eligibleCount($period->id) - $grouped);
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
+        $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
+        $formsPending = array_sum(array_column($this->guidance->coordinatorQueue($publishedIds), 'forms_pending'));
+        $laWithoutFeedback = array_sum(array_column($this->reports->coordinatorQueue($publishedIds), 'without_feedback'));
 
         $data['cards'] = [
             $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.registrations.queue'),
@@ -211,11 +228,47 @@ final class DashboardBuilder
             $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
                 $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
             $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
-            $act('Validasi formulir bimbingan', 0, 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
+            $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir/rekap bimbingan menunggu keputusan Anda." : 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
             $act('Tetapkan dosen penguji', 0, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm2.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
-            $act('Validasi MoM, LA & LA MoM', 0, 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+            $act('Validasi MoM, LA & LA MoM', $laWithoutFeedback, $laWithoutFeedback > 0 ? "$laWithoutFeedback LA mingguan belum Anda beri feedback." : 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
         ];
+        // Revisi Beranda 8 Des 2026: kesehatan bimbingan, alur mahasiswa, beban pembimbing.
+        $health = ['aktif' => 0, 'peringatan' => 0, 'tidak_aktif' => 0];
+        $attention = [];
+        $loads = [];
+        foreach ($published as $g) {
+            $a = $this->activity->activity($g);
+            if (isset($health[$a['status']])) {
+                $health[$a['status']]++;
+            }
+            if ($a['status'] !== 'aktif') {
+                $attention[] = ['name' => $g->name, 'title' => $g->currentTitle, 'status' => $a['status'], 'weeks' => $a['weeks'],
+                    'url' => $this->url('m1.groups.sessions', ['group' => $g->id])];
+            }
+            foreach ($g->lecturers as $l) {
+                if (! in_array($l->role, [GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor], true)) {
+                    continue;
+                }
+                $loads[$l->lecturerId] ??= ['name' => $l->name, 'primary' => 0, 'secondary' => 0];
+                $loads[$l->lecturerId][$l->role === GroupRole::PrimarySupervisor ? 'primary' : 'secondary']++;
+            }
+        }
+        usort($attention, fn ($a, $b) => $b['weeks'] <=> $a['weeks']);
+        $loads = array_values($loads);
+        usort($loads, fn ($a, $b) => ($b['primary'] + $b['secondary']) <=> ($a['primary'] + $a['secondary']) ?: strcmp($a['name'], $b['name']));
+        $data['health'] = ['counts' => $health, 'total' => count($published), 'attention' => array_slice($attention, 0, 4),
+            'url' => $this->url('m1.monitoring.index')];
+        $eligible = $this->registrations->eligibleCount($period->id);
+        $data['funnel'] = [
+            ['label' => 'Mendaftar', 'count' => $this->registrations->submittedCount($period->id)],
+            ['label' => 'Layak', 'count' => $eligible],
+            ['label' => 'Berkelompok', 'count' => $grouped],
+            ['label' => 'Judul disetujui', 'count' => $titled],
+            ['label' => 'Bimbingan aktif', 'count' => array_sum(array_map(fn (GroupSummary $g) => count($g->members), $published))],
+        ];
+        $data['loads'] = array_slice($loads, 0, 6);
+
         $data['m2_actions'] = [
             $act('Penetapan dosen penguji (Kelompok › Penguji)', 0, '', 'Buka', 'm2.examiners.index'),
             $act('Approval pengajuan seminar/sidang', 0, '', 'Buka', 'm2.submissions.queue'),

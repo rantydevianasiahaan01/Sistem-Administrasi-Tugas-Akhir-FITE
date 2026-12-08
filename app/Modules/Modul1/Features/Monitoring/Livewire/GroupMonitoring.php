@@ -28,6 +28,18 @@ final class GroupMonitoring extends Component
 
     public string $notice = '';
 
+    /** Kartu ringkasan berfungsi sebagai filter; klik kartu yang sama lagi untuk menampilkan semua. */
+    public function saring(string $status): void
+    {
+        $this->status = $this->status === $status ? '' : $status;
+    }
+
+    public function resetFilter(): void
+    {
+        $this->status = '';
+        $this->pembimbing = '';
+    }
+
     public function ingatkan(int $groupId, GroupAccessGate $gate, NotificationService $notifications): void
     {
         $user = $this->coordinator();
@@ -62,8 +74,9 @@ final class GroupMonitoring extends Component
         usort($shown, fn ($a, $b) => $b['weeks'] <=> $a['weeks']);
 
         return view('modul1-monitoring::livewire.group-monitoring', [
-            'rows' => $shown, 'counts' => $counts, 'supervisors' => $supervisors,
+            'rows' => $shown, 'counts' => $counts, 'supervisors' => $supervisors, 'total' => count($rows),
             'threshold' => $rows !== [] ? $inactivity->threshold($rows[0]['group']->id) : 2,
+            'deadline' => $rows !== [] ? $inactivity->laDeadline($rows[0]['group']->id) : null,
         ]);
     }
 

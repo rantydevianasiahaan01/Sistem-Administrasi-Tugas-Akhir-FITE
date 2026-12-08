@@ -60,7 +60,9 @@ return [
     |
     */
 
-    'lowercase_usernames' => true,
+    // false: username login PEKA huruf besar/kecil (masukan 8 Des 2026). Fortify tidak lagi menurunkan huruf
+    // sebelum memeriksa; AccountAuthenticator mencocokkan persis dengan username tersimpan (huruf kecil).
+    'lowercase_usernames' => false,
 
     /*
     |--------------------------------------------------------------------------

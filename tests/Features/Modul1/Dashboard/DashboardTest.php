@@ -194,7 +194,7 @@ describe('halaman web', function () {
         $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok')->assertDontSee('Kelompok TA Saya ·');
         $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('1 kelompok bimbingan')->assertSee('Buka ruang');
         $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Verifikasi kelayakan pendaftaran')->assertSee('Buka Verifikasi');
-        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Beranda · BAAF')->assertSee('Pendaftaran masuk (FITE)')->assertDontSee('Ringkasan prodi');
+        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Biro Administrasi Akademik FITE')->assertSee('Pendaftaran masuk (FITE)')->assertDontSee('Ringkasan prodi');
     });
 
     it('/beranda dan / diarahkan ke /dashboard', function () {

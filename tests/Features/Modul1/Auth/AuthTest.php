@@ -47,10 +47,16 @@ describe('login web (Fortify)', function () {
         $this->get('/login')->assertOk()->assertSee('Masuk ke Sistem')->assertSee('Nama pengguna');
     });
 
-    it('username tidak peka huruf besar/kecil; berhasil diarahkan ke Beranda', function () {
-        $this->post('/login', ['username' => 'IFS22001', 'password' => SANDI])
-            ->assertRedirect('/dashboard');
+    it('username peka huruf besar/kecil (masukan 8 Des 2026); yang persis sama diarahkan ke Beranda', function () {
+        foreach (['IFS22001', 'Ifs22001', 'ifS22001'] as $salahKapital) {
+            $this->from('/login')->post('/login', ['username' => $salahKapital, 'password' => SANDI])
+                ->assertRedirect('/login')
+                ->assertSessionHasErrors(['username' => AccountAuthenticator::FAILED]);
+            $this->assertGuest();
+        }
 
+        $this->post('/login', ['username' => 'ifs22001', 'password' => SANDI])
+            ->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($this->mhs);
     });
 
@@ -175,7 +181,8 @@ describe('akun dinonaktifkan saat masih login (Route API §18.1 langkah 2)', fun
 
 describe('API sesi SPA (POST /auth/login, /auth/logout)', function () {
     it('login lalu /me memakai sesi yang sama', function () {
-        $this->withHeaders(spa())->postJson('/api/v1/auth/login', ['username' => 'IFS22001', 'password' => SANDI])
+        $this->withHeaders(spa())->postJson('/api/v1/auth/login', ['username' => 'IFS22001', 'password' => SANDI])->assertStatus(422); // peka huruf besar/kecil
+        $this->withHeaders(spa())->postJson('/api/v1/auth/login', ['username' => 'ifs22001', 'password' => SANDI])
             ->assertOk()
             ->assertJsonPath('data.username', 'ifs22001')
             ->assertJsonPath('data.role', 'mahasiswa');
