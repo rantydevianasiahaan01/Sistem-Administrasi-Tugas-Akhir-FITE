@@ -20,4 +20,12 @@ Route::middleware('auth')->group(function (): void {
 
     // Koordinator TA: daftar nilai terkunci dan pembukaan kunci dengan alasan (F08.9).
     Route::view('kunci-nilai', 'modul2-assessment::pages.score-locks')->name('score-locks.index');
+
+    // BAAF: daftar hadir setiap jadwal terbit dan tautan rekaman sidang daring (F08.10). Tanpa menu sendiri di sidebar (Figma M08 › 121:2260).
+    Route::view('daftar-hadir', 'modul2-assessment::pages.attendance-overview')->name('attendance.index');
+
+    // Pihak terkait sidang (mahasiswa, pembimbing, penguji, Koordinator, BAAF): tautan Zoom dan rekaman sidang daring (F08.10).
+    Route::get('sidang-daring/{schedule}', fn (int $schedule) => view('modul2-assessment::pages.online-session', ['schedule' => $schedule]))
+        ->whereNumber('schedule')
+        ->name('online-sessions.show');
 });
