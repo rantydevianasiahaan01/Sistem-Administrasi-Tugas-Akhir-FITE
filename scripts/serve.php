@@ -81,10 +81,12 @@ if (! $pakaiVite) {
 // 3. Autoloader Composer dioptimalkan (peta kelas): tanpa ini setiap kelas dicari dengan file_exists, ratusan kali
 //    per klik (lambat di Windows). Kelas baru tetap ditemukan lewat PSR-4. Dilewati bila composer tidak ditemukan.
 $composer = getenv('COMPOSER_BINARY') ? escapeshellarg($php).' '.escapeshellarg((string) getenv('COMPOSER_BINARY')) : 'composer';
-exec($composer.' dump-autoload --optimize --no-scripts --quiet 2>&1', $_, $kodeComposer);
+$tulis('- Mengoptimalkan autoloader Composer (beberapa detik) ...');
+exec($composer.' dump-autoload --optimize --no-scripts --no-interaction --quiet 2>&1', $_, $kodeComposer);
 $tulis($kodeComposer === 0 ? '- Autoloader Composer dioptimalkan.' : '- composer tidak ditemukan, autoloader tidak dioptimalkan (tidak apa-apa).');
 
 // 4. Bersihkan cache lama lalu siapkan cache tampilan (Blade) sekali di awal.
+$tulis('- Menyiapkan cache aplikasi ...');
 passthru(escapeshellarg($php).' artisan optimize:clear --ansi');
 passthru(escapeshellarg($php).' artisan view:cache --ansi');
 
