@@ -7,7 +7,10 @@ namespace App\Modules\Modul2\Features\FinalGrades\Services;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Configuration\GradeBand;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupRole;
 use App\Contracts\Modul1\MasterData\PeriodReader;
+use App\Contracts\Modul1\Notifications\NotificationData;
+use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace;
 use App\Modules\Modul2\Features\FinalGrades\Data\AdministrationScoreEntry;
 use App\Modules\Modul2\Features\FinalGrades\Data\FinalGradeComponentInput;
@@ -22,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  * Membaca dan menyimpan data halaman Nilai Akhir Koordinator TA (M10) dari PostgreSQL.
  * F10.1: daftar kelompok beserta kemajuan asesmennya dan nilai administrasi per mahasiswa untuk setiap fase.
  * F10.2 dan F10.3: rekap nilai akhir per fase sesuai bobot konfigurasi prodi beserta nilai hurufnya, disimpan sebagai draf di final_grades.
- * Aturan ada di AdministrationScoreService, FinalGradeCalculator, dan GradeConverterService; kelas ini hanya memuat data dan menyimpan hasilnya.
+ * F10.4: finalisasi (mengunci nilai akhir) dan publikasi ke mahasiswa, serta nilai terbit untuk halaman mahasiswa.
+ * Aturan ada di AdministrationScoreService, FinalGradePublicationService, FinalGradeCalculator, dan GradeConverterService; kelas ini hanya memuat data dan menyimpan hasilnya.
  */
 final class FinalGradeWorkspace
 {
@@ -52,6 +56,8 @@ final class FinalGradeWorkspace
         private readonly PeriodReader $periods,
         private readonly ScoreRecapWorkspace $recaps,
         private readonly FinalGradeCalculator $calculator,
+        private readonly GradeConverterService $converter,
+        private readonly NotificationService $notifications,
     ) {}
 
     /**
@@ -144,6 +150,97 @@ final class FinalGradeWorkspace
     }
 
     /**
+     * F10.4: kunci nilai akhir kelompok. Rekap terkini disimpan dulu, lalu seluruh baris draf menjadi "finalized".
+     * Syarat diperiksa pemanggil lewat FinalGradePublicationService::assertCanFinalize().
+     *
+     * @param  array<string, mixed>  $group  hasil group()
+     */
+    public function finalize(array $group, int $finalizedBy): void
+    {
+        DB::transaction(function () use ($group, $finalizedBy): void {
+            $this->syncDraftGrades($group);
+            $now = now();
+
+            foreach (FinalGrade::query()->where('ta_group_id', $group['id'])->where('status', 'draft')->whereNotNull('final_score')->whereNotNull('letter')->get() as $grade) {
+                $grade->forceFill([
+                    'status' => 'finalized',
+                    'finalized_by' => $finalizedBy,
+                    'finalized_at' => $now,
+                    'decision_history' => [...($grade->decision_history ?? []), ['at' => $now->toAtomString(), 'by' => $finalizedBy, 'action' => 'finalize']],
+                ])->save();
+            }
+
+            // Fase yang tidak direkap (mis. tidak dikonfigurasi) tidak boleh tertinggal sebagai draf kosong.
+            FinalGrade::query()->where('ta_group_id', $group['id'])->where('status', 'draft')->delete();
+        });
+    }
+
+    /**
+     * F10.4: publikasikan nilai akhir yang sudah difinalisasi dan beri tahu mahasiswa kelompok.
+     * Syarat diperiksa pemanggil lewat FinalGradePublicationService::assertCanPublish().
+     *
+     * @param  array<string, mixed>  $group  hasil group()
+     */
+    public function publish(array $group, int $publishedBy): void
+    {
+        DB::transaction(function () use ($group, $publishedBy): void {
+            $now = now();
+
+            foreach (FinalGrade::query()->where('ta_group_id', $group['id'])->where('status', 'finalized')->get() as $grade) {
+                $grade->forceFill([
+                    'status' => 'published',
+                    'published_at' => $now,
+                    'decision_history' => [...($grade->decision_history ?? []), ['at' => $now->toAtomString(), 'by' => $publishedBy, 'action' => 'publish']],
+                ])->save();
+            }
+        });
+
+        $this->notifications->notifyGroup($group['id'], [GroupRole::Member], new NotificationData(
+            type: 'final_grade_published',
+            title: 'Nilai Tugas Akhir terbit',
+            body: 'Koordinator TA mempublikasikan nilai akhir Tugas Akhir Anda.',
+            routeName: 'm2.final-grades.mine',
+            groupId: $group['id'],
+            dedupeKey: "final-grade-published-{$group['id']}",
+        ));
+    }
+
+    /**
+     * F10.4: nilai akhir terbit milik seorang mahasiswa untuk halaman "Nilai" (hanya total dan huruf per fase).
+     * Kosong bila belum ada nilai yang dipublikasikan.
+     *
+     * @return list<array{phase: PhaseCode, stages: string, score: int, letter: string, passed: ?bool, scale: string, publishedAt: CarbonImmutable, finalizedAt: ?CarbonImmutable}>
+     */
+    public function publishedFor(int $studentId): array
+    {
+        $cards = [];
+
+        foreach (FinalGrade::query()->where('student_id', $studentId)->where('status', 'published')->orderBy('phase')->get() as $grade) {
+            $group = DB::table('ta_groups')->where('id', $grade->ta_group_id)->first(['study_program_id', 'academic_period_id']);
+            $scale = $group === null ? [] : $this->gradeScale((int) $group->study_program_id, (int) $group->academic_period_id);
+            $minPass = collect($scale)->first(fn (GradeBand $band): bool => $band->isMinPass);
+            $band = collect($scale)->first(fn (GradeBand $b): bool => $b->letter === $grade->letter);
+            $program = $group === null ? null : $this->periods->studyProgram((int) $group->study_program_id)->code;
+
+            $cards[] = [
+                'phase' => $grade->phase,
+                'stages' => $group === null ? '' : DB::table('stages')->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)
+                    ->where('phase', $grade->phase->value)->where('is_active', true)->orderBy('order')->pluck('name')->implode(' + '),
+                'score' => $this->converter->displayScore((float) $grade->final_score),
+                'letter' => (string) $grade->letter,
+                'passed' => $band === null || $minPass === null ? null : $band->minScore >= $minPass->minScore,
+                'scale' => $minPass === null
+                    ? "Skala grade {$program}"
+                    : "Skala grade {$program} · batas lulus tiap fase: {$minPass->letter} (≥ ".rtrim(rtrim(number_format($minPass->minScore, 2, ',', ''), '0'), ',').')',
+                'publishedAt' => CarbonImmutable::instance($grade->published_at),
+                'finalizedAt' => $grade->finalized_at === null ? null : CarbonImmutable::instance($grade->finalized_at),
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
      * Jumlah kelompok yang sudah menyelesaikan kegiatan terakhir tetapi nilai administrasinya belum lengkap (lencana menu).
      */
     public function readyCount(int $studyProgramId): int
@@ -162,6 +259,8 @@ final class FinalGradeWorkspace
         $components = $this->administrationComponents((int) $row->study_program_id, (int) $row->academic_period_id);
         $saved = $this->savedScores((int) $row->id, $components);
 
+        $locked = FinalGrade::query()->where('ta_group_id', $row->id)->where('status', '!=', 'draft')->exists();
+
         $phases = [];
         foreach (PhaseCode::cases() as $phase) {
             $rows = $saved[$phase->value] ?? [];
@@ -171,13 +270,18 @@ final class FinalGradeWorkspace
                 'scores' => $rows,
                 'complete' => $students !== [] && count(array_intersect(array_column($students, 'id'), array_keys($rows))) === count($students),
                 'savedAt' => $rows === [] ? null : collect($rows)->max('updatedAt'),
-                'finalized' => FinalGrade::query()->where('ta_group_id', $row->id)->where('phase', $phase->value)->where('status', '!=', 'draft')->exists(),
+                'finalized' => $locked, // setelah finalisasi, nilai administrasi semua fase tidak dapat diubah
             ];
         }
 
         $configured = array_filter($phases, fn (array $p): bool => $p['componentId'] !== null);
         $filled = $configured !== [] && collect($configured)->every(fn (array $p): bool => $p['complete']);
-        $published = FinalGrade::query()->where('ta_group_id', $row->id)->where('status', 'published')->exists();
+        $grades = FinalGrade::query()->where('ta_group_id', $row->id)->get(['status', 'finalized_at', 'published_at']);
+        $state = match (true) {
+            $grades->isNotEmpty() && $grades->every(fn (FinalGrade $g): bool => $g->status === 'published') => 'published',
+            $grades->isNotEmpty() && $grades->every(fn (FinalGrade $g): bool => $g->status !== 'draft') => 'finalized',
+            default => 'draft',
+        };
 
         return [
             'id' => (int) $row->id,
@@ -188,8 +292,12 @@ final class FinalGradeWorkspace
             'students' => $students,
             'phases' => $phases,
             'administrationFilled' => $filled,
+            'gradeState' => $state,
+            'finalizedAt' => $state === 'draft' ? null : $grades->max('finalized_at'),
+            'publishedAt' => $state === 'published' ? $grades->max('published_at') : null,
             'gradeStatus' => match (true) {
-                $published => 'published',
+                $state === 'published' => 'published',
+                $state === 'finalized' => 'finalized',
                 ! $progress['completed'] => 'blocked',
                 $filled => 'administration_filled',
                 default => 'ready',
@@ -234,16 +342,16 @@ final class FinalGradeWorkspace
      * dan komponen Koordinator memakai nilai administrasi. Komponen yang belum tersedia disebutkan, dan nilai akhirnya belum dihitung.
      *
      * @param  array<string, mixed>  $group
-     * @return array{rows: array<int, array<string, array<string, mixed>>>, missing: array<string, list<string>>, complete: bool, errors: array<string, string>}
+     * @return array{rows: array<int, array<string, array<string, mixed>>>, missing: array<string, list<string>>, complete: bool, errors: array<string, string>, skipped: array<string, string>, gradable: bool}
      */
     private function gradeRecap(array $group): array
     {
         $components = DB::table('assessment_components')->where('study_program_id', $group['programId'])->where('academic_period_id', $group['periodId'])
             ->whereNull('parent_id')->orderBy('id')->get(['id', 'phase', 'name', 'weight', 'responsible_role'])->groupBy('phase');
-        $scale = DB::table('grade_scales')->where('study_program_id', $group['programId'])->where('academic_period_id', $group['periodId'])
-            ->orderByDesc('min_score')->get()
-            ->map(fn (object $band): GradeBand => new GradeBand((string) $band->letter, (float) $band->grade_point, (float) $band->min_score, (float) $band->max_score, (bool) $band->is_min_pass, (bool) $band->is_max_extra_window))
-            ->all();
+        $scale = $this->gradeScale($group['programId'], $group['periodId']);
+        $stored = FinalGrade::query()->where('ta_group_id', $group['id'])->where('status', '!=', 'draft')->get()
+            ->keyBy(fn (FinalGrade $g): string => $g->student_id.'-'.$g->phase->value);
+        $skipped = [];
         $sidang = collect($group['recaps'])->keyBy('phase');
 
         $rows = [];
@@ -258,7 +366,13 @@ final class FinalGradeWorkspace
                     'scores' => ['defense' => null, 'supervision' => null, 'administration' => null]];
                 $phaseComponents = $components[$phase->value] ?? collect();
 
-                if ($phaseComponents->isNotEmpty() && $group['completed']) {
+                // Fase tanpa kegiatan sidang pada konfigurasi prodi tidak pernah punya NS/NB, jadi tidak direkap (bukan "komponen kurang").
+                $hasSidang = collect($group['stages'])->contains(fn (array $stage): bool => $stage['phase'] === $phase->value && str_starts_with($stage['name'], 'Sidang'));
+                if ($phaseComponents->isNotEmpty() && ! $hasSidang) {
+                    $skipped[$phase->value] = "Fase {$phase->label()} tidak memiliki kegiatan sidang pada Konfigurasi Prodi, sehingga nilai akhirnya tidak direkap.";
+                }
+
+                if ($phaseComponents->isNotEmpty() && $hasSidang && $group['completed']) {
                     $entry['configured'] = true;
                     $anyConfigured = true;
                     $sidangRow = collect($sidang[$phase->value]['rows'] ?? [])->firstWhere('id', $student['id']);
@@ -305,6 +419,19 @@ final class FinalGradeWorkspace
                         $errors[$phase->value] = "Nilai akhir {$phase->label()} belum dapat dihitung: ".collect($e->errors())->flatten()->first();
                     }
 
+                    // Nilai yang sudah difinalisasi dibekukan: tampilkan angka dan huruf tersimpan, bukan hitungan ulang.
+                    $frozen = $stored[$student['id'].'-'.$phase->value] ?? null;
+                    if ($frozen !== null) {
+                        $entry = [
+                            'complete' => true,
+                            'raw' => (float) $frozen->final_score,
+                            'display' => $this->converter->displayScore((float) $frozen->final_score),
+                            'letter' => $frozen->letter,
+                            'missing' => [],
+                        ] + $entry;
+                        unset($errors[$phase->value]);
+                    }
+
                     $complete = $complete && $entry['complete'];
                 }
 
@@ -312,7 +439,26 @@ final class FinalGradeWorkspace
             }
         }
 
-        return ['rows' => $rows, 'missing' => array_filter($missing), 'complete' => $complete && $anyConfigured && $errors === [], 'errors' => $errors];
+        if ($stored->isNotEmpty()) {
+            // Sudah difinalisasi: peringatan hitung ulang tidak relevan lagi.
+            $missing = [];
+            $errors = [];
+        }
+
+        return ['rows' => $rows, 'missing' => array_filter($missing), 'complete' => $complete && $anyConfigured && $errors === [], 'errors' => $errors, 'skipped' => $skipped, 'gradable' => $anyConfigured];
+    }
+
+    /**
+     * Skala nilai huruf prodi pada periode tersebut, dari batas tertinggi.
+     *
+     * @return list<GradeBand>
+     */
+    private function gradeScale(int $studyProgramId, int $periodId): array
+    {
+        return DB::table('grade_scales')->where('study_program_id', $studyProgramId)->where('academic_period_id', $periodId)
+            ->orderByDesc('min_score')->get()
+            ->map(fn (object $band): GradeBand => new GradeBand((string) $band->letter, (float) $band->grade_point, (float) $band->min_score, (float) $band->max_score, (bool) $band->is_min_pass, (bool) $band->is_max_extra_window))
+            ->all();
     }
 
     /**
