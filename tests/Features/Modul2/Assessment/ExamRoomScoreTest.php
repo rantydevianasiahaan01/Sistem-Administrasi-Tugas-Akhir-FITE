@@ -152,6 +152,14 @@ it('menghitung nilai sidang berbobot per mahasiswa secara langsung', function ()
     $halaman->assertSee('80,80');
 });
 
+it('mengirim nilai ke server saat pindah kolom agar total langsung dihitung ulang', function (): void {
+    $ruang = ruangRubrik();
+    $mhs = $ruang['students'][0];
+
+    // Livewire 4: tanpa .live, isian hanya tersimpan di peramban dan total tidak berubah.
+    halamanNilai($ruang)->assertSeeHtml("wire:model.live.blur=\"nilai.{$mhs}.{$ruang['items'][0]}\"");
+});
+
 it('mengirim dan mengunci nilai serta fakta semua mahasiswa', function (): void {
     $ruang = ruangRubrik();
 
