@@ -14,12 +14,12 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.2`–`F08.9` 🟡 (logika, halaman Ruang Ujian & Kunci Nilai, tes v2.1 lolos); `F08.1` dan `F08.10` belum |
+| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.1`–`F08.10` 🟡 (halaman Ruang Ujian, Kunci Nilai, Daftar Hadir BAAF & Sidang Daring; tes v2.1 lolos); `F08.1` dikerjakan Manuel (PR #88) |
 | M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.1`–`F10.3` 🟡 (logika + halaman Nilai Akhir: nilai administrasi, rekap, nilai huruf); `F10.4`–`F10.6` belum |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 16 fitur 🟡 (F06.5, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 18 fitur 🟡 (F06.5, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F08.10, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -101,7 +101,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
-| F08.1 | Akses berkas sidang | M | 2 | 🟡 | ⬜ |
+| F08.1 | Akses berkas sidang | M | 2 | 🟡 | 🟡 |
 | F08.2 | Daftar hadir (unggah dari templat) | M | 3 | 🟢 | 🟡 |
 | F08.3 | Lembar masukan per kelompok + file feedback | M | 3 | 🟢 | 🟡 |
 | F08.4 | Form penilaian berbasis rubrik | M | 5 | 🟡 | 🟡 |
@@ -110,7 +110,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | 🟡 |
 | F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | 🟡 |
 | F08.9 | Kunci nilai & buka kunci oleh Koordinator *(dulu F08.8)* | M | 3 | 🟢 | 🟡 |
-| F08.10 | Dukungan sidang daring (tautan rapat & rekaman) *(dulu F08.9)* | S | 3 | 🟢 | ⬜ |
+| F08.10 | Dukungan sidang daring (tautan rapat & rekaman) *(dulu F08.9)* | S | 3 | 🟢 | 🟡 |
 
 **F08.5 (3 Des 2026, PR #40 masuk `main`) — 🟡 logika selesai:**
 
@@ -166,6 +166,23 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | Penyesuaian v2.0 (4 Des 2026): hash SHA-256 & `Integrity*` dihapus, status `submitted` → `locked`, parameter payload/`acting_as`/`grant_id` dihapus, entri riwayat `{at, by, action, note, from, to}` sesuai ERD | `ScoreLockService.php`, `ScoreLockStatus.php`, `ScoreLockRecord.php`, `ScoreUnlockRecord.php` | ✅ |
 | Pembatasan "hanya Koordinator TA" (AC-F08.9-05) | `Assessment/Services/ScoreUnlockWorkspace.php`, `Assessment/Livewire/ScoreLockPage.php` | 🟡 dicek langsung lewat `isCoordinatorOf`; kelas Policy terpisah belum dibuat |
 | Model `score_sheets`/`score_unlocks`, route `/kunci-nilai`, halaman Kunci Nilai Koordinator (6 Des 2026, PR #84) | `Assessment/Models/*`, `Assessment/routes/web.php`, `Assessment/Livewire/ScoreLockPage.php` | ✅ lihat rincian pada bagian F08.8 + F08.4 |
+
+**F08.1 (7 Des 2026, PR #88, dikerjakan Manuel) — 🟡:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Tab "Berkas sidang" pada Ruang Ujian (pratinjau read-only berkas pengajuan untuk pembimbing dan penguji, penghitung pratinjau, jejak audit), resolver hak akses `SubmissionFileAccess`, 5 tes Pest (AC-F08.1-01, -02) | `Assessment/Services/ExamDefenseFilesService.php`, `Assessment/Views/livewire/partials/tab-berkas.blade.php`, `Submissions/Services/SubmissionFileAccess.php`, `tests/Features/Modul2/Assessment/ExamRoomDefenseFilesTest.php` | ✅ |
+| Tes untuk AC-F08.1-03 (jadwal belum terbit → berkas belum dapat dibuka) | — | ⬜ belum terlihat pada tes yang ada |
+
+**F08.10 (8 Des 2026, branch `feat/m2-assessment-sidang-daring`) — 🟡 logika + halaman selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Aturan tautan rekaman (`OnlineSessionService::prepareRecording()`: URL http/https valid, maks 500, hanya setelah tanggal pelaksanaan, hanya untuk jadwal bertautan Zoom), 11 tes Pest (AC-F08.10-02, -03) | `Assessment/Services/OnlineSessionService.php`, `tests/Features/Modul2/Assessment/OnlineSessionServiceTest.php` | ✅ |
+| Halaman BAAF `/daftar-hadir` (Figma M08 › 121:2260): jadwal terbit, kiriman daftar hadir terakhir + Pratinjau; bagian "Pelaksanaan daring" menampilkan tautan Zoom dan mengelola tautan rekaman (`online_sessions`), notifikasi ke mahasiswa, pembimbing, dan penguji | `Assessment/Livewire/AttendanceOverviewPage.php`, `Assessment/Services/OnlineSessionWorkspace.php`, `Assessment/Views/livewire/attendance-overview-page.blade.php` | ✅ 🟡 bagian "Pelaksanaan daring" belum ada frame Figma |
+| Tampilan bagi pihak terkait (AC-F08.10-01): kartu "Sidang daring" pada Ruang Ujian dosen dan halaman `/sidang-daring/{jadwal}` untuk mahasiswa, pembimbing, penguji, Koordinator prodi, dan BAAF; 10 tes Pest pada PostgreSQL | `Assessment/Livewire/OnlineSessionPage.php`, `Assessment/Views/livewire/online-session-page.blade.php`, `Assessment/Views/livewire/partials/tautan-daring.blade.php`, `Assessment/Livewire/ExamRoomPage.php`, `tests/Features/Modul2/Assessment/OnlineSessionPagesTest.php` | ✅ 🟡 halaman `/sidang-daring` belum ada frame Figma |
+| Pengisian dan pembaruan tautan Zoom oleh BAAF: mengikuti desain, berada di menu "Ruang & Tautan Zoom" (F07.2, Manuel; Figma M07 › 97:1285), bukan di F08.10. Tautan dibaca dari `assessment_schedules.meeting_url` | — | ⛔ menunggu F07.2 |
+| Tautan masuk ke `/daftar-hadir` dari "Ruang & Tautan Zoom" dan ke `/sidang-daring/{jadwal}` dari halaman Jadwal mahasiswa (keduanya halaman F07, masih prototipe); `/daftar-hadir` tidak punya menu sidebar sesuai desain | — | ⬜ |
 
 ### M09 — `Revisions` (4 Must, 0 Should, 16 SP)
 
@@ -290,6 +307,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 7 Des 2026 | Pustaka `openspout/openspout` ^5.15 ditambahkan untuk ekspor Excel `F10.5` (dapat dipakai juga untuk `F12.4`); butuh PHP 8.4+ dan ekstensi `zip` |
 | 7 Des 2026 | `F10.1` 🟡: halaman Nilai Akhir Koordinator (daftar kelompok + input nilai administrasi TA-I/TA-II dengan catatan) tersimpan ke PostgreSQL; kolom `administration_scores.note`; 307 tes Modul 2 lolos |
 | 7 Des 2026 | `F10.2` + `F10.3` 🟡: rekap nilai akhir per fase dan nilai huruf pada halaman Nilai Akhir, rincian "Telusuri", draf tersimpan di `final_grades` |
+| 8 Des 2026 | `F08.10` 🟡: halaman Daftar Hadir BAAF, tautan rekaman sidang daring, dan tampilan tautan Zoom + rekaman bagi pihak terkait; `F08.1` dicatat 🟡 (kerja Manuel, PR #88); 335 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
