@@ -6,6 +6,10 @@ use App\Contracts\Modul1\Groups\GroupSummary;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function (): void {
+    // Dosen penguji: daftar kelompok yang diuji beserta jadwal dan pintu masuk Ruang Ujian (F08.1 / F12.2).
+    Route::view('asesmen/anak-penguji', 'modul2-assessment::pages.examined-groups')
+        ->name('examination.index');
+
     // Ruang Ujian berdasarkan kelompok (akses pratinjau berkas sebelum/sesudah jadwal terbit — F08.1 / F06).
     Route::get('ruang-ujian/kelompok/{group}', fn (GroupSummary|int $group) => view('modul2-assessment::pages.exam-room-group', [
         'group' => $group instanceof GroupSummary ? $group->id : (int) $group,
