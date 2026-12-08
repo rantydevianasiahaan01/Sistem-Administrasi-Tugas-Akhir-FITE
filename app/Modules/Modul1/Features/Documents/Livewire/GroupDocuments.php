@@ -46,7 +46,8 @@ final class GroupDocuments extends Component
         }
     }
 
-    public function upload(int $requiredDocumentId, DocumentSubmissionService $documents, GroupAccessGate $groups): void
+    /** Bukan "upload": nama itu alias JavaScript Livewire ($wire.upload) sehingga wire:click tidak sampai ke server. */
+    public function unggah(int $requiredDocumentId, DocumentSubmissionService $documents, GroupAccessGate $groups): void
     {
         $this->notice = $this->problem = null;
         $this->resetErrorBag();

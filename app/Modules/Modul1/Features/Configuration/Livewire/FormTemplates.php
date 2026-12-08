@@ -39,7 +39,8 @@ final class FormTemplates extends Component
         $this->period = $period;
     }
 
-    public function upload(string $type, FormTemplateService $templates, ConfigurationScope $scope): void
+    /** Bukan "upload": nama itu alias JavaScript Livewire ($wire.upload) sehingga wire:click tidak sampai ke server. */
+    public function unggah(string $type, FormTemplateService $templates, ConfigurationScope $scope): void
     {
         $scope->authorizeEdit(Auth::user(), $this->studyProgram);
         $this->notice = null;

@@ -15,4 +15,7 @@ interface GroupReader
 
     /** Jumlah kelompok yang judulnya sudah ada tetapi pembimbingnya belum dipublikasikan (lencana Koordinator). */
     public function countAwaitingSupervisors(int $studyProgramId, int $periodId): int;
+
+    /** Waktu pembimbing kelompok dipublikasikan (bimbingan aktif); null bila belum / data lama tanpa catatan waktu. */
+    public function supervisorsPublishedAt(int $groupId): ?\DateTimeImmutable;
 }

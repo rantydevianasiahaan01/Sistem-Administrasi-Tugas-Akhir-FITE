@@ -32,7 +32,7 @@
                             accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                             class="block w-full text-sm file:me-3 file:rounded-lg file:border file:border-fite-primary file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-fite-primary" />
                         @error('uploads.'.$item['type']) <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
-                        <x-ui.button size="sm" wire:click="upload('{{ $item['type'] }}')" wire:loading.attr="disabled">Unggah</x-ui.button>
+                        <x-ui.button size="sm" wire:click="unggah('{{ $item['type'] }}')" wire:loading.attr="disabled">Unggah</x-ui.button>
                     </div>
                 @endif
 

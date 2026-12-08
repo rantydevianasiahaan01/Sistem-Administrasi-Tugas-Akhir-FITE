@@ -323,7 +323,7 @@ describe('halaman web', function () {
 
         Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
             ->assertSee('Belum diunggah')
-            ->set("uploads.{$this->proposal}", $pdf('proposal.pdf'))->call('upload', $this->proposal)
+            ->set("uploads.{$this->proposal}", $pdf('proposal.pdf'))->call('unggah', $this->proposal)
             ->assertHasNoErrors()->assertSee('Menunggu review');
         $id = (int) DB::table('document_submissions')->where('required_document_id', $this->proposal)->value('id');
 
@@ -334,7 +334,7 @@ describe('halaman web', function () {
 
         Livewire::actingAs($this->mhs[1])->test(GroupDocuments::class, ['groupId' => $this->group])
             ->assertSee('Tambah metodologi.')
-            ->set("uploads.{$this->proposal}", $pdf('proposal-v2.pdf'))->call('upload', $this->proposal)->assertHasNoErrors();
+            ->set("uploads.{$this->proposal}", $pdf('proposal-v2.pdf'))->call('unggah', $this->proposal)->assertHasNoErrors();
         Livewire::actingAs($this->p2)->test(SubmissionShow::class, ['groupId' => $this->group, 'submissionId' => $id])
             ->set('decision', 'approved')->call('review')->assertHasNoErrors();
         expect(DB::table('document_submissions')->where('id', $id)->value('status'))->toBe('approved');

@@ -11,7 +11,7 @@
                 @foreach ($types as $k => $l)<flux:select.option value="{{ $k }}">{{ $l }}</flux:select.option>@endforeach
             </flux:select>
             @if ($type === 'supervisor_change')
-                <flux:select wire:model="role" label="Posisi">
+                <flux:select wire:model.live="role" label="Posisi">
                     <flux:select.option value="supervisor_1">Pembimbing Utama</flux:select.option>
                     <flux:select.option value="supervisor_2">Pembimbing Pendamping</flux:select.option>
                 </flux:select>

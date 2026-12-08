@@ -29,7 +29,17 @@
                             @if ($r['sim_failed'] > 0)<x-ui.badge-status status="x" tone="danger">{{ $r['sim_failed'] }} Tidak lolos</x-ui.badge-status>@endif
                             @if ($r['sim_pending'] + $r['sim_passed'] + $r['sim_failed'] === 0)<span class="text-xs text-fite-text-secondary">Belum diunggah</span>@endif
                         </td>
-                        <td class="p-4"><x-ui.button size="sm" :href="route('m1.groups.similarity', ['group' => $r['group']->id])">Buka & putuskan</x-ui.button></td>
+                        <td class="p-4">
+                            {{-- Satu tombol per jenis yang menunggu, supaya formulir tidak terlewat saat similarity juga menunggu. --}}
+                            <div class="flex flex-col items-start gap-2">
+                                @if ($r['forms'] > 0)
+                                    <x-ui.button size="sm" :href="route('m1.groups.guidance-forms', ['group' => $r['group']->id])">Putuskan formulir</x-ui.button>
+                                @endif
+                                @if ($r['sim_pending'] > 0 || $r['forms'] === 0)
+                                    <x-ui.button size="sm" :variant="$r['forms'] > 0 ? 'secondary' : 'primary'" :href="route('m1.groups.similarity', ['group' => $r['group']->id])">{{ $r['sim_pending'] > 0 ? 'Putuskan similarity' : 'Buka similarity' }}</x-ui.button>
+                                @endif
+                            </div>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="4" class="p-8 text-center text-fite-text-secondary">Tidak ada formulir atau hasil Turnitin & GenAI yang menunggu keputusan.</td></tr>

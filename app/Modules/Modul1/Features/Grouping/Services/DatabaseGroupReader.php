@@ -8,6 +8,8 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
 use App\Shared\Support\RequestMemo;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 final class DatabaseGroupReader implements GroupReader
 {
@@ -34,5 +36,13 @@ final class DatabaseGroupReader implements GroupReader
     {
         return Group::query()->where('study_program_id', $studyProgramId)->where('academic_period_id', $periodId)
             ->whereNotNull('current_title')->where('is_published', false)->count();
+    }
+
+    public function supervisorsPublishedAt(int $groupId): ?\DateTimeImmutable
+    {
+        $at = $this->memo->perGroup('group.supervisors_published_at', $groupId, fn (array $ids) => DB::table('ta_groups')
+            ->whereIn('id', $ids)->where('is_published', true)->whereNotNull('published_at')->pluck('published_at', 'id')->all());
+
+        return $at !== null ? CarbonImmutable::parse($at) : null;
     }
 }

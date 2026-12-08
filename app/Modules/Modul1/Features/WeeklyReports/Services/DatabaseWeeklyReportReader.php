@@ -39,7 +39,7 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
             ->groupBy('ta_group_id')->map(fn ($rs) => $rs->pluck('week_number')->map(fn ($w) => (int) $w)->all())->all(), []);
         $now = CarbonImmutable::now('Asia/Jakarta');
         $missing = [];
-        for ($w = 1; $w <= $this->reports->currentWeek($group); $w++) {
+        for ($w = $this->reports->firstWeek($group); $w <= $this->reports->currentWeek($group); $w++) {
             if (! in_array($w, $done, true) && $now->greaterThan($this->reports->deadline($group, $w))) {
                 $missing[] = $w;
             }

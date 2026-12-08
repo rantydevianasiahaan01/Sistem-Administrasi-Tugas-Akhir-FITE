@@ -155,17 +155,31 @@ final class GuidanceRoom extends Component
             $this->momDosen = $mom->attendances->where('participant_type', 'lecturer')->pluck('user_id')->map(fn ($v) => (string) $v)->values()->all();
             $this->momTindak = $mom->actionItems->pluck('description')->join("\n");
         } else {
-            $s = $jadwalId !== null ? $this->schedule($jadwalId) : null;
-            $this->momJadwal = $s?->id;
-            $at = $s?->scheduled_at->setTimezone('Asia/Jakarta');
-            $this->momTanggal = $at?->toDateString() ?? CarbonImmutable::now('Asia/Jakarta')->toDateString();
-            $this->momMulai = $at?->format('H:i') ?? '';
-            $this->momSelesai = $at?->addHour()->format('H:i') ?? '';
-            $this->momTempat = $s ? ($s->mode === 'online' ? 'Daring · ' : 'Luring · ').$s->location_or_link : '';
-            $p1 = collect($actor->group->lecturers)->first(fn ($l) => $l->role->value === 'primary_supervisor');
-            $this->momDosen = $s ? [(string) $s->lecturer_id] : ($p1 ? [(string) $p1->lecturerId] : []);
+            $this->isiDariSesi($jadwalId !== null ? $this->schedule($jadwalId) : null);
         }
         $this->dispatch('buka-modal', 'unggah-mom');
+    }
+
+    /** Memilih sesi di formulir MoM langsung mengisi tanggal, jam, tempat, dan dosen narasumber dari sesi itu. */
+    public function updatedMomJadwal(mixed $value): void
+    {
+        if ($this->momUlang !== null) {
+            return; // unggah ulang: sesi terkunci pada MoM yang dikoreksi
+        }
+        $this->isiDariSesi(filled($value) ? $this->schedule((int) $value) : null);
+        $this->resetValidation(['momJadwal', 'momTanggal', 'momMulai', 'momSelesai', 'momTempat', 'momDosen']);
+    }
+
+    private function isiDariSesi(?GuidanceSchedule $s): void
+    {
+        $this->momJadwal = $s?->id;
+        $at = $s?->scheduled_at->setTimezone('Asia/Jakarta');
+        $this->momTanggal = $at?->toDateString() ?? CarbonImmutable::now('Asia/Jakarta')->toDateString();
+        $this->momMulai = $at?->format('H:i') ?? '';
+        $this->momSelesai = $at?->addHour()->format('H:i') ?? '';
+        $this->momTempat = $s ? ($s->mode === 'online' ? 'Daring · ' : 'Luring · ').$s->location_or_link : '';
+        $p1 = collect($this->actor()->group->lecturers)->first(fn ($l) => $l->role->value === 'primary_supervisor');
+        $this->momDosen = $s ? [(string) $s->lecturer_id] : ($p1 ? [(string) $p1->lecturerId] : []);
     }
 
     public function kirimMom(MeetingMinuteService $svc): void

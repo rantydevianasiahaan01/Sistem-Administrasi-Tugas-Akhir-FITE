@@ -6,6 +6,7 @@ namespace App\Modules\Modul1\Features\Grouping\Livewire;
 
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupRole;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Grouping\Models\GroupChangeRequest;
@@ -70,6 +71,11 @@ final class GroupChangeForm extends Component
         $canRequest = $g->supervisorsPublished && ($gate->isMember($g->id, $uid) || $gate->isPrimarySupervisor($g->id, $uid) || $gate->isSecondarySupervisor($g->id, $uid));
         $lecturers = $canRequest ? User::query()->where('account_type', AccountType::Lecturer)->where('study_program_id', $g->studyProgramId)
             ->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect();
+        // Dosen yang sedang memegang posisi yang akan diganti tidak ditawarkan sebagai penggantinya sendiri.
+        $holder = collect($g->lecturers)->first(fn ($l) => $l->role === ($this->role === 'supervisor_2' ? GroupRole::SecondarySupervisor : GroupRole::PrimarySupervisor));
+        if ($holder !== null) {
+            $lecturers = $lecturers->reject(fn ($u) => $u->id === $holder->lecturerId)->values();
+        }
         $candidates = $canRequest && $this->type === 'member_change' && $this->action === 'add'
             ? DB::table('ta_registrations as r')->join('users as u', 'u.id', '=', 'r.student_id')
                 ->where('r.academic_period_id', $g->periodId)->where('r.status', 'eligible')

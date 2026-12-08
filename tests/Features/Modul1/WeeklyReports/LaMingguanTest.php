@@ -11,6 +11,7 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Monitoring\Livewire\GroupMonitoring;
 use App\Modules\Modul1\Features\Monitoring\Services\InactivityService;
@@ -70,7 +71,8 @@ beforeEach(function () {
             'assigned_at' => now(), 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
-    DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => true, 'published_at' => now(), 'room_stage' => 'c']);
+    // Alur normal (SRS IF 3.2 butir 4): pembimbing dipublikasikan pada minggu ke-1 periode.
+    DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => true, 'published_at' => '2026-08-17 09:00:00+07', 'room_stage' => 'c']);
 });
 
 it('unggah LA: minggu berjalan tepat waktu, minggu lalu Terlambat; minggu depan 422; kedua kali 409; P1 dinotifikasi', function () {
@@ -197,6 +199,22 @@ it('kelompok tidak aktif setelah N minggu tanpa MoM disetujui maupun LA; LA baru
 
     $this->travelTo(CarbonImmutable::parse('2026-09-11 10:00', 'Asia/Jakarta'));
     expect($svc->evaluate($gate->summary($this->group))['status'])->toBe('peringatan');
+});
+
+it('kelompok yang baru dibimbing di tengah periode: LA mulai minggu publikasi, minggu sebelumnya tidak ditagih (FR-M04-01 AC2)', function () {
+    DB::table('ta_groups')->where('id', $this->group)->update(['published_at' => now()]); // dipublikasikan minggu ke-3
+    $gate = app(GroupAccessGate::class);
+    $svc = app(WeeklyReportService::class);
+    $g = $gate->summary($this->group);
+
+    expect($svc->firstWeek($g))->toBe(3)
+        ->and(app(WeeklyReportReader::class)->missingWeeks($g))->toBe([])
+        ->and(app(InactivityService::class)->evaluate($g)['status'])->toBe('aktif');
+    expect(fn () => $svc->submit(laActor($this, $this->mhs1), 2, laPdf()))->toThrow(ValidationException::class);
+
+    $this->actingAs($this->mhs1);
+    Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])
+        ->assertSee('LA minggu ke-3')->assertDontSee('LA minggu ke-2')->assertDontSee('LA minggu ke-1');
 });
 
 it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {

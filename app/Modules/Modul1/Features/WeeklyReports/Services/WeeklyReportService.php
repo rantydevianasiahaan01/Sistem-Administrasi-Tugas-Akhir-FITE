@@ -15,6 +15,7 @@ use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Contracts\Modul1\Notifications\NotificationData;
 use App\Contracts\Modul1\Notifications\NotificationService;
+use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\WeeklyReports\Models\LaFeedback;
@@ -63,6 +64,22 @@ final class WeeklyReportService
         $days = (int) $this->periodStart($group)->diffInDays(CarbonImmutable::now('Asia/Jakarta')->startOfDay(), false);
 
         return max(1, intdiv(max(0, $days), 7) + 1);
+    }
+
+    /**
+     * Minggu LA pertama = minggu saat pembimbing dipublikasikan (bimbingan aktif). Minggu sebelum kelompok
+     * dibimbing tidak ditagih LA. Data lama tanpa waktu publikasi tetap mulai minggu ke-1.
+     */
+    public function firstWeek(GroupSummary $group): int
+    {
+        $published = app(GroupReader::class)->supervisorsPublishedAt($group->id);
+        if ($published === null) {
+            return 1;
+        }
+        $at = CarbonImmutable::instance($published)->setTimezone('Asia/Jakarta')->startOfDay();
+        $days = (int) $this->periodStart($group)->diffInDays($at, false);
+
+        return min($this->currentWeek($group), max(1, intdiv(max(0, $days), 7) + 1));
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
@@ -126,6 +143,9 @@ final class WeeklyReportService
             throw ValidationException::withMessages(['file' => 'File Form LA terisi wajib dilampirkan.']);
         }
         $existing = WeeklyReport::query()->where('ta_group_id', $group->id)->where('week_number', $week)->first();
+        if ($existing === null && $week < $this->firstWeek($group)) {
+            throw ValidationException::withMessages(['week' => 'Minggu ini sebelum bimbingan aktif; LA dimulai dari minggu pembimbing dipublikasikan.']);
+        }
         if ($existing !== null && ! in_array($existing->status, ['returned', 'cancelled'], true)) {
             throw RuleViolationException::because([new Reason('la_exists', 'LA minggu ini sudah ada.')]);
         }

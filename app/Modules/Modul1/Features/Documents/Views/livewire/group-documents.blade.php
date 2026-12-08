@@ -79,7 +79,7 @@
                                 <input type="file" wire:model="uploads.{{ $d['required_document_id'] }}" aria-label="Unggah {{ $d['name'] }}"
                                     accept="{{ collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',') }}"
                                     class="block text-sm file:me-3 file:rounded-lg file:border file:border-fite-primary file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fite-primary" />
-                                <x-ui.button size="sm" wire:click="upload({{ $d['required_document_id'] }})" wire:loading.attr="disabled">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
+                                <x-ui.button size="sm" wire:click="unggah({{ $d['required_document_id'] }})" wire:loading.attr="disabled">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
                                 @error('uploads.'.$d['required_document_id']) <p class="w-full text-sm text-fite-danger">{{ $message }}</p> @enderror
                             </div>
                         @endif

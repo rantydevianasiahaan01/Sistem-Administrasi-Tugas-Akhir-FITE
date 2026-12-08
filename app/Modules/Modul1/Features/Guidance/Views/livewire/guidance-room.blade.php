@@ -258,7 +258,7 @@
 
     <x-ui.modal name="unggah-mom" :title="$momUlang ? 'Unggah ulang MoM' : 'Unggah MoM (Form MoM)'" width="max-w-[640px]">
         <div class="max-h-[65vh] space-y-3 overflow-y-auto pe-1">
-            <flux:select wire:model="momJadwal" label="Sesi terkonfirmasi" :disabled="(bool) $momUlang">
+            <flux:select wire:model.live="momJadwal" label="Sesi terkonfirmasi" :disabled="(bool) $momUlang">
                 <flux:select.option value="">Pilih sesi</flux:select.option>
                 @foreach ($sesiTanpaMom as $s)
                     <flux:select.option value="{{ $s->id }}">{{ TanggalWib::singkat($s->scheduled_at) }} · {{ $s->agenda }}</flux:select.option>

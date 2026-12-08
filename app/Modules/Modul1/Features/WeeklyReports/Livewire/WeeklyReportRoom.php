@@ -110,7 +110,11 @@ final class WeeklyReportRoom extends Component
         $actor = $this->actor();
         $group = $actor->group;
         $current = $svc->currentWeek($group);
-        $weeks = range($current, 1);
+        $la = $svc->forGroup($group->id);
+        // Mulai dari minggu bimbingan aktif; LA lama yang sudah ada tetap ditampilkan.
+        $first = min([$svc->firstWeek($group), ...array_keys($la)] ?: [1]);
+        $weeks = range($current, max(1, min($first, $current)));
+        $allWeeks = $weeks;
         if ($this->minggu !== '' && ctype_digit($this->minggu)) {
             $weeks = array_values(array_filter($weeks, fn ($w) => $w === (int) $this->minggu));
         }
@@ -119,7 +123,7 @@ final class WeeklyReportRoom extends Component
         ))->pluck('name', 'id');
 
         return view('modul1-weekly-reports::livewire.weekly-report-room', [
-            'actor' => $actor, 'group' => $group, 'weeks' => $weeks, 'allWeeks' => range($current, 1), 'la' => $svc->forGroup($group->id),
+            'actor' => $actor, 'group' => $group, 'weeks' => $weeks, 'allWeeks' => $allWeeks, 'la' => $la,
             'svc' => $svc, 'setting' => $svc->deadlineSetting($group->id), 'nama' => $names, 'types' => LaFeedback::TYPES,
             'counts' => ['la' => $svc->pendingFor($actor)],
         ]);

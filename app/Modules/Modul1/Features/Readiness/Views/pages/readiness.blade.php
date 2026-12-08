@@ -19,7 +19,7 @@
                                 <tr>
                                     <th class="p-4 font-medium">Mahasiswa</th>
                                     @foreach (($r->members[0]->checks ?? []) as $c)<th class="p-4 font-medium">{{ $c->label }}</th>@endforeach
-                                    <th class="p-4 font-medium">siap_maju</th>
+                                    <th class="p-4 font-medium">Status siap maju</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -32,7 +32,7 @@
                                                 {{ $c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum') }}
                                             </td>
                                         @endforeach
-                                        <td class="p-4"><x-ui.badge-status status="x" :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'true' : 'false' }}</x-ui.badge-status></td>
+                                        <td class="p-4"><x-ui.badge-status status="x" :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status></td>
                                     </tr>
                                 @endforeach
                             </tbody>

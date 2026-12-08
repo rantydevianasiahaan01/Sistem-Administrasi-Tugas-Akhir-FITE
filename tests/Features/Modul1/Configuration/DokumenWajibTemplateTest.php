@@ -259,7 +259,7 @@ describe('template form (FR-M04-10)', function () {
 
         Livewire::actingAs($this->koor)->test(FormTemplates::class, ['studyProgram' => $this->if, 'period' => $this->period])
             ->set('uploads.mom', UploadedFile::fake()->createWithContent('MoM.docx', file_get_contents(realDocx()->getRealPath())))
-            ->call('upload', 'mom')
+            ->call('unggah', 'mom')
             ->assertHasNoErrors()
             ->assertSee('diperbarui');
         expect(DB::table('form_templates')->where('type', 'mom')->where('is_active', true)->count())->toBe(1);
