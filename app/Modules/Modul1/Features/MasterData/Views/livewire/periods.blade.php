@@ -4,7 +4,7 @@
         :description="$isBaaf ? 'Periode akademik semua prodi (baca saja). Periode dikelola Koordinator TA prodi.' : 'Satu prodi hanya boleh punya satu periode aktif. Tanggal mulai menjadi acuan minggu ke-1 timeline.'"
     >
         @if ($canManage && ! $showForm)
-            <x-ui.button icon="plus" wire:click="create">Tambah periode</x-ui.button>
+            <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah periode</x-ui.button>
         @endif
     </x-ui.page-header>
 
@@ -39,7 +39,7 @@
 
                 <div class="flex gap-2 sm:col-span-2">
                     <x-ui.button type="submit">Simpan</x-ui.button>
-                    <x-ui.button variant="secondary" wire:click="cancel">Batal</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batal</x-ui.button>
                 </div>
             </form>
         </section>
@@ -77,13 +77,13 @@
                 @if ($canManage)
                     <td class="text-end">
                         <div class="flex flex-wrap justify-end gap-1">
-                            <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $period->id }})">Ubah</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $period->id }})">Ubah</x-ui.button>
                             @if ($period->status->value === 'active')
-                                <x-ui.button size="sm" variant="ghost" wire:click="deactivate({{ $period->id }})"
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="deactivate" wire:click="deactivate({{ $period->id }})"
                                     wire:confirm="Nonaktifkan periode {{ $period->name }}?">Nonaktifkan</x-ui.button>
                             @else
-                                <x-ui.button size="sm" variant="ghost" wire:click="activate({{ $period->id }})">Aktifkan</x-ui.button>
-                                <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $period->id }})"
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="activate" wire:click="activate({{ $period->id }})">Aktifkan</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $period->id }})"
                                     wire:confirm="Hapus periode {{ $period->name }}? Periode yang sudah dipakai tidak dapat dihapus.">Hapus</x-ui.button>
                             @endif
                         </div>

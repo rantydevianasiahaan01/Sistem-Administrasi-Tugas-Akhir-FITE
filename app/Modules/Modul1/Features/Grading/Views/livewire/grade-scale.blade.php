@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Skala Nilai" description="Rentang huruf harus menutup 0–100 tanpa celah dan tanpa tumpang tindih (batas bawah inklusif, 2 desimal). Perubahan berlaku untuk kelompok yang dibentuk setelahnya.">
         @if ($canEdit)
-            <x-ui.button variant="secondary" wire:click="useTemplate" wire:confirm="Ganti isian formulir dengan skala S1IF?">Pakai skala S1IF</x-ui.button>
+            <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="useTemplate" wire:click="useTemplate" wire:confirm="Ganti isian formulir dengan skala S1IF?">Pakai skala S1IF</x-ui.button>
         @endif
     </x-ui.page-header>
 
@@ -19,7 +19,7 @@
             <div class="flex items-center justify-between">
                 <h2 class="text-lg font-semibold text-fite-text">Rentang huruf</h2>
                 @if ($canEdit)
-                    <x-ui.button size="sm" variant="ghost" icon="plus" wire:click="addBand">Tambah huruf</x-ui.button>
+                    <x-ui.button size="sm" variant="ghost" icon="plus" wire:loading.attr="disabled" wire:target="addBand" wire:click="addBand">Tambah huruf</x-ui.button>
                 @endif
             </div>
 
@@ -31,7 +31,7 @@
                     <div class="sm:col-span-3"><flux:input wire:model="bands.{{ $i }}.max_score" type="number" step="0.01" min="0" max="100" label="Nilai tertinggi" :disabled="! $canEdit" /></div>
                     @if ($canEdit)
                         <div class="flex items-end sm:col-span-2">
-                            <x-ui.button size="sm" variant="ghost" wire:click="removeBand({{ $i }})">Hapus</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="removeBand" wire:click="removeBand({{ $i }})">Hapus</x-ui.button>
                         </div>
                     @endif
                 </div>
@@ -66,7 +66,7 @@
                     <p class="text-sm text-fite-text-secondary">Kategori keputusan sidang, urut dari hasil terbaik.</p>
                 </div>
                 @if ($canEdit)
-                    <x-ui.button size="sm" variant="ghost" icon="plus" wire:click="addClassification">Tambah klasifikasi</x-ui.button>
+                    <x-ui.button size="sm" variant="ghost" icon="plus" wire:loading.attr="disabled" wire:target="addClassification" wire:click="addClassification">Tambah klasifikasi</x-ui.button>
                 @endif
             </div>
 
@@ -77,9 +77,9 @@
                     <div class="sm:col-span-4"><flux:input wire:model="classifications.{{ $i }}.description" label="Deskripsi (opsional)" :disabled="! $canEdit" /></div>
                     @if ($canEdit)
                         <div class="flex items-end gap-1 sm:col-span-3">
-                            <x-ui.button size="sm" variant="ghost" wire:click="moveClassification({{ $i }}, -1)" :disabled="$i === 0">Naik</x-ui.button>
-                            <x-ui.button size="sm" variant="ghost" wire:click="moveClassification({{ $i }}, 1)" :disabled="$i === count($classifications) - 1">Turun</x-ui.button>
-                            <x-ui.button size="sm" variant="ghost" wire:click="removeClassification({{ $i }})">Hapus</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="moveClassification" wire:click="moveClassification({{ $i }}, -1)" :disabled="$i === 0">Naik</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="moveClassification" wire:click="moveClassification({{ $i }}, 1)" :disabled="$i === count($classifications) - 1">Turun</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="removeClassification" wire:click="removeClassification({{ $i }})">Hapus</x-ui.button>
                         </div>
                     @endif
                 </div>
@@ -92,7 +92,7 @@
         @if ($canEdit)
             <div class="flex gap-2">
                 <x-ui.button type="submit">Simpan semua</x-ui.button>
-                <x-ui.button variant="secondary" wire:click="cancel">Batalkan perubahan</x-ui.button>
+                <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batalkan perubahan</x-ui.button>
             </div>
         @endif
     </form>

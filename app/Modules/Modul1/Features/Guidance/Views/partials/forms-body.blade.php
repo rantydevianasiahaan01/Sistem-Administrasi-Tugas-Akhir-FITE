@@ -36,12 +36,12 @@
                         @if ($f->revision_note)<div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan Koordinator:</b> {{ $f->revision_note }}</div>@endif
                     @endif
                     @if ($actor->isStudent() && (! $f || $f->status === 'revision_requested'))
-                        <x-ui.button class="mt-4" wire:click="bukaUnggah('{{ $ph }}')">{{ $f ? 'Unggah ulang' : 'Unggah formulir' }}</x-ui.button>
+                        <x-ui.button class="mt-4" wire:loading.attr="disabled" wire:target="bukaUnggah" wire:click="bukaUnggah('{{ $ph }}')">{{ $f ? 'Unggah ulang' : 'Unggah formulir' }}</x-ui.button>
                     @endif
                     @if ($actor->isCoordinator() && $f?->status === 'pending')
                         <div class="mt-4 flex gap-3">
-                            <x-ui.button variant="success" wire:click="setujui({{ $f->id }})" wire:confirm="Setujui formulir? Nama dan waktu Anda tercatat (bukan tanda tangan digital).">Setujui</x-ui.button>
-                            <x-ui.button variant="secondary" wire:click="bukaRevisi({{ $f->id }})">Minta revisi</x-ui.button>
+                            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui" wire:click="setujui({{ $f->id }})" wire:confirm="Setujui formulir? Nama dan waktu Anda tercatat (bukan tanda tangan digital).">Setujui</x-ui.button>
+                            <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="bukaRevisi" wire:click="bukaRevisi({{ $f->id }})">Minta revisi</x-ui.button>
                         </div>
                     @endif
                 </article>

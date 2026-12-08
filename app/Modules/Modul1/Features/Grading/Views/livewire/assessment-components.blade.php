@@ -6,7 +6,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Komponen Penilaian" description="Komponen nilai berpohon per fase: bobot tiap tingkat harus 100%, penanggung jawab, porsi penilai, dan rubrik. Perubahan berlaku untuk kelompok yang dibentuk setelahnya.">
         @if ($canEdit && $current)
-            <x-ui.button icon="plus" wire:click="addComponent('')">Tambah komponen utama</x-ui.button>
+            <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="addComponent" wire:click="addComponent('')">Tambah komponen utama</x-ui.button>
         @endif
     </x-ui.page-header>
 
@@ -58,7 +58,7 @@
             @if ($canEdit)
                 <div class="flex gap-2">
                     <x-ui.button type="submit">Simpan semua</x-ui.button>
-                    <x-ui.button variant="secondary" wire:click="cancel">Batalkan perubahan</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batalkan perubahan</x-ui.button>
                 </div>
             @endif
         </form>

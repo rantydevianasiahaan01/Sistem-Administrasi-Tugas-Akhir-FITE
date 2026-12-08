@@ -47,7 +47,7 @@
                             @else<x-ui.badge-status status="x" :tone="$r['status'] === 'tidak_aktif' ? 'danger' : 'warning'">{{ $r['status'] === 'tidak_aktif' ? 'Tidak aktif' : 'Peringatan' }} · {{ $r['weeks'] }} mgg</x-ui.badge-status>@endif
                         </td>
                         <td class="whitespace-nowrap p-4">
-                            @unless ($r['status'] === 'aktif')<x-ui.button size="sm" variant="secondary" wire:click="ingatkan({{ $r['group']->id }})">Kirim pengingat</x-ui.button>@endunless
+                            @unless ($r['status'] === 'aktif')<x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="ingatkan" wire:click="ingatkan({{ $r['group']->id }})">Kirim pengingat</x-ui.button>@endunless
                             <x-ui.button size="sm" variant="link" :href="route('m1.groups.sessions', ['group' => $r['group']->id])">Buka ruang</x-ui.button>
                         </td>
                     </tr>

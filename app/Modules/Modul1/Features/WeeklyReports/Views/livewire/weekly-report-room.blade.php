@@ -59,14 +59,14 @@
                         @endif
                         @if ($bisaUnggah || ($actor->isPrimary() && $l?->status === 'pending') || ($actor->isCoordinator() && $l && $l->status !== 'cancelled'))
                             <div class="mt-4 flex flex-wrap gap-3">
-                                @if ($bisaUnggah)<x-ui.button wire:click="bukaUnggah({{ $w }})">{{ $l ? 'Unggah ulang LA' : 'Unggah LA' }}</x-ui.button>@endif
+                                @if ($bisaUnggah)<x-ui.button wire:loading.attr="disabled" wire:target="bukaUnggah" wire:click="bukaUnggah({{ $w }})">{{ $l ? 'Unggah ulang LA' : 'Unggah LA' }}</x-ui.button>@endif
                                 @if ($actor->isPrimary() && $l?->status === 'pending')
-                                    <x-ui.button variant="success" wire:click="buka({{ $l->id }}, 'setujui-la')">Setujui</x-ui.button>
-                                    <x-ui.button variant="secondary" wire:click="buka({{ $l->id }}, 'kembalikan-la')">Kembalikan</x-ui.button>
+                                    <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'setujui-la')">Setujui</x-ui.button>
+                                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'kembalikan-la')">Kembalikan</x-ui.button>
                                 @endif
                                 @if ($actor->isCoordinator() && $l && $l->status !== 'cancelled')
-                                    <x-ui.button wire:click="buka({{ $l->id }}, 'feedback-la')">Beri feedback</x-ui.button>
-                                    @if (in_array($l->status, ['pending', 'approved'], true))<x-ui.button variant="ghost-danger" wire:click="buka({{ $l->id }}, 'batal-la')">Batalkan LA</x-ui.button>@endif
+                                    <x-ui.button wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'feedback-la')">Beri feedback</x-ui.button>
+                                    @if (in_array($l->status, ['pending', 'approved'], true))<x-ui.button variant="ghost-danger" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'batal-la')">Batalkan LA</x-ui.button>@endif
                                 @endif
                             </div>
                         @endif
@@ -91,7 +91,7 @@
         <p>LA terkunci; nama dan waktu persetujuan tercatat.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-la')">Batal</x-ui.button>
-            <x-ui.button variant="success" wire:click="setujui">Setujui</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui" wire:click="setujui">Setujui</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="kembalikan-la" title="Kembalikan LA">
@@ -100,7 +100,7 @@
         @error('alasan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-la')">Batal</x-ui.button>
-            <x-ui.button wire:click="kembalikan">Kembalikan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="kembalikan" wire:click="kembalikan">Kembalikan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="batal-la" title="Batalkan LA?">
@@ -109,7 +109,7 @@
         @error('alasan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'batal-la')">Batal</x-ui.button>
-            <x-ui.button variant="danger" wire:click="batalkan">Batalkan LA</x-ui.button>
+            <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="batalkan" wire:click="batalkan">Batalkan LA</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="feedback-la" title="Beri feedback LA">
@@ -123,7 +123,7 @@
         <p class="mt-1 text-xs text-fite-text-secondary">Tidak ada fitur balasan. Isi disanitasi dan disimpan terenkripsi.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'feedback-la')">Batal</x-ui.button>
-            <x-ui.button wire:click="beriFeedback">Simpan feedback</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="beriFeedback" wire:click="beriFeedback">Simpan feedback</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

@@ -33,8 +33,8 @@
                             <p class="text-sm text-fite-text-secondary">Bidang: {{ $p->field }} · diajukan <x-ui.waktu :at="$p->submitted_at" /></p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <x-ui.button size="sm" wire:click="claim({{ $p->id }})" wire:confirm="Ambil usulan kelompok {{ $codes[$p->ta_group_id] ?? '' }} sebagai calon Pembimbing 1?" wire:loading.attr="disabled">Ambil</x-ui.button>
-                            <x-ui.button size="sm" variant="secondary" wire:click="startDecline({{ $p->id }})">Tolak</x-ui.button>
+                            <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="claim" wire:click="claim({{ $p->id }})" wire:confirm="Ambil usulan kelompok {{ $codes[$p->ta_group_id] ?? '' }} sebagai calon Pembimbing 1?" wire:loading.attr="disabled">Ambil</x-ui.button>
+                            <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="startDecline" wire:click="startDecline({{ $p->id }})">Tolak</x-ui.button>
                         </div>
                     </div>
                     <p class="mt-3 whitespace-pre-line break-words text-sm text-fite-text">{{ $p->description }}</p>
@@ -53,7 +53,7 @@
                             @error('reason')<p class="text-sm text-fite-danger" role="alert">{{ $message }}</p>@enderror
                             <div class="flex gap-2">
                                 <x-ui.button type="submit" variant="danger" size="sm" wire:confirm="Tolak usulan ini? Kelompok akan diberi tahu alasannya.">Tolak usulan</x-ui.button>
-                                <x-ui.button variant="ghost" size="sm" wire:click="cancelDecline">Batal</x-ui.button>
+                                <x-ui.button variant="ghost" size="sm" wire:loading.attr="disabled" wire:target="cancelDecline" wire:click="cancelDecline">Batal</x-ui.button>
                             </div>
                         </form>
                     @endif

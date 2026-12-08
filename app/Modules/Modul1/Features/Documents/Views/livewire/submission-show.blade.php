@@ -35,7 +35,7 @@
             </flux:radio.group>
             <flux:textarea wire:model="comment" :label="$decision === 'revision_needed' ? 'Komentar (wajib)' : 'Komentar (opsional)'" rows="3" />
             @error('comment') <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
-            <x-ui.button wire:click="review">Simpan review</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="review" wire:click="review">Simpan review</x-ui.button>
         </section>
     @endif
 

@@ -103,7 +103,7 @@
                             @endif
                         </div>
                         <div class="flex justify-end gap-2 border-t border-fite-divider pt-4">
-                            <x-ui.button variant="secondary" wire:click="closePanels">Batal</x-ui.button>
+                            <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="closePanels" wire:click="closePanels">Batal</x-ui.button>
                             <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">{{ $editingId ? 'Simpan perubahan' : 'Buat akun' }}</x-ui.button>
                         </div>
                     </form>
@@ -124,7 +124,7 @@
                     </flux:select>
                     <label class="flex h-10 items-center gap-2 text-sm"><input type="checkbox" wire:model="identityVerified" class="size-4 accent-fite-primary"> Identitas sudah saya periksa</label>
                     <x-ui.button type="submit" variant="danger">Reset kata sandi</x-ui.button>
-                    <x-ui.button variant="secondary" wire:click="closePanels">Batal</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="closePanels" wire:click="closePanels">Batal</x-ui.button>
                 </form>
                 @error('identityVerified') <p class="mt-2 text-xs text-fite-danger">{{ $message }}</p> @enderror
             </x-ui.card>
@@ -145,7 +145,7 @@
                 <flux:select.option value="aktif">Aktif</flux:select.option>
                 <flux:select.option value="nonaktif">Nonaktif</flux:select.option>
             </flux:select>
-            <x-ui.button wire:click="create">+ Buat akun</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="create" wire:click="create">+ Buat akun</x-ui.button>
         </x-ui.card>
 
         <x-ui.table :headers="['Pengguna', 'Peran', 'Prodi · Kelas', 'Status', 'Dibuat', '']" :empty="$users->isEmpty()" empty-title="Tidak ada akun yang cocok"
@@ -170,14 +170,14 @@
                     <td class="whitespace-nowrap">
                         {{-- BAAF tidak dapat mengubah atau menonaktifkan akunnya sendiri; hanya reset kata sandi (masukan 11). --}}
                         @if ($u->id !== $me->id)
-                            <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $u->id }})">Ubah</x-ui.button>
+                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $u->id }})">Ubah</x-ui.button>
                         @endif
-                        <x-ui.button size="sm" variant="ghost" wire:click="startReset({{ $u->id }})">Reset sandi</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="startReset" wire:click="startReset({{ $u->id }})">Reset sandi</x-ui.button>
                         @if ($u->id !== $me->id)
                             @if ($u->is_active)
-                                <x-ui.button size="sm" variant="ghost-danger" wire:click="toggleActive({{ $u->id }})" wire:confirm="Nonaktifkan akun {{ $u->username }}? Pengguna tidak bisa login dan semua sesinya diakhiri.">Nonaktifkan</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $u->id }})" wire:confirm="Nonaktifkan akun {{ $u->username }}? Pengguna tidak bisa login dan semua sesinya diakhiri.">Nonaktifkan</x-ui.button>
                             @else
-                                <x-ui.button size="sm" variant="ghost" wire:click="toggleActive({{ $u->id }})">Aktifkan</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $u->id }})">Aktifkan</x-ui.button>
                             @endif
                         @endif
                     </td>
@@ -242,7 +242,7 @@
                     @endforeach
                 </x-ui.table>
                 <div class="mt-4 flex flex-wrap justify-end gap-2">
-                    <x-ui.button variant="secondary" wire:click="cancelImport" wire:confirm="Batalkan draf ini? Tidak ada akun yang dibuat.">Batalkan draf</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancelImport" wire:click="cancelImport" wire:confirm="Batalkan draf ini? Tidak ada akun yang dibuat.">Batalkan draf</x-ui.button>
                     <x-ui.button wire:click="confirmImport" wire:confirm="Buat akun untuk semua baris yang valid? Akun yang sudah dibuat tidak dapat dibatalkan lewat impor." wire:loading.attr="disabled" wire:target="confirmImport" :disabled="$pv->where('status', 'ok')->isEmpty()">
                         Impor {{ $pv->where('status', 'ok')->count() }} akun
                     </x-ui.button>
@@ -266,9 +266,9 @@
                         <td><x-ui.badge-status status="x" :tone="UserImport::STATUS[$h->status][0] ?? 'neutral'">{{ UserImport::STATUS[$h->status][1] ?? $h->status }}</x-ui.badge-status></td>
                         <td class="whitespace-nowrap text-end">
                             @if ($h->status === 'draft')
-                                <x-ui.button size="sm" variant="ghost" wire:click="openDraft({{ $h->id }})">Buka draf</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="openDraft" wire:click="openDraft({{ $h->id }})">Buka draf</x-ui.button>
                             @else
-                                <x-ui.button size="sm" variant="ghost" wire:click="toggleHistory({{ $h->id }})">{{ $historyOpen === $h->id ? 'Tutup' : 'Lihat akun' }}</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleHistory" wire:click="toggleHistory({{ $h->id }})">{{ $historyOpen === $h->id ? 'Tutup' : 'Lihat akun' }}</x-ui.button>
                             @endif
                             @if ($h->status === 'done' && $h->success_count > 0 && ! $h->credentials_downloaded_at && $h->imported_by === $me->id)
                                 <x-ui.button size="sm" icon="arrow-down-tray" :href="route('m1.akun.import-credentials', $h->id)">Kata sandi awal</x-ui.button>

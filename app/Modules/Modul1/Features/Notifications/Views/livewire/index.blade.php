@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Notifikasi" description="Pemberitahuan untuk akun Anda. Klik notifikasi untuk membuka halaman terkait; notifikasi otomatis ditandai sudah dibaca.">
         @if ($unread > 0)
-            <x-ui.button variant="secondary" icon="check" wire:click="markAllRead">Tandai semua dibaca</x-ui.button>
+            <x-ui.button variant="secondary" icon="check" wire:loading.attr="disabled" wire:target="markAllRead" wire:click="markAllRead">Tandai semua dibaca</x-ui.button>
         @endif
     </x-ui.page-header>
 

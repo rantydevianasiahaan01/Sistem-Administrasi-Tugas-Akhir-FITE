@@ -48,7 +48,7 @@
                         <p class="font-medium text-fite-text">{{ $chosenTopic->title }}</p>
                         <p class="text-xs text-fite-text-secondary">Dosen pemilik topik: {{ $chosenTopic->lecturer?->name }}</p>
                     </div>
-                    <x-ui.button size="sm" variant="secondary" wire:click="clearTopic">Batal ambil topik</x-ui.button>
+                    <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="clearTopic" wire:click="clearTopic">Batal ambil topik</x-ui.button>
                 </div>
             @endif
             @error('topicId')<p class="mt-2 text-sm text-fite-danger" role="alert">{{ $message }}</p>@enderror
@@ -136,8 +136,8 @@
                             @if ($c->note)<p class="mt-1 text-xs text-fite-danger">Catatan: {{ $c->note }}</p>@endif
                             @if ($canDecide && $c->status === 'pending')
                                 <div class="mt-3 flex gap-2">
-                                    <x-ui.button size="sm" variant="success" wire:click="approveChange({{ $c->id }})" wire:confirm="Setujui judul baru?">Setujui</x-ui.button>
-                                    <x-ui.button size="sm" variant="secondary" wire:click="startRejectChange({{ $c->id }})">Tolak</x-ui.button>
+                                    <x-ui.button size="sm" variant="success" wire:loading.attr="disabled" wire:target="approveChange" wire:click="approveChange({{ $c->id }})" wire:confirm="Setujui judul baru?">Setujui</x-ui.button>
+                                    <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="startRejectChange" wire:click="startRejectChange({{ $c->id }})">Tolak</x-ui.button>
                                 </div>
                             @endif
                         </div>
@@ -152,7 +152,7 @@
         @error('rejectNote')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'tolak-ganti-judul')">Batal</x-ui.button>
-            <x-ui.button variant="danger" wire:click="rejectChange">Tolak</x-ui.button>
+            <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="rejectChange" wire:click="rejectChange">Tolak</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

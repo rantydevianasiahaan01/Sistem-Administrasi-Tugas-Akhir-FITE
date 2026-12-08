@@ -47,7 +47,7 @@
             Status mahasiswa menjadi Layak, mahasiswa menerima notifikasi, dan dapat dipetakan ke kelompok.
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'terima')">Batal</x-ui.button>
-                <x-ui.button variant="success" wire:click="terima" x-on:click="$dispatch('tutup-modal', 'terima')">Terima</x-ui.button>
+                <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="terima" wire:click="terima" x-on:click="$dispatch('tutup-modal', 'terima')">Terima</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
 
@@ -59,7 +59,7 @@
             @error('reason') <p class="mt-1.5 text-sm text-fite-danger">{{ $message }}</p> @enderror
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan')">Batal</x-ui.button>
-                <x-ui.button wire:click="kembalikan">Kirim</x-ui.button>
+                <x-ui.button wire:loading.attr="disabled" wire:target="kembalikan" wire:click="kembalikan">Kirim</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @else

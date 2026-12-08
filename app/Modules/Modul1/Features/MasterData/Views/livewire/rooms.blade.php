@@ -2,7 +2,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Ruangan" description="Ruangan untuk jadwal seminar dan sidang (dipakai Modul 2).">
         @unless ($showForm)
-            <x-ui.button wire:click="create">+ Tambah ruangan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="create" wire:click="create">+ Tambah ruangan</x-ui.button>
         @endunless
     </x-ui.page-header>
 
@@ -24,7 +24,7 @@
 
                 <div class="flex gap-2 sm:col-span-3">
                     <x-ui.button type="submit">Simpan</x-ui.button>
-                    <x-ui.button variant="secondary" wire:click="cancel">Batal</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batal</x-ui.button>
                 </div>
             </form>
         </section>
@@ -44,11 +44,11 @@
                 <td><x-ui.badge-status :status="$room->is_active ? 'aktif' : 'nonaktif'" /></td>
                 <td>
                     <div class="flex flex-wrap gap-1">
-                        <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $room->id }})">Ubah</x-ui.button>
-                        <x-ui.button size="sm" variant="ghost" wire:click="toggle({{ $room->id }})">
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $room->id }})">Ubah</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggle" wire:click="toggle({{ $room->id }})">
                             {{ $room->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                         </x-ui.button>
-                        <x-ui.button size="sm" variant="ghost-danger" wire:click="delete({{ $room->id }})"
+                        <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $room->id }})"
                             wire:confirm="Hapus ruangan {{ $room->name }}?">Hapus</x-ui.button>
                     </div>
                 </td>

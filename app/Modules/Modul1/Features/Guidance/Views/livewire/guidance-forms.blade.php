@@ -28,7 +28,7 @@
         @error('catatan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'revisi-formulir')">Batal</x-ui.button>
-            <x-ui.button wire:click="mintaRevisi">Kirim</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="mintaRevisi" wire:click="mintaRevisi">Kirim</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

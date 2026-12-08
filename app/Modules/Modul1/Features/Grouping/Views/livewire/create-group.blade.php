@@ -97,7 +97,7 @@
 
                 <div class="flex justify-end gap-3 border-t border-fite-divider px-6 py-3">
                     @if ($modal)
-                        <x-ui.button type="button" variant="secondary" wire:click="tutup">Batal</x-ui.button>
+                        <x-ui.button type="button" variant="secondary" wire:loading.attr="disabled" wire:target="tutup" wire:click="tutup">Batal</x-ui.button>
                     @endif
                     <x-ui.button type="submit" :disabled="$periodProblem !== null" wire:loading.attr="disabled">{{ $groupId ? 'Simpan perubahan' : 'Simpan kelompok' }}</x-ui.button>
                 </div>

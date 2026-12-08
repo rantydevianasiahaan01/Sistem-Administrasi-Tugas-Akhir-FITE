@@ -75,8 +75,8 @@
                             <flux:input wire:model="notes.{{ $c['id'] }}" placeholder="Catatan (wajib bila ditolak)" aria-label="Catatan validasi" />
                             @error('notes.'.$c['id']) <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
                             <div class="flex gap-2">
-                                <x-ui.button size="sm" wire:click="validateCheck({{ $c['id'] }}, 'pass')">Terima</x-ui.button>
-                                <x-ui.button size="sm" variant="danger" wire:click="validateCheck({{ $c['id'] }}, 'fail')">Tolak</x-ui.button>
+                                <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="validateCheck" wire:click="validateCheck({{ $c['id'] }}, 'pass')">Terima</x-ui.button>
+                                <x-ui.button size="sm" variant="danger" wire:loading.attr="disabled" wire:target="validateCheck" wire:click="validateCheck({{ $c['id'] }}, 'fail')">Tolak</x-ui.button>
                             </div>
                         </div>
                     @endif

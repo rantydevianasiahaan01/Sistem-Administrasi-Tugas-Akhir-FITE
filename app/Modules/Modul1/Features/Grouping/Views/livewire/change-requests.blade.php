@@ -21,8 +21,8 @@
                         <td class="p-4"><x-ui.badge-status status="x" :tone="GroupChangeRequest::STATUS[$r->status][0]">{{ GroupChangeRequest::STATUS[$r->status][1] }}</x-ui.badge-status></td>
                         <td class="whitespace-nowrap p-4">
                             @if ($r->status === 'pending')
-                                <x-ui.button size="sm" variant="success" wire:click="buka({{ $r->id }}, true)">Setujui</x-ui.button>
-                                <x-ui.button size="sm" variant="secondary" wire:click="buka({{ $r->id }}, false)">Tolak</x-ui.button>
+                                <x-ui.button size="sm" variant="success" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $r->id }}, true)">Setujui</x-ui.button>
+                                <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $r->id }}, false)">Tolak</x-ui.button>
                             @endif
                         </td>
                     </tr>
@@ -38,7 +38,7 @@
         @error('note')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'putuskan-perubahan')">Batal</x-ui.button>
-            <x-ui.button :variant="$approve ? 'success' : 'danger'" wire:click="putuskan">{{ $approve ? 'Setujui' : 'Tolak' }}</x-ui.button>
+            <x-ui.button :variant="$approve ? 'success' : 'danger'" wire:loading.attr="disabled" wire:target="putuskan" wire:click="putuskan">{{ $approve ? 'Setujui' : 'Tolak' }}</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

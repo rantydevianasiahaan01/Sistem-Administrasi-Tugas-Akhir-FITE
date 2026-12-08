@@ -120,7 +120,7 @@
                                     @if ($canCreate && $g->supervisorsPublished && Route::has('m1.groups.workspace'))
                                         <x-ui.button size="sm" variant="link" :href="route('m1.groups.workspace', $g->id)" wire:navigate>Buka ruang</x-ui.button>
                                     @else
-                                        <x-ui.button size="sm" variant="link" wire:click="pratinjau({{ $g->id }})">Pratinjau</x-ui.button>
+                                        <x-ui.button size="sm" variant="link" wire:loading.attr="disabled" wire:target="pratinjau" wire:click="pratinjau({{ $g->id }})">Pratinjau</x-ui.button>
                                     @endif
                                     @if ($canCreate)
                                         <x-ui.button size="sm" variant="secondary" :disabled="$terkunci || $g->supervisorsPublished"
@@ -138,7 +138,7 @@
                                             Kelompok dan susunan anggotanya dihapus. Anggota kembali ke daftar mahasiswa Layak yang belum berkelompok.
                                             <x-slot:footer>
                                                 <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Batal</x-ui.button>
-                                                <x-ui.button variant="danger" wire:click="delete({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Hapus</x-ui.button>
+                                                <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Hapus</x-ui.button>
                                             </x-slot:footer>
                                         </x-ui.modal>
                                         @if ($siapPublikasi)
@@ -152,7 +152,7 @@
                                                 </ul>
                                                 <x-slot:footer>
                                                     <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'publikasi-{{ $g->id }}')">Batal</x-ui.button>
-                                                    <x-ui.button wire:click="publish({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'publikasi-{{ $g->id }}')">Publikasikan</x-ui.button>
+                                                    <x-ui.button wire:loading.attr="disabled" wire:target="publish" wire:click="publish({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'publikasi-{{ $g->id }}')">Publikasikan</x-ui.button>
                                                 </x-slot:footer>
                                             </x-ui.modal>
                                         @endif
@@ -211,7 +211,7 @@
                     </div>
                 </div>
                 <div class="flex justify-end border-t border-fite-divider px-6 py-3">
-                    <x-ui.button variant="secondary" wire:click="pratinjau(null)">Tutup</x-ui.button>
+                    <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="pratinjau" wire:click="pratinjau(null)">Tutup</x-ui.button>
                 </div>
             </div>
         </div>

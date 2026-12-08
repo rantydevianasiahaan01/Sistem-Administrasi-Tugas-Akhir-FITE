@@ -284,6 +284,7 @@ final class GuidanceRoom extends Component
     private function run(callable $fn, array $map = [], ?string $notice = null): void
     {
         $this->resetValidation();
+        $this->notice = ''; // pesan aksi sebelumnya tidak ikut tampil bersama hasil aksi baru
         try {
             $fn();
             if ($notice !== null) {

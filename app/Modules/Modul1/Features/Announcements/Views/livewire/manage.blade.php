@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Kelola Pengumuman" description="Buat draf, terbitkan, sematkan, dan lampirkan PDF (maks. 10 MB). Hanya pembuat yang dapat mengubah pengumumannya.">
         @unless ($showForm)
-            <x-ui.button icon="plus" wire:click="create">Pengumuman baru</x-ui.button>
+            <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Pengumuman baru</x-ui.button>
         @endunless
     </x-ui.page-header>
 
@@ -63,8 +63,8 @@
 
                 <div class="flex flex-wrap gap-2 sm:col-span-2">
                     <x-ui.button type="submit" variant="secondary">Simpan draf</x-ui.button>
-                    <x-ui.button wire:click="saveAndPublish">Simpan &amp; terbitkan</x-ui.button>
-                    <x-ui.button variant="ghost" wire:click="cancel">Batal</x-ui.button>
+                    <x-ui.button wire:loading.attr="disabled" wire:target="saveAndPublish" wire:click="saveAndPublish">Simpan &amp; terbitkan</x-ui.button>
+                    <x-ui.button variant="ghost" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batal</x-ui.button>
                 </div>
             </form>
         </section>
@@ -106,12 +106,12 @@
                 <td class="text-end">
                     <div class="flex flex-wrap justify-end gap-1">
                         <x-ui.button size="sm" variant="ghost" href="{{ route('m1.announcements.show', $p['id']) }}">Lihat</x-ui.button>
-                        <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $p['id'] }})">Ubah</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $p['id'] }})">Ubah</x-ui.button>
                         @if ($p['status'] === 'draft')
-                            <x-ui.button size="sm" wire:click="publish({{ $p['id'] }})" wire:confirm="Terbitkan pengumuman ini? Penerima mendapat notifikasi.">Terbitkan</x-ui.button>
+                            <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="publish" wire:click="publish({{ $p['id'] }})" wire:confirm="Terbitkan pengumuman ini? Penerima mendapat notifikasi.">Terbitkan</x-ui.button>
                         @endif
-                        <x-ui.button size="sm" variant="secondary" wire:click="togglePin({{ $p['id'] }})">{{ $p['is_pinned'] ? 'Lepas sematan' : 'Sematkan' }}</x-ui.button>
-                        <x-ui.button size="sm" variant="danger" wire:click="delete({{ $p['id'] }})" wire:confirm="Hapus pengumuman ini?">Hapus</x-ui.button>
+                        <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="togglePin" wire:click="togglePin({{ $p['id'] }})">{{ $p['is_pinned'] ? 'Lepas sematan' : 'Sematkan' }}</x-ui.button>
+                        <x-ui.button size="sm" variant="danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $p['id'] }})" wire:confirm="Hapus pengumuman ini?">Hapus</x-ui.button>
                     </div>
                 </td>
             </tr>

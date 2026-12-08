@@ -21,10 +21,10 @@
                         <td class="p-4"><x-ui.badge-status status="x" :tone="Topic::STATUS[$t->status][0]">{{ Topic::STATUS[$t->status][1] }}</x-ui.badge-status></td>
                         <td class="whitespace-nowrap p-4">
                             @if ($t->status === 'pending')
-                                <x-ui.button size="sm" wire:click="verifikasi({{ $t->id }})" wire:confirm="Verifikasi topik ini? Topik akan terbuka untuk mahasiswa.">Verifikasi</x-ui.button>
-                                <x-ui.button size="sm" variant="ghost-danger" wire:click="bukaTolak({{ $t->id }})">Tolak</x-ui.button>
+                                <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="verifikasi" wire:click="verifikasi({{ $t->id }})" wire:confirm="Verifikasi topik ini? Topik akan terbuka untuk mahasiswa.">Verifikasi</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="bukaTolak" wire:click="bukaTolak({{ $t->id }})">Tolak</x-ui.button>
                             @elseif ($t->status === 'verified')
-                                <x-ui.button size="sm" variant="secondary" wire:click="tutup({{ $t->id }})" wire:confirm="Tutup topik ini?">Tutup</x-ui.button>
+                                <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="tutup" wire:click="tutup({{ $t->id }})" wire:confirm="Tutup topik ini?">Tutup</x-ui.button>
                             @endif
                         </td>
                     </tr>
@@ -39,7 +39,7 @@
         @error('alasan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'tolak-topik')">Batal</x-ui.button>
-            <x-ui.button variant="danger" wire:click="tolak">Tolak</x-ui.button>
+            <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="tolak" wire:click="tolak">Tolak</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

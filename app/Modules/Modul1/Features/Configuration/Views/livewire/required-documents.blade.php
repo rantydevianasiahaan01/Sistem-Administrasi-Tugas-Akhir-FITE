@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <x-ui.page-header title="Dokumen Wajib" description="Dokumen yang wajib dikumpulkan per tahap: format, ukuran maksimal, cakupan, dan batas Turnitin/GenAI. Perubahan berlaku untuk kelompok yang dibentuk setelahnya.">
         @if ($canEdit && $stageId && ! $showForm)
-            <x-ui.button icon="plus" wire:click="create">Tambah dokumen</x-ui.button>
+            <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah dokumen</x-ui.button>
         @endif
     </x-ui.page-header>
 
@@ -59,7 +59,7 @@
 
                     <div class="flex gap-2 sm:col-span-2">
                         <x-ui.button type="submit">Simpan</x-ui.button>
-                        <x-ui.button variant="secondary" wire:click="cancel">Batal</x-ui.button>
+                        <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel">Batal</x-ui.button>
                     </div>
                 </form>
             </section>
@@ -85,9 +85,9 @@
                     <td class="text-end">
                         @if ($canEdit)
                             <div class="flex flex-wrap justify-end gap-1">
-                                <x-ui.button size="sm" variant="ghost" wire:click="edit({{ $d->id }})">Ubah</x-ui.button>
-                                <x-ui.button size="sm" variant="secondary" wire:click="toggleActive({{ $d->id }})">{{ $d->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
-                                <x-ui.button size="sm" variant="danger" wire:click="delete({{ $d->id }})" wire:confirm="Hapus dokumen {{ $d->name }}?">Hapus</x-ui.button>
+                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $d->id }})">Ubah</x-ui.button>
+                                <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})">{{ $d->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
+                                <x-ui.button size="sm" variant="danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})" wire:confirm="Hapus dokumen {{ $d->name }}?">Hapus</x-ui.button>
                             </div>
                         @endif
                     </td>

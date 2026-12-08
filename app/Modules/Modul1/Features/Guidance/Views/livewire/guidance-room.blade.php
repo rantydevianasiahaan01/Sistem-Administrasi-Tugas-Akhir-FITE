@@ -71,15 +71,15 @@
                                     </td>
                                     <td class="p-4 whitespace-nowrap">
                                         @if ($isMhs && $s->status === 'pending' && $s->requested_by === $actor->userId)
-                                            <x-ui.button size="sm" variant="ghost-danger" wire:click="batalJadwal({{ $s->id }})" wire:confirm="Batalkan pengajuan jadwal ini?">Batalkan</x-ui.button>
+                                            <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="batalJadwal" wire:click="batalJadwal({{ $s->id }})" wire:confirm="Batalkan pengajuan jadwal ini?">Batalkan</x-ui.button>
                                         @elseif ($actor->isSupervisor() && $s->status === 'pending' && $s->lecturer_id === $actor->userId)
-                                            <x-ui.button size="sm" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
-                                            <x-ui.button size="sm" variant="ghost" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
-                                            <x-ui.button size="sm" variant="ghost-danger" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
+                                            <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="konfirmasi" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
+                                            <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
+                                            <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
                                         @elseif ($isMhs && $s->status === 'rescheduled')
-                                            <x-ui.button size="sm" wire:click="terimaUsulan({{ $s->id }})">Terima {{ TanggalWib::singkat($s->proposed_at) }}</x-ui.button>
+                                            <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="terimaUsulan" wire:click="terimaUsulan({{ $s->id }})">Terima {{ TanggalWib::singkat($s->proposed_at) }}</x-ui.button>
                                         @elseif ($isMhs && $s->status === 'confirmed' && ! $punyaMom && $s->scheduled_at->lte($sekarang->copy()->addDay()))
-                                            <x-ui.button size="sm" variant="secondary" wire:click="bukaMom({{ $s->id }})">Unggah MoM</x-ui.button>
+                                            <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom({{ $s->id }})">Unggah MoM</x-ui.button>
                                         @else
                                             <span class="text-xs text-fite-text-secondary">—</span>
                                         @endif
@@ -101,7 +101,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-lg font-semibold text-fite-text">MoM (notulen sesi)</h2>
                     @if ($isMhs)
-                        <x-ui.button wire:click="bukaMom" icon="arrow-up-tray" :disabled="count($sesiTanpaMom) === 0"
+                        <x-ui.button wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom" icon="arrow-up-tray" :disabled="count($sesiTanpaMom) === 0"
                             title="{{ count($sesiTanpaMom) === 0 ? 'Belum ada sesi terkonfirmasi tanpa MoM' : '' }}">Unggah MoM</x-ui.button>
                     @endif
                 </div>
@@ -167,14 +167,14 @@
                             @if (($isP1 && $m->status === 'pending') || ($isKoor && $m->status === 'approved') || ($isMhs && $m->status === 'returned'))
                                 <div class="mt-4 flex flex-wrap gap-3">
                                     @if ($isP1 && $m->status === 'pending')
-                                        <x-ui.button variant="success" wire:click="bukaTanggapan({{ $m->id }}, 'setujui-mom')">Setujui</x-ui.button>
-                                        <x-ui.button variant="secondary" wire:click="bukaTanggapan({{ $m->id }}, 'kembalikan-mom')">Kembalikan</x-ui.button>
+                                        <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'setujui-mom')">Setujui</x-ui.button>
+                                        <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'kembalikan-mom')">Kembalikan</x-ui.button>
                                     @endif
                                     @if ($isKoor && $m->status === 'approved')
-                                        <x-ui.button variant="danger" wire:click="bukaTanggapan({{ $m->id }}, 'batal-mom')">Batalkan MoM</x-ui.button>
+                                        <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'batal-mom')">Batalkan MoM</x-ui.button>
                                     @endif
                                     @if ($isMhs && $m->status === 'returned')
-                                        <x-ui.button wire:click="bukaMom(null, {{ $m->id }})">Unggah ulang MoM</x-ui.button>
+                                        <x-ui.button wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom(null, {{ $m->id }})">Unggah ulang MoM</x-ui.button>
                                     @endif
                                 </div>
                             @endif
@@ -217,7 +217,7 @@
         <flux:input type="datetime-local" wire:model="usulanWaktu" label="Waktu usulan" />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'usul-jadwal')">Batal</x-ui.button>
-            <x-ui.button wire:click="usulkan">Kirim usulan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="usulkan" wire:click="usulkan">Kirim usulan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -226,7 +226,7 @@
         <flux:textarea wire:model="alasan" label="Alasan" rows="3" />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'tolak-jadwal')">Batal</x-ui.button>
-            <x-ui.button variant="danger" wire:click="tolak">Tolak</x-ui.button>
+            <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="tolak" wire:click="tolak">Tolak</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -234,7 +234,7 @@
         <p>MoM terkunci, nama dan waktu Anda tercatat sebagai pengganti tanda tangan, dan anggota yang hadir mendapat +1 bimbingan valid.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-mom')">Batal</x-ui.button>
-            <x-ui.button variant="success" wire:click="setujuiMom">Setujui</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujuiMom" wire:click="setujuiMom">Setujui</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -243,7 +243,7 @@
         <flux:textarea wire:model="alasan" label="Catatan" rows="3" />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-mom')">Batal</x-ui.button>
-            <x-ui.button wire:click="kembalikanMom">Kembalikan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="kembalikanMom" wire:click="kembalikanMom">Kembalikan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -252,7 +252,7 @@
         <flux:textarea wire:model="alasan" label="Alasan" rows="3" />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'batal-mom')">Batal</x-ui.button>
-            <x-ui.button variant="danger" wire:click="batalkanMom">Batalkan MoM</x-ui.button>
+            <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="batalkanMom" wire:click="batalkanMom">Batalkan MoM</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 

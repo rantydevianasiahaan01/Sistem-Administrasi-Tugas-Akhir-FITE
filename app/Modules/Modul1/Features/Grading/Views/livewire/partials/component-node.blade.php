@@ -26,7 +26,7 @@
         </div>
         @if ($canEdit)
             <div class="flex items-end justify-end gap-1 sm:col-span-2">
-                <x-ui.button size="sm" variant="danger" wire:click="removeComponent('{{ $path }}')" wire:confirm="Hapus komponen {{ $node['name'] ?: 'ini' }} beserta subkomponennya?">Hapus</x-ui.button>
+                <x-ui.button size="sm" variant="danger" wire:loading.attr="disabled" wire:target="removeComponent" wire:click="removeComponent('{{ $path }}')" wire:confirm="Hapus komponen {{ $node['name'] ?: 'ini' }} beserta subkomponennya?">Hapus</x-ui.button>
             </div>
         @endif
     </div>
@@ -46,7 +46,7 @@
         <div class="flex items-center justify-between">
             <p class="text-sm font-medium text-fite-text">Rubrik</p>
             @if ($canEdit)
-                <x-ui.button size="sm" variant="ghost" icon="plus" wire:click="addRubric('{{ $path }}')">Butir rubrik</x-ui.button>
+                <x-ui.button size="sm" variant="ghost" icon="plus" wire:loading.attr="disabled" wire:target="addRubric" wire:click="addRubric('{{ $path }}')">Butir rubrik</x-ui.button>
             @endif
         </div>
         @forelse ($node['rubric'] as $r => $item)
@@ -56,7 +56,7 @@
                 <div class="sm:col-span-2"><flux:input wire:model="{{ $base }}.rubric.{{ $r }}.max_score" type="number" step="0.01" min="0" max="100" placeholder="Skor maks." :disabled="! $canEdit" /></div>
                 @if ($canEdit)
                     <div class="flex items-center sm:col-span-1">
-                        <x-ui.button size="sm" variant="ghost" wire:click="removeRubric('{{ $path }}', {{ $r }})">Hapus</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="removeRubric" wire:click="removeRubric('{{ $path }}', {{ $r }})">Hapus</x-ui.button>
                     </div>
                 @endif
             </div>
@@ -85,6 +85,6 @@
     @error("$base.children") <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
 
     @if ($canEdit && $depth < $maxDepth)
-        <x-ui.button size="sm" variant="secondary" icon="plus" wire:click="addComponent('{{ $path }}')">Tambah subkomponen</x-ui.button>
+        <x-ui.button size="sm" variant="secondary" icon="plus" wire:loading.attr="disabled" wire:target="addComponent" wire:click="addComponent('{{ $path }}')">Tambah subkomponen</x-ui.button>
     @endif
 </section>

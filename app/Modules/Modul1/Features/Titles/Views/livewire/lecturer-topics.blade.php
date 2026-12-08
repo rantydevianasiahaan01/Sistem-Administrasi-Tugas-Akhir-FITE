@@ -1,7 +1,7 @@
 {{-- Dosen · Topik TA (FR-M03-01). --}}
 <div>
     <x-ui.page-header title="Topik TA" description="Topik yang Anda tawarkan tampil ke mahasiswa prodi setelah diverifikasi Koordinator TA.">
-        <x-ui.button icon="plus" wire:click="baru">Tawarkan topik</x-ui.button>
+        <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="baru" wire:click="baru">Tawarkan topik</x-ui.button>
     </x-ui.page-header>
     @if ($notice !== '')<x-ui.alert variant="success" class="mb-4">{{ $notice }}</x-ui.alert>@endif
     <div class="overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
@@ -15,8 +15,8 @@
                         <td class="p-4"><x-ui.badge-status status="x" :tone="\App\Modules\Modul1\Features\Titles\Models\Topic::STATUS[$t->status][0]">{{ \App\Modules\Modul1\Features\Titles\Models\Topic::STATUS[$t->status][1] }}</x-ui.badge-status></td>
                         <td class="whitespace-nowrap p-4 text-end">
                             @if ($t->status !== 'closed')
-                                <x-ui.button size="sm" variant="secondary" wire:click="ubah({{ $t->id }})">Ubah</x-ui.button>
-                                @if ($t->status !== 'rejected')<x-ui.button size="sm" variant="ghost-danger" wire:click="tutup({{ $t->id }})" wire:confirm="Tutup topik ini?">Tutup</x-ui.button>@endif
+                                <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="ubah" wire:click="ubah({{ $t->id }})">Ubah</x-ui.button>
+                                @if ($t->status !== 'rejected')<x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="tutup" wire:click="tutup({{ $t->id }})" wire:confirm="Tutup topik ini?">Tutup</x-ui.button>@endif
                             @endif
                         </td>
                     </tr>
@@ -38,7 +38,7 @@
         </div>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'topik')">Batal</x-ui.button>
-            <x-ui.button wire:click="simpan">Simpan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="simpan" wire:click="simpan">Simpan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

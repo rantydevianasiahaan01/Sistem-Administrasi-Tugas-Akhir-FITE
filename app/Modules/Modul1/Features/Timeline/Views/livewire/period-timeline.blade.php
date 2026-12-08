@@ -7,7 +7,7 @@
     <x-ui.page-header title="Timeline Periode" :description="$period ? ($programName.' · '.$period->name.' · minggu berjalan: ke-'.$current) : 'Belum ada periode aktif.'">
         @if ($canEdit && $period)
                 <x-ui.button variant="secondary" x-on:click="$dispatch('buka-modal', 'impor-timeline')">Impor .xlsx</x-ui.button>
-                <x-ui.button wire:click="tambah">Tambah kegiatan</x-ui.button>
+                <x-ui.button wire:loading.attr="disabled" wire:target="tambah" wire:click="tambah">Tambah kegiatan</x-ui.button>
         @endif
     </x-ui.page-header>
     @if ($notice !== '')<x-ui.alert variant="success" class="mb-4">{{ $notice }}</x-ui.alert>@endif
@@ -49,8 +49,8 @@
                             <td class="p-4">{{ $jendela($a['extra_open_at'], $a['extra_close_at']) }}</td>
                             @if ($canEdit)
                                 <td class="whitespace-nowrap p-4 text-end">
-                                    <x-ui.button size="sm" variant="secondary" wire:click="ubah({{ $a['id'] }})">Ubah</x-ui.button>
-                                    <x-ui.button size="sm" variant="ghost-danger" wire:click="hapus({{ $a['id'] }})" wire:confirm="Hapus kegiatan ini dari timeline?">Hapus</x-ui.button>
+                                    <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="ubah" wire:click="ubah({{ $a['id'] }})">Ubah</x-ui.button>
+                                    <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="hapus" wire:click="hapus({{ $a['id'] }})" wire:confirm="Hapus kegiatan ini dari timeline?">Hapus</x-ui.button>
                                 </td>
                             @endif
                         </tr>
@@ -88,7 +88,7 @@
             @endforeach
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kegiatan')">Batal</x-ui.button>
-                <x-ui.button wire:click="simpan">Simpan</x-ui.button>
+                <x-ui.button wire:loading.attr="disabled" wire:target="simpan" wire:click="simpan">Simpan</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
         <x-ui.modal name="impor-timeline" title="Impor timeline (.xlsx)">

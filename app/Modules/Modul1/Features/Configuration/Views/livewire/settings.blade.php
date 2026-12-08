@@ -21,7 +21,7 @@
         @if ($problem)<p class="mt-2 text-xs text-fite-danger">{{ $problem }}</p>@endif
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'salin-konfigurasi')">Batal</x-ui.button>
-            <x-ui.button wire:click="copyConfig">Salin</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="copyConfig" wire:click="copyConfig">Salin</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -104,8 +104,8 @@
                     <td class="text-xs">{{ $s->approvalSteps->sortBy('order')->map(fn ($a) => $a->role === 'supervisor' ? 'Pembimbing' : 'Koordinator')->implode(' → ') ?: '—' }}</td>
                     <td><x-ui.badge-status :status="$s->is_active ? 'aktif' : 'nonaktif'" /></td>
                     <td class="whitespace-nowrap">
-                        <x-ui.button size="sm" variant="ghost" wire:click="toggleStage({{ $s->id }})">{{ $s->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
-                        <x-ui.button size="sm" variant="ghost-danger" wire:click="deleteStage({{ $s->id }})" wire:confirm="Hapus tahap {{ $s->name }}?">Hapus</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleStage" wire:click="toggleStage({{ $s->id }})">{{ $s->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
+                        <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="deleteStage" wire:click="deleteStage({{ $s->id }})" wire:confirm="Hapus tahap {{ $s->name }}?">Hapus</x-ui.button>
                     </td>
                 </tr>
             @endforeach
