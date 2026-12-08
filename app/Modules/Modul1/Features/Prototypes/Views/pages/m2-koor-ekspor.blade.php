@@ -12,7 +12,9 @@
 
     <x-ui.alert class="mb-4" />
 
-    <x-ui.card class="p-6" x-data="{ periode: @js((string) $periodeAktif) }">
+    <x-ui.card class="p-6">
+        {{-- Form GET biasa (tanpa JavaScript): kartu "Nilai akhir" mengirim periode terpilih ke ekspor F10.5. --}}
+        <form method="get" action="{{ route('m2.final-grades.export') }}">
         <div class="grid gap-4 md:grid-cols-2">
             <div>
                 <x-ui.field label="Program studi" :options="[strtok($kode, ' ')]" disabled />
@@ -20,9 +22,9 @@
             </div>
             <div>
                 <label for="periode-ekspor" class="block text-sm font-medium text-fite-text">Periode</label>
-                <select id="periode-ekspor" x-model="periode" class="mt-1.5 block h-11 w-full rounded-lg border border-fite-input bg-white px-3 text-sm text-fite-text focus:outline-2 focus:outline-offset-1 focus:outline-fite-primary">
+                <select id="periode-ekspor" name="periode" class="mt-1.5 block h-11 w-full rounded-lg border border-fite-input bg-white px-3 text-sm text-fite-text focus:outline-2 focus:outline-offset-1 focus:outline-fite-primary">
                     @foreach ($periodeOpsi as $id => $nama)
-                        <option value="{{ $id }}">{{ $nama }}</option>
+                        <option value="{{ $id }}" @selected($id === $periodeAktif)>{{ $nama }}</option>
                     @endforeach
                 </select>
             </div>
@@ -34,11 +36,12 @@
                     <span><span class="block text-sm font-semibold text-fite-text">{{ $judul }}</span><span class="mt-1 block text-[12px] text-fite-text-secondary">{{ $isi }}</span></span>
                 </button>
             @endforeach
-            <a x-bind:href="@js(route('m2.final-grades.export')) + '?periode=' + periode" href="{{ route('m2.final-grades.export', ['periode' => $periodeAktif]) }}"
+            <button type="submit"
                 class="flex flex-col items-start gap-3 rounded-xl border border-fite-border bg-white p-4 text-start shadow-fite-card hover:border-fite-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
                 <span class="flex size-8 items-center justify-center rounded-lg bg-fite-tint text-fite-primary"><flux:icon.arrow-down-tray variant="mini" class="size-4" /></span>
                 <span><span class="block text-sm font-semibold text-fite-text">Nilai akhir</span><span class="mt-1 block text-[12px] text-fite-text-secondary">TA-I, TA-II, grade</span></span>
-            </a>
+            </button>
         </div>
+        </form>
     </x-ui.card>
 </x-layouts::app>

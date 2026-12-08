@@ -135,5 +135,12 @@ it('menyediakan tombol ekspor setelah finalisasi dan kartu Nilai akhir di halama
     finalkanNilai($k);
     Livewire::test(FinalGradeGroupPage::class, ['kode' => 'TAIF-1'])->assertSee('Ekspor Excel untuk BAA')->assertSee('nilai-akhir/ekspor?periode=');
 
-    $this->get('/ekspor')->assertOk()->assertSee('Nilai akhir')->assertSee('TA-I, TA-II, grade')->assertSee('nilai-akhir/ekspor');
+    // Pintu masuk harus berupa form biasa yang mengirim periode; tidak boleh ada direktif Blade yang lolos mentah ke HTML.
+    $html = (string) $this->get('/ekspor')->assertOk()->assertSee('Nilai akhir')->assertSee('TA-I, TA-II, grade')->getContent();
+    expect($html)->toContain('action="'.route('m2.final-grades.export').'"')
+        ->toContain('name="periode"')
+        ->toContain('value="'.$k['grup']->academic_period_id.'" selected')
+        ->toContain('type="submit"')
+        ->not->toContain('@js(')
+        ->not->toContain('@selected');
 });
