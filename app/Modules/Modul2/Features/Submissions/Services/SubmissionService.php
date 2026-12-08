@@ -1567,6 +1567,15 @@ final class SubmissionService
         return $this->groupAccess;
     }
 
+    /**
+     * Rincian pengajuan kelompok (anggota, pembimbing, 7 berkas) untuk pemeriksa selain Pembimbing 1,
+     * mis. approval akhir Koordinator TA (F06.4).
+     */
+    public function reviewItemFor(GroupSummary $group, AssessmentSubmissionRecord $record): SupervisorQueueItem
+    {
+        return $this->buildSupervisorQueueItem($group, $record, 0);
+    }
+
     private function buildSupervisorQueueItem(
         GroupSummary $group,
         AssessmentSubmissionRecord $record,
@@ -1593,7 +1602,7 @@ final class SubmissionService
         }
 
         $primarySupervisor = $this->lecturerNameByRole($group, GroupRole::PrimarySupervisor)
-            ?? SampleData::userName($lecturerId);
+            ?? ($lecturerId > 0 ? SampleData::userName($lecturerId) : '—');
         $secondarySupervisor = $this->lecturerNameByRole($group, GroupRole::SecondarySupervisor);
         $stageName = $this->stageNameFor($group, $record->stageId);
 
@@ -1617,7 +1626,7 @@ final class SubmissionService
         );
     }
 
-    private function stageNameFor(GroupSummary $group, int $stageId): string
+    public function stageNameFor(GroupSummary $group, int $stageId): string
     {
         foreach ($this->stagesForGroup($group) as $stage) {
             if ($stage->id === $stageId) {

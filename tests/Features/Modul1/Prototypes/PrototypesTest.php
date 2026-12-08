@@ -41,9 +41,9 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['mhs_kelompok', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
     ['dosen', '/ringkasan-asesmen', 'Dashboard Dosen'],
     ['dosen', '/asesmen/anak-bimbingan', 'Kelompok bimbingan'],
-    ['dosen', '/pengajuan-sidang?jenis=revisi', 'Menunggu persetujuan · Seminar Proposal'],
+    // /pengajuan-sidang kini halaman asli Kelompok 5 (F06.4, Approval Pengajuan Koordinator TA); Dosen dialihkan ke
+    // /persetujuan-pembimbing. Diuji di tests/Features/Modul2/Submissions/CoordinatorApprovalPageTest.php.
     ['dosen', '/jadwal-sidang', 'Jadwal saya'],
-    ['dosen', '/pengajuan-sidang', 'Riwayat · Seminar Proposal'],
     ['dosen', '/jadwal-sidang/1/nilai', 'Lembar Nilai'],
     ['koordinator', '/penetapan-penguji', 'Penetapan Penguji'],
     ['koordinator', '/pemantauan/revisi', 'Pemantauan Revisi'],
