@@ -1,4 +1,4 @@
-{{-- F10.1–F10.3: Nilai Akhir satu kelompok (Koordinator TA). Figma: M10 › 143:76 (isi nilai administrasi), 143:400 (TA-I tersimpan), 143:755 (rekap & huruf). --}}
+{{-- F10.1–F10.3: Nilai Akhir satu kelompok (Koordinator TA). Figma: M10 › 143:76 (isi nilai administrasi), 143:400 (TA-I tersimpan), 143:755 (rekap & huruf), 143:1111–143:2485 (finalisasi & publikasi; tanpa hash dan tanda tangan rekap). --}}
 @php
     $angka = fn (?float $nilai): string => $nilai === null ? '—' : rtrim(rtrim(number_format($nilai, 2, ',', '.'), '0'), ',');
     $waktu = fn ($nilai) => str_replace(', ', ' · ', \App\Shared\Support\TanggalWib::tanggalWaktu($nilai));
@@ -13,6 +13,22 @@
         $langkah1 === 'done' => 'current',
         default => 'todo',
     };
+    $langkah3 = match (true) {
+        $group['gradeState'] !== 'draft' => 'done',
+        $langkah2 === 'done' => 'current',
+        default => 'todo',
+    };
+    // Syarat finalisasi yang belum terpenuhi, untuk keterangan di bawah tombol nonaktif.
+    $syaratKurang = array_merge(
+        $group['completed'] ? [] : ["{$group['finalStage']} belum selesai."],
+        collect($group['phases'])->filter(fn (array $f): bool => $f['componentId'] !== null && ! $f['complete'])->map(fn (array $f): string => "Nilai administrasi {$f['phase']->label()} belum terisi.")->values()->all(),
+        collect($group['gradeRecap']['missing'])->map(fn (array $nama, string $f): string => 'Komponen '.$group['phases'][$f]['phase']->label().' belum tersedia: '.implode(', ', $nama).'.')->values()->all(),
+        array_values($group['gradeRecap']['errors']),
+    );
+    $siapFinalisasi = $syaratKurang === [] && $group['gradeRecap']['complete'];
+    if (! $siapFinalisasi && $syaratKurang === []) {
+        $syaratKurang = ['Belum ada fase yang dapat direkap.'];
+    }
 @endphp
 
 <div class="mx-auto flex w-full max-w-[1056px] flex-col gap-6">
@@ -57,8 +73,12 @@
     <x-ui.stepper :steps="[
         ['label' => 'Nilai administrasi', 'state' => $langkah1],
         ['label' => 'Rekap & konversi', 'state' => $langkah2],
-        ['label' => 'Finalisasi & kunci', 'state' => $langkah2 === 'done' ? 'current' : 'todo'],
-        ['label' => 'Publikasi', 'state' => 'todo'],
+        ['label' => 'Finalisasi & kunci', 'state' => $langkah3],
+        ['label' => 'Publikasi', 'state' => match (true) {
+            $group['gradeState'] === 'published' => 'done',
+            $langkah3 === 'done' => 'current',
+            default => 'todo',
+        }],
     ]" />
 
     <x-ui.card class="p-6">
@@ -319,6 +339,9 @@
         @if (! $group['completed'])
             <x-ui.alert class="mt-4" variant="info">Rekap nilai akhir dibuka setelah kelompok menyelesaikan {{ $group['finalStage'] }}.</x-ui.alert>
         @else
+            @foreach ($group['gradeRecap']['skipped'] as $pesan)
+                <x-ui.alert class="mt-4" variant="info">{{ $pesan }}</x-ui.alert>
+            @endforeach
             @foreach ($group['gradeRecap']['errors'] as $pesan)
                 <x-ui.alert class="mt-4" variant="warning">{{ $pesan }}</x-ui.alert>
             @endforeach
@@ -331,12 +354,74 @@
     <x-ui.card class="p-6">
         <div class="flex items-start justify-between gap-3">
             <h2 class="{{ $judulKartu }}">3 · Finalisasi &amp; publikasi</h2>
-            <x-ui.badge-status tone="muted">Belum tersedia</x-ui.badge-status>
+            @unless ($group['completed'])
+                <x-ui.badge-status tone="muted">Terkunci</x-ui.badge-status>
+            @endunless
         </div>
-        <p class="mt-3 text-sm text-fite-text-secondary">Finalisasi mengunci nilai akhir. Syarat: {{ $group['finalStage'] }} selesai, nilai administrasi setiap fase terisi, dan rekap nilai akhir lengkap.</p>
-        <button type="button" disabled class="mt-4 inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-lg bg-fite-disabled px-5 text-sm font-semibold text-fite-text-secondary">
-            <img src="{{ asset('images/modul2/nilai-akhir/kunci-nonaktif.svg') }}" alt="" class="size-5">Finalisasi &amp; kunci nilai
-        </button>
-        <p class="mt-2 text-xs text-fite-text-secondary">Finalisasi dan publikasi belum tersedia pada versi ini (F10.4).</p>
+
+        @if ($group['gradeState'] === 'draft')
+            <p class="mt-3 text-sm text-fite-text-secondary">Finalisasi mengunci nilai akhir. Syarat: {{ $group['finalStage'] }} selesai, nilai administrasi setiap fase terisi, dan rekap nilai akhir lengkap.</p>
+            @if ($siapFinalisasi)
+                <button type="button" wire:click="bukaDialog('finalisasi')"
+                    class="mt-4 inline-flex h-11 items-center gap-2 rounded-lg bg-fite-primary px-5 text-sm font-semibold text-white hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                    <img src="{{ asset('images/modul2/nilai-akhir/kunci-nonaktif.svg') }}" alt="" class="size-5 brightness-0 invert">Finalisasi &amp; kunci nilai
+                </button>
+            @else
+                <button type="button" disabled aria-describedby="syarat-finalisasi" class="mt-4 inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-lg bg-fite-disabled px-5 text-sm font-semibold text-fite-text-secondary">
+                    <img src="{{ asset('images/modul2/nilai-akhir/kunci-nonaktif.svg') }}" alt="" class="size-5">Finalisasi &amp; kunci nilai
+                </button>
+                <p id="syarat-finalisasi" class="mt-2 text-xs text-fite-text-secondary">Belum dapat difinalisasi: {{ implode(' ', $syaratKurang) }}</p>
+            @endif
+        @else
+            <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                <div>
+                    <dt class="text-xs text-fite-text-secondary">Difinalisasi</dt>
+                    <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $waktu($group['finalizedAt']) }}</dd>
+                </div>
+                @if ($group['publishedAt'])
+                    <div>
+                        <dt class="text-xs text-fite-text-secondary">Dipublikasikan</dt>
+                        <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $waktu($group['publishedAt']) }}</dd>
+                    </div>
+                @endif
+            </dl>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                @if ($group['gradeState'] === 'finalized')
+                    <button type="button" wire:click="bukaDialog('publikasi')"
+                        class="inline-flex h-11 items-center gap-2 rounded-lg bg-[#1E7E34] px-5 text-sm font-semibold text-white hover:bg-[#176428] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                        <flux:icon.paper-airplane variant="outline" class="size-5" />Publikasikan ke mahasiswa
+                    </button>
+                    <span class="text-xs text-fite-text-secondary">Nilai sudah terkunci; mahasiswa belum melihatnya.</span>
+                @else
+                    <x-ui.badge-status tone="success">Dipublikasikan ke mahasiswa</x-ui.badge-status>
+                @endif
+            </div>
+        @endif
     </x-ui.card>
+
+    @if ($dialog)
+        @php
+            $finalisasi = $dialog === 'finalisasi';
+        @endphp
+        <div class="fixed inset-x-0 bottom-0 top-16 z-30 flex items-start justify-center bg-black/40 p-4 pt-24 md:top-[72px] lg:left-[260px]" wire:keydown.escape.window="tutupDialog">
+            <div role="dialog" aria-modal="true" aria-labelledby="judul-dialog-nilai" aria-describedby="isi-dialog-nilai" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
+                <h2 id="judul-dialog-nilai" class="text-lg font-semibold leading-7 text-fite-text">{{ $finalisasi ? 'Finalisasi nilai akhir?' : 'Publikasikan nilai ke mahasiswa?' }}</h2>
+                <p id="isi-dialog-nilai" class="mt-1 text-sm text-fite-text-secondary">
+                    @if ($finalisasi)
+                        Nilai akhir dan nilai administrasi dikunci dan tidak dapat diubah lagi. Mahasiswa belum melihat nilai sampai dipublikasikan.
+                    @else
+                        Mahasiswa {{ $group['code'] }} menerima notifikasi dan dapat melihat nilai akhir serta grade tiap fase.
+                    @endif
+                </p>
+                <div class="mt-5 flex justify-end gap-3 border-t border-fite-border pt-4">
+                    <x-ui.button variant="outline" wire:click="tutupDialog">Batal</x-ui.button>
+                    @if ($finalisasi)
+                        <x-ui.button wire:click="finalisasi" wire:loading.attr="disabled" wire:target="finalisasi">Finalisasi</x-ui.button>
+                    @else
+                        <x-ui.button variant="success" wire:click="publikasikan" wire:loading.attr="disabled" wire:target="publikasikan">Publikasikan</x-ui.button>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

@@ -5,6 +5,7 @@
         'ready' => ['warning', 'Siap input nilai'],
         'administration_filled' => ['info', 'Nilai administrasi terisi'],
         'recap_ready' => ['success', 'Siap difinalisasi'],
+        'finalized' => ['info', 'Difinalisasi'],
         'published' => ['success', 'Dipublikasikan'],
     ];
     $titik = ['done' => 'bg-fite-success', 'current' => 'bg-fite-primary', 'todo' => 'bg-fite-danger'];

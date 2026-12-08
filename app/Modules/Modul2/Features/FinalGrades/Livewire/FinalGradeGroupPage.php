@@ -8,6 +8,7 @@ use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Models\User;
 use App\Modules\Modul2\Features\FinalGrades\Data\PhaseCode;
 use App\Modules\Modul2\Features\FinalGrades\Services\AdministrationScoreService;
+use App\Modules\Modul2\Features\FinalGrades\Services\FinalGradePublicationService;
 use App\Modules\Modul2\Features\FinalGrades\Services\FinalGradeWorkspace;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -17,7 +18,8 @@ use Livewire\Component;
  * Halaman Nilai Akhir satu kelompok untuk Koordinator TA. F10.1: input nilai administrasi per mahasiswa untuk setiap fase.
  * Figma: M10 › 143:76 (isi nilai administrasi TA-I), 143:400 (TA-I tersimpan, isi TA-II).
  * F10.2 dan F10.3: rekap nilai akhir per fase dan nilai huruf, dengan rincian asal angka ("Telusuri"). Figma: M10 › 143:755.
- * Kartu finalisasi dan publikasi (F10.4) baru berupa kerangka.
+ * F10.4: finalisasi dan publikasi nilai dengan dialog konfirmasi. Figma: M10 › 143:1111, 143:1429, 143:2098, 143:2485
+ * (hash integritas dan tanda tangan rekap pada desain tidak dipakai, sesuai PRD/ERD v2.1).
  */
 final class FinalGradeGroupPage extends Component
 {
@@ -35,6 +37,9 @@ final class FinalGradeGroupPage extends Component
 
     /** Id mahasiswa yang rincian asal nilainya sedang dibuka ("Telusuri"). */
     public ?int $telusur = null;
+
+    /** Dialog konfirmasi yang sedang terbuka: "finalisasi" atau "publikasi". */
+    public ?string $dialog = null;
 
     public ?string $berhasil = null;
 
@@ -111,6 +116,67 @@ final class FinalGradeGroupPage extends Component
         $this->isiDariTersimpan($phase->value, $this->kelompok($workspace)['phases'][$phase->value]['scores']);
         $this->mengubah[$phase->value] = false;
         $this->resetValidation();
+    }
+
+    public function bukaDialog(string $jenis): void
+    {
+        $this->koordinator();
+        $this->reset('berhasil', 'galat');
+        $this->dialog = in_array($jenis, ['finalisasi', 'publikasi'], true) ? $jenis : null;
+    }
+
+    public function tutupDialog(): void
+    {
+        $this->dialog = null;
+    }
+
+    /** F10.4: kunci nilai akhir kelompok; ditolak dengan menyebut syarat yang kurang. */
+    public function finalisasi(FinalGradeWorkspace $workspace, FinalGradePublicationService $rules): void
+    {
+        $user = $this->koordinator();
+        $group = $this->kelompok($workspace);
+        $this->reset('berhasil', 'galat', 'dialog');
+
+        try {
+            $rules->assertCanFinalize(
+                state: $group['gradeState'],
+                finalStageCompleted: $group['completed'],
+                finalStageName: $group['finalStage'],
+                phasesWithoutAdministration: array_values(array_map(
+                    fn (array $fase): string => $fase['phase']->label(),
+                    array_filter($group['phases'], fn (array $fase): bool => $fase['componentId'] !== null && ! $fase['complete']),
+                )),
+                missingComponents: collect($group['gradeRecap']['missing'])->mapWithKeys(fn (array $nama, string $fase): array => [PhaseCode::from($fase)->label() => $nama])->all(),
+                configurationErrors: array_values($group['gradeRecap']['errors']),
+                hasGradablePhase: $group['gradeRecap']['gradable'],
+            );
+        } catch (RuleViolationException $e) {
+            $this->galat = 'Nilai akhir belum dapat difinalisasi. '.collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
+
+            return;
+        }
+
+        $workspace->finalize($group, $user->id);
+        $this->berhasil = 'Nilai akhir difinalisasi dan dikunci. Mahasiswa belum melihat nilai sampai dipublikasikan.';
+    }
+
+    /** F10.4: publikasikan nilai akhir yang sudah difinalisasi ke mahasiswa kelompok. */
+    public function publikasikan(FinalGradeWorkspace $workspace, FinalGradePublicationService $rules): void
+    {
+        $user = $this->koordinator();
+        $group = $this->kelompok($workspace);
+        $this->reset('berhasil', 'galat', 'dialog');
+
+        try {
+            $rules->assertCanPublish($group['gradeState']);
+        } catch (RuleViolationException $e) {
+            $this->galat = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
+
+            return;
+        }
+
+        $workspace->publish($group, $user->id);
+        $this->berhasil = "Nilai dipublikasikan. Mahasiswa {$group['code']} menerima notifikasi dan dapat melihat nilainya.";
     }
 
     /** F10.2: buka atau tutup rincian asal nilai akhir seorang mahasiswa. */
