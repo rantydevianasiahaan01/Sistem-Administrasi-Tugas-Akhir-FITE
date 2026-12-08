@@ -21,20 +21,16 @@ use Illuminate\Http\Request;
  * - Mahasiswa: "Jadwal Seminar/Sidang" asli (M07, HTML v6 #/m2/mhs-jadwal) — kartu jadwal terbit kelompoknya.
  * - Dosen: "Jadwal" asli (M07, HTML v6 #/m2/dsn-jadwal) — jadwal terbit kelompok yang dibimbing/diuji + modal Pratinjau.
  * - Koordinator TA: "Penjadwalan Seminar/Sidang" asli (M07, Figma K13, K29–K31) — Livewire CoordinatorSchedulingPage.
- * - BAAF: tetap memakai tampilan prototipe Modul 1 sampai halaman aslinya dibuat.
+ * - BAAF: "Ruang & Tautan Zoom" asli (M07 F07.2, Figma B05, B16–B18) — Livewire BaafSchedulingPage.
  *
  * Simulasi (hanya local/testing):
  * - Mahasiswa: ?simulasi=sempro|ta1|semhas|ta2 (1–4 jadwal terbit, tahap sebelumnya "Selesai") atau ?simulasi=kosong.
  * - Dosen: ?simulasi=sempro (3 jadwal Seminar Proposal), ?simulasi=keempat (6 jadwal, empat kegiatan) atau ?simulasi=kosong.
  * - Koordinator TA: ?simulasi=antrean|diteruskan|detail|ubah&tahap=sempro|ta1|semhas|ta2 (dibaca komponen Livewire).
+ * - BAAF: ?simulasi=antrean|dipublikasikan|detail|tinjau|perbarui&tahap=sempro|ta1|semhas|ta2 (dibaca komponen Livewire).
  */
 final class ScheduleIndexController
 {
-    /** Peta peran → tampilan prototipe Modul 1 (sama dengan pendaftaran prototipe m2.schedules.index sebelumnya). */
-    private const PROTOTYPE_VIEWS = [
-        'baaf' => 'm2-baaf-ruang-zoom',
-    ];
-
     public function __invoke(
         Request $request,
         StudentScheduleService $schedules,
@@ -62,9 +58,11 @@ final class ScheduleIndexController
             return view('modul2-scheduling::pages.coordinator-scheduling');
         }
 
-        if ($role !== 'mahasiswa') {
-            return view('modul1-prototypes::pages.m2-per-peran', ['peta' => self::PROTOTYPE_VIEWS]);
+        if ($role === 'baaf') {
+            return view('modul2-scheduling::pages.baaf-scheduling');
         }
+
+        abort_if($role !== 'mahasiswa', 403);
 
         if ($simulasi !== '') {
             $sample = $schedules->sampleCards($simulasi);

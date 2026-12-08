@@ -520,6 +520,20 @@ final class CoordinatorScheduleService
         );
     }
 
+    /**
+     * Kueri jadwal lintas prodi untuk halaman Ruang & Tautan Zoom BAAF (BaafScheduleService). Otorisasi menjadi
+     * tanggung jawab pemanggil; $constrain menambahkan filter/urutan pada kueri dasar (alias sub, g, st, sch, r).
+     *
+     * @internal
+     *
+     * @param  callable(Builder): Builder  $constrain
+     * @return list<CoordinatorScheduleItem>
+     */
+    public function itemsAcrossPrograms(callable $constrain): array
+    {
+        return $this->hydrate($this->safeGet(fn () => $constrain($this->baseQuery(null))));
+    }
+
     // ------------------------------------------------------------------ internal
 
     private function baseQuery(?int $programId): Builder
@@ -549,7 +563,7 @@ final class CoordinatorScheduleService
                 'g.official_code', 'g.current_title', 'g.study_program_id', 'sp.code as program_code',
                 'st.name as stage_name', 'st.order as stage_order',
                 'sch.id as schedule_id', 'sch.exam_date', 'sch.start_time', 'sch.end_time', 'sch.meeting_url', 'sch.status as schedule_status',
-                'r.name as room_name',
+                'sch.time_set_at', 'sch.room_id', 'r.name as room_name',
             ])
             ->selectSub($approvedAt, 'approved_at')
             ->selectSub($field, 'field');
@@ -609,6 +623,8 @@ final class CoordinatorScheduleService
                 room: $row->room_name !== null ? (string) $row->room_name : null,
                 meetingUrl: $row->meeting_url !== null && $row->meeting_url !== '' ? (string) $row->meeting_url : null,
                 scheduleStatus: $row->schedule_status !== null ? (string) $row->schedule_status : null,
+                timeSetAt: $row->time_set_at !== null ? CarbonImmutable::parse((string) $row->time_set_at) : null,
+                roomId: $row->room_id !== null ? (int) $row->room_id : null,
             );
         }, $rows);
     }
