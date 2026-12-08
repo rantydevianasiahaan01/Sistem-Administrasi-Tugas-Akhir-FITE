@@ -145,7 +145,8 @@ return [
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
                 ['label' => 'Approval Pengajuan', 'route' => 'm2.submissions.queue'],
-                ['label' => 'Penjadwalan', 'route' => 'm2.schedules.index'],
+                // Halaman asli Kelompok 5 (M07): antrean "Perlu dijadwalkan" keempat kegiatan asesmen.
+                ['label' => 'Penjadwalan', 'route' => 'm2.schedules.index', 'badge' => 'penjadwalan'],
             ]],
             ['label' => 'Nilai', 'icon' => 'star', 'children' => [
                 ['label' => 'Nilai Akhir', 'route' => 'm2.final-grades.index'],

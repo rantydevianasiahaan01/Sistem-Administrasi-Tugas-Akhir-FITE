@@ -9,6 +9,8 @@ use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\Documents\DocumentReader;
 use App\Contracts\Modul1\Documents\SubmissionStatus as DocumentSubmissionStatus;
 use App\Contracts\Modul1\Documents\SubmittedDocument;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupRole;
 use App\Contracts\Modul1\Readiness\GroupReadiness;
 use App\Contracts\Modul1\Readiness\ReadinessCheck;
 use App\Contracts\Modul1\Readiness\ReadinessService;
@@ -19,7 +21,8 @@ use Throwable;
 
 /**
  * F06.2 (UC-02): Pemeriksaan gate otomatis kelayakan maju seminar/sidang
- * berdasarkan kontrak ReadinessService dan DocumentReader dari Modul 1.
+ * berdasarkan kontrak ReadinessService, DocumentReader, dan GroupAccessGate dari Modul 1.
+ * Satu-satunya sumber kelayakan: halaman Pengajuan dan Dashboard Mahasiswa memakai hasil yang sama.
  */
 final class EligibilityGateService
 {
@@ -28,6 +31,7 @@ final class EligibilityGateService
     public function __construct(
         private readonly ReadinessService $readiness,
         private readonly DocumentReader $documents,
+        private readonly GroupAccessGate $groups,
     ) {}
 
     /**
@@ -77,6 +81,12 @@ final class EligibilityGateService
         $guidanceSufficient = $this->checkPassed($groupReadiness, 'guidance_minimum', [
             'guidance_minimum',
         ]);
+
+        $formApproved = $this->checkPassed($groupReadiness, 'guidance_form', [
+            'guidance_form_missing',
+        ]);
+
+        $examinersAssigned = $this->examinersAssigned($groupId);
 
         $docDetailOverride = null;
         $simDetailOverride = null;
@@ -138,6 +148,22 @@ final class EligibilityGateService
                 passed: $guidanceSufficient,
                 detail: $bimDetailOverride ?? $this->describeGuidance($groupReadiness, $guidanceSufficient),
             ),
+            new GateCheckItem(
+                code: 'guidance_form',
+                label: 'Formulir bimbingan disetujui',
+                passed: $formApproved,
+                detail: $formApproved
+                    ? 'Formulir bimbingan seluruh anggota telah disetujui Koordinator TA.'
+                    : $this->reasonMessage($missing, 'guidance_form_missing', 'Formulir bimbingan belum disetujui Koordinator TA.'),
+            ),
+            new GateCheckItem(
+                code: 'examiners_assigned',
+                label: 'Dosen penguji ditetapkan',
+                passed: $examinersAssigned,
+                detail: $examinersAssigned
+                    ? 'Penguji 1 dan Penguji 2 telah ditetapkan Koordinator TA.'
+                    : 'Koordinator TA belum menetapkan dan mempublikasikan dosen penguji.',
+            ),
         ];
 
         if (! $documentsComplete && ! $this->hasReasonCode($missing, ['documents_missing', 'documents_not_approved', 'supervisors_not_published'])) {
@@ -150,10 +176,19 @@ final class EligibilityGateService
             $missing[] = new Reason('guidance_minimum', 'Jumlah bimbingan valid mahasiswa belum memenuhi batas minimum.');
         }
 
+        if (! $formApproved && ! $this->hasReasonCode($missing, ['guidance_form_missing'])) {
+            $missing[] = new Reason('guidance_form_missing', 'Formulir bimbingan belum disetujui Koordinator TA.');
+        }
+        if (! $examinersAssigned) {
+            $missing[] = new Reason('examiners_not_assigned', 'Koordinator TA belum menetapkan dan mempublikasikan dosen penguji.');
+        }
+
         $passed = ($scenario === '' ? $groupReadiness->ready : true)
             && $documentsComplete
             && $similarityPassed
             && $guidanceSufficient
+            && $formApproved
+            && $examinersAssigned
             && $missing === [];
 
         return new GateCheckResult(
@@ -168,6 +203,36 @@ final class EligibilityGateService
             members: $groupReadiness->members,
             checkedAt: $groupReadiness->evaluatedAt,
         );
+    }
+
+    /** Penguji 1 dan Penguji 2 sudah ditetapkan pada kelompok yang pembimbingnya dipublikasikan. */
+    private function examinersAssigned(int $groupId): bool
+    {
+        try {
+            $group = $this->groups->summary($groupId);
+        } catch (Throwable) {
+            return false;
+        }
+
+        $roles = array_map(static fn ($lecturer): GroupRole => $lecturer->role, $group->lecturers);
+
+        return $group->supervisorsPublished
+            && in_array(GroupRole::Examiner1, $roles, true)
+            && in_array(GroupRole::Examiner2, $roles, true);
+    }
+
+    /**
+     * @param  list<Reason>  $reasons
+     */
+    private function reasonMessage(array $reasons, string $code, string $fallback): string
+    {
+        foreach ($reasons as $reason) {
+            if ($reason->code === $code) {
+                return $reason->message;
+            }
+        }
+
+        return $fallback;
     }
 
     /**

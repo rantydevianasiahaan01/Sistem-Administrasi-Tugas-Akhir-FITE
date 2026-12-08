@@ -41,9 +41,9 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['mhs_kelompok', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
     ['dosen', '/ringkasan-asesmen', 'Dashboard Dosen'],
     ['dosen', '/asesmen/anak-bimbingan', 'Kelompok bimbingan'],
-    ['dosen', '/pengajuan-sidang?jenis=revisi', 'Menunggu persetujuan · Seminar Proposal'],
+    // /pengajuan-sidang kini halaman asli Kelompok 5 (F06.4, Approval Pengajuan Koordinator TA); Dosen dialihkan ke
+    // /persetujuan-pembimbing. Diuji di tests/Features/Modul2/Submissions/CoordinatorApprovalPageTest.php.
     ['dosen', '/jadwal-sidang', 'Jadwal saya'],
-    ['dosen', '/pengajuan-sidang', 'Riwayat · Seminar Proposal'],
     ['dosen', '/jadwal-sidang/1/nilai', 'Lembar Nilai'],
     ['koordinator', '/penetapan-penguji', 'Penetapan Penguji'],
     ['koordinator', '/pemantauan/revisi', 'Pemantauan Revisi'],
@@ -117,4 +117,13 @@ it('mahasiswa belum berkelompok: halaman Seminar & Sidang dan Nilai & Kelulusan 
     $this->actingAs($this->users['mahasiswa'])->get($uri)->assertForbidden()
         ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
     $this->actingAs($this->users['mhs_kelompok'])->get($uri)->assertOk()->assertDontSee('Menu terkunci');
-})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi', '/nilai-saya', '/artefak-akhir', '/kelulusan-saya']);
+})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi', '/artefak-akhir', '/kelulusan-saya']);
+
+// /nilai-saya kini halaman asli Kelompok 5 (F10.4, Figma M10 › 143:3077): mahasiswa berkelompok tetap melihat "Menu terkunci"
+// sampai Koordinator mempublikasikan nilai. Rinciannya diuji di tests/Features/Modul2/FinalGrades/FinalGradePublicationTest.php.
+it('halaman Nilai mahasiswa: terkunci tanpa kelompok, dan menunggu publikasi nilai bila sudah berkelompok', function () {
+    $this->actingAs($this->users['mahasiswa'])->get('/nilai-saya')->assertForbidden()
+        ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
+    $this->actingAs($this->users['mhs_kelompok'])->get('/nilai-saya')->assertOk()
+        ->assertSee('Menu terkunci')->assertSee('Tersedia setelah nilai dipublikasikan Koordinator.');
+});

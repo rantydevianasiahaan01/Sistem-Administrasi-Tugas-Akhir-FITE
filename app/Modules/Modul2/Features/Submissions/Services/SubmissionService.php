@@ -15,10 +15,8 @@ use App\Contracts\Modul1\Configuration\StageConfig;
 use App\Contracts\Modul1\Documents\DocumentReader;
 use App\Contracts\Modul1\Documents\SubmissionStatus as DocumentSubmissionStatus;
 use App\Contracts\Modul1\Documents\SubmittedDocument;
-use App\Contracts\Modul1\Examiners\ExaminerCandidateProvider;
 use App\Contracts\Modul1\Fakes\FakeConfigurationReader;
 use App\Contracts\Modul1\Fakes\FakeDocumentReader;
-use App\Contracts\Modul1\Fakes\FakeExaminerCandidateProvider;
 use App\Contracts\Modul1\Fakes\FakeFileAccessService;
 use App\Contracts\Modul1\Fakes\FakeGroupAccessGate;
 use App\Contracts\Modul1\Fakes\FakePeriodReader;
@@ -76,7 +74,6 @@ final class SubmissionService
         private readonly TimelineWindowService $timeline,
         private readonly FileStorageService $fileStorage,
         private readonly FileAccessService $fileAccess,
-        private readonly ExaminerCandidateProvider $examinerCandidates,
         private readonly NotificationService $notifications,
         private readonly PeriodReader $periods,
         private readonly ProgressReader $progress,
@@ -377,39 +374,16 @@ final class SubmissionService
     }
 
     /**
-     * Nama Penguji 1 & Penguji 2 untuk banner info tahap siap diajukan (F06.1).
+     * Nama Penguji 1 & Penguji 2 yang sudah ditetapkan Koordinator TA (null bila belum).
      *
      * @return array{0: ?string, 1: ?string}
      */
     public function examinerPairForBanner(GroupSummary $group): array
     {
-        $examiner1 = $this->lecturerNameByRole($group, GroupRole::Examiner1);
-        $examiner2 = $this->lecturerNameByRole($group, GroupRole::Examiner2);
-
-        if ($examiner1 !== null && $examiner2 !== null) {
-            return [$examiner1, $examiner2];
-        }
-
-        if (! $group->supervisorsPublished) {
-            return [$examiner1, $examiner2];
-        }
-
-        try {
-            $candidates = $this->examinerCandidates->candidatesFor($group->id);
-        } catch (Throwable) {
-            $candidates = app()->environment('local') && SampleData::group($group->id) !== null
-                ? (new FakeExaminerCandidateProvider)->candidatesFor($group->id)
-                : [];
-        }
-
-        if (count($candidates) >= 2) {
-            return [
-                $examiner1 ?? $candidates[0]->name,
-                $examiner2 ?? $candidates[1]->name,
-            ];
-        }
-
-        return [$examiner1, $examiner2];
+        return [
+            $this->lecturerNameByRole($group, GroupRole::Examiner1),
+            $this->lecturerNameByRole($group, GroupRole::Examiner2),
+        ];
     }
 
     public function stageWindow(int $groupId, int $stageId): ?ActivityWindow
@@ -1384,7 +1358,8 @@ final class SubmissionService
             return $override;
         }
 
-        // Pada SampleData, kelompok yang sudah punya dewan penguji (mis. TAIF-4) berada pada Sidang TA-II.
+        // Penguji ditetapkan sebelum Seminar Proposal, jadi adanya penguji saja tidak memajukan tahap.
+        // Hanya kelompok yang di SampleData memang sudah di Sidang TA-II (TAIF-4) yang dimajukan.
         $hasExaminers = false;
         foreach ($group->lecturers as $lecturer) {
             if ($lecturer->role === GroupRole::Examiner1 || $lecturer->role === GroupRole::Examiner2) {
@@ -1393,7 +1368,7 @@ final class SubmissionService
             }
         }
 
-        if ($hasExaminers && $this->hasStageId($snapshot, SampleData::STAGE_SIDANG)) {
+        if ($hasExaminers && (SampleData::group($group->id)['examiners'] ?? null) !== null && $this->hasStageId($snapshot, SampleData::STAGE_SIDANG)) {
             return SampleData::STAGE_SIDANG;
         }
 
@@ -1567,6 +1542,15 @@ final class SubmissionService
         return $this->groupAccess;
     }
 
+    /**
+     * Rincian pengajuan kelompok (anggota, pembimbing, 7 berkas) untuk pemeriksa selain Pembimbing 1,
+     * mis. approval akhir Koordinator TA (F06.4).
+     */
+    public function reviewItemFor(GroupSummary $group, AssessmentSubmissionRecord $record): SupervisorQueueItem
+    {
+        return $this->buildSupervisorQueueItem($group, $record, 0);
+    }
+
     private function buildSupervisorQueueItem(
         GroupSummary $group,
         AssessmentSubmissionRecord $record,
@@ -1593,7 +1577,7 @@ final class SubmissionService
         }
 
         $primarySupervisor = $this->lecturerNameByRole($group, GroupRole::PrimarySupervisor)
-            ?? SampleData::userName($lecturerId);
+            ?? ($lecturerId > 0 ? SampleData::userName($lecturerId) : '—');
         $secondarySupervisor = $this->lecturerNameByRole($group, GroupRole::SecondarySupervisor);
         $stageName = $this->stageNameFor($group, $record->stageId);
 
@@ -1617,7 +1601,7 @@ final class SubmissionService
         );
     }
 
-    private function stageNameFor(GroupSummary $group, int $stageId): string
+    public function stageNameFor(GroupSummary $group, int $stageId): string
     {
         foreach ($this->stagesForGroup($group) as $stage) {
             if ($stage->id === $stageId) {

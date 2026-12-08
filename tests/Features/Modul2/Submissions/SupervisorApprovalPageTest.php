@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -34,6 +35,7 @@ beforeEach(function () {
     Gate::before(static fn ($user, string $ability): ?bool => $ability === 'viewExaminedGroups' ? false : null);
     (new Modul1ContractFallbackProvider(app()))->boot();
     app(SubmissionStore::class)->clear();
+    PengujiDitetapkan::pasang();
 });
 
 function buatAkunUjiPersetujuan(int $id, AccountType $type = AccountType::Lecturer): User

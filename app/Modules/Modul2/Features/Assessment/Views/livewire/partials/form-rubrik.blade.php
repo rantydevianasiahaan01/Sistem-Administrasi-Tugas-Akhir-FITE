@@ -65,7 +65,7 @@
                                                 <div class="w-[72px] shrink-0">
                                                     @if ($bisaIsi)
                                                         <input type="number" min="0" max="100" step="0.01" inputmode="decimal"
-                                                            wire:model.blur="nilai.{{ $m['id'] }}.{{ $butir['id'] }}"
+                                                            wire:model.live.blur="nilai.{{ $m['id'] }}.{{ $butir['id'] }}"
                                                             aria-label="Nilai {{ $butir['name'] }} untuk {{ $m['name'] }}"
                                                             class="{{ $masukan }} w-full">
                                                     @else

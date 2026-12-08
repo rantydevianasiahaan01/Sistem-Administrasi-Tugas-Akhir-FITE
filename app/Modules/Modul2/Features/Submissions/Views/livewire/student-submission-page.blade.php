@@ -24,19 +24,23 @@
         />
     @else
         @php
-            $semesterLabel = $period ? ($period->semester === 'odd' ? 'Ganjil' : 'Genap').' '.$period->name : 'Ganjil 2026/2027';
+            $semesterLabel ??= $period ? ($period->semester === 'odd' ? 'Ganjil' : 'Genap').' '.$period->name : 'Ganjil 2026/2027';
+            $jadwal ??= null;
             $isInProgress = $submission !== null && $submission->isActiveInProgress();
             $isRejected = $submission?->status === SubmissionStatus::Rejected;
 
             [$stageBadgeStatus, $stageBadgeText] = match (true) {
                 $selectedStage->isCompleted() => ['disetujui', 'Selesai'],
                 $selectedStage->isLocked() => ['draf', 'Belum dibuka'],
+                // M07: setelah approval akhir Koordinator TA → menunggu jadwal Koordinator → menunggu ruang & Zoom BAAF.
+                $jadwal !== null => ['diproses', $jadwal->badgeLabel()],
                 $submission?->status === SubmissionStatus::Approved => ['disetujui', 'Disetujui · Siap Dijadwalkan'],
                 $submission?->status === SubmissionStatus::PendingCoordinator => ['menunggu_validasi', 'Menunggu Koordinator TA'],
                 $submission?->status === SubmissionStatus::PendingSupervisor => ['menunggu', 'Menunggu Dosen Pembimbing'],
                 $submission?->status === SubmissionStatus::PendingBaaf => ['diproses', 'Menunggu Verifikasi BAAF'],
                 $isRejected => ['ditolak', 'Ditolak · Perlu Perbaikan'],
                 $gate !== null && ! $gate->serviceAvailable => ['perlu_perbaikan', 'Gangguan Layanan Gate'],
+                $gate !== null && ! $gate->passed => ['perlu_perbaikan', 'Belum memenuhi syarat'],
                 default => ['draf', 'Siap diajukan'],
             };
         @endphp
@@ -95,7 +99,13 @@
 
             <div class="mt-4">
                 <p class="text-xs leading-4 text-fite-text-secondary">Jadwal pelaksanaan</p>
-                <p class="mt-0.5 text-sm leading-5 text-fite-text">Belum dijadwalkan</p>
+                @if ($jadwal?->isPublished())
+                    <p class="mt-0.5 text-sm leading-5 text-fite-text">
+                        {{ $jadwal->scheduleLabel() }}@if ($jadwal->room) · {{ $jadwal->room }}@endif
+                    </p>
+                @else
+                    <p class="mt-0.5 text-sm leading-5 text-fite-text">Belum dijadwalkan</p>
+                @endif
             </div>
         </section>
 
@@ -140,6 +150,31 @@
             <x-ui.alert variant="success" :heading="$selectedStage->name.' telah diselesaikan'">
                 Kelompok Anda telah menyelesaikan rangkaian {{ $selectedStage->name }}. Silakan beralih ke tab <strong>{{ $activeStage->name }}</strong> untuk memproses tahap aktif saat ini.
             </x-ui.alert>
+
+        {{-- =================================================================
+             STATE 3a: PENJADWALAN M07 (approval akhir selesai, menunggu jadwal Koordinator / ruang & Zoom BAAF)
+             ================================================================= --}}
+        @elseif ($jadwal !== null)
+            @if (! $successBanner)
+                @if ($jadwal->isPublished())
+                    <div class="rounded-xl bg-[#F0FDF4] px-5 py-5 text-[#14532D] sm:px-6" role="status">
+                        <p class="text-base font-semibold leading-6">Jadwal {{ $selectedStage->name }} sudah terbit</p>
+                        <p class="mt-1.5 text-sm leading-5">
+                            Lihat ruang, tautan Zoom, dan dewan penguji di menu
+                            @if (Route::has('m2.schedules.index'))
+                                <a href="{{ route('m2.schedules.index') }}" wire:navigate class="font-semibold underline">Jadwal</a>.
+                            @else
+                                Jadwal.
+                            @endif
+                        </p>
+                    </div>
+                @else
+                    <div class="rounded-xl bg-[#EAF2FC] px-5 py-5 sm:px-6" role="status">
+                        <p class="text-base font-semibold leading-6 text-fite-primary-dark">Pengajuan {{ $selectedStage->name }} sedang diproses</p>
+                        <p class="mt-1.5 text-sm leading-5 text-fite-primary-dark">Anda akan menerima notifikasi setiap kali status berubah.</p>
+                    </div>
+                @endif
+            @endif
 
         {{-- =================================================================
              STATE 3: PENGAJUAN AKTIF SEDANG DIPROSES / DISETUJUI
@@ -352,45 +387,23 @@
                                 $gateByCode[$gateItem->code] = $gateItem;
                             }
 
-                            $docPassed = $gateByCode['documents_complete']->passed ?? $gate->documentsComplete;
-                            $simPassed = $gateByCode['similarity_passed']->passed ?? $gate->similarityPassed;
-                            $bimPassed = $gateByCode['guidance_sufficient']->passed ?? $gate->guidanceSufficient;
-                            $formPassed = $gate->passed || ($docPassed && $bimPassed);
-                            $examinerPassed = ($bannerExaminer1 !== null && $bannerExaminer2 !== null)
-                                || ($group->supervisorsPublished && $gate->passed);
-
-                            $gateDisplayItems = [
-                                [
-                                    'code' => 'documents_complete',
-                                    'label' => 'Dokumen wajib '.$selectedStage->name,
-                                    'passed' => $docPassed,
-                                    'detail' => $gateByCode['documents_complete']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'similarity_passed',
-                                    'label' => 'Similarity lolos batas',
-                                    'passed' => $simPassed,
-                                    'detail' => $gateByCode['similarity_passed']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'guidance_sufficient',
-                                    'label' => 'Bimbingan valid cukup',
-                                    'passed' => $bimPassed,
-                                    'detail' => $gateByCode['guidance_sufficient']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'guidance_form',
-                                    'label' => 'Formulir bimbingan '.$selectedStage->phaseLabel,
-                                    'passed' => $formPassed,
-                                    'detail' => 'Formulir bimbingan '.$selectedStage->phaseLabel.' belum disetujui Koordinator TA.',
-                                ],
-                                [
-                                    'code' => 'examiners_assigned',
-                                    'label' => 'Dosen penguji ditetapkan',
-                                    'passed' => $examinerPassed,
-                                    'detail' => 'Koordinator TA belum menetapkan dan mempublikasikan dosen penguji.',
-                                ],
+                            $gateLabels = [
+                                'documents_complete' => 'Dokumen wajib '.$selectedStage->name,
+                                'similarity_passed' => 'Similarity lolos batas',
+                                'guidance_sufficient' => 'Bimbingan valid cukup',
+                                'guidance_form' => 'Formulir bimbingan '.$selectedStage->phaseLabel,
+                                'examiners_assigned' => 'Dosen penguji ditetapkan',
                             ];
+
+                            $gateDisplayItems = [];
+                            foreach ($gateLabels as $code => $label) {
+                                $gateDisplayItems[] = [
+                                    'code' => $code,
+                                    'label' => $label,
+                                    'passed' => $gateByCode[$code]->passed ?? false,
+                                    'detail' => $gateByCode[$code]->detail ?? '',
+                                ];
+                            }
                         @endphp
 
                         {{-- Grid 2 Kolom (1 Kolom di layar kecil / 360px) untuk 5 Syarat Maju --}}
@@ -535,33 +548,39 @@
             @endif
         @endif
 
-        {{-- Riwayat Pengajuan (ditampilkan bila sudah ada aktivitas pengajuan/gate) --}}
+        {{-- Riwayat Pengajuan (ditampilkan bila sudah ada aktivitas pengajuan/gate; terbaru di atas, waktu WIB) --}}
         @if (! $selectedStage->isLocked() && $history !== [])
-            <section class="rounded-xl border border-fite-border bg-white p-5 sm:p-6">
-                <div class="mb-4 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h3 class="text-lg font-semibold leading-7 text-fite-text">Riwayat pengajuan</h3>
-                    <span class="text-xs text-fite-text-secondary">Waktu dalam WIB</span>
-                </div>
+            <section class="rounded-xl border border-fite-border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_rgba(16,24,40,0.04)] sm:p-6">
+                <h3 class="mb-4 text-lg font-semibold leading-7 text-fite-text">Riwayat pengajuan</h3>
 
-                <x-ui.table :headers="['Waktu', 'Oleh', 'Aksi', 'Catatan']">
-                    @foreach ($history as $idx => $entry)
-                        <tr wire:key="hist-{{ $idx }}">
-                            <td class="whitespace-nowrap text-xs text-fite-text-secondary">
-                                {{ TanggalWib::tanggalWaktu($entry->occurredAt) }}
-                            </td>
-                            <td class="text-sm font-medium text-fite-text">
-                                <div>{{ $entry->actorName }}</div>
-                                <div class="text-xs font-normal text-fite-text-secondary">{{ $entry->stepLabel }}</div>
-                            </td>
-                            <td class="text-sm text-fite-text">
-                                {{ $entry->action }}
-                            </td>
-                            <td class="max-w-xs break-words text-xs text-fite-text-secondary">
-                                {{ $entry->note ?? '—' }}
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-ui.table>
+                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Riwayat pengajuan, dapat digeser ke samping">
+                    <table data-no-number class="min-w-full text-sm text-fite-text">
+                        <thead class="bg-fite-subtle">
+                            <tr>
+                                @foreach (['Waktu', 'Oleh', 'Aksi', 'Catatan'] as $header)
+                                    <th scope="col" class="h-11 px-4 text-start text-xs font-medium text-fite-text-secondary">{{ $header }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($history as $idx => $entry)
+                                <tr wire:key="hist-{{ $idx }}" class="border-t border-fite-divider align-top">
+                                    <td class="min-w-36 px-4 py-3">
+                                        {{ \Carbon\Carbon::parse($entry->occurredAt)->setTimezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y · H.i') }} WIB
+                                    </td>
+                                    <td class="min-w-28 px-4 py-3">
+                                        <div>{{ $entry->actorName }}</div>
+                                        @if ($entry->stepLabel !== '' && $entry->stepLabel !== $entry->actorName)
+                                            <div class="text-xs text-fite-text-secondary">{{ $entry->stepLabel }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="min-w-40 px-4 py-3">{{ $entry->action }}</td>
+                                    <td class="min-w-56 break-words px-4 py-3">{{ $entry->note ?? '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </section>
         @endif
 

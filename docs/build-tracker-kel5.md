@@ -16,10 +16,10 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | M07 `Scheduling` | ⬜ | 0 / 4 |
 | M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.1`–`F08.10` 🟡 (halaman Ruang Ujian, Kunci Nilai, Daftar Hadir BAAF & Sidang Daring; tes v2.1 lolos); `F08.1` dikerjakan Manuel (PR #88) |
 | M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
-| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.1`–`F10.3` 🟡 (logika + halaman Nilai Akhir: nilai administrasi, rekap, nilai huruf); `F10.4`–`F10.6` belum |
+| M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.1`–`F10.5` 🟡 (halaman Nilai Akhir Koordinator: nilai administrasi, rekap, nilai huruf, finalisasi, publikasi; halaman Nilai mahasiswa, ekspor Excel); `F10.6` belum |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 18 fitur 🟡 (F06.5, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F08.10, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3)** |
+| **Total fitur** | 🟡 | **0 / 41 selesai · 20 fitur 🟡 (F06.5, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F08.10, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3, F10.4, F10.5)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
@@ -233,8 +233,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | F10.1 | Input nilai administrasi oleh Koordinator | M | 3 | 🟢 | 🟡 |
 | F10.2 | Rekap nilai akhir TA-I dan TA-II sesuai bobot prodi | M | 5 | 🟢 | 🟡 |
 | F10.3 | Konversi angka ke huruf sesuai skala prodi | M | 2 | 🟢 | 🟡 |
-| F10.4 | Finalisasi dan publikasi nilai | M | 3 | 🟡 | ⬜ |
-| F10.5 | Ekspor nilai ke Excel (khusus Koordinator) | M | 3 | 🟡 | ⬜ |
+| F10.4 | Finalisasi dan publikasi nilai | M | 3 | 🟢 | 🟡 |
+| F10.5 | Ekspor nilai ke Excel (khusus Koordinator) | M | 3 | 🟢 | 🟡 |
 | F10.6 | Pengajuan sanggahan nilai | S | 3 | 🟢 | ⬜ |
 
 **F10.1 (7 Des 2026, branch `feat/m2-finalgrades-nilai-administrasi`) — 🟡 logika + halaman selesai:**
@@ -262,6 +262,26 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 |---|---|---|
 | Status penilaian & DTO konversi, `GradeConverterService`, 23 tes Pest | `FinalGrades/Data/*`, `FinalGrades/Services/GradeConverterService.php`, `tests/Features/Modul2/FinalGrades/GradeConverterServiceTest.php` | ✅ |
 | Integrasi (7 Des 2026, satu PR dengan F10.2): skala dibaca dari `grade_scales` prodi dan periode kelompok, huruf tampil di kolom "Huruf" dan tersimpan di `final_grades.letter`; perubahan skala langsung berlaku (AC-F10.3-02) | `FinalGrades/Services/FinalGradeWorkspace.php`, `tests/Features/Modul2/FinalGrades/FinalGradeRecapTest.php` | ✅ |
+
+**F10.4 (8 Des 2026, branch `feat/m2-finalgrades-finalisasi-publikasi`) — 🟡 logika + halaman selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| Aturan (`FinalGradePublicationService`: finalisasi ditolak dengan menyebut semua syarat yang kurang; publikasi hanya untuk nilai yang sudah difinalisasi), 6 tes Pest (AC-F10.4-01, -03) | `FinalGrades/Services/FinalGradePublicationService.php`, `tests/Features/Modul2/FinalGrades/FinalGradePublicationServiceTest.php` | ✅ |
+| Kartu "3 · Finalisasi & publikasi" pada `/nilai-akhir/{kode}` (Figma M10 › 143:1111, 143:1429, 143:2098, 143:2485): dialog konfirmasi, `final_grades` draf → `finalized` → `published` beserta riwayat, angka dan grade dibekukan setelah finalisasi, nilai administrasi terkunci, notifikasi ke mahasiswa saat publikasi; status daftar "Difinalisasi" dan "Dipublikasikan" | `FinalGrades/Services/FinalGradeWorkspace.php` (`finalize()`, `publish()`), `FinalGrades/Livewire/FinalGradeGroupPage.php`, `FinalGrades/Views/livewire/final-grade-group-page.blade.php` | ✅ |
+| Halaman mahasiswa `/nilai-saya` (Figma 143:3077, 143:3190): "Menu terkunci" sampai nilai dipublikasikan, lalu nilai akhir dan grade tiap fase beserta batas lulus (AC-F10.4-02); menggantikan halaman prototipe Kelompok 4; 7 tes Pest pada PostgreSQL | `FinalGrades/Livewire/StudentFinalGradePage.php`, `FinalGrades/Views/livewire/student-final-grade-page.blade.php`, `tests/Features/Modul2/FinalGrades/FinalGradePublicationTest.php` | ✅ |
+| Tidak mengikuti desain, sesuai PRD/ERD v2.1: hash integritas, rekap nilai PDF, tanda tangan digital dengan PIN, dan kartu "Integritas nilai" mahasiswa | — | ✅ keputusan tim 5 Des 2026 |
+| Fase yang punya komponen nilai tetapi tidak punya kegiatan sidang pada konfigurasi prodi tidak direkap (diberi keterangan), sehingga fase lain tetap dapat difinalisasi | `FinalGrades/Services/FinalGradeWorkspace.php` (`gradeRecap()`) | 🟡 perlu konfirmasi tim |
+| Tombol "Ekspor Excel untuk BAA" (F10.5); ikon gembok pada menu "Nilai" mahasiswa sebelum publikasi (menu milik Kelompok 4); pembatalan finalisasi; Policy terpisah | — | ⬜ |
+
+**F10.5 (8 Des 2026, branch `feat/m2-finalgrades-ekspor-excel`) — 🟡 logika + halaman selesai:**
+
+| Bagian | Berkas | Status |
+|---|---|---|
+| `FinalGradeExportService`: berkas `.xlsx` (OpenSpout) berisi nilai final (difinalisasi/dipublikasikan) prodi dan periode — NIM, nama, kelompok, judul, nilai tampil, grade, dan nilai asli TA-I/TA-II, status; tercatat di `report_exports` (`final_grades`) | `FinalGrades/Services/FinalGradeExportService.php` | ✅ |
+| Unduhan `GET /nilai-akhir/ekspor?periode=` (`m2.final-grades.export`) khusus Koordinator TA prodi; selain itu 403, periode prodi lain 404 (AC-F10.5-02); tanpa nilai final kembali dengan keterangan data kosong (AC-F10.5-03) | `FinalGrades/Http/Controllers/FinalGradeExportController.php`, `FinalGrades/routes/web.php` | ✅ |
+| Pintu masuk: kartu "Nilai akhir" + pilihan periode nyata di halaman Ekspor Rekap & Nilai (Figma K17, halaman prototipe Kelompok 4; kartu Rekap TA dan Jadwal tetap prototipe F12.4), dan tombol "Ekspor Excel untuk BAA" di kartu Finalisasi (Figma M10 › 143:1429); 5 tes Pest (berkas dibaca ulang) | `app/Modules/Modul1/Features/Prototypes/Views/pages/m2-koor-ekspor.blade.php`, `FinalGrades/Views/livewire/final-grade-group-page.blade.php`, `tests/Features/Modul2/FinalGrades/FinalGradeExportTest.php` | ✅ 🟡 perlu kabar ke Kelompok 4 |
+| Berkas tidak disimpan ke `files` (langsung diunduh, `report_exports.file_id` kosong); riwayat ekspor belum ditampilkan | — | ⬜ |
 
 ### M11 — `Graduation` (4 Must, 1 Should, 14 SP)
 
@@ -308,6 +328,8 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 7 Des 2026 | `F10.1` 🟡: halaman Nilai Akhir Koordinator (daftar kelompok + input nilai administrasi TA-I/TA-II dengan catatan) tersimpan ke PostgreSQL; kolom `administration_scores.note`; 307 tes Modul 2 lolos |
 | 7 Des 2026 | `F10.2` + `F10.3` 🟡: rekap nilai akhir per fase dan nilai huruf pada halaman Nilai Akhir, rincian "Telusuri", draf tersimpan di `final_grades` |
 | 8 Des 2026 | `F08.10` 🟡: halaman Daftar Hadir BAAF, tautan rekaman sidang daring, dan tampilan tautan Zoom + rekaman bagi pihak terkait; `F08.1` dicatat 🟡 (kerja Manuel, PR #88); 335 tes Modul 2 lolos |
+| 8 Des 2026 | `F10.4` 🟡: finalisasi dan publikasi nilai akhir oleh Koordinator, halaman Nilai mahasiswa `/nilai-saya`; 348 tes Modul 2 lolos |
+| 8 Des 2026 | `F10.5` 🟡: ekspor Excel nilai akhir final per periode untuk Koordinator (halaman Ekspor dan halaman Nilai Akhir); 358 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.3` 🟡: tab Pelaksanaan & masukan pada Ruang Ujian, lembar feedback dosen tersimpan ke PostgreSQL berversi; 227 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.6` 🟡: tab Keputusan & berita acara pada Ruang Ujian, berita acara berversi dan konfirmasi dosen tersimpan ke PostgreSQL; 240 tes Modul 2 lolos |
@@ -317,3 +339,4 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F08.5` 🟡: rekap nilai sementara (NS, NB, nilai sementara) dari lembar nilai terkunci pada tab Keputusan & berita acara |
 | 6 Des 2026 | `F08.9` 🟡: halaman Kunci Nilai Koordinator TA, buka kunci dengan alasan dan jejak audit, penilai dapat kirim ulang |
 | 6 Des 2026 | `F09.4` 🟡: pemeriksaan harian tenggat revisi (pengingat ke mahasiswa, eskalasi ke Ketua Sidang, catatan `revision_notifications`, coba ulang bila gagal) + tanda "Lewat tenggat"; 279 tes Modul 2 lolos |
+| 8 Des 2026 | Perbaikan `F08.4`/`F08.7`: total nilai pada form rubrik tidak dihitung ulang saat satu nilai diubah (Livewire 4 memerlukan `wire:model.live.blur`); 13 tes rubrik lolos |
