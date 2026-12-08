@@ -4,20 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\FinalGrades\Services;
 
+use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Configuration\GradeBand;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace;
 use App\Modules\Modul2\Features\FinalGrades\Data\AdministrationScoreEntry;
+use App\Modules\Modul2\Features\FinalGrades\Data\FinalGradeComponentInput;
 use App\Modules\Modul2\Features\FinalGrades\Data\PhaseCode;
 use App\Modules\Modul2\Features\FinalGrades\Models\AdministrationScore;
 use App\Modules\Modul2\Features\FinalGrades\Models\FinalGrade;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Membaca dan menyimpan data halaman Nilai Akhir Koordinator TA (M10) dari PostgreSQL.
  * F10.1: daftar kelompok beserta kemajuan asesmennya dan nilai administrasi per mahasiswa untuk setiap fase.
- * Aturan input ada di AdministrationScoreService; kelas ini hanya memuat data dan menyimpan hasilnya.
+ * F10.2 dan F10.3: rekap nilai akhir per fase sesuai bobot konfigurasi prodi beserta nilai hurufnya, disimpan sebagai draf di final_grades.
+ * Aturan ada di AdministrationScoreService, FinalGradeCalculator, dan GradeConverterService; kelas ini hanya memuat data dan menyimpan hasilnya.
  */
 final class FinalGradeWorkspace
 {
@@ -46,6 +51,7 @@ final class FinalGradeWorkspace
         private readonly GroupAccessGate $gate,
         private readonly PeriodReader $periods,
         private readonly ScoreRecapWorkspace $recaps,
+        private readonly FinalGradeCalculator $calculator,
     ) {}
 
     /**
@@ -60,7 +66,11 @@ final class FinalGradeWorkspace
         return DB::table('ta_groups')->where('study_program_id', $studyProgramId)->whereNotNull('official_code')
             ->when($period !== null, fn ($q) => $q->where('academic_period_id', $period->id))
             ->orderBy('id')->get(['id', 'official_code', 'study_program_id', 'academic_period_id'])
-            ->map(fn (object $row): array => $this->overview($row))->all();
+            ->map(function (object $row): array {
+                $group = $this->overview($row);
+
+                return $group['administrationFilled'] ? $this->withRecap($group) : $group;
+            })->all();
     }
 
     /**
@@ -77,22 +87,7 @@ final class FinalGradeWorkspace
             return null;
         }
 
-        $group = $this->overview($row);
-        $students = array_map(fn (array $s): array => ['id' => $s['id'], 'name' => $s['name']], $group['students']);
-
-        $group['recaps'] = [];
-        foreach ($group['stages'] as $stage) {
-            if ($stage['state'] !== 'done' || $stage['scheduleId'] === null) {
-                continue;
-            }
-
-            $recap = $this->recaps->recap(['scheduleId' => $stage['scheduleId'], 'groupId' => $group['id'], 'stageId' => $stage['id'], 'stageName' => $stage['name']], $students);
-            if ($recap !== null) {
-                $group['recaps'][] = ['title' => "Komponen {$stage['name']}"] + $recap;
-            }
-        }
-
-        return $group;
+        return $this->withRecap($this->overview($row));
     }
 
     /**
@@ -108,6 +103,42 @@ final class FinalGradeWorkspace
                     ['student_id' => $entry->studentId, 'phase' => $phase->value, 'assessment_component_id' => $componentId],
                     ['ta_group_id' => $groupId, 'score' => $entry->score, 'note' => $entry->note, 'entered_by' => $enteredBy],
                 );
+            }
+        });
+    }
+
+    /**
+     * F10.2/F10.3: simpan rekap terkini sebagai draf di final_grades (angka per komponen, nilai akhir, dan huruf).
+     * Baris yang sudah difinalisasi atau dipublikasikan tidak disentuh.
+     *
+     * @param  array<string, mixed>  $group  hasil group()
+     */
+    public function syncDraftGrades(array $group): void
+    {
+        DB::transaction(function () use ($group): void {
+            foreach ($group['gradeRecap']['rows'] as $studentId => $phases) {
+                foreach ($phases as $phase => $entry) {
+                    if (! $entry['configured']) {
+                        continue;
+                    }
+
+                    $grade = FinalGrade::query()->firstOrNew(['student_id' => $studentId, 'phase' => $phase]);
+
+                    if ($grade->exists && $grade->status !== 'draft') {
+                        continue;
+                    }
+
+                    $grade->forceFill([
+                        'ta_group_id' => $group['id'],
+                        'academic_period_id' => $group['periodId'],
+                        'defense_score' => $entry['scores']['defense'],
+                        'supervision_score' => $entry['scores']['supervision'],
+                        'administration_score' => $entry['scores']['administration'],
+                        'final_score' => $entry['raw'],
+                        'letter' => $entry['letter'],
+                        'status' => 'draft',
+                    ])->save();
+                }
             }
         });
     }
@@ -150,6 +181,8 @@ final class FinalGradeWorkspace
 
         return [
             'id' => (int) $row->id,
+            'programId' => (int) $row->study_program_id,
+            'periodId' => (int) $row->academic_period_id,
             'code' => (string) $row->official_code,
             'title' => $summary->currentTitle,
             'students' => $students,
@@ -162,6 +195,124 @@ final class FinalGradeWorkspace
                 default => 'ready',
             },
         ] + $progress;
+    }
+
+    /**
+     * Lengkapi kelompok dengan komponen sidang (NS, NB) dan rekap nilai akhir; status nilai naik menjadi "recap_ready" bila rekap lengkap.
+     *
+     * @param  array<string, mixed>  $group
+     * @return array<string, mixed>
+     */
+    private function withRecap(array $group): array
+    {
+        $students = array_map(fn (array $s): array => ['id' => $s['id'], 'name' => $s['name']], $group['students']);
+
+        $group['recaps'] = [];
+        foreach ($group['stages'] as $stage) {
+            if ($stage['state'] !== 'done' || $stage['scheduleId'] === null) {
+                continue;
+            }
+
+            $recap = $this->recaps->recap(['scheduleId' => $stage['scheduleId'], 'groupId' => $group['id'], 'stageId' => $stage['id'], 'stageName' => $stage['name']], $students);
+            if ($recap !== null) {
+                $group['recaps'][] = ['title' => "Komponen {$stage['name']}", 'phase' => $stage['phase'], 'stageName' => $stage['name']] + $recap;
+            }
+        }
+
+        $group['gradeRecap'] = $this->gradeRecap($group);
+
+        if ($group['gradeStatus'] === 'administration_filled' && $group['gradeRecap']['complete']) {
+            $group['gradeStatus'] = 'recap_ready';
+        }
+
+        return $group;
+    }
+
+    /**
+     * F10.2/F10.3: nilai akhir setiap mahasiswa per fase dari komponen berbobot konfigurasi prodi, beserta nilai hurufnya.
+     * Komponen penguji memakai NS, komponen pembimbing memakai NB (keduanya dari nilai dosen yang terkunci pada sidang fase itu),
+     * dan komponen Koordinator memakai nilai administrasi. Komponen yang belum tersedia disebutkan, dan nilai akhirnya belum dihitung.
+     *
+     * @param  array<string, mixed>  $group
+     * @return array{rows: array<int, array<string, array<string, mixed>>>, missing: array<string, list<string>>, complete: bool, errors: array<string, string>}
+     */
+    private function gradeRecap(array $group): array
+    {
+        $components = DB::table('assessment_components')->where('study_program_id', $group['programId'])->where('academic_period_id', $group['periodId'])
+            ->whereNull('parent_id')->orderBy('id')->get(['id', 'phase', 'name', 'weight', 'responsible_role'])->groupBy('phase');
+        $scale = DB::table('grade_scales')->where('study_program_id', $group['programId'])->where('academic_period_id', $group['periodId'])
+            ->orderByDesc('min_score')->get()
+            ->map(fn (object $band): GradeBand => new GradeBand((string) $band->letter, (float) $band->grade_point, (float) $band->min_score, (float) $band->max_score, (bool) $band->is_min_pass, (bool) $band->is_max_extra_window))
+            ->all();
+        $sidang = collect($group['recaps'])->keyBy('phase');
+
+        $rows = [];
+        $missing = [];
+        $errors = [];
+        $complete = $group['completed'] && $group['students'] !== [];
+        $anyConfigured = false;
+
+        foreach ($group['students'] as $student) {
+            foreach (PhaseCode::cases() as $phase) {
+                $entry = ['configured' => false, 'complete' => false, 'raw' => null, 'display' => null, 'letter' => null, 'passed' => null, 'components' => [], 'missing' => [],
+                    'scores' => ['defense' => null, 'supervision' => null, 'administration' => null]];
+                $phaseComponents = $components[$phase->value] ?? collect();
+
+                if ($phaseComponents->isNotEmpty() && $group['completed']) {
+                    $entry['configured'] = true;
+                    $anyConfigured = true;
+                    $sidangRow = collect($sidang[$phase->value]['rows'] ?? [])->firstWhere('id', $student['id']);
+                    $entry['scores'] = [
+                        'defense' => $sidangRow['ns'] ?? null,
+                        'supervision' => $sidangRow['nb'] ?? null,
+                        'administration' => $group['phases'][$phase->value]['scores'][$student['id']]['score'] ?? null,
+                    ];
+
+                    $used = [];
+                    $inputs = [];
+                    foreach ($phaseComponents as $component) {
+                        $type = match ($component->responsible_role) {
+                            'coordinator' => 'administration',
+                            'supervisor' => 'supervision',
+                            default => 'defense',
+                        };
+                        $inputs[] = new FinalGradeComponentInput(
+                            code: (string) $component->id,
+                            name: (string) $component->name,
+                            weightPercent: (float) $component->weight,
+                            score: isset($used[$type]) ? null : $entry['scores'][$type],
+                            sourceStage: $type === 'administration' ? 'Koordinator TA' : ($sidang[$phase->value]['stageName'] ?? null),
+                        );
+                        $used[$type] = true;
+                    }
+
+                    try {
+                        $recap = $this->calculator->calculatePhase($student['id'], $phase, $inputs, $scale);
+                        $names = collect($recap->components)->where('isAvailable', false)->pluck('name')->all();
+                        $entry = [
+                            'complete' => $recap->isComplete,
+                            'raw' => $recap->finalScore,
+                            'display' => $recap->grade->displayScore,
+                            'letter' => $recap->grade->letter,
+                            'passed' => $recap->grade->isPassed,
+                            'components' => array_map(fn ($c): array => ['name' => $c->name, 'weight' => $c->weightPercent, 'score' => $c->score, 'weighted' => $c->weightedScore, 'available' => $c->isAvailable, 'source' => $c->sourceStage], $recap->components),
+                            'missing' => $names,
+                        ] + $entry;
+                        $missing[$phase->value] = array_values(array_unique([...($missing[$phase->value] ?? []), ...$names]));
+                    } catch (RuleViolationException $e) {
+                        $errors[$phase->value] = "Nilai akhir {$phase->label()} belum dapat dihitung: ".collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ').' Periksa Konfigurasi Prodi.';
+                    } catch (ValidationException $e) {
+                        $errors[$phase->value] = "Nilai akhir {$phase->label()} belum dapat dihitung: ".collect($e->errors())->flatten()->first();
+                    }
+
+                    $complete = $complete && $entry['complete'];
+                }
+
+                $rows[$student['id']][$phase->value] = $entry;
+            }
+        }
+
+        return ['rows' => $rows, 'missing' => array_filter($missing), 'complete' => $complete && $anyConfigured && $errors === [], 'errors' => $errors];
     }
 
     /**

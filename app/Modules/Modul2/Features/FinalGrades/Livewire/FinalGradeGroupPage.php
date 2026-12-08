@@ -16,7 +16,8 @@ use Livewire\Component;
 /**
  * Halaman Nilai Akhir satu kelompok untuk Koordinator TA. F10.1: input nilai administrasi per mahasiswa untuk setiap fase.
  * Figma: M10 › 143:76 (isi nilai administrasi TA-I), 143:400 (TA-I tersimpan, isi TA-II).
- * Kartu rekap, nilai huruf, finalisasi, dan publikasi (F10.2–F10.4) baru berupa kerangka.
+ * F10.2 dan F10.3: rekap nilai akhir per fase dan nilai huruf, dengan rincian asal angka ("Telusuri"). Figma: M10 › 143:755.
+ * Kartu finalisasi dan publikasi (F10.4) baru berupa kerangka.
  */
 final class FinalGradeGroupPage extends Component
 {
@@ -31,6 +32,9 @@ final class FinalGradeGroupPage extends Component
 
     /** @var array<string, bool> fase yang sedang diubah setelah tersimpan */
     public array $mengubah = [];
+
+    /** Id mahasiswa yang rincian asal nilainya sedang dibuka ("Telusuri"). */
+    public ?int $telusur = null;
 
     public ?string $berhasil = null;
 
@@ -79,6 +83,7 @@ final class FinalGradeGroupPage extends Component
         }
 
         $workspace->saveAdministrationScores($group['id'], $phase, (int) $data['componentId'], $entries, $user->id);
+        $workspace->syncDraftGrades($this->kelompok($workspace)); // F10.2/F10.3: rekap dan nilai huruf ikut diperbarui
 
         $this->mengubah[$phase->value] = false;
         $this->berhasil = "Nilai administrasi {$phase->label()} tersimpan.";
@@ -106,6 +111,12 @@ final class FinalGradeGroupPage extends Component
         $this->isiDariTersimpan($phase->value, $this->kelompok($workspace)['phases'][$phase->value]['scores']);
         $this->mengubah[$phase->value] = false;
         $this->resetValidation();
+    }
+
+    /** F10.2: buka atau tutup rincian asal nilai akhir seorang mahasiswa. */
+    public function telusuri(int $mahasiswa): void
+    {
+        $this->telusur = $this->telusur === $mahasiswa ? null : $mahasiswa;
     }
 
     /** Demo lokal: isi skor dan catatan contoh untuk satu fase. */

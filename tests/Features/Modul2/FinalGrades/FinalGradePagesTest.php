@@ -207,10 +207,12 @@ it('menolak perubahan setelah nilai akhir fase tersebut difinalisasi (AC-F10.1-0
     [$a, $b] = $k['mahasiswa'];
     $halaman = halamanKelompok($k)->set('skor.ta_1', [$a => '80', $b => '75'])->call('simpan', 'ta_1');
 
-    DB::table('final_grades')->insert([
-        'ta_group_id' => $k['grup']->id, 'student_id' => $a, 'academic_period_id' => $k['grup']->academic_period_id, 'phase' => 'ta_1',
-        'final_score' => 80, 'letter' => 'AB', 'status' => 'finalized', 'finalized_by' => $k['koordinator']->id, 'finalized_at' => now(),
-    ]);
+    // Menyimpan nilai administrasi sudah membuat baris draf (F10.2); di sini baris itu difinalisasi.
+    DB::table('final_grades')->updateOrInsert(
+        ['student_id' => $a, 'phase' => 'ta_1'],
+        ['ta_group_id' => $k['grup']->id, 'academic_period_id' => $k['grup']->academic_period_id,
+            'final_score' => 80, 'letter' => 'AB', 'status' => 'finalized', 'finalized_by' => $k['koordinator']->id, 'finalized_at' => now()],
+    );
 
     $halaman->call('ubah', 'ta_1')
         ->assertSet('galat', 'Nilai akhir fase ini sudah difinalisasi, sehingga nilai administrasi tidak dapat diubah.')
