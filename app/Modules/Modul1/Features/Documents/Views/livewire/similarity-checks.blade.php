@@ -30,16 +30,14 @@
                     </div>
                     <div>
                         <flux:input wire:model="turnitin" type="number" step="0.01" min="0" max="100" label="Turnitin (%)" />
-                        <input type="file" wire:model="turnitinProof" accept=".pdf,.png,.jpg,.jpeg" aria-label="Bukti Turnitin" class="mt-2 block w-full text-sm" />
-                        @error('turnitinProof') <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
+                        <x-ui.unggah-berkas model="turnitinProof" id="bukti-turnitin" accept=".pdf,.png,.jpg,.jpeg" :maks-mb="\App\Modules\Modul1\Features\Documents\Services\SimilarityService::PROOF_MAX_MB" label="Bukti Turnitin" ringkas class="mt-2" />
                     </div>
                     <div>
                         <flux:input wire:model="genai" type="number" step="0.01" min="0" max="100" label="GenAI (%)" />
-                        <input type="file" wire:model="genaiProof" accept=".pdf,.png,.jpg,.jpeg" aria-label="Bukti GenAI" class="mt-2 block w-full text-sm" />
-                        @error('genaiProof') <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
+                        <x-ui.unggah-berkas model="genaiProof" id="bukti-genai" accept=".pdf,.png,.jpg,.jpeg" :maks-mb="\App\Modules\Modul1\Features\Documents\Services\SimilarityService::PROOF_MAX_MB" label="Bukti GenAI" ringkas class="mt-2" />
                     </div>
                     <div class="sm:col-span-2">
-                        <x-ui.button type="submit" wire:loading.attr="disabled">Kirim</x-ui.button>
+                        <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="turnitinProof,genaiProof,submit">Kirim</x-ui.button>
                     </div>
                 </form>
             @endif

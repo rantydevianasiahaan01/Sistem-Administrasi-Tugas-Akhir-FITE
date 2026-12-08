@@ -10,6 +10,7 @@ use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Files\FileAccessService;
 use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Features\Configuration\Http\Controllers\FormTemplateDownloadController;
 use App\Modules\Modul1\Features\Configuration\Livewire\FormTemplates;
 use App\Modules\Modul1\Features\Configuration\Livewire\RequiredDocuments;
 use Illuminate\Http\UploadedFile;
@@ -276,7 +277,32 @@ describe('template form (FR-M04-10)', function () {
         $other = Seed::user(AccountType::Student, $this->if);
 
         $this->actingAs($this->mhs)->get("/kelompok/$group/template")->assertOk()
-            ->assertSee('Form MoM.docx')->assertSee('Template belum tersedia');
+            ->assertSee('Form MoM.docx')->assertSee('Template bawaan sistem');
         $this->actingAs($other)->get("/kelompok/$group/template")->assertForbidden();
+    });
+
+    it('unduh template: template prodi bila ada, selain itu template bawaan sistem (masukan 8 Des 2026)', function () {
+        $group = Seed::group($this->if, $this->period, $this->koor->id, ['version' => 1]);
+        DB::table('group_members')->insert([
+            'ta_group_id' => $group, 'student_id' => $this->mhs->id, 'is_active' => true, 'joined_at' => now(),
+            'ta_registration_id' => Seed::registration($this->mhs->id, $this->period, [], 'eligible'),
+        ]);
+
+        // Belum ada template prodi → berkas bawaan .docx untuk semua jenis, termasuk lembar bimbingan.
+        foreach (['mom', 'la', 'lembar_bimbingan', 'spm_sempro'] as $jenis) {
+            $res = $this->actingAs($this->mhs)->get("/template-form/$jenis/unduh?kelompok=$group")->assertOk();
+            expect($res->headers->get('Content-Disposition'))->toContain('Template')->toContain('.docx');
+            expect(is_file(FormTemplateDownloadController::berkasBawaan($jenis)))->toBeTrue();
+        }
+
+        // Template prodi diunggah → diarahkan ke unduhan bertanda tangan berkas prodi.
+        Sanctum::actingAs($this->koor, ['modul1:*']);
+        $this->post(cp($this).'/form-templates', ['type' => 'lembar_bimbingan', 'file' => realDocx('Lembar Prodi.docx')], ['Accept' => 'application/json'])->assertCreated();
+        $this->actingAs($this->mhs)->get("/template-form/lembar_bimbingan/unduh?kelompok=$group")
+            ->assertRedirect()->assertRedirectContains('signature=');
+        // ?bawaan=1 tetap memberi berkas bawaan; jenis tak dikenal 404; kelompok orang lain 403.
+        $this->actingAs($this->mhs)->get('/template-form/lembar_bimbingan/unduh?bawaan=1')->assertOk();
+        $this->actingAs($this->mhs)->get('/template-form/rahasia/unduh')->assertNotFound();
+        $this->actingAs(Seed::user(AccountType::Student, $this->if))->get("/template-form/mom/unduh?kelompok=$group")->assertForbidden();
     });
 });

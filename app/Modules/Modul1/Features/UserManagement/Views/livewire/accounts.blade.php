@@ -202,12 +202,12 @@
                 <x-ui.button variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template')">Template .xlsx</x-ui.button>
                 <x-ui.button variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template', ['format' => 'csv'])">Template .csv</x-ui.button>
             </div>
-            <form wire:submit="startImport" class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-fite-input bg-[#FAFBFD] p-4">
-                <input type="file" wire:model="importFile" accept=".xlsx,.csv" class="text-sm file:me-3 file:rounded-lg file:border file:border-fite-input file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold">
-                <x-ui.button type="submit" icon="arrow-up-tray" wire:loading.attr="disabled" wire:target="importFile,startImport">Unggah &amp; buat draf</x-ui.button>
-                <span wire:loading wire:target="importFile,startImport" class="text-xs text-fite-text-secondary">Membaca berkas…</span>
+            <form wire:submit="startImport" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
+                <x-ui.unggah-berkas model="importFile" id="impor-akun" accept=".xlsx,.csv" :maks-mb="5" ringkas class="sm:flex-1" />
+                <x-ui.button type="submit" icon="arrow-up-tray" wire:loading.attr="disabled" wire:target="importFile,startImport"
+                    x-bind:disabled="! $wire.$get('importFile')" class="sm:mt-1.5">Unggah &amp; buat draf</x-ui.button>
             </form>
-            @error('importFile') <p class="mt-2 text-xs text-fite-danger">{{ $message }}</p> @enderror
+            <p wire:loading wire:target="startImport" class="mt-2 text-xs text-fite-text-secondary">Membaca berkas…</p>
         </x-ui.card>
 
         @if ($import && $import->status === 'draft')

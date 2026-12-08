@@ -5,7 +5,7 @@
         </a>
     @endif
 
-    <x-ui.page-header title="Template Form" description="Unduh template resmi prodi, isi, lalu unggah kembali di menu terkait (MoM, LA, atau pendaftaran seminar)." />
+    <x-ui.page-header title="Template Form" description="Unduh template, isi di komputer Anda (Word/LibreOffice), simpan sebagai PDF atau DOCX, lalu unggah kembali di menu terkait: MoM di Bimbingan & MoM, LA di LA Mingguan, lembar bimbingan di Dokumen/Formulir bimbingan, SPM saat pengajuan seminar." />
 
     <div class="space-y-3">
         @foreach ($catalog as $item)
@@ -18,12 +18,11 @@
                             {{ $item['template']['file']['original_name'] }} · {{ \App\Shared\Support\UkuranBerkas::format($item['template']['file']['size']) }}
                         </p>
                     @else
-                        <p class="text-xs text-fite-text-secondary">Template belum tersedia. Hubungi Koordinator TA.</p>
+                        <p class="text-xs text-fite-text-secondary">Template bawaan sistem (Koordinator TA belum mengunggah versi khusus prodi).</p>
                     @endif
                 </div>
-                @if ($item['available'] && $item['template']['file'])
-                    <livewire:modul1-files::file-link :file-id="$item['template']['file']['id']" label="Unduh" wire:key="gdl-{{ $item['template']['id'] }}" />
-                @endif
+                <x-ui.button size="sm" variant="secondary" icon="arrow-down-tray" download data-reload
+                    :href="route('m1.form-templates.unduh', ['jenis' => $item['type'], 'kelompok' => $group->id])">Unduh</x-ui.button>
             </div>
         @endforeach
     </div>

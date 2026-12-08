@@ -295,15 +295,14 @@
             </div>
             <flux:textarea wire:model="momTindak" label="Rencana tindak lanjut (opsional, maks. 3 – satu per baris)" rows="2" />
             <div>
-                <label class="mb-1 block text-sm font-medium text-fite-text" for="mom-file">File Form MoM terisi</label>
-                <input id="mom-file" type="file" wire:model="momFile" accept=".pdf,.docx" class="block w-full text-sm">
-                <p class="mt-1 text-xs text-fite-text-secondary">PDF/DOCX · maks 10 MB{{ $momUlang ? ' · kosongkan untuk memakai file sebelumnya' : '' }}</p>
-                @error('momFile')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                <x-modul1.unduh-template jenis="mom" :group-id="$group->id" class="mb-2" />
+                <x-ui.unggah-berkas model="momFile" id="mom-file" accept=".pdf,.docx" :maks-mb="10" label="File Form MoM terisi"
+                    :wajib="! $momUlang" :bantuan="$momUlang ? 'kosongkan untuk memakai file sebelumnya' : null" />
             </div>
         </div>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'unggah-mom')">Batal</x-ui.button>
-            <x-ui.button wire:click="kirimMom" wire:loading.attr="disabled" wire:target="kirimMom,momFile">Kirim MoM</x-ui.button>
+            <x-ui.button wire:click="kirimMom" wire:loading.attr="disabled" wire:target="kirimMom,momFile" x-bind:disabled="! $wire.$get('momFile') && ! $wire.$get('momUlang')">Kirim MoM</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

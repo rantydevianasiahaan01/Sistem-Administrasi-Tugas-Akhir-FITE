@@ -54,11 +54,9 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label for="ann-attachment" class="block text-sm font-medium text-fite-text">Lampiran PDF (opsional, maks. 10 MB, menggantikan lampiran lama)</label>
-                    <input id="ann-attachment" type="file" wire:model="attachment" accept="application/pdf,.pdf"
-                        class="mt-1 block w-full text-sm text-fite-text file:me-3 file:rounded-lg file:border file:border-fite-primary file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-fite-primary" />
-                    @error('attachment') <p class="mt-1 text-sm text-fite-danger">{{ $message }}</p> @enderror
-                    <div wire:loading wire:target="attachment" class="mt-1 text-xs text-fite-text-secondary">Mengunggah…</div>
+                    <x-ui.unggah-berkas model="attachment" id="ann-attachment" accept=".pdf" ringkas
+                        :maks-mb="\App\Modules\Modul1\Features\Announcements\Services\AnnouncementManager::MAX_ATTACHMENT_MB"
+                        label="Lampiran PDF (opsional)" bantuan="menggantikan lampiran lama" />
                 </div>
 
                 <div class="flex flex-wrap gap-2 sm:col-span-2">

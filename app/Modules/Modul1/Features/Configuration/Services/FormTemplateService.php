@@ -47,7 +47,7 @@ final class FormTemplateService
         Validator::make(['type' => $type, $field => $file], [
             'type' => ['required', Rule::in(array_keys(FormTemplate::TYPES))],
             $field => ['required', new ValidUploadedFile(self::rule())],
-        ], ['type.in' => 'Jenis template harus mom, la, atau spm_sempro.'], ['type' => 'jenis template'])->validate();
+        ], ['type.in' => 'Jenis template harus mom, la, lembar_bimbingan, atau spm_sempro.'], ['type' => 'jenis template'])->validate();
 
         return DB::transaction(function () use ($studyProgramId, $periodId, $type, $file, $actor) {
             // Kunci versi aktif lebih dulu supaya dua unggahan serentak tidak bentrok di partial unique index.

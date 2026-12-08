@@ -51,6 +51,12 @@
                                 <p x-show="gagal" x-cloak class="p-6 text-center text-sm text-fite-danger">Pratinjau tidak dapat ditampilkan. Gunakan tombol Unduh.</p>
                                 <div x-ref="halaman" class="px-4 py-4"></div>
                             </div>
+                        @elseif ($previewKind === 'docx')
+                            <div x-data="pratinjauDocx(@js($previewUrl))" class="h-full">
+                                <p x-show="memuat" class="p-6 text-center text-sm text-fite-text-secondary">Memuat pratinjau dokumen Word…</p>
+                                <p x-show="gagal" x-cloak class="p-6 text-center text-sm text-fite-danger">Pratinjau tidak dapat ditampilkan. Gunakan tombol Unduh.</p>
+                                <div x-ref="halaman" class="fite-docx px-2 py-4"></div>
+                            </div>
                         @elseif ($previewKind === 'image')
                             <div class="flex h-full items-center justify-center p-4">
                                 <img src="{{ $previewUrl }}" alt="Pratinjau {{ $previewName }}" class="max-h-full max-w-full object-contain" />

@@ -222,7 +222,13 @@
                                 </div>
 
                                 {{-- Bukti --}}
-                                <div class="mt-4 flex flex-1 flex-col">
+                                {{-- Pemeriksaan jenis & ukuran di peramban sebelum diunggah (resources/js/unggah-berkas.js). --}}
+                                @php
+                                    $maksBukti = (int) min($maxMb * 1024 * 1024, \App\Shared\Support\UkuranBerkas::batasServerByte());
+                                @endphp
+                                <div class="mt-4 flex flex-1 flex-col"
+                                     x-data="unggahBerkas(@js(['model' => 'uploads.'.$rid, 'accept' => '.pdf,.jpg,.jpeg,.png', 'maksByte' => $maksBukti]))"
+                                     x-on:change.capture="periksa($event)" x-on:livewire-upload-error="gagal()">
                                     <p class="mb-2 text-sm font-medium text-fite-text">Bukti · {{ $keteranganBukti((string) $k['name']) }}{{ $k['requires_proof'] ? '' : ' (opsional)' }}</p>
 
                                     @if ($k['proof'] && empty($uploads[$rid]))
@@ -272,8 +278,9 @@
                                     @else
                                         <div class="flex flex-1 items-center justify-center rounded-lg border border-dashed border-fite-input bg-fite-disabled px-4 py-5 text-xs text-fite-text-secondary">Belum ada berkas</div>
                                     @endif
-                                    @error('uploads.'.$rid) <p class="mt-1 text-xs text-fite-danger">{{ $message }}</p> @enderror
-                                    <p class="mt-2 text-xs text-fite-text-secondary">PDF, JPG, PNG · Maksimal {{ $maxMb }} MB</p>
+                                    <p x-show="status === 'galat'" x-cloak class="mt-1 text-xs text-fite-danger" role="alert"><span x-text="nama ? nama + ': ' : ''"></span><span x-text="pesan"></span></p>
+                                    @error('uploads.'.$rid) <p class="mt-1 text-xs text-fite-danger" x-show="status !== 'galat'">{{ $message }}</p> @enderror
+                                    <p class="mt-2 text-xs text-fite-text-secondary">PDF, JPG, PNG · Maksimal {{ \App\Shared\Support\UkuranBerkas::batas($maksBukti) }}</p>
                                 </div>
                             </section>
                         @endforeach

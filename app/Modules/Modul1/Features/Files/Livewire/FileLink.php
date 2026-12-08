@@ -61,7 +61,7 @@ final class FileLink extends Component
                 return;
             }
 
-            // Pratinjau tidak mengunduh: tampilkan di jendela pratinjau (PDF di iframe, gambar sebagai <img>).
+            // Pratinjau tidak mengunduh: tampilkan di jendela pratinjau (PDF lewat PDF.js, DOCX lewat docx-preview, gambar sebagai <img>).
             $this->previewUrl = $files->previewUrl($this->fileId, (int) Auth::id())->url;
             $row = StoredFile::query()->find($this->fileId);
             $mime = (string) ($row?->mime_type);
@@ -69,6 +69,8 @@ final class FileLink extends Component
             $this->previewKind = match (true) {
                 $mime === 'application/pdf' || $ext === 'pdf' => 'pdf',
                 str_starts_with($mime, 'image/') || in_array($ext, ['png', 'jpg', 'jpeg'], true) => 'image',
+                // DOCX (mis. MoM/LA/lembar bimbingan dari template) dirender di peramban (resources/js/pratinjau-docx.js).
+                $mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || $ext === 'docx' => 'docx',
                 default => 'other',
             };
             $this->previewName = (string) ($row?->original_name ?: $row?->stored_name ?: '');

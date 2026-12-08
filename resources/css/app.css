@@ -305,3 +305,14 @@ html.fite-memuat main {
     from { left: -35%; }
     to { left: 100%; }
 }
+
+/* Pratinjau DOCX (docx-preview): halaman putih di atas latar abu, lebar menyesuaikan jendela. */
+.fite-docx .docx-wrapper {
+    background: transparent !important;
+    padding: 0 !important;
+}
+.fite-docx .docx-wrapper > section.docx {
+    margin: 0 auto 1rem !important;
+    max-width: 100%;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12) !important;
+}

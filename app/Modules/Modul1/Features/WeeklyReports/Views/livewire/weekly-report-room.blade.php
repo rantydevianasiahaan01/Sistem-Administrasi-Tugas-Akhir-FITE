@@ -78,13 +78,11 @@
     </x-modul1.ruang-kelompok>
 
     <x-ui.modal name="unggah-la" :title="'Unggah LA minggu ke-'.$laWeek">
-        <label class="mb-1 block text-sm font-medium text-fite-text" for="la-file">File Form LA terisi</label>
-        <input id="la-file" type="file" wire:model="berkas" accept=".pdf,.docx" class="block w-full text-sm">
-        <p class="mt-1 text-xs text-fite-text-secondary">PDF/DOCX · maks 10 MB</p>
-        @error('berkas')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+        <x-modul1.unduh-template jenis="la" :group-id="$group->id" class="mb-3" />
+        <x-ui.unggah-berkas model="berkas" id="la-file" accept=".pdf,.docx" :maks-mb="10" label="File Form LA terisi" wajib />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'unggah-la')">Batal</x-ui.button>
-            <x-ui.button wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah,berkas">Kirim LA</x-ui.button>
+            <x-ui.button wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah,berkas" x-bind:disabled="! $wire.$get('berkas')">Kirim LA</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="setujui-la" title="Setujui LA?">

@@ -27,6 +27,7 @@ final class FormTemplate extends Model
     public const TYPES = [
         'mom' => 'Minutes of Meeting (MoM) bimbingan',
         'la' => 'Laporan Kegiatan (LA) mingguan',
+        'lembar_bimbingan' => 'Lembar / formulir bimbingan',
         'spm_sempro' => 'SPM Seminar Proposal',
     ];
 

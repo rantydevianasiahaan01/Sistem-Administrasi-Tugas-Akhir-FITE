@@ -93,8 +93,7 @@
         </x-ui.modal>
         <x-ui.modal name="impor-timeline" title="Impor timeline (.xlsx)">
             <p class="mb-3 text-[13px] text-fite-text-secondary">Kolom: nama_kegiatan, tipe, minggu, tahap, buka_normal, tutup_normal, buka_tambahan, tutup_tambahan. <a class="font-medium text-fite-primary" href="{{ route('m1.timeline.template') }}">Unduh template</a></p>
-            <input type="file" wire:model="berkas" accept=".xlsx" class="block w-full text-sm">
-            @error('berkas')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+            <x-ui.unggah-berkas model="berkas" id="impor-timeline" accept=".xlsx" :maks-mb="5" />
             <div class="mt-3 flex gap-4 text-sm">
                 <label class="flex items-center gap-2"><input type="radio" wire:model="mode" value="append" class="accent-fite-primary"> Tambahkan</label>
                 <label class="flex items-center gap-2"><input type="radio" wire:model="mode" value="replace" class="accent-fite-primary"> Ganti seluruh timeline</label>
@@ -106,7 +105,7 @@
             @endif
             <x-slot:footer>
                 <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'impor-timeline')">Tutup</x-ui.button>
-                <x-ui.button wire:click="impor" wire:loading.attr="disabled" wire:target="impor,berkas">Impor</x-ui.button>
+                <x-ui.button wire:click="impor" wire:loading.attr="disabled" wire:target="impor,berkas" x-bind:disabled="! $wire.$get('berkas')">Impor</x-ui.button>
             </x-slot:footer>
         </x-ui.modal>
     @endif

@@ -75,12 +75,18 @@
                             @endif
                         </div>
                         @if ($canUpload && $mine && $d['status'] !== 'approved')
-                            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-fite-border pt-3">
-                                <input type="file" wire:model="uploads.{{ $d['required_document_id'] }}" aria-label="Unggah {{ $d['name'] }}"
-                                    accept="{{ collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',') }}"
-                                    class="block text-sm file:me-3 file:rounded-lg file:border file:border-fite-primary file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-fite-primary" />
-                                <x-ui.button size="sm" wire:click="unggah({{ $d['required_document_id'] }})" wire:loading.attr="disabled">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
-                                @error('uploads.'.$d['required_document_id']) <p class="w-full text-sm text-fite-danger">{{ $message }}</p> @enderror
+                            @php($rid = $d['required_document_id'])
+                            <div class="mt-3 space-y-2 border-t border-fite-border pt-3">
+                                {{-- Dokumen yang diisi dari formulir resmi (mis. "Lembar Bimbingan"): tautan unduh templatenya. --}}
+                                @if (str_contains(mb_strtolower($d['name']), 'bimbingan'))
+                                    <x-modul1.unduh-template jenis="lembar_bimbingan" :group-id="$group->id" />
+                                @endif
+                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                    <x-ui.unggah-berkas model="uploads.{{ $rid }}" :id="'unggah-dok-'.$rid" ringkas
+                                        :accept="collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',')" :maks-mb="$d['max_size_mb']" />
+                                    <x-ui.button wire:click="unggah({{ $rid }})" wire:loading.attr="disabled" wire:target="unggah({{ $rid }}),uploads.{{ $rid }}"
+                                        x-bind:disabled="! $wire.$get('uploads.{{ $rid }}')" class="sm:self-center">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
+                                </div>
                             </div>
                         @endif
                     </section>

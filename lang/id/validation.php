@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Shared\Support\UkuranBerkas;
 
 // Pesan validasi bahasa Indonesia (APP_LOCALE=id, NFR-15). Semua aturan bawaan Laravel diterjemahkan
 // supaya tidak ada pesan bahasa Inggris yang muncul ke pengguna.
@@ -157,7 +158,7 @@ return [
     ],
     'starts_with' => ':Attribute harus diawali salah satu dari: :values.',
     'timezone' => ':Attribute harus berupa zona waktu yang valid.',
-    'uploaded' => ':Attribute gagal diunggah. Periksa ukuran berkas lalu coba lagi.',
+    'uploaded' => ':Attribute gagal diunggah. Ukurannya mungkin melebihi batas server ('.UkuranBerkas::batas(UkuranBerkas::batasServerByte()).') atau koneksi terputus; pilih berkas lagi.',
     'uppercase' => ':Attribute harus huruf besar.',
     'url' => ':Attribute harus berupa URL yang valid.',
     'ulid' => ':Attribute harus berupa ULID yang valid.',
@@ -170,5 +171,16 @@ return [
         'password' => 'kata sandi',
         'current_password' => 'kata sandi saat ini',
         'password_confirmation' => 'konfirmasi kata sandi',
+        // Unggahan Livewire memvalidasi berkas sebagai files.0 lalu mengganti namanya dengan nama properti
+        // (mis. uploads.2), sehingga pesan dulu berbunyi "uploads.2 gagal diunggah".
+        'files.*' => 'berkas',
+        'berkas' => 'berkas',
+        'uploads.*' => 'berkas',
+        'proposal' => 'berkas proposal',
+        'momFile' => 'berkas MoM',
+        'attachment' => 'lampiran',
+        'importFile' => 'berkas impor',
+        'turnitinProof' => 'bukti Turnitin',
+        'genaiProof' => 'bukti GenAI',
     ],
 ];

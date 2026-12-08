@@ -13,13 +13,11 @@
     @endif
 
     <x-ui.modal name="unggah-formulir" :title="'Unggah formulir bimbingan '.GuidanceForm::phaseLabel($fase)">
-        <label class="mb-1 block text-sm font-medium text-fite-text" for="formulir-file">File formulir/rekap bimbingan</label>
-        <input id="formulir-file" type="file" wire:model="berkas" accept=".pdf,.docx" class="block w-full text-sm">
-        <p class="mt-1 text-xs text-fite-text-secondary">PDF/DOCX · maks 10 MB</p>
-        @error('berkas')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+        <x-modul1.unduh-template jenis="lembar_bimbingan" :group-id="$groupId" class="mb-3" />
+        <x-ui.unggah-berkas model="berkas" id="formulir-file" accept=".pdf,.docx" :maks-mb="10" label="File formulir/rekap bimbingan" wajib />
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'unggah-formulir')">Batal</x-ui.button>
-            <x-ui.button wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah,berkas">Kirim ke Koordinator</x-ui.button>
+            <x-ui.button wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah,berkas" x-bind:disabled="! $wire.$get('berkas')">Kirim ke Koordinator</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 

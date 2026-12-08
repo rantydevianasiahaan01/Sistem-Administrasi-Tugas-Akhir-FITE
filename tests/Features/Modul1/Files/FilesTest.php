@@ -318,3 +318,16 @@ it('komponen file-link mengarahkan ke signed URL atau menampilkan pesan bila tid
         ->assertNoRedirect()
         ->assertSee('Anda tidak berhak membuka file ini.');
 });
+
+it('pratinjau DOCX (lembar bimbingan/MoM/LA dari template Word) dirender di peramban, bukan "tidak bisa dipratinjau"', function () {
+    DB::table('files')->where('id', $this->proof->id)->update([
+        'mime_type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'stored_name' => 'lembar-bimbingan.docx',
+    ]);
+
+    Livewire\Livewire::actingAs($this->mhs)
+        ->test(FileLink::class, ['fileId' => $this->proof->id, 'preview' => true])
+        ->call('open')
+        ->assertSet('previewKind', 'docx')
+        ->assertSee('pratinjauDocx', false)
+        ->assertDontSee('tidak bisa dipratinjau');
+});

@@ -59,16 +59,11 @@
                 <flux:textarea wire:model="description" label="Deskripsi / rencana pengerjaan" rows="5" required />
 
                 <div>
-                    <label for="proposal-judul" class="mb-1 block text-sm font-medium text-fite-text">Proposal (PDF, maks. 10 MB) <span class="text-fite-danger" aria-hidden="true">*</span></label>
-                    <input id="proposal-judul" type="file" wire:model="proposal" accept=".pdf,application/pdf" required
-                        aria-describedby="proposal-judul-bantuan" @error('proposal') aria-invalid="true" @enderror
-                        class="block w-full rounded-lg border border-fite-border bg-white text-sm file:me-3 file:min-h-11 file:rounded-s-lg file:border-0 file:bg-fite-tint file:px-4 file:font-medium file:text-fite-primary">
-                    <p id="proposal-judul-bantuan" class="mt-1 text-xs text-fite-text-secondary">Berisi latar belakang, rumusan masalah, tujuan, dan rencana metode. Dosen dapat mempratinjau berkas ini.</p>
-                    <p wire:loading wire:target="proposal" class="mt-1 text-xs text-fite-text-secondary">Mengunggah berkas…</p>
-                    @error('proposal')<p class="mt-1 text-sm text-fite-danger" role="alert">{{ $message }}</p>@enderror
+                    <x-ui.unggah-berkas model="proposal" id="proposal-judul" accept=".pdf" :maks-mb="10" label="Proposal" wajib />
+                    <p class="mt-1 text-xs text-fite-text-secondary">Berisi latar belakang, rumusan masalah, tujuan, dan rencana metode. Dosen dapat mempratinjau berkas ini.</p>
                 </div>
                 <div>
-                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="submit,proposal">
+                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="submit,proposal" x-bind:disabled="! $wire.$get('proposal')">
                         <span wire:loading.remove wire:target="submit">Kirim usulan</span>
                         <span wire:loading wire:target="submit">Mengirim…</span>
                     </x-ui.button>
