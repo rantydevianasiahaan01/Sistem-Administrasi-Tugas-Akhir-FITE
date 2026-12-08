@@ -38,6 +38,8 @@ final class SubmissionStore
 
     private const KEY_SUPERVISOR_DECISIONS = 'modul2.submissions.supervisor_decisions.v2';
 
+    private const KEY_COORDINATOR_DECISIONS = 'modul2.submissions.coordinator_decisions.v2';
+
     private const KEY_EXAM_FILE_PREVIEWS = 'modul2.submissions.exam_previews.v2';
 
     private const KEY_EXAM_PREVIEW_AUDIT_LOGS = 'modul2.submissions.exam_preview_audit.v2';
@@ -64,6 +66,9 @@ final class SubmissionStore
 
     /** @var list<SupervisorDecisionRecord> */
     private array $memorySupervisorDecisions = [];
+
+    /** @var list<SupervisorDecisionRecord> */
+    private array $memoryCoordinatorDecisions = [];
 
     /** @var array<string, list<string>> */
     private array $memoryExamFilePreviews = [];
@@ -179,6 +184,47 @@ final class SubmissionStore
         return null;
     }
 
+    /**
+     * Mencatat keputusan approval akhir Koordinator TA (bentuk rekaman sama dengan keputusan pembimbing).
+     */
+    public function appendCoordinatorDecision(SupervisorDecisionRecord $decision): void
+    {
+        $decisions = $this->readCoordinatorDecisions();
+        array_unshift($decisions, $decision);
+        $this->writeCoordinatorDecisions($decisions);
+    }
+
+    /**
+     * Riwayat keputusan Koordinator TA, terbaru lebih dulu.
+     *
+     * @return list<SupervisorDecisionRecord>
+     */
+    public function coordinatorDecisionsFor(int $coordinatorId): array
+    {
+        $filtered = array_values(array_filter(
+            $this->readCoordinatorDecisions(),
+            static fn (SupervisorDecisionRecord $d): bool => $d->decidedByUserId === $coordinatorId,
+        ));
+
+        usort(
+            $filtered,
+            static fn (SupervisorDecisionRecord $a, SupervisorDecisionRecord $b): int => $b->decidedAt <=> $a->decidedAt,
+        );
+
+        return $filtered;
+    }
+
+    public function findCoordinatorDecision(string $decisionId, int $coordinatorId): ?SupervisorDecisionRecord
+    {
+        foreach ($this->readCoordinatorDecisions() as $decision) {
+            if ($decision->id === $decisionId && $decision->decidedByUserId === $coordinatorId) {
+                return $decision;
+            }
+        }
+
+        return null;
+    }
+
     public function setActiveStageOverride(int $groupId, int $stageId): void
     {
         $map = $this->readActiveStageMap();
@@ -260,6 +306,7 @@ final class SubmissionStore
         $this->memoryGateLogs = [];
         $this->memoryActiveStage = [];
         $this->memorySupervisorDecisions = [];
+        $this->memoryCoordinatorDecisions = [];
         $this->memoryExamFilePreviews = [];
         $this->memoryExamPreviewAuditLogs = [];
         $this->memoryNextId = 1001;
@@ -269,6 +316,7 @@ final class SubmissionStore
             self::KEY_GATE_LOGS,
             self::KEY_ACTIVE_STAGE,
             self::KEY_SUPERVISOR_DECISIONS,
+            self::KEY_COORDINATOR_DECISIONS,
             self::KEY_EXAM_FILE_PREVIEWS,
             self::KEY_EXAM_PREVIEW_AUDIT_LOGS,
             self::KEY_NEXT_ID,
@@ -556,6 +604,43 @@ final class SubmissionStore
         ));
 
         $this->writeJsonPayload(self::KEY_SUPERVISOR_DECISIONS, $serialized);
+    }
+
+    /**
+     * @return list<SupervisorDecisionRecord>
+     */
+    private function readCoordinatorDecisions(): array
+    {
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return $this->memoryCoordinatorDecisions;
+        }
+
+        $decisions = [];
+        foreach ($this->readJsonPayload(self::KEY_COORDINATOR_DECISIONS) as $row) {
+            $hydrated = is_array($row) ? $this->hydrateDecision($row) : null;
+            if ($hydrated !== null) {
+                $decisions[] = $hydrated;
+            }
+        }
+
+        return $decisions;
+    }
+
+    /**
+     * @param  list<SupervisorDecisionRecord>  $decisions
+     */
+    private function writeCoordinatorDecisions(array $decisions): void
+    {
+        $this->memoryCoordinatorDecisions = $decisions;
+
+        if (! $this->useFileCache() && ! $this->hasSession()) {
+            return;
+        }
+
+        $this->writeJsonPayload(self::KEY_COORDINATOR_DECISIONS, array_values(array_map(
+            fn (SupervisorDecisionRecord $d): array => $this->serializeDecision($d),
+            $decisions,
+        )));
     }
 
     /**
