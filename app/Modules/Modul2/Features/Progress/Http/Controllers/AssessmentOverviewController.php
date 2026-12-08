@@ -7,6 +7,7 @@ namespace App\Modules\Modul2\Features\Progress\Http\Controllers;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Progress\Services\BaafDashboardService;
+use App\Modules\Modul2\Features\Progress\Services\StudentDashboardService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Illuminate\Http\Request;
  * Halaman /ringkasan-asesmen (route m2.overview).
  *
  * - BAAF: Dashboard BAAF asli (Figma "PERUBAHAN · HTML v6" B04).
- * - Mahasiswa, Dosen, Koordinator: tetap memakai tampilan prototipe Modul 1 per peran sampai halaman aslinya dibuat.
+ * - Mahasiswa: Dashboard Mahasiswa dengan status kelayakan yang sama dengan halaman Pengajuan Seminar/Sidang.
+ * - Dosen, Koordinator: tetap memakai tampilan prototipe Modul 1 per peran sampai halaman aslinya dibuat.
  *
  * Simulasi (hanya local/testing): ?simulasi=contoh (3 jadwal terbit seperti Figma) atau ?simulasi=kosong (empty state).
  */
@@ -23,12 +25,11 @@ final class AssessmentOverviewController
 {
     /** Peta peran → tampilan prototipe Modul 1 (sama dengan pendaftaran prototipe m2.overview sebelumnya). */
     private const PROTOTYPE_VIEWS = [
-        'mahasiswa' => 'm2-mhs-dash',
         'dosen' => 'm2-dsn-dash',
         'koordinator' => 'm2-koor-ringkasan',
     ];
 
-    public function __invoke(Request $request, BaafDashboardService $dashboard): View
+    public function __invoke(Request $request, BaafDashboardService $dashboard, StudentDashboardService $student): View
     {
         /** @var User $user */
         $user = $request->user();
@@ -36,6 +37,10 @@ final class AssessmentOverviewController
         $type = $user->account_type;
         if (is_string($type)) {
             $type = AccountType::tryFrom($type);
+        }
+
+        if ($type === AccountType::Student) {
+            return view('modul2-progress::pages.student-dashboard', $student->forUser($user));
         }
 
         if ($type !== AccountType::Baaf) {

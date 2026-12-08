@@ -17,6 +17,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -72,7 +73,7 @@ describe('otorisasi akses Ruang Ujian & tab Berkas sidang (F08.1)', function ():
 
         // Pastikan berkas pengajuan & dokumen kelompok TAIF-1 tidak dapat diakses dosen kelompok lain.
         $pdf = UploadedFile::fake()->createWithContent('Proposal_TAIF-1_Uji.pdf', "%PDF-1.4\n%%EOF");
-        $record = app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, $pdf);
+        $record = PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, $pdf));
         $uploadedFileId = $record->currentCycleFiles()[0]->fileId;
 
         $resolver = app(SubmissionFileAccess::class);
@@ -123,7 +124,7 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
 
         // Tetapkan dewan penguji TAIF-1 lalu mahasiswa mengajukan Seminar Proposal.
         app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
-        app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null);
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
 
         $lw = Livewire::actingAs($pembimbing2)
             ->test(ExamRoomPage::class, ['groupId' => 1])

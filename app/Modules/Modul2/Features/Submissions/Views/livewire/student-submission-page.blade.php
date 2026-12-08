@@ -37,6 +37,7 @@
                 $submission?->status === SubmissionStatus::PendingBaaf => ['diproses', 'Menunggu Verifikasi BAAF'],
                 $isRejected => ['ditolak', 'Ditolak · Perlu Perbaikan'],
                 $gate !== null && ! $gate->serviceAvailable => ['perlu_perbaikan', 'Gangguan Layanan Gate'],
+                $gate !== null && ! $gate->passed => ['perlu_perbaikan', 'Belum memenuhi syarat'],
                 default => ['draf', 'Siap diajukan'],
             };
         @endphp
@@ -352,45 +353,23 @@
                                 $gateByCode[$gateItem->code] = $gateItem;
                             }
 
-                            $docPassed = $gateByCode['documents_complete']->passed ?? $gate->documentsComplete;
-                            $simPassed = $gateByCode['similarity_passed']->passed ?? $gate->similarityPassed;
-                            $bimPassed = $gateByCode['guidance_sufficient']->passed ?? $gate->guidanceSufficient;
-                            $formPassed = $gate->passed || ($docPassed && $bimPassed);
-                            $examinerPassed = ($bannerExaminer1 !== null && $bannerExaminer2 !== null)
-                                || ($group->supervisorsPublished && $gate->passed);
-
-                            $gateDisplayItems = [
-                                [
-                                    'code' => 'documents_complete',
-                                    'label' => 'Dokumen wajib '.$selectedStage->name,
-                                    'passed' => $docPassed,
-                                    'detail' => $gateByCode['documents_complete']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'similarity_passed',
-                                    'label' => 'Similarity lolos batas',
-                                    'passed' => $simPassed,
-                                    'detail' => $gateByCode['similarity_passed']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'guidance_sufficient',
-                                    'label' => 'Bimbingan valid cukup',
-                                    'passed' => $bimPassed,
-                                    'detail' => $gateByCode['guidance_sufficient']->detail ?? '',
-                                ],
-                                [
-                                    'code' => 'guidance_form',
-                                    'label' => 'Formulir bimbingan '.$selectedStage->phaseLabel,
-                                    'passed' => $formPassed,
-                                    'detail' => 'Formulir bimbingan '.$selectedStage->phaseLabel.' belum disetujui Koordinator TA.',
-                                ],
-                                [
-                                    'code' => 'examiners_assigned',
-                                    'label' => 'Dosen penguji ditetapkan',
-                                    'passed' => $examinerPassed,
-                                    'detail' => 'Koordinator TA belum menetapkan dan mempublikasikan dosen penguji.',
-                                ],
+                            $gateLabels = [
+                                'documents_complete' => 'Dokumen wajib '.$selectedStage->name,
+                                'similarity_passed' => 'Similarity lolos batas',
+                                'guidance_sufficient' => 'Bimbingan valid cukup',
+                                'guidance_form' => 'Formulir bimbingan '.$selectedStage->phaseLabel,
+                                'examiners_assigned' => 'Dosen penguji ditetapkan',
                             ];
+
+                            $gateDisplayItems = [];
+                            foreach ($gateLabels as $code => $label) {
+                                $gateDisplayItems[] = [
+                                    'code' => $code,
+                                    'label' => $label,
+                                    'passed' => $gateByCode[$code]->passed ?? false,
+                                    'detail' => $gateByCode[$code]->detail ?? '',
+                                ];
+                            }
                         @endphp
 
                         {{-- Grid 2 Kolom (1 Kolom di layar kecil / 360px) untuk 5 Syarat Maju --}}
