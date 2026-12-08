@@ -3,7 +3,7 @@
 /*
  * Server lokal cepat untuk pengembangan (Windows, macOS, Linux):  composer run serve   atau   php scripts/serve.php
  *
- * Kenapa: `php artisan serve` memakai PHP mode CLI yang OPcache-nya mati secara bawaan, sehingga ±1.500 berkas
+ * Kenapa: `php artisan serve` memakai PHP mode CLI yang OPcache-nya mati secara bawaan, sehingga sekitar 1.500 berkas
  * Laravel diterjemahkan ulang di SETIAP klik (sangat terasa di Windows). Skrip ini menjalankan server bawaan PHP
  * dengan OPcache + realpath cache aktif lewat parameter -d, tanpa perlu mengubah php.ini di setiap laptop.
  * Perubahan kode tetap langsung terlihat (opcache.revalidate_freq=0).
@@ -58,9 +58,9 @@ if (! $opcache) {
 $hot = $root.'/public/hot';
 if (! $pakaiVite && is_file($hot)) {
     @unlink($hot);
-    $tulis('• public/hot dihapus: aset dimuat dari hasil build (jalankan dengan --vite bila sedang mengubah CSS/JS).');
+    $tulis('- public/hot dihapus: aset dimuat dari hasil build (jalankan dengan --vite bila sedang mengubah CSS/JS).');
 }
-// Setelah git pull: paket npm baru → npm install; CSS/JS/Blade berubah → npm run build (Tailwind memindai Blade).
+// Setelah git pull: paket npm baru -> npm install; CSS/JS/Blade berubah -> npm run build (Tailwind memindai Blade).
 $jalankan = static function (string $perintah) use ($tulis): void {
     passthru($perintah, $kode);
     if ($kode !== 0) {
@@ -71,7 +71,7 @@ $jalankan = static function (string $perintah) use ($tulis): void {
 $lock = $root.'/package-lock.json';
 $terpasang = $root.'/node_modules/.package-lock.json';
 if (is_file($lock) && (! is_file($terpasang) || filemtime($lock) > filemtime($terpasang))) {
-    $tulis('• Paket npm berubah, menjalankan npm install ...');
+    $tulis('- Paket npm berubah, menjalankan npm install ...');
     $jalankan('npm install');
 }
 if (! $pakaiVite) {
@@ -97,7 +97,7 @@ if (! $pakaiVite) {
         }
     }
     if ($terbaru > $waktuBuild) {
-        $tulis($waktuBuild === 0 ? '• Hasil build belum ada, menjalankan npm run build ...' : '• Tampilan/CSS/JS berubah sejak build terakhir, menjalankan npm run build ...');
+        $tulis($waktuBuild === 0 ? '- Hasil build belum ada, menjalankan npm run build ...' : '- Tampilan/CSS/JS berubah sejak build terakhir, menjalankan npm run build ...');
         $jalankan('npm run build');
     }
 }
