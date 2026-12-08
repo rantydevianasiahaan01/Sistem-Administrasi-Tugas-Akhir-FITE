@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -35,6 +36,7 @@ beforeEach(function () {
     Gate::before(static fn ($user, string $ability): ?bool => $ability === 'viewExaminedGroups' ? false : null);
     (new Modul1ContractFallbackProvider(app()))->boot();
     app(SubmissionStore::class)->clear();
+    PengujiDitetapkan::pasang();
 });
 
 function buatAkunUjiKoordinator(int $id, AccountType $type = AccountType::Coordinator): User

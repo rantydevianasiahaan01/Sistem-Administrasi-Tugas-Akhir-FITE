@@ -23,6 +23,7 @@ use App\Modules\Modul2\Features\Submissions\Services\SubmissionStore;
 use App\Shared\Providers\Modul1ContractFallbackProvider;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -31,6 +32,7 @@ beforeEach(function () {
     config(['modul1.contracts' => 'fake']);
     (new Modul1ContractFallbackProvider(app()))->boot();
     app(SubmissionStore::class)->clear();
+    PengujiDitetapkan::pasang();
 });
 
 function buatPenggunaUji(int $id, AccountType $type = AccountType::Student): User

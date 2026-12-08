@@ -13,6 +13,7 @@ use App\Shared\Providers\Modul1ContractFallbackProvider;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -115,7 +116,7 @@ describe('tampilan tabel Anak Penguji, Empty State, isolasi dosen, & simulasi br
 
         // Tetapkan S::D3 & S::D4 sebagai penguji TAIF-1 dan mahasiswa TAIF-1 mengajukan Seminar Proposal.
         app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
-        app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhsTaif1, null);
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhsTaif1, null));
 
         Livewire::actingAs($penguji1)
             ->test(ExaminedGroupsPage::class)
