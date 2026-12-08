@@ -8,9 +8,11 @@ use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Groups\GroupRole;
+use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Models\User;
 use App\Modules\Modul2\Features\Submissions\Data\StageViewItem;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Services\SchedulingStatusPresenter;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -21,7 +23,9 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * Komponen Livewire halaman Pengajuan Seminar/Sidang Mahasiswa (F06.1 & F06.2 — PageMhsAjuan).
+ * Komponen Livewire halaman Pengajuan Seminar/Sidang Mahasiswa (F06.1 & F06.2 — PageMhsAjuan),
+ * termasuk status penjadwalan M07 setelah approval akhir Koordinator TA
+ * (Menunggu Jadwal Koordinator → Menunggu Ruang & Zoom BAAF).
  */
 final class StudentSubmissionPage extends Component
 {
@@ -54,6 +58,10 @@ final class StudentSubmissionPage extends Component
     /** Parameter pratinjau skenario gate lokal (mis. ?simulasi=gate-gagal). */
     #[Url(as: 'simulasi', except: '')]
     public string $simulasi = '';
+
+    /** Tahap untuk pratinjau status M07 (?simulasi=menunggu-jadwal|menunggu-baaf&tahap=sempro|ta1|semhas|ta2). */
+    #[Url(as: 'tahap', except: '')]
+    public string $tahap = '';
 
     public function mount(SubmissionService $service, ?int $groupId = null): void
     {
@@ -89,6 +97,10 @@ final class StudentSubmissionPage extends Component
             $this->groupId = $group->id;
             $this->selectedStageId = $service->activeStageForGroup($group)->id;
         }
+
+        if ($this->groupId !== null && SchedulingStatusPresenter::isSimulation($this->simulasi)) {
+            $this->selectedStageId = $this->activeSimulationStage(app(SchedulingStatusPresenter::class))->id;
+        }
     }
 
     public function selectStage(int $stageId, SubmissionService $service): void
@@ -106,7 +118,11 @@ final class StudentSubmissionPage extends Component
         $user = Auth::user();
         $context = $service->authorizeGroupContext($this->groupId, $user);
 
-        foreach ($service->stagesForGroup($context['summary']) as $stage) {
+        $stages = SchedulingStatusPresenter::isSimulation($this->simulasi)
+            ? app(SchedulingStatusPresenter::class)->simulationStages($this->tahap)
+            : $service->stagesForGroup($context['summary']);
+
+        foreach ($stages as $stage) {
             if ($stage->id === $stageId) {
                 $this->selectedStageId = $stageId;
 
@@ -311,6 +327,12 @@ final class StudentSubmissionPage extends Component
         }
 
         $group = $context['summary'];
+        $presenter = app(SchedulingStatusPresenter::class);
+
+        if (SchedulingStatusPresenter::isSimulation($this->simulasi)) {
+            return $this->renderSimulation($context, $presenter, $service);
+        }
+
         $stages = $service->stagesForGroup($group);
         $activeStage = $service->activeStageForGroup($group);
         $selectedStage = $this->findStage($stages, $this->selectedStageId ?? $activeStage->id) ?? $activeStage;
@@ -349,6 +371,13 @@ final class StudentSubmissionPage extends Component
             ? $service->historyForStage($group->id, $selectedStage->id)
             : [];
 
+        // M07: pengajuan tahap aktif yang sudah lolos approval akhir Koordinator TA masuk antrean penjadwalan.
+        $jadwal = null;
+        if ($submission !== null && $submission->status === SubmissionStatus::Approved && $selectedStage->isActive()) {
+            $jadwal = $presenter->progressFor($group->id, $selectedStage->id);
+            $history = $presenter->augmentHistory($history, $submission, $jadwal, $bannerExaminer1, $bannerExaminer2);
+        }
+
         return view('modul2-submissions::livewire.student-submission-page', [
             'hasGroup' => true,
             'group' => $group,
@@ -367,7 +396,58 @@ final class StudentSubmissionPage extends Component
             'secondarySupervisor' => $service->lecturerNameByRole($group, GroupRole::SecondarySupervisor),
             'bannerExaminer1' => $bannerExaminer1,
             'bannerExaminer2' => $bannerExaminer2,
+            'jadwal' => $jadwal,
+            'semesterLabel' => null,
         ]);
+    }
+
+    /**
+     * Pratinjau status penjadwalan M07 dengan data contoh HTML v6 (hanya local/testing).
+     *
+     * @param  array{summary: GroupSummary, canSubmit: bool, viewerRole: string, actorId: int}  $context
+     */
+    private function renderSimulation(array $context, SchedulingStatusPresenter $presenter, SubmissionService $service): View
+    {
+        $group = $context['summary'];
+        $stages = $presenter->simulationStages($this->tahap);
+        $activeStage = $this->activeSimulationStage($presenter);
+        $selectedStage = $this->findStage($stages, $this->selectedStageId ?? $activeStage->id) ?? $activeStage;
+        $this->selectedStageId = $selectedStage->id;
+
+        $jadwal = $presenter->simulationProgress($this->simulasi, $this->tahap);
+
+        return view('modul2-submissions::livewire.student-submission-page', [
+            'hasGroup' => true,
+            'group' => $group,
+            'period' => null,
+            'canSubmit' => $context['canSubmit'],
+            'viewerRole' => $context['viewerRole'],
+            'stages' => $stages,
+            'activeStage' => $activeStage,
+            'selectedStage' => $selectedStage,
+            'submission' => null,
+            'gate' => null,
+            'documentRows' => [],
+            'pratinjauRow' => null,
+            'history' => $selectedStage->isActive() ? $presenter->simulationHistory($this->tahap, $jadwal) : [],
+            'primarySupervisor' => $service->lecturerNameByRole($group, GroupRole::PrimarySupervisor),
+            'secondarySupervisor' => $service->lecturerNameByRole($group, GroupRole::SecondarySupervisor),
+            'bannerExaminer1' => null,
+            'bannerExaminer2' => null,
+            'jadwal' => $selectedStage->isActive() ? $jadwal : null,
+            'semesterLabel' => $presenter->simulationSemesterLabel($selectedStage),
+        ]);
+    }
+
+    private function activeSimulationStage(SchedulingStatusPresenter $presenter): StageViewItem
+    {
+        foreach ($presenter->simulationStages($this->tahap) as $stage) {
+            if ($stage->isActive()) {
+                return $stage;
+            }
+        }
+
+        return $presenter->simulationStages($this->tahap)[0];
     }
 
     /**
