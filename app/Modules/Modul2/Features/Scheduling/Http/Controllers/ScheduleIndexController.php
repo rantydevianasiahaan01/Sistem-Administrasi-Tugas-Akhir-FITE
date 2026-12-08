@@ -20,17 +20,18 @@ use Illuminate\Http\Request;
  *
  * - Mahasiswa: "Jadwal Seminar/Sidang" asli (M07, HTML v6 #/m2/mhs-jadwal) — kartu jadwal terbit kelompoknya.
  * - Dosen: "Jadwal" asli (M07, HTML v6 #/m2/dsn-jadwal) — jadwal terbit kelompok yang dibimbing/diuji + modal Pratinjau.
- * - Koordinator TA, BAAF: tetap memakai tampilan prototipe Modul 1 per peran sampai halaman aslinya dibuat.
+ * - Koordinator TA: "Penjadwalan Seminar/Sidang" asli (M07, Figma K13, K29–K31) — Livewire CoordinatorSchedulingPage.
+ * - BAAF: tetap memakai tampilan prototipe Modul 1 sampai halaman aslinya dibuat.
  *
  * Simulasi (hanya local/testing):
  * - Mahasiswa: ?simulasi=sempro|ta1|semhas|ta2 (1–4 jadwal terbit, tahap sebelumnya "Selesai") atau ?simulasi=kosong.
  * - Dosen: ?simulasi=sempro (3 jadwal Seminar Proposal), ?simulasi=keempat (6 jadwal, empat kegiatan) atau ?simulasi=kosong.
+ * - Koordinator TA: ?simulasi=antrean|diteruskan|detail|ubah&tahap=sempro|ta1|semhas|ta2 (dibaca komponen Livewire).
  */
 final class ScheduleIndexController
 {
     /** Peta peran → tampilan prototipe Modul 1 (sama dengan pendaftaran prototipe m2.schedules.index sebelumnya). */
     private const PROTOTYPE_VIEWS = [
-        'koordinator' => 'm2-koor-penjadwalan',
         'baaf' => 'm2-baaf-ruang-zoom',
     ];
 
@@ -55,6 +56,10 @@ final class ScheduleIndexController
                 $sample ?? $lecturerSchedules->publishedForLecturer((int) $user->id),
                 simulated: $sample !== null,
             );
+        }
+
+        if ($role === 'koordinator') {
+            return view('modul2-scheduling::pages.coordinator-scheduling');
         }
 
         if ($role !== 'mahasiswa') {

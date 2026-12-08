@@ -11,6 +11,7 @@ use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
+use App\Modules\Modul2\Features\Scheduling\Services\CoordinatorScheduleService;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
@@ -25,6 +26,8 @@ use Throwable;
  *
  * - koordinator.pendaftaran : pendaftaran Menunggu Verifikasi periode aktif
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
+ * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
+ *                             CoordinatorScheduleService::pendingCount)
  * - dosen.usulan            : usulan judul prodi yang menunggu dosen
  * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
  * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
@@ -63,7 +66,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
     {
         try {
             return match ($role) {
-                'koordinator' => $this->coordinator($user),
+                'koordinator' => $this->coordinator($user) + ['penjadwalan' => $this->penjadwalan($user)],
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
@@ -106,6 +109,17 @@ final class MenuBadgeCounter implements MenuBadgeSource
         $svc = SubmissionService::class;
         try {
             return class_exists($svc) ? (int) app($svc)->supervisorPendingCount($user) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan tab halaman Penjadwalan Kelompok 5 (M07): total antrean "Perlu dijadwalkan". */
+    private function penjadwalan(User $user): int
+    {
+        $svc = CoordinatorScheduleService::class;
+        try {
+            return class_exists($svc) ? (int) app($svc)->pendingCount($user) : 0;
         } catch (Throwable) {
             return 0;
         }
