@@ -44,7 +44,19 @@ final readonly class CoordinatorScheduleItem
         public ?string $room = null,
         public ?string $meetingUrl = null,
         public ?string $scheduleStatus = null,
+        public ?CarbonImmutable $timeSetAt = null,
+        public ?int $roomId = null,
     ) {}
+
+    /** Salinan dengan ruang, tautan Zoom, status, dan waktu penetapan Koordinator lain (dipakai data simulasi BAAF). */
+    public function withVenue(?int $roomId, ?string $room, ?string $meetingUrl, ?string $scheduleStatus, ?CarbonImmutable $timeSetAt): self
+    {
+        return new self(
+            $this->submissionId, $this->groupId, $this->groupCode, $this->programCode, $this->title, $this->field, $this->members,
+            $this->supervisor1, $this->supervisor2, $this->examiner1, $this->examiner2, $this->stageName, $this->tab, $this->approvedAt,
+            $this->scheduleId, $this->examDate, $this->startTime, $this->endTime, $room, $meetingUrl, $scheduleStatus, $timeSetAt, $roomId,
+        );
+    }
 
     public function isSimulated(): bool
     {
@@ -100,6 +112,44 @@ final readonly class CoordinatorScheduleItem
         }
 
         return $this->approvedAt->setTimezone(StudentScheduleService::ZONE)->locale('id')->translatedFormat('j F Y · H.i').' WIB';
+    }
+
+    /** Kolom "Dijadwalkan Koordinator" (BAAF): "8 Januari 2027 · 11.18 WIB". */
+    public function timeSetLabel(): string
+    {
+        if ($this->timeSetAt === null) {
+            return '—';
+        }
+
+        return $this->timeSetAt->setTimezone(StudentScheduleService::ZONE)->locale('id')->translatedFormat('j F Y · H.i').' WIB';
+    }
+
+    /** "Selasa, 12 Januari 2027" */
+    public function examDateLabel(): string
+    {
+        return $this->examDate?->locale('id')->translatedFormat('l, j F Y') ?? '—';
+    }
+
+    /** "13.00–15.00 WIB" */
+    public function timeLabel(): string
+    {
+        return $this->startTime !== null ? StudentScheduleService::timeLabel($this->startTime, $this->endTime) : '—';
+    }
+
+    /** Kolom "Jadwal" daftar Sudah dipublikasikan (BAAF): "Selasa, 12 Januari 2027 · 13.00–15.00 WIB · GD421". */
+    public function publishedLabel(): string
+    {
+        if ($this->examDate === null || $this->startTime === null) {
+            return '—';
+        }
+
+        $venue = match (true) {
+            $this->room !== null && $this->room !== '' => $this->room,
+            $this->meetingUrl !== null && $this->meetingUrl !== '' => 'Daring (Zoom)',
+            default => 'Ruang belum ditetapkan',
+        };
+
+        return $this->examDateLabel().' · '.$this->timeLabel()." · {$venue}";
     }
 
     /**

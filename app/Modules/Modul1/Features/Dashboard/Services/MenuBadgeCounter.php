@@ -11,6 +11,7 @@ use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
+use App\Modules\Modul2\Features\Scheduling\Services\BaafScheduleService;
 use App\Modules\Modul2\Features\Scheduling\Services\CoordinatorScheduleService;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
@@ -28,6 +29,8 @@ use Throwable;
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
+ * - baaf.ruang_zoom         : jadwal dari Koordinator yang menunggu ruang & tautan Zoom BAAF, seluruh prodi
+ *                             (Modul 2 M07 F07.2, BaafScheduleService::pendingCount)
  * - dosen.usulan            : usulan judul prodi yang menunggu dosen
  * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
  * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
@@ -71,6 +74,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
                 'mahasiswa' => $this->student($user),
+                'baaf' => ['ruang_zoom' => $this->ruangZoom($user)],
                 default => [],
             };
         } catch (Throwable) {
@@ -118,6 +122,17 @@ final class MenuBadgeCounter implements MenuBadgeSource
     private function penjadwalan(User $user): int
     {
         $svc = CoordinatorScheduleService::class;
+        try {
+            return class_exists($svc) ? (int) app($svc)->pendingCount($user) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
+    /** Sama dengan tab halaman Ruang & Tautan Zoom Kelompok 5 (M07): total antrean "Perlu ruang & tautan Zoom". */
+    private function ruangZoom(User $user): int
+    {
+        $svc = BaafScheduleService::class;
         try {
             return class_exists($svc) ? (int) app($svc)->pendingCount($user) : 0;
         } catch (Throwable) {
