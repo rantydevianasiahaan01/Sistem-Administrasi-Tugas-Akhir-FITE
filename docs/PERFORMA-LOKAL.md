@@ -6,43 +6,41 @@ penyebabnya hampir selalu lingkungan PHP lokal, bukan kode aplikasi.
 ## Cara cepat (untuk semua anggota tim, tanpa mengubah php.ini)
 
 ```powershell
-.\scripts\dev.ps1          # Docker + PostgreSQL + server cepat
+.\scripts\dev.ps1          # PostgreSQL (Windows atau Docker) + server cepat
 # atau, bila PostgreSQL sudah jalan:
 composer run serve
 ```
 
-Server cepat (`scripts/serve.php`) menjalankan PHP dengan OPcache dan realpath cache aktif lewat parameter `-d`,
-memakai aset hasil build (otomatis `npm install` / `npm run build` bila ada perubahan setelah `git pull`),
-dan tidak menjalankan Vite dev server, `queue:listen`, maupun `pail` yang ikut memperlambat.
-Gunakan `.\scripts\dev.ps1 -Vite` hanya saat sedang mengubah CSS/JS.
+Server cepat (`scripts/serve.php`):
 
-`.env.example` kini memakai `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` untuk laptop.
+- menjalankan PHP dengan OPcache, realpath cache, dan Xdebug mati lewat parameter `-d` (`App\Shared\Support\ServerLokal`);
+- mengoptimalkan autoloader Composer, memakai aset hasil build (otomatis `npm install` / `npm run build` bila ada
+  perubahan setelah `git pull`), dan tidak menjalankan Vite dev server, `queue:listen`, maupun `pail`;
+- **mencatat waktu setiap klik di terminal**, misalnya:
+
+  ```
+    09:04:01  pindah /kelompok/5          82 ms  ·  20 kueri 16 ms
+  ```
+
+  Hijau < 400 ms, kuning < 1 detik, merah ≥ 1 detik. Bila ada baris kuning/merah, kirim tangkapan layar terminal
+  itu ke tim: angka ini menunjukkan apakah yang lambat server/basis data atau peramban. Waktu yang sama juga
+  ada di DevTools → Network → (permintaan) → Timing → *Server Timing*.
+
+`php artisan serve` (dan `composer run dev`) kini memakai pengaturan OPcache yang sama
+(`App\Shared\Console\ServeCommand`), jadi tidak perlu lagi mengubah `php.ini`.
+
+Di server lokal (`php -S`), koneksi PostgreSQL dipakai ulang antarklik (`PDO::ATTR_PERSISTENT`, lihat
+`config/database.php`). PostgreSQL di Windows membuat proses baru untuk setiap koneksi, jadi ini menghemat
+puluhan milidetik per klik. Bila ingin mematikannya: `DB_PERSISTENT=false` di `.env`.
+
+`.env.example` memakai `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` untuk laptop.
 Bila `.env` Anda dibuat sebelum ini, ubah tiga baris itu juga.
 
-Langkah di bawah ini hanya perlu bila Anda tetap memakai `php artisan serve` atau server lain.
+## 1. Bila masih lambat: periksa antivirus
 
-## 1. Nyalakan OPcache untuk `php artisan serve` (paling berpengaruh, 3–5× lebih cepat)
-
-Tanpa OPcache, PHP membaca dan menerjemahkan ulang ±1.500 berkas Laravel di **setiap** permintaan.
-`php artisan serve` memakai PHP mode CLI, yang OPcache-nya **mati** secara bawaan.
-
-1. Cari `php.ini` yang dipakai: `php --ini` (baris *Loaded Configuration File*).
-2. Buka berkas itu dengan Notepad, cari lalu ubah/tambahkan baris berikut (hapus tanda `;` di depannya):
-
-   ```ini
-   zend_extension=opcache
-   opcache.enable=1
-   opcache.enable_cli=1
-   opcache.memory_consumption=256
-   opcache.max_accelerated_files=20000
-   opcache.validate_timestamps=1
-   opcache.revalidate_freq=0
-   realpath_cache_size=4096K
-   realpath_cache_ttl=600
-   ```
-
-   `validate_timestamps=1` + `revalidate_freq=0` membuat perubahan kode tetap langsung terlihat.
-3. Hentikan `php artisan serve` (Ctrl+C) lalu jalankan lagi. Cek: `php -i | findstr opcache.enable_cli` → harus `On`.
+Windows Defender memindai setiap berkas PHP yang dibaca. Bila baris di terminal masih kuning/merah padahal
+"kueri"-nya kecil, Anda (bukan skrip) bisa menambahkan folder proyek ke *Exclusions* di Windows Security →
+Virus & threat protection → Manage settings. Lakukan hanya untuk folder proyek ini dan hanya bila Anda paham risikonya.
 
 ## 2. Sesi dan cache memakai berkas, bukan basis data (khusus `.env` lokal)
 
@@ -63,9 +61,7 @@ JS satu per satu dari Vite. Cukup sekali `npm run build`, hentikan `npm run dev`
 
 ## 4. Autoload Composer yang dioptimalkan
 
-```powershell
-composer dump-autoload -o
-```
+Sudah otomatis di `composer run serve`. Untuk server lain: `composer dump-autoload -o`.
 
 ## 5. (Opsional) Server lokal yang lebih kencang
 
@@ -75,10 +71,13 @@ dengan OPcache aktif dan bisa melayani beberapa permintaan sekaligus.
 
 ## Yang sudah dilakukan di kode
 
-- Semua tautan internal pindah halaman tanpa memuat ulang seluruh halaman (Livewire navigate); menu sidebar dan tab
-  ruang kelompok mulai mengambil halaman saat kursor diarahkan ke menu (*prefetch*).
-- Indikator memuat: bilah kuning di atas (kontras dengan header biru), konten diredupkan, menu yang diklik langsung
-  disorot, dan status untuk pembaca layar. Aksi tombol yang lebih dari 0,3 detik menampilkan bilah proses tipis.
+- Semua tautan internal pindah halaman tanpa memuat ulang seluruh halaman (Livewire navigate). Halaman mulai diambil
+  saat tombol mouse ditekan. *Prefetch* saat kursor sekadar lewat di atas menu **dihapus** (8 Des 2026): server
+  lokal hanya melayani satu permintaan sekaligus, sehingga menu yang terlewati kursor membuat klik sebenarnya antre,
+  dan menu yang masih di bawah kursor setelah pindah halaman memicu satu permintaan sia-sia.
+- Indikator memuat: bilah kuning di atas (kontras dengan header biru), menu yang diklik langsung disorot, status untuk
+  pembaca layar; konten baru diredupkan tipis bila pindah halaman lebih dari 0,45 detik. Aksi tombol yang lebih dari
+  0,3 detik menampilkan bilah proses tipis.
 - Menu "Kelompok TA" mahasiswa langsung ke ruang kelompok (tanpa *redirect* yang memaksa muat ulang penuh).
 - Halaman Pemetaan Kelompok dari 75 menjadi 38 kueri (data kelompok dimuat sekaligus, konfigurasi prodi dibangun sekali per permintaan).
 - Lencana menu disimpan di cache dengan kunci versi data (`App\Shared\Support\DataVersion`): pindah halaman tanpa

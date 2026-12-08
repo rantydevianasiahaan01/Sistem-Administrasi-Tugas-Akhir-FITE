@@ -12,6 +12,7 @@
  */
 
 declare(strict_types=1);
+use App\Shared\Support\ServerLokal;
 
 $root = dirname(__DIR__);
 chdir($root);
@@ -24,35 +25,10 @@ $php = PHP_BINARY;
 
 $tulis = static fn (string $s) => fwrite(STDOUT, $s.PHP_EOL);
 
-// 1. OPcache: PHP 8.5 sudah membawanya; PHP 8.4 di Windows perlu dimuat sebagai zend_extension.
-$flags = [
-    'opcache.enable=1',
-    'opcache.enable_cli=1',
-    'opcache.validate_timestamps=1',
-    'opcache.revalidate_freq=0',
-    'opcache.memory_consumption=256',
-    'opcache.interned_strings_buffer=32',
-    'opcache.max_accelerated_files=30000',
-    'realpath_cache_size=4096K',
-    'realpath_cache_ttl=600',
-    'memory_limit=512M',
-    'upload_max_filesize=20M',
-    'post_max_size=25M',
-];
-$opcache = extension_loaded('Zend OPcache');
-if (! $opcache) {
-    $dir = (string) ini_get('extension_dir');
-    if (! preg_match('/^([a-zA-Z]:|\/)/', $dir)) {
-        $dir = dirname($php).DIRECTORY_SEPARATOR.$dir; // "ext" relatif terhadap folder php.exe
-    }
-    foreach (['php_opcache.dll', 'opcache.so'] as $berkas) {
-        if (is_file($dir.DIRECTORY_SEPARATOR.$berkas)) {
-            array_unshift($flags, 'zend_extension=opcache');
-            $opcache = true;
-            break;
-        }
-    }
-}
+// 1. OPcache, realpath cache, Xdebug mati (pengaturan sama dengan `php artisan serve`, lihat ServerLokal).
+require $root.'/app/Shared/Support/ServerLokal.php';
+$flags = ServerLokal::flagPhp();
+$opcache = ServerLokal::opcacheTersedia();
 
 // 2. Aset: pakai hasil build (cepat). public/hot membuat Laravel memuat aset dari Vite dev server.
 $hot = $root.'/public/hot';
@@ -102,7 +78,13 @@ if (! $pakaiVite) {
     }
 }
 
-// 3. Bersihkan cache lama lalu siapkan cache tampilan (Blade) sekali di awal.
+// 3. Autoloader Composer dioptimalkan (peta kelas): tanpa ini setiap kelas dicari dengan file_exists, ratusan kali
+//    per klik (lambat di Windows). Kelas baru tetap ditemukan lewat PSR-4. Dilewati bila composer tidak ditemukan.
+$composer = getenv('COMPOSER_BINARY') ? escapeshellarg($php).' '.escapeshellarg((string) getenv('COMPOSER_BINARY')) : 'composer';
+exec($composer.' dump-autoload --optimize --no-scripts --quiet 2>&1', $_, $kodeComposer);
+$tulis($kodeComposer === 0 ? '- Autoloader Composer dioptimalkan.' : '- composer tidak ditemukan, autoloader tidak dioptimalkan (tidak apa-apa).');
+
+// 4. Bersihkan cache lama lalu siapkan cache tampilan (Blade) sekali di awal.
 passthru(escapeshellarg($php).' artisan optimize:clear --ansi');
 passthru(escapeshellarg($php).' artisan view:cache --ansi');
 
@@ -110,14 +92,19 @@ $args = '';
 foreach ($flags as $f) {
     $args .= ' -d '.escapeshellarg($f);
 }
-// Router Laravel memakai folder kerja sebagai folder public (sama seperti `php artisan serve`).
-$router = $root.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';
+// Router memakai folder kerja sebagai folder public (sama seperti `php artisan serve`).
+$router = $root.'/scripts/router.php';
 
 $tulis('');
 $tulis("Server cepat berjalan di http://$host:$port  (OPcache: ".($opcache ? 'aktif' : 'TIDAK tersedia, lihat docs/PERFORMA-LOKAL.md').')');
 $tulis('Tekan Ctrl+C untuk berhenti.');
 $tulis('');
 
+// Baris waktu per permintaan di terminal (App\Shared\Http\Middleware\WaktuPermintaanLokal).
+putenv('FITE_LOG_WAKTU=1');
+$tulis('Setiap klik dicatat di bawah: hijau < 400 ms, kuning < 1 detik, merah >= 1 detik.');
+$tulis('');
+
 chdir($root.'/public');
-passthru(escapeshellarg($php).$args.' -S '.escapeshellarg("$host:$port").' '.escapeshellarg($router), $kode);
+passthru(escapeshellarg($php).$args.' -q -S '.escapeshellarg("$host:$port").' '.escapeshellarg($router), $kode);
 exit($kode);

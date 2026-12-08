@@ -101,6 +101,13 @@ return [
             // Windows (zona waktu mengikuti OS, mis. Asia/Bangkok) membaca jam UTC dari aplikasi sebagai jam lokal
             // sehingga semua waktu bergeser 7 jam. Tampilan WIB diatur di aplikasi (TanggalWib).
             'timezone' => 'UTC',
+            // Server pengembangan lokal (php -S: `composer run serve` / `php artisan serve`) memakai satu proses yang
+            // hidup lama, jadi koneksi bisa dipakai ulang antarpermintaan. Di Windows, PostgreSQL membuat proses baru
+            // untuk setiap koneksi (puluhan ms per klik); dengan koneksi persisten biaya itu hanya sekali.
+            // Server produksi (PHP-FPM) dan pengujian tidak terpengaruh. Matikan dengan DB_PERSISTENT=false.
+            'options' => [
+                PDO::ATTR_PERSISTENT => (bool) env('DB_PERSISTENT', PHP_SAPI === 'cli-server'),
+            ],
         ],
 
         'sqlsrv' => [

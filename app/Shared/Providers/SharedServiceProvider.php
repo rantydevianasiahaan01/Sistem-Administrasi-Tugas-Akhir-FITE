@@ -6,12 +6,15 @@ namespace App\Shared\Providers;
 
 use App\Shared\Console\BlockedSchemaCommand;
 use App\Shared\Console\EncryptColumns;
+use App\Shared\Console\ServeCommand;
+use App\Shared\Http\Middleware\WaktuPermintaanLokal;
 use App\Shared\Support\DataVersion;
 use App\Shared\Support\RequestMemo;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Foundation\Console\ServeCommand as LaravelServeCommand;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -45,6 +48,10 @@ final class SharedServiceProvider extends ServiceProvider
     {
         $this->app->scoped(RequestMemo::class);
         $this->app->scoped(DataVersion::class);
+        $this->app->singleton(WaktuPermintaanLokal::class); // handle() dan terminate() memakai objek yang sama
+
+        // `php artisan serve` dengan OPcache aktif: menggantikan perintah bawaan Laravel bernama sama.
+        $this->app->extend(LaravelServeCommand::class, fn () => new ServeCommand);
     }
 
     public function boot(): void

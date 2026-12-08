@@ -54,7 +54,7 @@
                     @foreach ($item['children'] as $child)
                         <a
                             href="{{ $child['href'] }}"
-                            @if ($child['ready']) wire:navigate.hover @else aria-disabled="true" tabindex="-1" @endif
+                            @if ($child['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
                             @if ($child['current']) aria-current="page" @endif
                             @class([
                                 'flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
@@ -77,7 +77,7 @@
         @else
             <a
                 href="{{ $item['href'] }}"
-                @if ($item['ready']) wire:navigate.hover @else aria-disabled="true" tabindex="-1" @endif
+                @if ($item['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
                 @if ($item['current']) aria-current="page" @endif
                 title="{{ $item['label'] }}{{ $item['ready'] ? '' : ' (belum tersedia)' }}"
                 @class([

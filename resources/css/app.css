@@ -248,7 +248,7 @@ select:focus[data-flux-control] {
 /*
  * Indikator memuat (masukan 8 Des 2026: pindah halaman terasa berat tanpa indikator).
  * - Bilah progres navigasi Livewire (#nprogress) diwarnai kuning agar terlihat di atas header biru.
- * - Selama pindah halaman: isi konten diredupkan dan kursor "memuat".
+ * - Pindah halaman: menu langsung tersorot + bilah kuning; konten baru diredupkan (tipis) bila lebih dari 450 ms.
  * - #fite-proses: bilah tipis berjalan untuk aksi tombol Livewire yang lebih dari 300 ms.
  */
 #nprogress .bar {
@@ -275,7 +275,7 @@ html.fite-memuat * {
     font-weight: 400 !important;
 }
 html.fite-memuat main {
-    opacity: 0.72;
+    opacity: 0.85;
     pointer-events: none;
     transition: opacity 0.15s ease;
 }

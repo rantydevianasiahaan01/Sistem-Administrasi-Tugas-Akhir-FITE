@@ -36,7 +36,7 @@ let pengaman;
 const mulaiMemuat = (a) => {
     clearTimeout(tundaRedup);
     clearTimeout(pengaman);
-    tundaRedup = setTimeout(() => root.classList.add('fite-memuat'), 120); // halaman cepat tidak berkedip
+    tundaRedup = setTimeout(() => root.classList.add('fite-memuat'), 450); // hanya diredupkan bila benar-benar lama
     pengaman = setTimeout(selesaiMemuat, 20000);
     root.setAttribute('aria-busy', 'true');
     umumkan('Memuat halaman…');

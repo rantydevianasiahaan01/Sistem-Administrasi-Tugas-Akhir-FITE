@@ -4,6 +4,7 @@ use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Common\Reason;
 use App\Shared\Http\Middleware\ForceHttps;
 use App\Shared\Http\Middleware\SecurityHeaders;
+use App\Shared\Http\Middleware\WaktuPermintaanLokal;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ForceHttps::class);
         // Header keamanan dasar untuk semua respons (NFR-06).
         $middleware->append(SecurityHeaders::class);
+        // Waktu proses per permintaan di server lokal saja (Server-Timing + baris terminal).
+        $middleware->append(WaktuPermintaanLokal::class);
 
         $middleware->alias([
             'abilities' => CheckAbilities::class,
