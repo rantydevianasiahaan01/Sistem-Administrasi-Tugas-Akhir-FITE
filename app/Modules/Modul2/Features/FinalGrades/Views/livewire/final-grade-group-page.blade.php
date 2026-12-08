@@ -40,6 +40,8 @@
         </a>
     </div>
 
+    <x-ui.alert />
+
     @if ($berhasil)
         <x-ui.alert variant="success">{{ $berhasil }}</x-ui.alert>
     @endif
@@ -395,6 +397,11 @@
                 @else
                     <x-ui.badge-status tone="success">Dipublikasikan ke mahasiswa</x-ui.badge-status>
                 @endif
+                {{-- F10.5: ekspor nilai final prodi pada periode kelompok ini --}}
+                <a href="{{ route('m2.final-grades.export', ['periode' => $group['periodId']]) }}"
+                    class="inline-flex h-11 items-center gap-2 rounded-lg border border-fite-primary bg-white px-5 text-sm font-semibold text-fite-primary hover:bg-fite-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                    <flux:icon.arrow-down-tray variant="outline" class="size-5" />Ekspor Excel untuk BAA
+                </a>
             </div>
         @endif
     </x-ui.card>
