@@ -28,6 +28,7 @@ use App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
+use App\Modules\Modul2\Features\Assessment\Services\OnlineSessionWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
@@ -694,6 +695,7 @@ final class ExamRoomPage extends Component
 
         return view('modul2-assessment::livewire.exam-room-page', [
             'room' => $room,
+            'daring' => $hasDbSchedule ? app(OnlineSessionWorkspace::class)->find($room['scheduleId']) : null, // F08.10
             'group' => $group,
             'role' => $role,
             'roleLabel' => ExamRoomWorkspace::ROLE_LABELS[$role],

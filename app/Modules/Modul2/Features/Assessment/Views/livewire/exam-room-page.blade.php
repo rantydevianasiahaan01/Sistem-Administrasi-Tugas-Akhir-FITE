@@ -46,6 +46,17 @@
         </div>
     </section>
 
+    {{-- F08.10: tautan Zoom dan rekaman bila jadwal memiliki tautan Zoom --}}
+    @if (($daring['isOnline'] ?? false))
+        <section class="{{ $kartu }} p-5" aria-labelledby="judul-sidang-daring">
+            <h2 id="judul-sidang-daring" class="text-sm font-semibold text-fite-text">Sidang daring</h2>
+            <p class="mt-0.5 text-xs text-fite-text-secondary">{{ $daring['when'] }}{{ $daring['room'] ? ' · '.$daring['room'] : '' }} · tautan dikelola BAAF</p>
+            <div class="mt-3">
+                @include('modul2-assessment::livewire.partials.tautan-daring', ['daring' => $daring])
+            </div>
+        </section>
+    @endif
+
     {{-- Segmen tahap --}}
     <nav aria-label="Tahap asesmen" class="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-lg border border-fite-border bg-white p-[3px]">
         @foreach ($stages as $tahap)
