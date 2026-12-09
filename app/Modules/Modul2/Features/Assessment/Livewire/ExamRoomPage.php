@@ -217,7 +217,7 @@ final class ExamRoomPage extends Component
         );
 
         if ($result === null) {
-            $this->galat = 'Berkas sidang tidak ditemukan.';
+            $this->galat = 'Berkas sidang tidak ditemukan atau belum diunggah di Modul 1.';
 
             return;
         }
@@ -633,7 +633,8 @@ final class ExamRoomPage extends Component
             ? $defenseFiles->filesFor($group, $room['stageId'], $room['stageName'], (int) auth()->id())
             : [];
         $jumlahBerkasDipratinjau = count(array_filter($berkasSidang, static fn ($f): bool => $f->previewed));
-        $semuaBerkasDipratinjau = $berkasTersedia && $berkasSidang !== [] && $jumlahBerkasDipratinjau === count($berkasSidang);
+        $totalBerkasDapatDibuka = count(array_filter($berkasSidang, static fn ($f): bool => $f->isAvailable()));
+        $semuaBerkasDipratinjau = $berkasTersedia && $totalBerkasDapatDibuka > 0 && $jumlahBerkasDipratinjau === $totalBerkasDapatDibuka;
 
         $berkasPratinjauAktif = null;
         if ($this->pratinjauBerkasSidangKey !== null) {

@@ -65,7 +65,7 @@ Versi 1.1 disusun dari SRS rev7 dan prototipe v7 (32 tabel). Versi 2.0 diturunka
 | `submission_gate_checks` | HasilGate | UC-02 | Hasil gate otomatis dari API kesiapan maju Modul 1 (F05.9), satu baris per pemeriksaan sehingga gate ulang tercatat. |
 | `attendance_records` | DaftarHadir | UC-12 | Kehadiran setiap peserta sidang (mahasiswa, pembimbing, penguji) yang dicatat Ketua Sidang (Pembimbing 1). |
 | `score_unlocks` | RiwayatBukaKunci | UC-19 | Pembukaan kunci nilai oleh Koordinator TA beserta alasan wajib. |
-| `online_sessions` | SidangDaring | UC-20 (Should) | Tautan rapat dan rekaman sidang daring yang dikelola BAAF (F08.10, Should). |
+| `online_sessions` | SidangDaring | UC-20 (dihapus) | Tautan rapat dan rekaman sidang daring. Fitur F08.10 dihapus dari lingkup (PRD v2.2, 9 Des 2026); tabel dipertahankan karena tampilan tautan Zoom masih memakainya. |
 | `revision_notifications` | NotifikasiTenggat | UC-24 | Pengingat tenggat ke mahasiswa dan eskalasi ke Ketua Sidang yang dikirim penjadwal waktu lewat layanan notifikasi Modul 1 (F00.7). |
 | `revision_extensions` | PerpanjanganTenggat | UC-25 (Should) | Pengajuan perpanjangan tenggat revisi oleh mahasiswa yang diputus Ketua Sidang (F09.5, Should). |
 | `grade_appeals` | SanggahanNilai | UC-31 (Should) | Sanggahan mahasiswa atas nilai yang dipublikasikan dan keputusan Koordinator (F10.6, Should). |
@@ -137,7 +137,7 @@ Versi 1.1 disusun dari SRS rev7 dan prototipe v7 (32 tabel). Versi 2.0 diturunka
 | HasilAsesmen | M08 | `assessment_results` | UC-16 |
 | BeritaAcara (tambahan v2.1) | M08 | `minutes_submissions` | UC-16 |
 | KonfirmasiBeritaAcara (tambahan v2.1) | M08 | `minutes_confirmations` | UC-16 |
-| SidangDaring | M08 | `online_sessions` | UC-20 (Should) |
+| SidangDaring | M08 | `online_sessions` | UC-20 (dihapus) |
 | DaftarRevisi | M09 | `revisions` | UC-21, UC-24 |
 | DokumenRevisi | M09 | `revision_submissions` | UC-22 |
 | TanggapanRevisi (tambahan v2.1) | M09 | `revision_responses` | UC-22 |
@@ -925,7 +925,7 @@ Constraint dan indeks:
 
 ### `online_sessions`
 
-Fitur `Assessment` (M08) · Kelas **SidangDaring** · UC-20 (Should). Tautan rapat dan rekaman sidang daring yang dikelola BAAF (F08.10, Should).
+Fitur `Assessment` (M08) · Kelas **SidangDaring** · UC-20 (dihapus). Tautan rapat dan rekaman sidang daring. Fitur F08.10 dihapus dari lingkup (PRD v2.2, 9 Des 2026); tabel dipertahankan karena tampilan tautan Zoom masih memakainya.
 
 | Kolom | Tipe | Null | Keterangan |
 |---|---|---|---|
