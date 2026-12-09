@@ -116,7 +116,7 @@ return [
                 // Halaman asli Kelompok 5 (PR #80-an, F09.3): /persetujuan-revisi.
                 ['label' => 'Persetujuan Revisi', 'route' => 'm2.revisions.approvals', 'badge' => 'revisi_dosen'],
                 // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
-                ['label' => 'Anak Penguji', 'route' => 'm1.lecturer.examined',
+                ['label' => 'Anak Penguji', 'route' => 'm2.examination.index',
                     'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],
                 ['label' => 'Anak Bimbingan', 'route' => 'm2.supervision.index'],
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
