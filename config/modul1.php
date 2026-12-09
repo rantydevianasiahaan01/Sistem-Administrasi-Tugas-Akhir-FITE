@@ -97,8 +97,10 @@ return [
             ]],
             ['label' => 'Nilai & Kelulusan', 'icon' => 'academic-cap', 'children' => [
                 ['label' => 'Nilai', 'route' => 'm2.final-grades.mine', 'requires' => 'kelompok'],
-                ['label' => 'Artefak Akhir', 'route' => 'm2.artifacts.mine', 'requires' => 'kelompok'],
-                ['label' => 'Kelulusan & Surat', 'route' => 'm2.graduation.mine', 'requires' => 'kelompok'],
+                // Halaman asli Kelompok 5 (F11.1): lencana 1 selama artefak masih harus diunggah/dikirim.
+                ['label' => 'Artefak Akhir', 'route' => 'm2.artifacts.mine', 'requires' => 'kelompok', 'badge' => 'artefak'],
+                // F11.3/F11.4: tampil redup + gembok ('lock') sampai BAAF menerbitkan surat; URL tetap menampilkan "Menu terkunci".
+                ['label' => 'Kelulusan & Surat', 'route' => 'm2.graduation.mine', 'requires' => 'kelompok', 'lock' => 'kelulusan_terkunci'],
             ]],
             ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
