@@ -5,27 +5,10 @@
 @php
     $menunggu = $history->where('status', 'pending')->count();
 @endphp
-<section x-data="{ buka: $persist(false).as('ruang-perubahan-{{ $group->id }}') }"
-         class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card">
-    <button type="button" x-on:click="buka = ! buka" x-bind:aria-expanded="buka" aria-controls="panel-perubahan-kelompok"
-            class="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-fite-bg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fite-primary">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-            <flux:icon.arrows-right-left class="size-5" />
-        </span>
-        <span class="min-w-0 flex-1">
-            <span class="block text-[17px] font-semibold leading-[21px] text-fite-text">Pengajuan perubahan kelompok</span>
-            <span class="mt-0.5 block text-sm text-fite-text-secondary">
-                Ganti pembimbing atau anggota{{ $history->isNotEmpty() ? ' · '.$history->count().' pengajuan' : '' }}{{ $menunggu > 0 ? ' · '.$menunggu.' menunggu Koordinator' : '' }}
-            </span>
-        </span>
-        <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-fite-border text-fite-text-secondary">
-            <flux:icon.chevron-down class="size-4" x-show="! buka" />
-            <flux:icon.chevron-up class="size-4" x-show="buka" x-cloak />
-        </span>
-    </button>
-<div id="panel-perubahan-kelompok" x-show="buka" x-collapse x-cloak>
-<div class="border-t border-fite-border p-6 pt-5">
-    <p class="text-sm text-fite-text-secondary">Ganti pembimbing atau perubahan anggota setelah pembimbing dipublikasikan. Diputuskan Koordinator TA; riwayat tetap tersimpan.</p>
+<x-ui.panel-lipat id="panel-perubahan-kelompok" :kunci="'ruang-perubahan-'.$group->id" judul="Pengajuan perubahan kelompok" ikon="arrows-right-left"
+    :keterangan="'Ganti pembimbing atau anggota · diputuskan Koordinator TA'.($history->isNotEmpty() ? ' · '.$history->count().' pengajuan' : '').($menunggu > 0 ? ' · '.$menunggu.' menunggu' : '')">
+<div class="px-6 py-5">
+    <p class="text-[13px] text-fite-text-secondary">Pengajuan dapat dibuat setelah pembimbing dipublikasikan. Riwayat pengajuan tetap tersimpan.</p>
     @if ($notice !== '')<x-ui.alert variant="success" class="mt-3">{{ $notice }}</x-ui.alert>@endif
     @if ($canRequest)
         <form wire:submit="ajukan" class="mt-4 grid gap-3 md:grid-cols-2">
@@ -81,6 +64,5 @@
         </div>
     @endif
 </div>
-</div>
-</section>
+</x-ui.panel-lipat>
 @endif</div>

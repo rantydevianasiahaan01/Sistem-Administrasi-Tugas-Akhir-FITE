@@ -6,7 +6,7 @@
         {{-- Judul dan tahap ruang --}}
         <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
             <p class="text-sm text-fite-text-secondary">Judul TA</p>
-            <p class="mt-1 text-[17px] font-semibold leading-[21px] text-fite-text">{{ $ws['group']['current_title'] ?? 'Belum ada judul yang disetujui' }}</p>
+            <p class="mt-1 text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $ws['group']['current_title'] ?? 'Belum ada judul yang disetujui' }}</p>
 
             <ol class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
                 @foreach ($ws['room_stage']['steps'] as $step)
@@ -37,7 +37,7 @@
 
         <div class="grid gap-6 md:grid-cols-2">
             <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Anggota</h2>
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Anggota</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     @foreach ($ws['members'] as $m)
                         <li>{{ $m['name'] }} <span class="text-fite-text-secondary">({{ $m['username'] }})</span></li>
@@ -45,7 +45,7 @@
                 </ul>
             </section>
             <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Pembimbing dan penguji</h2>
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Pembimbing dan penguji</h2>
                 @if ($ws['lecturers'] === [])
                     <p class="mt-3 text-sm text-fite-text-secondary">Belum dipublikasikan.</p>
                 @else
@@ -73,65 +73,47 @@
             $jumlahTerbuka = count(array_filter($ws['features'], fn ($f) => $f['open']));
             $jumlahTerkunci = count($ws['features']) - $jumlahTerbuka;
         @endphp
-        <section x-data="{ buka: $persist(false).as('ruang-fitur-{{ $ws['group']['id'] }}') }"
-                 class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card">
-            <button type="button" x-on:click="buka = ! buka" x-bind:aria-expanded="buka" aria-controls="panel-fitur-ruang"
-                    class="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-fite-bg focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fite-primary">
-                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-fite-nav-active text-fite-primary">
-                    <flux:icon.squares-2x2 class="size-5" />
-                </span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-[17px] font-semibold leading-[21px] text-fite-text">Fitur ruang kelompok</span>
-                    <span class="mt-0.5 block text-sm text-fite-text-secondary">
-                        {{ $jumlahTerbuka }} terbuka{{ $jumlahTerkunci > 0 ? ' · '.$jumlahTerkunci.' terkunci' : '' }}
-                        <span x-text="buka ? '· tekan untuk menutup' : '· tekan untuk melihat'">· tekan untuk melihat</span>
-                    </span>
-                </span>
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-full border border-fite-border text-fite-text-secondary">
-                    <flux:icon.chevron-down class="size-4" x-show="! buka" />
-                    <flux:icon.chevron-up class="size-4" x-show="buka" x-cloak />
-                </span>
-            </button>
-
-            <div id="panel-fitur-ruang" x-show="buka" x-collapse x-cloak>
-                <ul class="divide-y divide-fite-border border-t border-fite-border">
-                    @foreach ($ws['features'] as $i => $f)
-                        <li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-4" wire:key="fitur-{{ $f['key'] }}">
-                            <span @class([
-                                'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg',
-                                'bg-fite-nav-active text-fite-primary' => $f['open'],
-                                'bg-fite-bg text-fite-text-secondary' => ! $f['open'],
-                            ])>
-                                <flux:icon :name="$f['open'] ? ($ikonFitur[$f['key']] ?? 'squares-2x2') : 'lock-closed'" class="size-[18px]" />
-                            </span>
-                            <div class="min-w-0 flex-1">
-                                <p class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-semibold tabular-nums text-fite-text-secondary">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
-                                    <span class="font-medium text-fite-text">{{ $f['label'] }}</span>
-                                    <x-ui.badge-status :status="$f['open'] ? 'aktif' : 'nonaktif'">{{ $f['open'] ? 'Terbuka' : 'Terkunci' }}</x-ui.badge-status>
-                                </p>
-                                @if (! $f['open'])
-                                    <p class="mt-1 text-sm text-fite-text-secondary">{{ $f['locked_reason']['message'] }}</p>
-                                @elseif ($f['key'] === 'templates')
-                                    {{-- Masing-masing template langsung dapat diunduh dari sini. --}}
-                                    <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach ($templateFitur as $jenis => $nama)
-                                            <a href="{{ route('m1.form-templates.unduh', ['jenis' => $jenis, 'kelompok' => $ws['group']['id']]) }}" download data-reload
-                                               class="inline-flex items-center gap-1.5 rounded-full border border-fite-border bg-fite-bg px-3 py-1 text-xs font-medium text-fite-primary hover:border-fite-primary hover:underline">
-                                                <flux:icon.document-arrow-down class="size-3.5" /> {{ $nama }}
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @endif
-                            </div>
-                            @if ($f['open'] && $f['url'])
-                                <x-ui.button size="sm" variant="secondary" :href="$f['url']">Buka</x-ui.button>
+        <x-ui.panel-lipat id="panel-fitur-ruang" :kunci="'ruang-fitur-'.$ws['group']['id']" judul="Fitur ruang kelompok" ikon="squares-2x2"
+            :keterangan="$jumlahTerbuka.' fitur terbuka'.($jumlahTerkunci > 0 ? ' · '.$jumlahTerkunci.' terkunci' : '').' · Judul, template form, bimbingan, dokumen, hingga pengajuan sidang'">
+            <ul class="divide-y divide-fite-border">
+                @foreach ($ws['features'] as $i => $f)
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-6 py-4">
+                        <span class="w-6 shrink-0 text-xs font-semibold tabular-nums text-fite-muted">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                        <span @class([
+                            'flex size-9 shrink-0 items-center justify-center rounded-lg',
+                            'bg-fite-nav-active text-fite-primary' => $f['open'],
+                            'bg-fite-subtle text-fite-muted ring-1 ring-fite-border' => ! $f['open'],
+                        ])>
+                            <flux:icon :name="$f['open'] ? ($ikonFitur[$f['key']] ?? 'squares-2x2') : 'lock-closed'" class="size-[18px]" />
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-fite-text">
+                                {{ $f['label'] }}
+                                @unless ($f['open'])
+                                    <span class="rounded-full bg-fite-subtle px-2 py-0.5 text-[11px] font-medium text-fite-text-secondary ring-1 ring-fite-border">Terkunci</span>
+                                @endunless
+                            </p>
+                            @if (! $f['open'])
+                                <p class="mt-1 text-[13px] text-fite-text-secondary">{{ $f['locked_reason']['message'] }}</p>
+                            @elseif ($f['key'] === 'templates')
+                                {{-- Masing-masing template langsung dapat diunduh dari sini. --}}
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach ($templateFitur as $jenis => $nama)
+                                        <a href="{{ route('m1.form-templates.unduh', ['jenis' => $jenis, 'kelompok' => $ws['group']['id']]) }}" download data-reload
+                                           class="inline-flex items-center gap-1.5 rounded-md border border-fite-border bg-white px-2.5 py-1 text-xs font-medium text-fite-text hover:border-fite-primary hover:text-fite-primary">
+                                            <flux:icon.arrow-down-tray class="size-3.5 text-fite-primary" /> {{ $nama }}
+                                        </a>
+                                    @endforeach
+                                </div>
                             @endif
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        </section>
+                        </div>
+                        @if ($f['open'] && $f['url'])
+                            <x-ui.button size="sm" variant="secondary" :href="$f['url']">Buka</x-ui.button>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-ui.panel-lipat>
 
         @if (\Illuminate\Support\Facades\Route::has('m1.perubahan.index'))
             <livewire:modul1-grouping::group-change-form :group-id="$ws['group']['id']" />
@@ -139,7 +121,7 @@
 
         @if ($ws['assessments'] !== [])
             <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-text">Kemajuan tahap penilaian</h2>
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Kemajuan tahap penilaian</h2>
                 <ul class="mt-3 space-y-1 text-sm">
                     @foreach ($ws['assessments'] as $a)
                         @php
