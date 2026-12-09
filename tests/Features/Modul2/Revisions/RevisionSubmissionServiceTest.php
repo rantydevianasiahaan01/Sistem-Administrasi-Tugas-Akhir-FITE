@@ -11,6 +11,10 @@ use App\Modules\Modul2\Features\Revisions\Services\RevisionSubmissionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+// Pesan validasi lang/id memanggil config(), jadi aplikasi Laravel harus menyala.
+uses(TestCase::class);
 
 /** Dua lembar masukan aktif: Pembimbing 1 (dosen 4) dan Penguji 2 (dosen 7). */
 function revisionSheets(): array
