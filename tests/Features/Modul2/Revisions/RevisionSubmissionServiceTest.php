@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
-// Pesan validasi lang/id memanggil config(), jadi aplikasi Laravel harus menyala.
+// Validator dan pesan ValidationException memakai translator; lang/id/validation.php membaca config()
+// (UkuranBerkas::batasServerByte), jadi tes ini butuh aplikasi Laravel yang ter-boot (tanpa database).
 uses(TestCase::class);
 
 /** Dua lembar masukan aktif: Pembimbing 1 (dosen 4) dan Penguji 2 (dosen 7). */

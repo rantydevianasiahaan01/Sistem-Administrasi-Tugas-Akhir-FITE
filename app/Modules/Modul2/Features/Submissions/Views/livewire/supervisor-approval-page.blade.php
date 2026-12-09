@@ -1,11 +1,10 @@
 @php
-    use App\Contracts\Modul1\Fakes\SampleData;
     use App\Shared\Support\TanggalWib;
 
     $subTabs = [
         ['key' => 'siap', 'label' => 'Layak / Siap Maju'.($siapQueueCount > 0 ? " ({$siapQueueCount})" : '')],
         ['key' => 'revisi', 'label' => 'Revisi'],
-        ['key' => 'artefak', 'label' => 'Artefak Akhir'],
+        ['key' => 'artefak', 'label' => 'Artefak Akhir'.($artifactQueueCount > 0 ? " ({$artifactQueueCount})" : '')],
     ];
 
     $queueSubtitle = match ($activeTab) {
@@ -101,11 +100,20 @@
         </x-ui.alert>
     @endif
 
+    @if ($pesanSukses)
+        <x-ui.alert variant="success" heading="Keputusan Tersimpan">
+            {{ $pesanSukses }}
+        </x-ui.alert>
+    @endif
+
     {{-- =====================================================================
          MODE DAFTAR ANTREAN & RIWAYAT
          ===================================================================== --}}
-    @if ($detailGroupId === null)
-        @if ($activeTab === 'artefak' && $selectedStage->id !== SampleData::STAGE_SIDANG)
+    @if ($isArtifactView)
+        {{-- Sub-tab Artefak Akhir pada tab Sidang TA-II (F11.2): antrean, riwayat, dan pemeriksaan berkas --}}
+        @include('modul2-graduation::livewire.partials.supervisor-artifact-review')
+    @elseif ($detailGroupId === null)
+        @if ($activeTab === 'artefak')
             <div class="rounded-lg border border-[#C9DDF5] bg-[#E8F1FC] px-4 py-3 text-[13px] leading-5 text-[#004C99]">
                 Artefak akhir diajukan setelah Sidang TA-II selesai. Pilih tab Sidang TA-II untuk memantau persetujuan artefak.
             </div>
