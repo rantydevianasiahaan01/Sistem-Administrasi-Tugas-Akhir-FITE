@@ -36,8 +36,6 @@ Server cepat (`scripts/serve.php`):
 - Bila `.env` masih `SESSION_DRIVER=database` / `CACHE_STORE=database` / `QUEUE_CONNECTION=database`, server lokal
   otomatis memakai `file` / `file` / `sync` (tanpa mengubah `.env`), sehingga tidak ada lagi tulisan ke tabel
   `sessions` dan `cache` di setiap klik. Pakai `-- --env-asli` untuk mematikannya.
-- Aset hasil build (`public/build/assets/*`) dikirim dengan `Cache-Control: immutable`, jadi muat ulang halaman
-  tidak mengantre unduhan CSS/JS lagi di `php -S` (yang hanya melayani satu permintaan sekaligus).
 - `FITE_LOG_KUERI=1` sebelum `composer run serve` mencetak setiap kueri di bawah baris waktu (mencari kueri lambat).
 
 `php artisan serve` (dan `composer run dev`) kini memakai pengaturan OPcache yang sama
