@@ -141,7 +141,7 @@ it('membiarkan Ketua Sidang menetapkan tenggat dan memberi tahu mahasiswa', func
     $k = RevisiKelompok::buat();
     $k['revision']->forceFill(['due_date' => null, 'due_set_by' => null, 'due_set_at' => null])->save();
     sebagaiDosen($k, 'supervisor_1');
-    $tenggat = now()->addDays(5)->format('Y-m-d');
+    $tenggat = now('Asia/Jakarta')->addDays(5)->format('Y-m-d');
 
     Livewire::test(LecturerRevisionApprovalPage::class)
         ->call('pilihTab', 'riwayat')
@@ -173,7 +173,7 @@ it('menolak tenggat sebelum tanggal sidang dan tanggal kosong', function (): voi
         ->call('bukaDetail', $k['revision']->id)
         ->call('simpanTenggat')
         ->assertHasErrors(['tenggat' => 'required'])
-        ->set('tenggat', now()->subDays(10)->format('Y-m-d'))
+        ->set('tenggat', now('Asia/Jakarta')->subDays(10)->format('Y-m-d'))
         ->call('simpanTenggat')
         ->assertHasErrors('tenggat');
 });
@@ -185,9 +185,9 @@ it('hanya Ketua Sidang yang dapat mengubah tenggat', function (): void {
     $page = Livewire::test(LecturerRevisionApprovalPage::class)
         ->call('bukaDetail', $k['revision']->id)
         ->assertDontSee('Ubah tenggat')
-        ->set('tenggat', now()->addDays(9)->format('Y-m-d'))
+        ->set('tenggat', now('Asia/Jakarta')->addDays(9)->format('Y-m-d'))
         ->call('simpanTenggat')
         ->assertSee('Hanya Ketua Sidang');
 
-    expect($k['revision']->refresh()->due_date->format('Y-m-d'))->toBe(now()->addDays(3)->format('Y-m-d'));
+    expect($k['revision']->refresh()->due_date->format('Y-m-d'))->toBe(now('Asia/Jakarta')->addDays(3)->format('Y-m-d'));
 });

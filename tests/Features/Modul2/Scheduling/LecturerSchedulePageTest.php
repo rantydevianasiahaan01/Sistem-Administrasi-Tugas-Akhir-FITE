@@ -145,11 +145,11 @@ describe('jadwal dari basis data', function () {
     it('menampilkan tabel jadwal dengan badge peran dan status, urut tanggal', function () {
         $k = jadwalDosen([
             'TAIF-1' => [
-                ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->subDays(20)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
-                ['stage' => 'Sidang TA-I', 'order' => 2, 'date' => now()->addDays(9)->toDateString(), 'url' => 'https://zoom.us/j/8123456701'],
+                ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->subDays(20)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
+                ['stage' => 'Sidang TA-I', 'order' => 2, 'date' => now('Asia/Jakarta')->addDays(9)->toDateString(), 'url' => 'https://zoom.us/j/8123456701'],
             ],
             'TAIF-11' => [
-                ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(2)->toDateString(), 'url' => 'https://zoom.us/j/8123456711', 'start' => '08:00', 'end' => '10:00'],
+                ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(2)->toDateString(), 'url' => 'https://zoom.us/j/8123456711', 'start' => '08:00', 'end' => '10:00'],
             ],
         ]);
         $hari = fn (int $d): string => now('Asia/Jakarta')->addDays($d)->locale('id')->translatedFormat('l, j F Y');
@@ -171,8 +171,8 @@ describe('jadwal dari basis data', function () {
 
     it('hanya menampilkan jadwal kelompok yang dibimbing atau diuji dosen yang login', function () {
         $k = jadwalDosen([
-            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
-            'TAIF-9' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(4)->toDateString(), 'url' => 'https://zoom.us/j/8123456799']],
+            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
+            'TAIF-9' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(4)->toDateString(), 'url' => 'https://zoom.us/j/8123456799']],
         ]);
 
         $this->actingAs($k['rosni'])->get(route('m2.schedules.index'))
@@ -193,7 +193,7 @@ describe('jadwal dari basis data', function () {
 
     it('tidak menampilkan jadwal yang belum terbit', function () {
         $k = jadwalDosen([
-            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700', 'status' => 'drafted']],
+            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700', 'status' => 'drafted']],
         ]);
 
         $this->actingAs($k['rosni'])->get(route('m2.schedules.index'))
@@ -215,7 +215,7 @@ describe('jadwal dari basis data', function () {
 
     it('memuat modal Pratinjau lengkap beserta tautan Buka ruang ujian per jadwal', function () {
         $k = jadwalDosen([
-            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(5)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
+            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(5)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
         ]);
         $scheduleId = $k['schedules']['TAIF-1'][0];
 
@@ -284,7 +284,7 @@ describe('simulasi ?simulasi= (local/testing)', function () {
 
     it('menampilkan empty state pada ?simulasi=kosong', function () {
         $k = jadwalDosen([
-            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
+            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
         ]);
 
         $this->actingAs($k['rosni'])->get(route('m2.schedules.index', ['simulasi' => 'kosong']))
@@ -295,7 +295,7 @@ describe('simulasi ?simulasi= (local/testing)', function () {
 
     it('mengabaikan skenario simulasi yang tidak dikenal dan memakai data asli', function () {
         $k = jadwalDosen([
-            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
+            'TAIF-1' => [['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456700']],
         ]);
 
         $this->actingAs($k['rosni'])->get(route('m2.schedules.index', ['simulasi' => 'tidak-ada']))
