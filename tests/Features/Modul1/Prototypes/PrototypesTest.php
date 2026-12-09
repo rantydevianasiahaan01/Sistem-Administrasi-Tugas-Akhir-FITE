@@ -49,7 +49,7 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['koordinator', '/penetapan-penguji', 'Penetapan Penguji'],
     ['koordinator', '/pemantauan/revisi', 'Pemantauan Revisi'],
     // Koordinator Modul 2 (Figma K11–K17, K32)
-    ['koordinator', '/ringkasan-asesmen', 'Dashboard Koordinator TA · S1IF'],
+    ['koordinator', '/ringkasan-asesmen', 'Dashboard Koordinator TA · IF'], // halaman asli F12.3; kode prodi tes 'IF'
     ['koordinator', '/pengajuan-sidang', 'Approval Pengajuan'],
     ['koordinator', '/pengajuan-sidang?tahap=ta1', 'Menunggu approval · Sidang TA-I'],
     ['koordinator', '/jadwal-sidang', 'Penjadwalan Seminar/Sidang'],
