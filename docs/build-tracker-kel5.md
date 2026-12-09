@@ -149,7 +149,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 |---|---|---|
 | DTO `AttendanceSheet`, `AttendanceSheetService::upload()/latest()`, `UploadAttendanceSheetRequest` (PDF/JPG/PNG maks 10 MB), 4 tes Pest (16 assertion) | `Assessment/Data/AttendanceSheet.php`, `Assessment/Services/AttendanceSheetService.php`, `Assessment/Http/Requests/UploadAttendanceSheetRequest.php`, `tests/Features/Modul2/Assessment/AttendanceSheetServiceTest.php` | ✅ |
 | Model `attendance_sheets` terpasang; halaman Ruang Ujian tab Daftar hadir `/ruang-ujian/{jadwal}` (unduh templat, unggah, unggah ulang, tinjau; dosen lain melihat kiriman terbaru) sesuai Figma 106:450, 106:595, 118:2596; resolver hak berkas `AttendanceFileAccess`; 13 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/AttendanceFileAccess.php`, `Assessment/Views/`, `tests/Features/Modul2/Assessment/ExamRoomPageTest.php` | ✅ |
-| Templat daftar hadir resmi (Word dari tim) | `public/templates/modul2/Template_Daftar_Hadir.pdf` masih berkas placeholder | ⬜ menunggu berkas tim (BR-25); Policy khusus belum (otorisasi di komponen) |
+| Templat daftar hadir resmi (Word dari tim) | Templat resmi Word per tahap (`public/templates/modul2/02__DaH-*.docx`, dipetakan `TemplateDokumenAsesmen`) | ✅ 9 Des 2026 templat resmi prodi terpasang untuk 4 tahap (BR-25); Policy khusus belum (otorisasi di komponen) |
 
 **F08.3 (5 Des 2026, PR #66 masuk `main`) — 🟡 logika v2.1 selesai:**
 
@@ -157,7 +157,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 |---|---|---|
 | Enum `FeedbackSheetStatus`, DTO `FeedbackSheet`, `FeedbackSheetService::saveDraft()/submit()/latestSubmittedPerLecturer()`, `SubmitFeedbackSheetRequest` (PDF/DOCX maks 10 MB), 6 tes Pest (20 assertion) | `Assessment/Data/FeedbackSheet*.php`, `Assessment/Services/FeedbackSheetService.php`, `Assessment/Http/Requests/SubmitFeedbackSheetRequest.php`, `tests/Features/Modul2/Assessment/FeedbackSheetServiceTest.php` | ✅ |
 | Model `feedback_sheets` terpasang; tab Pelaksanaan & masukan pada Ruang Ujian `/ruang-ujian/{jadwal}?tab=pelaksanaan` (unduh templat, unggah PDF/DOCX, unggah ulang = versi baru, tabel kiriman dosen lain) sesuai Figma 106:736, 117:941, 118:2712, 120:2171; resolver hak berkas `FeedbackFileAccess` (dosen, mahasiswa kelompok, BAAF); 9 tes Pest | `Assessment/Livewire/ExamRoomPage.php`, `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Services/FeedbackFileAccess.php`, `Assessment/Views/livewire/partials/tab-feedback.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomFeedbackTest.php` | ✅ |
-| Templat lembar feedback resmi (Word dari tim) | `public/templates/modul2/Template_Lembar_Feedback_{Pembimbing,Penguji}.pdf` masih placeholder | ⬜ menunggu berkas tim (BR-25); isi masukan berupa teks belum ada di halaman (hanya berkas, sesuai Figma) |
+| Templat lembar feedback resmi (Word dari tim) | Templat resmi Word per tahap (`03__Feedback-Pembimbing-*.docx`, `04__Feedback-Penguji-*.docx`; satu berkas penguji memuat lembar Ketua dan Anggota) | ✅ 9 Des 2026 templat resmi terpasang untuk 4 tahap (BR-25); isi masukan berupa teks belum ada di halaman (hanya berkas, sesuai Figma) |
 
 **F08.9 *(dulu F08.8)* (3 Des 2026, PR #35 masuk `main`) — 🟡 logika selesai (perlu penyesuaian v2.0):**
 
