@@ -192,7 +192,9 @@ describe('halaman web', function () {
             ->assertSee('Ruang c · Pembimbing aktif')->assertSee('Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.');
         // HTML v6 M01: belum berkelompok → kartu status pendaftaran + Seminar & Sidang terkunci.
         $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok')->assertDontSee('Kelompok TA Saya ·');
-        $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('1 kelompok bimbingan')->assertSee('Buka ruang');
+        // Beranda Dosen (9 Des 2026): pita ringkasan + kartu kelompok berisi minggu, anggota, dan bimbingan terakhir.
+        $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('Kelompok bimbingan')->assertSee('Persetujuan menunggu')
+            ->assertSee('Kelompok Anda')->assertSee('Bimbingan terakhir')->assertSee('Buka ruang');
         $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Verifikasi kelayakan pendaftaran')->assertSee('Buka Verifikasi');
         $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Biro Administrasi Akademik FITE')->assertSee('Pendaftaran masuk (FITE)')->assertDontSee('Ringkasan prodi');
     });

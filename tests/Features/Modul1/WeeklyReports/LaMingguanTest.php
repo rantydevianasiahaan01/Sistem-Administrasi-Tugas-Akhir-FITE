@@ -240,10 +240,9 @@ it('Pemantauan tanpa kotak "Aturan aktif"; kartu ringkasan menyaring status; ten
         ->call('saring', 'tidak_aktif')->call('resetFilter')->assertSet('status', '')->assertSet('pembimbing', '');
 });
 
-it('Beranda Koordinator formal: pita ringkasan, tugas menunggu di atas, status bimbingan kelompok (revisi 9 Des 2026)', function () {
+it('Beranda Koordinator formal dan sederhana: ringkasan, tabel tindakan, tabel Seminar & Sidang (revisi 9 Des 2026)', function () {
     $this->actingAs($this->koor)->get('/dashboard')->assertOk()
-        ->assertSee('Beranda · Koordinator TA')->assertSee('Tugas menunggu')->assertSee('Mahasiswa Layak')
-        ->assertSee('Perlu tindakan Anda')->assertSee('Tidak ada antrean')->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
-        ->assertSee('Status bimbingan kelompok')->assertSee('Lihat Pemantauan Kelompok')
-        ->assertDontSee('Kesehatan bimbingan')->assertDontSee('Beban pembimbing');
+        ->assertSee('Beranda · Koordinator TA')->assertSee('Tugas menunggu')->assertSee('Mahasiswa Layak')->assertSee('Perlu perhatian')
+        ->assertSee('Perlu tindakan Anda')->assertSee('Validasi MoM, LA & LA MoM')->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
+        ->assertDontSee('Kesehatan bimbingan')->assertDontSee('Tidak ada antrean');
 });

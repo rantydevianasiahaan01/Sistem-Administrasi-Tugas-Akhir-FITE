@@ -291,3 +291,12 @@ it('file Form MoM hanya untuk anggota, pembimbing, dan Koordinator prodi', funct
         ->and($access->resolve($mom->file_id, $this->mhsLain->id, $act))->toBeFalse()
         ->and($access->resolve(999999, $this->mhs1->id, $act))->toBeNull();
 });
+
+it('Beranda Pembimbing Utama menampilkan MoM yang menunggu persetujuannya; Pembimbing 2 tidak (9 Des 2026)', function () {
+    app(MeetingMinuteService::class)->submit(bimActor($this, $this->mhs1), bimMomData($this, bimSesi($this)), bimPdf());
+
+    $this->actingAs($this->p1)->get('/dashboard')->assertOk()
+        ->assertSee('Perlu persetujuan Anda')->assertSee('Tinjau 1 MoM')->assertSee('1 dokumen menunggu');
+    $this->actingAs($this->p2)->get('/dashboard')->assertOk()
+        ->assertDontSee('Perlu persetujuan Anda')->assertDontSee('Tinjau 1 MoM');
+});
