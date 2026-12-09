@@ -145,3 +145,18 @@ it('NIM mahasiswa yang diketik huruf kecil disimpan berhuruf kapital (11s24030 â
     expect(User::query()->where('username', '11S24030')->exists())->toBeTrue()
         ->and(User::query()->where('username', 'rina.dosen')->exists())->toBeTrue();
 });
+
+it('Daftar akun menampilkan akun terbaru di urutan teratas (9 Des 2026)', function () {
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'mahasiswa')->set('username', '11S24099')
+        ->set('name', 'Akun Paling Baru')->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
+
+    $html = Livewire::test(Accounts::class)->html();
+    $posisiBaru = strpos($html, 'Akun Paling Baru');
+    expect($posisiBaru)->not->toBeFalse();
+    foreach (User::query()->where('username', '<>', '11S24099')->where('account_type', '<>', AccountType::Service->value)->pluck('name') as $lain) {
+        $posisi = strpos($html, e($lain));
+        if ($posisi !== false) {
+            expect($posisiBaru)->toBeLessThan($posisi);
+        }
+    }
+});

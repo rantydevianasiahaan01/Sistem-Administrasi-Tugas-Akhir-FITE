@@ -308,7 +308,8 @@ final class Accounts extends Component
             ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
             ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
             ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'))
-            ->orderBy('account_type')->orderBy('name')
+            // Akun terbaru di urutan teratas (9 Des 2026): akun yang baru dibuat/diimpor langsung terlihat.
+            ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15);
 
         // Penugasan nyata dosen di kelompok TA: jumlah kelompok yang sedang dibimbing / diuji, satu query.
