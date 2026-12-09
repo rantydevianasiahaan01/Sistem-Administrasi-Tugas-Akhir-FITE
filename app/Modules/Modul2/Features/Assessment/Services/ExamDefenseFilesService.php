@@ -53,6 +53,15 @@ final readonly class ExamDefenseFilesService
     }
 
     /**
+     * Berkas sidang baru boleh dibuka setelah jadwal diterbitkan BAAF (AC-F08.1-03, BR-08).
+     * Mode simulasi "berkas" meniru kondisi jadwal sudah terbit pada pengujian tampilan.
+     */
+    public function scheduleOpen(?string $scheduleStatus, string $simulasi = ''): bool
+    {
+        return $scheduleStatus === 'published' || $simulasi === 'berkas';
+    }
+
+    /**
      * Badge status kanan atas kartu Peran pada Ruang Ujian beserta penanda apakah jadwal sudah terbit.
      *
      * @return array{label: string, class: string, beforeSchedule: bool}

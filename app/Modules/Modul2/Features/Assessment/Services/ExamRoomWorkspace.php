@@ -64,7 +64,7 @@ final class ExamRoomWorkspace
     /**
      * Konteks satu jadwal: kelompok, tahap, dan waktu ujian; null bila jadwal tidak ada.
      *
-     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string}|null
+     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string, scheduleStatus: ?string}|null
      */
     public function context(int $scheduleId): ?array
     {
@@ -77,7 +77,7 @@ final class ExamRoomWorkspace
                 ->join('assessment_submissions as a', 'a.id', '=', 's.assessment_submission_id')
                 ->join('stages as t', 't.id', '=', 'a.stage_id')
                 ->where('s.id', $scheduleId)
-                ->first(['s.id', 's.exam_date', 'a.ta_group_id', 'a.stage_id', 'a.status as submission_status', 't.name as stage_name']);
+                ->first(['s.id', 's.exam_date', 's.status as schedule_status', 'a.ta_group_id', 'a.stage_id', 'a.status as submission_status', 't.name as stage_name']);
         } catch (\Throwable) {
             return null;
         }
@@ -95,13 +95,14 @@ final class ExamRoomWorkspace
             'examDate' => (string) $row->exam_date,
             'closed' => $this->isClosed($scheduleId),
             'submissionStatus' => isset($row->submission_status) ? (string) $row->submission_status : null,
+            'scheduleStatus' => isset($row->schedule_status) ? (string) $row->schedule_status : null,
         ];
     }
 
     /**
      * Konteks Ruang Ujian berdasarkan kelompok (sebelum/sesudah penjadwalan, atau mode simulasi).
      *
-     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string}|null
+     * @return array{scheduleId: int, groupId: int, stageId: int, stageName: string, stageShort: string, examDate: string, closed: bool, submissionStatus: ?string, scheduleStatus: ?string}|null
      */
     public function groupContext(int $groupId, ?int $preferredStageId = null): ?array
     {
@@ -134,7 +135,7 @@ final class ExamRoomWorkspace
                             ? DB::table('assessment_schedules')
                                 ->where('assessment_submission_id', $submission->id)
                                 ->orderByDesc('id')
-                                ->first(['id', 'exam_date'])
+                                ->first(['id', 'exam_date', 'status'])
                             : null;
 
                         $scheduleId = $schedule !== null ? (int) $schedule->id : 0;
@@ -149,6 +150,7 @@ final class ExamRoomWorkspace
                             'examDate' => $schedule !== null ? (string) $schedule->exam_date : '',
                             'closed' => $scheduleId > 0 && $this->isClosed($scheduleId),
                             'submissionStatus' => $submission !== null ? (string) $submission->status : null,
+                            'scheduleStatus' => $schedule !== null ? (string) $schedule->status : null,
                         ];
                     }
                 }
@@ -175,6 +177,7 @@ final class ExamRoomWorkspace
             'examDate' => '',
             'closed' => false,
             'submissionStatus' => null,
+            'scheduleStatus' => null,
         ];
     }
 

@@ -12,6 +12,19 @@
             Mahasiswa {{ $group->officialCode }} belum mengajukan {{ $room['stageName'] }}. Berkas sidang baru dapat dilihat dan ditinjau oleh pembimbing dan penguji setelah mahasiswa menekan <strong class="font-semibold text-fite-text-secondary">Ajukan {{ $room['stageName'] }}</strong> beserta berkasnya.
         </p>
     </section>
+@elseif ($berkasTerkunci)
+    {{-- Kondisi 1b: sudah diajukan, jadwal belum diterbitkan BAAF (AC-F08.1-03) --}}
+    <section class="{{ $kartu }} px-5 py-12 text-center sm:px-8 sm:py-14" aria-labelledby="judul-berkas-terkunci">
+        <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#F1F5F9]">
+            <img src="{{ $ikon('kunci') }}" alt="" class="size-5 opacity-75">
+        </div>
+        <h2 id="judul-berkas-terkunci" class="mt-4 text-sm font-semibold leading-5 text-fite-text sm:text-[15px]">
+            Berkas sidang belum dapat dibuka
+        </h2>
+        <p class="mx-auto mt-1.5 max-w-[540px] text-xs leading-5 text-fite-text-secondary sm:text-[13px]">
+            Mahasiswa {{ $group->officialCode }} sudah mengajukan {{ $room['stageName'] }}. Berkas sidang baru dapat dibuka pembimbing dan penguji setelah BAAF menerbitkan jadwal sidang.
+        </p>
+    </section>
 @else
     {{-- Kondisi 2: Sudah Diajukan (Daftar 7 Berkas Read-Only + Audit Trail) --}}
     @php

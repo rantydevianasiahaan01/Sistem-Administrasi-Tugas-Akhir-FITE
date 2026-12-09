@@ -9,6 +9,7 @@ use App\Contracts\Modul1\Files\FileAction;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage;
+use App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionStore;
@@ -126,8 +127,10 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
         PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
 
+        // Jadwal sudah terbit (AC-F08.1-03): simulasi "berkas" meniru jadwal berstatus published.
         $lw = Livewire::actingAs($pembimbing2)
             ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
             ->assertSet('tab', 'berkas')
             ->assertSee('Pembimbing 2')
             ->assertSee('Menunggu Pembimbing')
@@ -172,6 +175,7 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         // Penguji 1 yang baru membuka Ruang Ujian memiliki counter pratinjau mandiri (0/7).
         Livewire::actingAs($penguji1)
             ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
             ->assertSee('Penguji 1 · Ketua Penguji')
             ->assertSee('0/7 dipratinjau');
 
@@ -189,6 +193,37 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         Livewire::actingAs($pembimbing2)
             ->test(ExamRoomPage::class, ['groupId' => 1])
             ->assertSee('Menunggu Koordinator');
+    });
+
+    it('mengunci tab Berkas sidang selama jadwal belum diterbitkan BAAF (AC-F08.1-03)', function (): void {
+        $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
+        $pembimbing2 = akunUjiRuangBerkas(S::D2);
+
+        app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
+
+        // Mahasiswa sudah mengajukan, tetapi tidak ada jadwal terbit: berkas tidak tampil dan tidak bisa dipratinjau.
+        Livewire::actingAs($pembimbing2)
+            ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->assertSee('Berkas sidang belum dapat dibuka')
+            ->assertSee('setelah BAAF menerbitkan jadwal sidang')
+            ->assertDontSee('dipratinjau')
+            ->assertDontSee('Proposal_TAIF-1_v3.pdf')
+            ->call('bukaPratinjauBerkasSidang', 'proposal_ta')
+            ->assertSet('pratinjauBerkasSidangKey', null)
+            ->assertSee('Berkas sidang belum dapat dibuka sebelum jadwal sidang diterbitkan BAAF.');
+
+        expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toBeEmpty();
+    });
+
+    it('hanya menganggap jadwal terbit bila statusnya published', function (): void {
+        $layanan = app(ExamDefenseFilesService::class);
+
+        expect($layanan->scheduleOpen('published'))->toBeTrue()
+            ->and($layanan->scheduleOpen('venue_set'))->toBeFalse()
+            ->and($layanan->scheduleOpen('drafted'))->toBeFalse()
+            ->and($layanan->scheduleOpen(null))->toBeFalse()
+            ->and($layanan->scheduleOpen(null, 'berkas'))->toBeTrue();
     });
 
     it('mendukung parameter URL ?simulasi=kosong dan ?simulasi=berkas untuk pengujian browser', function (): void {
