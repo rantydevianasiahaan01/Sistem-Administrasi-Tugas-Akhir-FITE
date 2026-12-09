@@ -1,11 +1,10 @@
 {{--
-    Kartu "Kelompok TA Saya" (Mahasiswa). $kelompok null = belum berkelompok.
-    Figma M01: kartu 840 px di tengah, padding 32, badge "Berkelompok", anggota dalam kotak
-    #F8FAFC (3 kolom), "Tahap ruang", tombol "Buka Ruang Kelompok" 440 px.
-    Kemajuan seminar/sidang (Modul 2) tampil sebagai kotak hijau "Langkah berikutnya".
+    Kartu "Kelompok TA Saya" (Mahasiswa, Figma M01). $kelompok null = kartu status pendaftaran.
+    Sudah berkelompok (revisi 9 Des 2026): kepala kartu + tombol Buka Ruang Kelompok, judul, lalu dua kolom
+    Anggota dan Pembimbing & Penguji; kemajuan seminar/sidang (Modul 2) dalam tabel.
 --}}
-<x-ui.card class="mx-auto w-full max-w-[840px] p-6 sm:p-8">
-    @if (! $kelompok)
+@if (! $kelompok)
+<x-ui.card class="p-6 sm:p-8">
         {{-- HTML v6 M01: kartu mengikuti status pendaftaran sampai mahasiswa dipetakan ke kelompok. --}}
         @php
             $reg = $registration ?? null;
@@ -48,54 +47,61 @@
             <p class="mt-2 text-sm text-fite-text-secondary">{{ $reg['reason'] ?: 'Hubungi Koordinator TA untuk informasi lebih lanjut.' }}</p>
             <x-ui.button class="mt-6 w-full sm:w-[280px]" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
         @endif
-    @else
-        <x-ui.badge-status status="berkelompok" />
-
-        <h2 class="mt-4 text-[17px] font-semibold leading-[21px] text-fite-text">Kelompok TA Saya · {{ $kelompok['name'] }}</h2>
-        <p class="mt-2 text-[12.5px] leading-4 text-fite-text-secondary">Kode resmi {{ $kelompok['official_code'] }}</p>
-        <p class="mt-3 text-sm font-medium leading-5 text-fite-text">{{ $kelompok['current_title'] ?? 'Judul belum disetujui' }}</p>
-
-        <ul class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Anggota · {{ count($kelompok['members']) }} mahasiswa">
-            @foreach ($kelompok['members'] as $a)
-                <li class="rounded-lg bg-fite-subtle px-3 py-3.5">
-                    <p class="truncate text-sm font-medium leading-[17px] text-fite-text">{{ $a['name'] }}</p>
-                    <p class="mt-1 text-[12.5px] leading-4 text-fite-text-secondary">{{ $a['username'] }}</p>
-                </li>
-            @endforeach
-        </ul>
-
-        <dl class="mt-4 space-y-1.5 text-[12.5px] leading-4">
-            <div class="flex flex-wrap gap-x-2">
-                <dt class="text-fite-text-secondary">Tahap ruang:</dt>
-                <dd class="font-bold text-fite-text">{{ $kelompok['room_stage_label'] }}</dd>
-            </div>
-            @forelse ($kelompok['lecturers'] as $l)
-                <div class="flex flex-wrap gap-x-2">
-                    <dt class="text-fite-text-secondary">{{ $l['role_label'] }}:</dt>
-                    <dd class="text-fite-text">{{ $l['name'] }}</dd>
-                </div>
-            @empty
-                <div class="flex flex-wrap gap-x-2">
-                    <dt class="text-fite-text-secondary">Pembimbing:</dt>
-                    <dd class="text-fite-text">Belum dipublikasikan</dd>
-                </div>
-            @endforelse
-        </dl>
-
-        <x-ui.button class="mt-6 w-full sm:w-[440px]" :href="$kelompok['url'] ?? '#'" :disabled="! $kelompok['url']">
-            Buka Ruang Kelompok
-        </x-ui.button>
-    @endif
 </x-ui.card>
+@else
+    {{-- Kelompok TA Saya (revisi 9 Des 2026): formal dan sederhana, seragam dengan Beranda Koordinator/Dosen/BAAF. --}}
+    <x-ui.card class="p-0">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-fite-border px-6 py-5">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Kelompok TA Saya · {{ $kelompok['name'] }}</h2>
+                    <x-ui.badge-status status="berkelompok" />
+                </div>
+                <p class="mt-1 text-[13px] text-fite-text-secondary">Kode resmi {{ $kelompok['official_code'] }} · {{ $kelompok['room_stage_label'] }}</p>
+            </div>
+            <x-ui.button :href="$kelompok['url'] ?? '#'" :disabled="! $kelompok['url']" wire:navigate>Buka Ruang Kelompok</x-ui.button>
+        </div>
+        <div class="px-6 py-4">
+            <p class="text-[13px] text-fite-text-secondary">Judul</p>
+            <p class="mt-1 text-[15px] font-medium text-fite-text">{{ $kelompok['current_title'] ?? 'Judul belum disetujui' }}</p>
+        </div>
+        <div class="grid border-t border-fite-border md:grid-cols-2">
+            <div class="px-6 py-4">
+                <p class="text-[13px] text-fite-text-secondary">Anggota · {{ count($kelompok['members']) }} mahasiswa</p>
+                <ul class="mt-2 divide-y divide-fite-border text-sm">
+                    @foreach ($kelompok['members'] as $a)
+                        <li class="flex justify-between gap-3 py-2"><span class="font-medium text-fite-text">{{ $a['name'] }}</span><span class="tabular-nums text-fite-text-secondary">{{ $a['username'] }}</span></li>
+                    @endforeach
+                </ul>
+            </div>
+            <div class="border-t border-fite-border px-6 py-4 md:border-l md:border-t-0">
+                <p class="text-[13px] text-fite-text-secondary">Pembimbing &amp; Penguji</p>
+                <dl class="mt-2 divide-y divide-fite-border text-sm">
+                    @forelse ($kelompok['lecturers'] as $l)
+                        <div class="flex justify-between gap-3 py-2"><dt class="text-fite-text-secondary">{{ $l['role_label'] }}</dt><dd class="text-end font-medium text-fite-text">{{ $l['name'] }}</dd></div>
+                    @empty
+                        <div class="flex justify-between gap-3 py-2"><dt class="text-fite-text-secondary">Pembimbing</dt><dd class="text-fite-text">Belum dipublikasikan</dd></div>
+                    @endforelse
+                </dl>
+            </div>
+        </div>
+    </x-ui.card>
+@endif
 
 @if ($kelompok && $assessments !== [])
-    <section class="rounded-xl border border-[#7BF1A8] bg-[#F0FDF4]/40 p-6 shadow-fite-card">
-        <p class="text-[11px] font-semibold uppercase leading-[13px] tracking-[0.55px] text-fite-primary">Seminar &amp; Sidang · Kemajuan</p>
-        <ul class="mt-3 space-y-1.5 text-[12.5px] leading-4 text-fite-text-secondary">
+    @php
+        $fase = ['not_started' => 'Belum dimulai', 'submitted' => 'Diajukan', 'scheduled' => 'Terjadwal', 'held' => 'Sudah dilaksanakan', 'revision' => 'Revisi', 'completed' => 'Selesai'];
+    @endphp
+    <section class="space-y-3">
+        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Seminar &amp; Sidang · kemajuan</h2>
+        <x-ui.table :headers="['Kegiatan', 'Status']">
             @foreach ($assessments as $s)
-                <li><span class="font-medium text-fite-text">{{ $s['name'] }}</span> · {{ $s['phase'] === 'not_started' ? 'belum dimulai' : str_replace('_', ' ', $s['phase']) }}</li>
+                <tr>
+                    <td class="font-medium">{{ $s['name'] }}</td>
+                    <td @class(['text-fite-text-secondary' => $s['phase'] === 'not_started', 'font-medium text-fite-primary' => $s['phase'] !== 'not_started'])>{{ $fase[$s['phase']] ?? str_replace('_', ' ', $s['phase']) }}</td>
+                </tr>
             @endforeach
-        </ul>
+        </x-ui.table>
     </section>
 @endif
 

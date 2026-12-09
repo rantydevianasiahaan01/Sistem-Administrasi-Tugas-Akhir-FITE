@@ -305,11 +305,12 @@ final class DashboardBuilder
             $active = $this->periods->activePeriod($p['id']);
             $submitted += $active === null ? 0 : $this->registrations->submittedCount($active->id);
         }
+        $akun = $this->url('m1.akun.index');
         $data['stats'] = [
-            ['key' => 'student_accounts', 'label' => 'Akun mahasiswa', 'value' => User::query()->where('account_type', AccountType::Student->value)->count()],
-            ['key' => 'lecturer_accounts', 'label' => 'Akun dosen', 'value' => User::query()->where('account_type', AccountType::Lecturer->value)->count()],
-            ['key' => 'inactive_accounts', 'label' => 'Akun nonaktif', 'value' => $inactive],
-            ['key' => 'registrations_submitted', 'label' => 'Pendaftaran masuk (FITE)', 'value' => $submitted],
+            ['key' => 'student_accounts', 'label' => 'Akun mahasiswa', 'value' => User::query()->where('account_type', AccountType::Student->value)->count(), 'note' => 'Kelola akun', 'url' => $akun],
+            ['key' => 'lecturer_accounts', 'label' => 'Akun dosen', 'value' => User::query()->where('account_type', AccountType::Lecturer->value)->count(), 'note' => 'Kelola akun', 'url' => $akun],
+            ['key' => 'inactive_accounts', 'label' => 'Akun nonaktif', 'value' => $inactive, 'note' => 'Tinjau akun nonaktif', 'url' => $akun],
+            ['key' => 'registrations_submitted', 'label' => 'Pendaftaran masuk (FITE)', 'value' => $submitted, 'note' => 'Buka pendaftaran', 'url' => $this->url('m1.registrations.queue')],
         ];
         // Angka Modul 2 belum tersedia (Kelompok 5); tautan ke halaman BAAF Modul 2.
         $data['actions'] = [
