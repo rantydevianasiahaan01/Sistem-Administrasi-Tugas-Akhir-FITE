@@ -87,7 +87,7 @@ describe('tampilan tabel Anak Penguji, Empty State, isolasi dosen, & simulasi br
             ->assertDontSee('TAIF-4');
     });
 
-    it('hanya menampilkan kelompok tempat dosen yang login ditetapkan sebagai Penguji 1 atau Penguji 2 beserta tombol Buka ruang', function (): void {
+    it('hanya menampilkan kelompok tempat dosen yang login ditetapkan sebagai Penguji 1 atau Penguji 2 dan menjaga isolasi berkas M06 sebelum dijadwalkan', function (): void {
         $this->withoutVite();
 
         $penguji1 = akunUjiAnakPenguji(S::D3);
@@ -95,26 +95,31 @@ describe('tampilan tabel Anak Penguji, Empty State, isolasi dosen, & simulasi br
         $pembimbingSaja = akunUjiAnakPenguji(S::D1);
         $mhsTaif1 = akunUjiAnakPenguji(S::M1, AccountType::Student);
 
-        // Awalnya S::D3 & S::D4 hanya menjadi penguji pada TAIF-4 (group 4).
+        // Awalnya S::D3 & S::D4 hanya menjadi penguji pada TAIF-4 (group 4, belum memiliki jadwal terbit).
         $this->actingAs($penguji1)
             ->get(route('m2.examination.index'))
             ->assertOk()
+            ->assertSee('Kelompok')
+            ->assertSee('Judul & anggota')
+            ->assertSee('Peran Anda')
+            ->assertSee('Jadwal')
             ->assertSee('TAIF-4')
             ->assertSee('Klasifikasi Citra Daun Kopi')
             ->assertSee('Rafael Sinaga, Tiur Simbolon')
             ->assertSee('Penguji 1 · Ketua Penguji')
-            ->assertSee('Buka ruang')
-            ->assertSee(route('m2.exam-room.group', ['group' => 4, 'tab' => 'berkas']), false)
+            ->assertSee('Menunggu jadwal')
+            ->assertDontSee('Buka ruang')
             ->assertDontSee('TAIF-1')
             ->assertDontSee('TAIF-2');
 
         Livewire::actingAs($penguji2)
             ->test(ExaminedGroupsPage::class)
             ->assertSee('TAIF-4')
-            ->assertSee('Penguji 2 · Anggota Penguji')
-            ->assertSee('Buka ruang');
+            ->assertSee('Penguji 2 (Anggota)')
+            ->assertSee('Menunggu jadwal')
+            ->assertDontSee('Buka ruang');
 
-        // Tetapkan S::D3 & S::D4 sebagai penguji TAIF-1 dan mahasiswa TAIF-1 mengajukan Seminar Proposal.
+        // Tetapkan S::D3 & S::D4 sebagai penguji TAIF-1 dan mahasiswa TAIF-1 mengajukan Seminar Proposal (M06, belum dijadwalkan).
         app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
         PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhsTaif1, null));
 
@@ -123,9 +128,20 @@ describe('tampilan tabel Anak Penguji, Empty State, isolasi dosen, & simulasi br
             ->assertSeeInOrder(['TAIF-1', 'TAIF-4'])
             ->assertSee('Sistem Monitoring Kualitas Air')
             ->assertSee('Nadia Siregar, Kevin Situmorang, Clara Simanjuntak')
-            ->assertSee('Seminar Proposal · Menunggu Pembimbing');
+            ->assertSee('Seminar Proposal · Menunggu Pembimbing')
+            ->assertDontSee('Buka ruang');
 
-        // Dosen lain (S::D1) tetap tidak melihat kelompok penguji milik S::D3.
+        // Penguji 2 melihat badge Penguji 2 (Anggota) pada TAIF-1 yang baru mengajukan, tanpa akses berkas Ruang Ujian terbuka.
+        Livewire::actingAs($penguji2)
+            ->test(ExaminedGroupsPage::class)
+            ->assertSeeInOrder(['TAIF-1', 'TAIF-4'])
+            ->assertSee('Penguji 2 (Anggota)')
+            ->assertSee('Seminar Proposal · Menunggu Pembimbing')
+            ->assertSee('Menunggu jadwal')
+            ->assertDontSee('Buka ruang')
+            ->assertDontSee(route('m2.exam-room.group', ['group' => 1]));
+
+        // Dosen lain (S::D1) tetap tidak melihat kelompok penguji milik S::D3 & S::D4.
         Livewire::actingAs($pembimbingSaja)
             ->test(ExaminedGroupsPage::class)
             ->assertSee('Belum ada kelompok yang Anda uji')
@@ -133,9 +149,33 @@ describe('tampilan tabel Anak Penguji, Empty State, isolasi dosen, & simulasi br
             ->assertDontSee('TAIF-4');
     });
 
-    it('mendukung parameter URL ?simulasi=contoh, ?simulasi=terisi, dan ?simulasi=kosong untuk pengujian browser', function (): void {
+    it('mendukung parameter URL ?simulasi=penguji2, ?simulasi=contoh, ?simulasi=terisi, dan ?simulasi=kosong untuk pengujian browser', function (): void {
         $this->withoutVite();
         $penguji1 = akunUjiAnakPenguji(S::D3);
+        $penguji2 = akunUjiAnakPenguji(S::D4);
+
+        // ?simulasi=penguji2 -> persis mengikuti screenshot Mahasiswa sedang mengajukan.png (TAIF-7 & TAIF-8 sebagai Penguji 2 (Anggota))
+        $this->actingAs($penguji2)
+            ->get(route('m2.examination.index', ['simulasi' => 'penguji2']))
+            ->assertOk()
+            ->assertSee('Judul & anggota')
+            ->assertSeeInOrder([
+                'TAIF-7',
+                'Klasifikasi Berita Hoaks Berbahasa Batak Toba',
+                'Andreas Simbolon, Maria Hutabarat',
+                'Penguji 2 (Anggota)',
+                'Selasa, 12 Jan 2027 · 08.00–10.00 WIB · GD421',
+                'Seminar Proposal · Terjadwal',
+                'Data contoh',
+                'TAIF-8',
+                'Prediksi Hasil Panen Padi Berbasis Data Cuaca',
+                'Kevin Situmorang, Ruth Gultom',
+                'Penguji 2 (Anggota)',
+                'Senin, 11 Jan 2027 · 10.00–12.00 WIB · GD422',
+                'Seminar Proposal · Terjadwal',
+                'Data contoh',
+            ])
+            ->assertDontSee('Buka ruang');
 
         // ?simulasi=contoh -> persis mengikuti screenshot referensi TAIF-7 (Data contoh)
         $this->actingAs($penguji1)

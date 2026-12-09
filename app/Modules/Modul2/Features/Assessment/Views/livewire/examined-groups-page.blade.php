@@ -59,9 +59,13 @@
                                     >
                                         <span>Buka ruang</span>
                                     </a>
-                                @else
+                                @elseif ($row->isSample)
                                     <span class="inline-block max-w-[64px] text-left text-xs leading-4 text-fite-text-secondary">
                                         Data contoh
+                                    </span>
+                                @else
+                                    <span class="text-xs leading-4 text-fite-text-secondary">
+                                        Menunggu jadwal
                                     </span>
                                 @endif
                             </td>
