@@ -180,8 +180,8 @@ return [
                 ['label' => 'Ruang & Tautan Zoom', 'route' => 'm2.schedules.index', 'badge' => 'ruang_zoom'],
             ]],
             ['label' => 'Kelulusan', 'icon' => 'academic-cap', 'children' => [
-                ['label' => 'Verifikasi Artefak', 'route' => 'm2.graduation.index'],
-                ['label' => 'Penerbitan Surat', 'route' => 'm2.graduation.letters'],
+                ['label' => 'Verifikasi Artefak', 'route' => 'm2.graduation.index', 'badge' => 'verifikasi_artefak'],
+                ['label' => 'Penerbitan Surat', 'route' => 'm2.graduation.letters', 'badge' => 'penerbitan_surat'],
                 ['label' => 'Arsip Digital', 'route' => 'm2.graduation.archive'],
             ]],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],

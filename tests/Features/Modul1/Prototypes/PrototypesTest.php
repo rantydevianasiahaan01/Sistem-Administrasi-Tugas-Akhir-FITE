@@ -62,14 +62,15 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['koordinator', '/ekspor', 'Ekspor Rekap & Nilai'],
     ['mhs_kelompok', '/nilai-saya', 'Nilai & Kelulusan'],
     ['mahasiswa', '/repositori', 'Repositori TA'],
-    ['koordinator', '/kelulusan', 'Kelulusan TA'],
     // BAAF (Figma "PERUBAHAN · HTML v6" B04–B11, B16–B21)
     ['baaf', '/ringkasan-asesmen', 'Dashboard BAAF'],
     ['baaf', '/jadwal-sidang', 'Ruang & Tautan Zoom'],
     ['baaf', '/jadwal-sidang?tahap=ta1', 'Perlu ruang & tautan Zoom · Sidang TA-I'],
+    // /kelulusan dan /kelulusan/surat kini halaman asli Kelompok 5 (Kelulusan BAAF: Verifikasi Artefak, Penerbitan Surat),
+    // khusus BAAF (menu Koordinator tidak memuat Kelulusan). Rinciannya diuji di tests/Features/Modul2/Graduation/.
     ['baaf', '/kelulusan', 'Verifikasi Artefak Akhir'],
-    ['baaf', '/kelulusan?tahap=ta1', 'pantau di tab Sidang TA-II'],
-    ['baaf', '/kelulusan/surat', 'Penerbitan STMS dan Surat Keterangan Lulus TA'],
+    ['baaf', '/kelulusan?tab=seminar-proposal', 'Menunggu verifikasi artefak · Seminar Proposal'],
+    ['baaf', '/kelulusan/surat', 'Menunggu penerbitan surat'],
     ['baaf', '/kelulusan/arsip', 'TA-FITE / 2026/2027 / S1IF / TAIF-1'],
     ['baaf', '/ekspor', 'Ekspor Rekap'],
 ]);
@@ -80,6 +81,9 @@ it('peran lain ditolak (403) dan tamu diarahkan ke login', function () {
     // BAAF tidak memverifikasi berkas pengajuan dan tidak melihat nilai (Figma revisi HTML v6).
     $this->actingAs($this->users['baaf'])->get('/pengajuan-sidang')->assertForbidden();
     $this->actingAs($this->users['baaf'])->get('/nilai-akhir')->assertForbidden();
+    // Kelulusan (Verifikasi Artefak, Penerbitan Surat) hanya untuk BAAF.
+    $this->actingAs($this->users['koordinator'])->get('/kelulusan')->assertForbidden();
+    $this->actingAs($this->users['koordinator'])->get('/kelulusan/surat')->assertForbidden();
     $this->actingAs($this->users['dosen'])->get('/konfigurasi')->assertForbidden();
     auth()->logout();
     $this->get('/pengumuman')->assertRedirect('/login');
