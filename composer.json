@@ -54,6 +54,9 @@
             "Composer\\Config::disableProcessTimeout",
             "@php scripts/serve.php"
         ],
+        "cek-laptop": [
+            "@php scripts/cek-laptop.php"
+        ],
         "test": [
             "@php artisan config:clear --ansi",
             "@php artisan test"
