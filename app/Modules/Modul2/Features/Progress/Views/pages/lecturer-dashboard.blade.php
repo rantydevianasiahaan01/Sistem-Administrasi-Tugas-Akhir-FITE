@@ -9,30 +9,30 @@
 @endphp
 
 <x-layouts::app title="Dashboard Dosen">
-    <div class="mx-auto w-full max-w-[1120px] space-y-6">
+    <div class="mx-auto w-full max-w-[1056px] space-y-6">
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
             <x-ui.page-header
-                class="mb-0! max-w-[760px] flex-1 border-b-0! pb-0!"
+                class="mb-0! max-w-[808px] flex-1 border-b-0! pb-0! [&_h1]:text-2xl! [&_p]:text-sm! [&_p]:leading-5!"
                 title="Dashboard Dosen"
                 description="Satu akun dosen. Peran pembimbing atau penguji ditentukan per kelompok, sehingga tidak perlu login ulang atau berganti peran."
             />
-            <p class="shrink-0 pt-1 text-[12.5px] text-fite-text-secondary">
+            <p class="shrink-0 pt-1 text-xs text-fite-text-secondary">
                 {{ $simulated ? 'Hari ini (simulasi):' : 'Hari ini:' }}
-                <span class="font-semibold text-fite-text">{{ $todayLabel }}</span>
+                <span class="font-bold text-fite-text">{{ $todayLabel }}</span>
             </p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($kpiCards as $card)
                 <x-ui.card class="px-5 py-5">
-                    <p class="text-[12.5px] text-fite-text-secondary">{{ $card['label'] }}</p>
-                    <p class="mt-2 text-2xl font-semibold text-fite-text">{{ $card['value'] }}</p>
+                    <p class="text-xs text-fite-text-secondary">{{ $card['label'] }}</p>
+                    <p class="mt-2 text-[28px] font-semibold leading-[34px] tracking-[-0.28px] text-fite-text">{{ $card['value'] }}</p>
                 </x-ui.card>
             @endforeach
         </div>
 
         <x-ui.card class="p-6">
-            <h2 class="text-[15px] font-semibold text-fite-text">Perlu tindakan</h2>
+            <h2 class="text-lg font-semibold text-fite-text">Perlu tindakan</h2>
             <p class="mt-1 text-xs text-fite-text-secondary">Approval dan tugas yang menunggu Anda</p>
 
             @if ($actions === [])
@@ -89,7 +89,7 @@
         </x-ui.card>
 
         <x-ui.card class="p-6">
-            <h2 class="text-[15px] font-semibold text-fite-text">Sebagai pembimbing</h2>
+            <h2 class="text-lg font-semibold text-fite-text">Sebagai pembimbing</h2>
 
             @if ($supervisedGroups === [])
                 <p class="mt-3 text-sm text-fite-text-secondary">Tidak ada.</p>
@@ -133,22 +133,22 @@
         </x-ui.card>
 
         <x-ui.card class="p-6">
-            <h2 class="text-[15px] font-semibold text-fite-text">Sebagai penguji</h2>
+            <h2 class="text-lg font-semibold text-fite-text">Sebagai penguji</h2>
 
             @if ($examinedActivities === [])
                 <p class="mt-3 text-sm text-fite-text-secondary">Tidak ada.</p>
             @else
-                <ul class="mt-3 divide-y divide-fite-divider">
+                <ul class="mt-4 divide-y divide-fite-divider border-t border-fite-divider">
                     @foreach ($examinedActivities as $activity)
-                        <li class="py-3.5 first:pt-1 last:pb-0">
+                        <li class="py-3.5 last:pb-0">
                             @if ($activity['roomUrl'] !== null)
                                 <a
                                     href="{{ $activity['roomUrl'] }}"
                                     wire:navigate
-                                    class="-mx-2 flex items-start gap-3.5 rounded-lg px-2 py-1 transition-colors hover:bg-fite-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary"
+                                    class="-mx-2 flex items-start gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-fite-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary"
                                 >
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#B45309]">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#FFFBEB] text-[#B45309]">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                                             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                                         </svg>
@@ -156,7 +156,7 @@
 
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="text-sm font-semibold text-fite-text">{{ $activity['groupCode'] }}</span>
+                                            <span class="text-sm font-medium text-fite-text">{{ $activity['groupCode'] }}</span>
                                             <span class="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-medium leading-4 text-[#92400E]">
                                                 {{ $activity['roleLabel'] }}
                                             </span>
@@ -166,9 +166,9 @@
                                     </div>
                                 </a>
                             @else
-                                <div class="flex items-start gap-3.5">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#B45309]">
-                                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <div class="flex items-start gap-3">
+                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#FFFBEB] text-[#B45309]">
+                                        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
                                             <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
                                         </svg>
@@ -176,7 +176,7 @@
 
                                     <div class="min-w-0 flex-1">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            <span class="text-sm font-semibold text-fite-text">{{ $activity['groupCode'] }}</span>
+                                            <span class="text-sm font-medium text-fite-text">{{ $activity['groupCode'] }}</span>
                                             <span class="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-medium leading-4 text-[#92400E]">
                                                 {{ $activity['roleLabel'] }}
                                             </span>
