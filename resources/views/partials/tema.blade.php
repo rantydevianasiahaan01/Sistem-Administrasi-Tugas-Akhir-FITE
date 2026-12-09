@@ -21,12 +21,28 @@
             toggle() { this.set(this.isDark() ? 'light' : 'dark') },
         };
 
+        // Warna bilah atas: biru (bawaan) | merah | hitam | hijau | ungu, atribut data-warna-kepala pada <html>.
+        const WARNA = ['biru', 'merah', 'hitam', 'hijau', 'ungu'];
+        const bacaWarna = () => { try { const w = localStorage.getItem('fite.warna-kepala'); return WARNA.includes(w) ? w : 'biru' } catch (e) { return 'biru' } };
+        const terapkanWarna = (w) => { document.documentElement.dataset.warnaKepala = w };
+        window.FiteWarnaKepala = {
+            get: bacaWarna,
+            set(w) {
+                if (! WARNA.includes(w)) return;
+                try { localStorage.setItem('fite.warna-kepala', w) } catch (e) {}
+                terapkanWarna(w);
+                window.dispatchEvent(new CustomEvent('fite-warna-kepala', { detail: w }));
+            },
+        };
+        terapkanWarna(bacaWarna());
+
         terapkan(baca());
         // wire:navigate menyalin atribut <html> halaman baru (tanpa .dark). Terapkan lagi tepat saat
         // halaman ditukar (sebelum digambar) dan sesudahnya, lalu kabari tombol tema di header.
-        document.addEventListener('livewire:navigating', (e) => e.detail?.onSwap?.(() => terapkan(baca())));
+        document.addEventListener('livewire:navigating', (e) => e.detail?.onSwap?.(() => { terapkan(baca()); terapkanWarna(bacaWarna()) }));
         document.addEventListener('livewire:navigated', () => {
             terapkan(baca());
+            terapkanWarna(bacaWarna());
             window.dispatchEvent(new CustomEvent('fite-tema', { detail: baca() }));
         });
     })();

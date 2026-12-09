@@ -44,3 +44,11 @@ it('menu samping hanya menyorot satu anak: /kelulusan/arsip tidak ikut menyorot 
     $aktif = array_map('trim', $m[1]);
     expect($aktif)->toContain('Arsip Digital')->not->toContain('Verifikasi Artefak');
 });
+
+it('menu akun punya pilihan warna bilah atas (Biru, Merah, Hitam, Hijau, Ungu) seperti CIS (9 Des 2026)', function () {
+    $this->actingAs(Seed::user(AccountType::Coordinator, Seed::program('IF')))
+        ->get('/dashboard')->assertOk()
+        ->assertSee('Warna bilah atas')
+        ->assertSee("FiteWarnaKepala.set('merah')", false)->assertSee("FiteWarnaKepala.set('ungu')", false)
+        ->assertSee('bg-(--fite-kepala)', false);
+});

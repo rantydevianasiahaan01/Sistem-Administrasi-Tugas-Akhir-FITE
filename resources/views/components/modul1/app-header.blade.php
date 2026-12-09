@@ -16,7 +16,7 @@
     $periodeKoor = \App\Shared\Navigation\CurrentRole::periodeKoordinator($user);
 @endphp
 
-<header {{ $attributes->class('sticky top-0 z-40 bg-[#0066CC] text-white dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
+<header {{ $attributes->class('sticky top-0 z-40 bg-(--fite-kepala) text-white transition-colors dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
     {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
          tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
     <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-4 lg:ps-5 lg:pe-5">
@@ -120,6 +120,19 @@
                                 class="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium">
                                 <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
                             </button>
+                        @endforeach
+                    </div>
+                </div>
+                {{-- Warna bilah atas (9 Des 2026), seperti pilihan warna di CIS IT Del. --}}
+                <div class="px-3 pb-2" x-data="{ w: window.FiteWarnaKepala?.get() ?? 'biru' }" x-on:fite-warna-kepala.window="w = $event.detail">
+                    <p class="mb-2 text-xs text-fite-text-secondary">Warna bilah atas</p>
+                    <div class="flex items-center gap-2" role="radiogroup" aria-label="Warna bilah atas">
+                        @foreach (['biru' => ['#0066CC', 'Biru'], 'merah' => ['#C0392B', 'Merah'], 'hitam' => ['#1F2937', 'Hitam'], 'hijau' => ['#0F7A5C', 'Hijau'], 'ungu' => ['#5B4B9E', 'Ungu']] as $nilai => [$hex, $label])
+                            <button type="button" role="radio" title="{{ $label }}" aria-label="{{ $label }}"
+                                x-on:click="window.FiteWarnaKepala.set('{{ $nilai }}')"
+                                :aria-checked="w === '{{ $nilai }}'"
+                                :class="w === '{{ $nilai }}' ? 'ring-2 ring-offset-2 ring-fite-text dark:ring-offset-fite-card' : 'hover:scale-110'"
+                                class="size-7 rounded-md transition" style="background-color: {{ $hex }}"></button>
                         @endforeach
                     </div>
                 </div>

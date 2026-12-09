@@ -122,6 +122,14 @@ select:focus[data-flux-control] {
     --color-accent-foreground: #FFFFFF;
 }
 
+/* Warna bilah atas (header) pilihan pengguna, seperti CIS IT Del (9 Des 2026). Hanya bilah atas yang berubah;
+   mode gelap tetap biru gelap. Disimpan di localStorage 'fite.warna-kepala' (resources/views/partials/tema.blade.php). */
+:root { --fite-kepala: #0066CC; }
+:root:not(.dark)[data-warna-kepala='merah'] { --fite-kepala: #C0392B; --color-fite-header-sub: #FDE2DE; }
+:root:not(.dark)[data-warna-kepala='hitam'] { --fite-kepala: #1F2937; --color-fite-header-sub: #E5E7EB; }
+:root:not(.dark)[data-warna-kepala='hijau'] { --fite-kepala: #0F7A5C; --color-fite-header-sub: #D1FAE5; }
+:root:not(.dark)[data-warna-kepala='ungu'] { --fite-kepala: #5B4B9E; --color-fite-header-sub: #E9E5FB; }
+
 /* Warna yang ditulis langsung di view (bukan token) disesuaikan di sini. */
 .dark .bg-white { background-color: var(--color-fite-card); }
 .dark .hover\:bg-white:hover { background-color: var(--color-fite-subtle); }
