@@ -1,4 +1,4 @@
-{{-- Dashboard Mahasiswa (HTML v6 #/m2/mhs-dash), m2.overview untuk Mahasiswa. Timeline pribadi masih data contoh. --}}
+{{-- Dashboard Mahasiswa (F12.1, HTML v6 #/m2/mhs-dash), m2.overview untuk Mahasiswa. Timeline dari jendela kegiatan Modul 1. --}}
 @php
     use App\Contracts\Modul1\Groups\GroupRole;
     use App\Shared\Navigation\Menu;
@@ -16,7 +16,6 @@
             }
         }
     }
-    $timeline = [['Seminar Proposal', '4 – 22 Jan 2027', 'Sedang berjalan'], ['Sidang TA-I', '8 – 26 Feb 2027', 'Akan datang'], ['Seminar Hasil', '19 Apr – 7 Mei 2027', 'Akan datang'], ['Sidang TA-II', '31 Mei – 2 Jul 2027', 'Akan datang']];
     $positif = $nextStep !== null && in_array($nextStep['state'], ['ready', 'approved'], true);
 @endphp
 <x-layouts::app title="Dashboard Mahasiswa">
@@ -25,10 +24,20 @@
         <p class="pt-1 text-[12.5px] text-fite-text-secondary">Hari ini: <span class="font-semibold text-fite-text">{{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y') }}</span></p>
     </div>
 
-    @if ($group === null)
+    @if ($unavailable)
+        <x-ui.alert variant="warning">Data kelompok dan tahap dari Modul 1 sedang tidak tersedia. Coba muat ulang beberapa saat lagi.</x-ui.alert>
+    @elseif ($group === null)
         <x-ui.empty-state icon="user-group" title="Belum tergabung dalam kelompok TA" description="Ringkasan asesmen tersedia setelah kelompok TA dibentuk." />
     @else
-        @if ($nextStep !== null)
+        @if ($graduated)
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-6 py-5">
+                <div class="min-w-0 flex-1">
+                    <p class="text-xs font-semibold text-[#166534]">Langkah berikutnya</p>
+                    <p class="mt-1 font-semibold text-[#166534]">Selamat, Anda dinyatakan lulus TA dan siap yudisium.</p>
+                </div>
+                <x-ui.button variant="primary" :href="route('m2.graduation.mine')" wire:navigate>Buka Kelulusan &amp; Surat</x-ui.button>
+            </div>
+        @elseif ($nextStep !== null)
             <div @class([
                 'mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border px-6 py-5',
                 'border-[#BBF7D0] bg-[#F0FDF4]' => $positif,
@@ -82,23 +91,32 @@
             </x-ui.panel-table>
             <x-ui.card class="p-6">
                 <h2 class="text-[15px] font-semibold text-fite-text">Notifikasi terbaru</h2>
-                <p class="mt-3 text-sm text-fite-text-secondary">Belum ada notifikasi.</p>
+                @forelse ($notifications as $n)
+                    <div class="mt-3 flex items-start gap-3 border-t border-fite-divider pt-3 first-of-type:border-t-0">
+                        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-fite-tint text-fite-primary"><flux:icon.bell variant="mini" class="size-4" /></span>
+                        <span class="min-w-0"><span class="block text-sm font-medium text-fite-text">{{ $n['title'] }}</span><span class="block text-xs text-fite-text-secondary">{{ $n['body'] }}</span></span>
+                    </div>
+                @empty
+                    <p class="mt-3 text-sm text-fite-text-secondary">Belum ada notifikasi.</p>
+                @endforelse
             </x-ui.card>
         </div>
 
         <x-ui.card class="mt-6 p-6">
             <h2 class="text-[15px] font-semibold text-fite-text">Timeline pribadi</h2>
-            <p class="mt-1 text-xs text-fite-text-secondary">TA 2026/2027 · S1 Informatika</p>
+            @if ($period)<p class="mt-1 text-xs text-fite-text-secondary">TA {{ $period }}</p>@endif
             <ol class="mt-5 grid gap-5 sm:grid-cols-4">
-                @foreach ($timeline as $i => [$t, $tgl, $st])
+                @foreach ($timeline as $i => $t)
                     <li>
                         <div class="flex items-center gap-3">
-                            <span @class(['flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold', 'bg-fite-primary text-white' => $i === 0, 'bg-fite-subtle text-fite-text-secondary' => $i > 0])>{{ $i + 1 }}</span>
-                            @unless ($loop->last)<span class="h-px flex-1 bg-fite-divider"></span>@endunless
+                            <span @class(['flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                                'bg-fite-success text-white' => $t['state'] === 'done', 'bg-fite-primary text-white' => $t['state'] === 'active',
+                                'bg-fite-subtle text-fite-text-secondary' => $t['state'] === 'upcoming'])>{{ $t['state'] === 'done' ? '✓' : $i + 1 }}</span>
+                            @unless ($loop->last)<span @class(['h-px flex-1', 'bg-fite-success' => $t['state'] === 'done', 'bg-fite-divider' => $t['state'] !== 'done'])></span>@endunless
                         </div>
-                        <p class="mt-3 text-sm font-medium text-fite-text">{{ $t }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $tgl }}</p>
-                        <p @class(['text-xs', 'text-fite-primary' => $i === 0, 'text-fite-text-secondary' => $i > 0])>{{ $st }}</p>
+                        <p class="mt-3 text-sm font-medium text-fite-text">{{ $t['name'] }}</p>
+                        <p class="text-xs text-fite-text-secondary">{{ $t['dates'] }}</p>
+                        <p @class(['text-xs', 'text-fite-success' => $t['state'] === 'done', 'text-fite-primary' => $t['state'] === 'active', 'text-fite-text-secondary' => $t['state'] === 'upcoming'])>{{ $t['status'] }}</p>
                     </li>
                 @endforeach
             </ol>
