@@ -50,5 +50,5 @@ it('menu akun punya pilihan warna bilah atas (Biru, Merah, Hitam, Hijau, Ungu) s
         ->get('/dashboard')->assertOk()
         ->assertSee('Warna bilah atas')
         ->assertSee("FiteWarnaKepala.set('merah')", false)->assertSee("FiteWarnaKepala.set('ungu')", false)
-        ->assertSee('bg-(--fite-kepala)', false);
+        ->assertSee('var(--fite-kepala, #0066CC)', false);
 });

@@ -15,6 +15,7 @@
                 try { localStorage.setItem('fite.tema', t) } catch (e) {}
                 document.documentElement.classList.add('tema-transisi');
                 terapkan(t);
+                terapkanWarna(bacaWarna());
                 setTimeout(() => document.documentElement.classList.remove('tema-transisi'), 250);
                 window.dispatchEvent(new CustomEvent('fite-tema', { detail: t }));
             },
@@ -24,7 +25,16 @@
         // Warna bilah atas: biru (bawaan) | merah | hitam | hijau | ungu, atribut data-warna-kepala pada <html>.
         const WARNA = ['biru', 'merah', 'hitam', 'hijau', 'ungu'];
         const bacaWarna = () => { try { const w = localStorage.getItem('fite.warna-kepala'); return WARNA.includes(w) ? w : 'biru' } catch (e) { return 'biru' } };
-        const terapkanWarna = (w) => { document.documentElement.dataset.warnaKepala = w };
+        // Warna dipasang langsung sebagai variabel --fite-kepala pada <html> (tidak bergantung pada hasil build CSS).
+        // Mode gelap selalu biru gelap.
+        const HEX = { biru: ['#0066CC', '#DBEAFE'], merah: ['#C0392B', '#FDE2DE'], hitam: ['#1F2937', '#E5E7EB'], hijau: ['#0F7A5C', '#D1FAE5'], ungu: ['#5B4B9E', '#E9E5FB'] };
+        const terapkanWarna = (w) => {
+            const html = document.documentElement;
+            html.dataset.warnaKepala = w;
+            const gelap = html.classList.contains('dark');
+            html.style.setProperty('--fite-kepala', gelap ? '#0C2A4D' : HEX[w][0]);
+            gelap ? html.style.removeProperty('--color-fite-header-sub') : html.style.setProperty('--color-fite-header-sub', HEX[w][1]);
+        };
         window.FiteWarnaKepala = {
             get: bacaWarna,
             set(w) {
@@ -34,9 +44,8 @@
                 window.dispatchEvent(new CustomEvent('fite-warna-kepala', { detail: w }));
             },
         };
-        terapkanWarna(bacaWarna());
-
         terapkan(baca());
+        terapkanWarna(bacaWarna());
         // wire:navigate menyalin atribut <html> halaman baru (tanpa .dark). Terapkan lagi tepat saat
         // halaman ditukar (sebelum digambar) dan sesudahnya, lalu kabari tombol tema di header.
         document.addEventListener('livewire:navigating', (e) => e.detail?.onSwap?.(() => { terapkan(baca()); terapkanWarna(bacaWarna()) }));

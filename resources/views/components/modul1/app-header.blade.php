@@ -16,7 +16,8 @@
     $periodeKoor = \App\Shared\Navigation\CurrentRole::periodeKoordinator($user);
 @endphp
 
-<header {{ $attributes->class('sticky top-0 z-40 bg-(--fite-kepala) text-white transition-colors dark:bg-[#0C2A4D] dark:shadow-[0_1px_0_#1E3A5F]') }}>
+{{-- Warna bilah atas dari variabel --fite-kepala (dipasang partials/tema; mode gelap biru gelap). --}}
+<header {{ $attributes->class('sticky top-0 z-40 text-white transition-colors dark:shadow-[0_1px_0_#1E3A5F]') }} style="background-color: var(--fite-kepala, #0066CC)">
     {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
          tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
     <div class="flex h-16 items-center gap-2 px-4 lg:h-[72px] lg:gap-4 lg:ps-5 lg:pe-5">
@@ -114,12 +115,14 @@
                     <p class="mb-2 text-xs text-fite-text-secondary">Tampilan</p>
                     <div class="grid grid-cols-2 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
                         @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap']] as $nilai => [$ikon, $label])
-                            <button type="button" role="radio" x-on:click="window.FiteTema.set('{{ $nilai }}')"
+                            {{-- Bukan <button>: Flux menjadikan setiap tombol di dalam menu "menuitem" yang menutup menu saat diklik. --}}
+                            <div role="radio" tabindex="0" x-on:click.stop="window.FiteTema.set('{{ $nilai }}')"
+                                x-on:keydown.enter.prevent.stop="window.FiteTema.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteTema.set('{{ $nilai }}')"
                                 :aria-checked="t === '{{ $nilai }}'"
                                 :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"
-                                class="flex flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium">
+                                class="flex cursor-pointer select-none flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-fite-primary">
                                 <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
-                            </button>
+                            </div>
                         @endforeach
                     </div>
                 </div>
@@ -128,11 +131,12 @@
                     <p class="mb-2 text-xs text-fite-text-secondary">Warna bilah atas</p>
                     <div class="flex items-center gap-2" role="radiogroup" aria-label="Warna bilah atas">
                         @foreach (['biru' => ['#0066CC', 'Biru'], 'merah' => ['#C0392B', 'Merah'], 'hitam' => ['#1F2937', 'Hitam'], 'hijau' => ['#0F7A5C', 'Hijau'], 'ungu' => ['#5B4B9E', 'Ungu']] as $nilai => [$hex, $label])
-                            <button type="button" role="radio" title="{{ $label }}" aria-label="{{ $label }}"
-                                x-on:click="window.FiteWarnaKepala.set('{{ $nilai }}')"
+                            <div role="radio" tabindex="0" title="{{ $label }}" aria-label="{{ $label }}"
+                                x-on:click.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
+                                x-on:keydown.enter.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
                                 :aria-checked="w === '{{ $nilai }}'"
                                 :class="w === '{{ $nilai }}' ? 'ring-2 ring-offset-2 ring-fite-text dark:ring-offset-fite-card' : 'hover:scale-110'"
-                                class="size-7 rounded-md transition" style="background-color: {{ $hex }}"></button>
+                                class="size-7 cursor-pointer rounded-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary" style="background-color: {{ $hex }}"></div>
                         @endforeach
                     </div>
                 </div>
