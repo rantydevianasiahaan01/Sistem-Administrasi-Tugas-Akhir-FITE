@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Shared\Support\FilesystemLokal;
 use App\Shared\Support\ServerLokal;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
         // berubah selama server berjalan, jadi tanggal berkas Blade tidak perlu diperiksa di setiap klik.
         if (ServerLokal::modeCepat()) {
             config(['view.check_cache_timestamps' => false]);
+            $this->app->singleton('files', fn () => new FilesystemLokal);
         }
     }
 

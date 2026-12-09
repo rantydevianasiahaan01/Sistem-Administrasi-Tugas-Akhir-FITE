@@ -33,7 +33,7 @@ final class ServerLokal
             'opcache.validate_timestamps='.($pantauKode ? '1' : '0'),
             'opcache.revalidate_freq=1',
             'opcache.memory_consumption=256',
-            'opcache.interned_strings_buffer=32',
+            'opcache.interned_strings_buffer=64',
             'opcache.max_accelerated_files=30000',
             'realpath_cache_size=4096K',
             'realpath_cache_ttl=600',

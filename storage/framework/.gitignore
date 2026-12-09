@@ -8,3 +8,5 @@ routes.scanned.php
 schedule-*
 services.json
 server-lokal.php
+peta-fitur-*.php
+berkas-terpakai.txt

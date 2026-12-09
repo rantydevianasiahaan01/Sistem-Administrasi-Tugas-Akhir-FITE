@@ -105,8 +105,9 @@ if (! isset($opt['env-asli'])) {
     }
 }
 
-// 4. Bersihkan cache lama lalu siapkan cache tampilan (Blade) sekali di awal.
+// 4. Bersihkan cache lama (termasuk peta fitur Modul 1 dari Modul1ServiceProvider) lalu siapkan cache tampilan.
 $tulis('- Menyiapkan cache aplikasi ...');
+@unlink($root.'/storage/framework/peta-fitur-modul1.php');
 passthru(escapeshellarg($php).' artisan optimize:clear --ansi');
 passthru(escapeshellarg($php).' artisan view:cache --ansi');
 
@@ -140,5 +141,40 @@ $tulis('Setiap klik dicatat di bawah: hijau < 400 ms, kuning < 1 detik, merah >=
 $tulis('');
 
 chdir($root.'/public');
-passthru(escapeshellarg($php).$args.' -q -S '.escapeshellarg("$host:$port").' '.escapeshellarg($router), $kode);
-exit($kode);
+$perintah = escapeshellarg($php).$args.' -q -S '.escapeshellarg("$host:$port").' '.escapeshellarg($router);
+
+// 5. Jalankan server, lalu panaskan OPcache sekali (lihat router.php). Bila gagal dengan cara apa pun, server
+//    dijalankan seperti biasa tanpa pemanasan.
+$proses = function_exists('proc_open') && $opcache
+    ? @proc_open($perintah, [0 => STDIN, 1 => STDOUT, 2 => STDERR], $pipa)
+    : false;
+if (! is_resource($proses)) {
+    passthru($perintah, $kode);
+    exit($kode);
+}
+$siap = false;
+for ($i = 0; $i < 100 && ! $siap; $i++) {
+    usleep(100_000);
+    $soket = @fsockopen($host, (int) $port, $errno, $errstr, 0.5);
+    if ($soket !== false) {
+        fclose($soket);
+        $siap = true;
+    }
+}
+if ($siap) {
+    $tulis('- Memanaskan server (sekali, agar klik pertama tidak lambat). Tunggu tulisan "Server siap" ...');
+    $hasil = @file_get_contents("http://$host:$port/__fite/hangatkan", false, stream_context_create(['http' => ['timeout' => 300]]));
+    if (is_string($hasil) && preg_match('/^(\d+) (\d+)$/', $hasil, $m) === 1) {
+        $tulis(sprintf('- Server siap: %s berkas PHP dimuat ke memori dalam %.1f detik. Silakan buka peramban.', $m[1], $m[2] / 1000));
+    } else {
+        $tulis('- Pemanasan dilewati. Server tetap berjalan; klik pertama di setiap halaman mungkin agak lambat.');
+    }
+    $tulis('');
+}
+$status = proc_get_status($proses);
+if (! $status['running']) {
+    $tulis('- Server berhenti saat pemanasan; dijalankan ulang tanpa pemanasan ...');
+    passthru($perintah, $kode);
+    exit($kode);
+}
+exit(proc_close($proses));

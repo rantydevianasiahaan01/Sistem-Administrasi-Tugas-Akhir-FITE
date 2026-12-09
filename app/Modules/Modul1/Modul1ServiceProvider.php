@@ -6,6 +6,7 @@ namespace App\Modules\Modul1;
 
 use App\Shared\Http\Middleware\EnsureAccountIsActive;
 use App\Shared\Http\Middleware\EnsurePasswordIsChanged;
+use App\Shared\Support\ServerLokal;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
@@ -50,12 +51,11 @@ final class Modul1ServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        foreach ($this->featureDirs() as $dir) {
-            $file = "$dir/bindings.php";
-            if (! is_file($file)) {
+        foreach ($this->features() as $dir => $ada) {
+            if (! $ada['bindings']) {
                 continue;
             }
-            $b = require $file;
+            $b = require "$dir/bindings.php";
             $this->featureBindings[] = $b;
             foreach ($b['bind'] ?? [] as $abstract => $concrete) {
                 $this->app->bind($abstract, $concrete);
@@ -85,13 +85,13 @@ final class Modul1ServiceProvider extends ServiceProvider
             }
         }
 
-        foreach ($this->featureDirs() as $dir) {
+        foreach ($this->features() as $dir => $ada) {
             $slug = Str::kebab(basename($dir));
 
-            if (is_dir("$dir/Views")) {
+            if ($ada['views']) {
                 $this->loadViewsFrom("$dir/Views", "modul1-$slug");
             }
-            if (is_dir("$dir/Livewire")) {
+            if ($ada['livewire']) {
                 // <livewire:modul1-<slug>::nama-komponen /> → Features\<Fitur>\Livewire\NamaKomponen
                 Livewire::addNamespace(
                     "modul1-$slug",
@@ -103,15 +103,15 @@ final class Modul1ServiceProvider extends ServiceProvider
             if ($this->app->routesAreCached()) {
                 continue;
             }
-            if (is_file("$dir/routes/web.php")) {
+            if ($ada['web']) {
                 // Halaman yang butuh login menambahkan ->middleware('auth')
                 Route::middleware(self::WEB)->name('m1.')->group("$dir/routes/web.php");
             }
-            if (is_file("$dir/routes/api.guest.php")) {
+            if ($ada['api_guest']) {
                 Route::middleware(self::API_GUEST)->prefix('api/v1')->name('api.v1.m1.')
                     ->group("$dir/routes/api.guest.php");
             }
-            if (is_file("$dir/routes/api.php")) {
+            if ($ada['api']) {
                 Route::middleware(self::API)
                     ->prefix('api/v1')->name('api.v1.m1.')
                     ->group("$dir/routes/api.php");
@@ -119,9 +119,37 @@ final class Modul1ServiceProvider extends ServiceProvider
         }
     }
 
-    /** @return list<string> */
-    private function featureDirs(): array
+    /**
+     * Folder fitur beserta berkas yang dimilikinya.
+     *
+     * Server lokal mode cepat (composer run serve) menyimpan peta ini di storage/framework/peta-fitur-modul1.php
+     * (dibuat ulang setiap server dijalankan), sehingga ±170 pemeriksaan berkas/folder per klik tidak diulang;
+     * di Windows setiap pemeriksaan ikut dipindai antivirus. Di produksi dan pengujian selalu dihitung langsung.
+     *
+     * @return array<string, array{bindings: bool, views: bool, livewire: bool, web: bool, api_guest: bool, api: bool}>
+     */
+    private function features(): array
     {
-        return glob(__DIR__.'/Features/*', GLOB_ONLYDIR) ?: [];
+        $peta = storage_path('framework/peta-fitur-modul1.php');
+        if (ServerLokal::modeCepat() && is_array($tersimpan = @include $peta)) {
+            return $tersimpan;
+        }
+
+        $hasil = [];
+        foreach (glob(__DIR__.'/Features/*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $hasil[$dir] = [
+                'bindings' => is_file("$dir/bindings.php"),
+                'views' => is_dir("$dir/Views"),
+                'livewire' => is_dir("$dir/Livewire"),
+                'web' => is_file("$dir/routes/web.php"),
+                'api_guest' => is_file("$dir/routes/api.guest.php"),
+                'api' => is_file("$dir/routes/api.php"),
+            ];
+        }
+        if (ServerLokal::modeCepat()) {
+            @file_put_contents($peta, '<?php return '.var_export($hasil, true).';'.PHP_EOL, LOCK_EX);
+        }
+
+        return $hasil;
     }
 }
