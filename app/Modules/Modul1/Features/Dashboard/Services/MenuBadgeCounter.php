@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
+use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Scheduling\Services\BaafScheduleService;
 use App\Modules\Modul2\Features\Scheduling\Services\CoordinatorScheduleService;
@@ -36,6 +38,9 @@ use Throwable;
  * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
  *                             (layanan Modul 2 F06.1, Kelompok 5; dihitung hanya bila layanannya tersedia)
  * - mahasiswa.revisi        : 1 bila kelompok masih harus mengunggah revisi (Modul 2 F09.2, PR #71)
+ * - mahasiswa.artefak       : 1 bila checklist artefak akhir prodi masih harus diunggah/dikirim (Modul 2 F11.1,
+ *                             ArtifactWorkspace::needsActionFor)
+ * - mahasiswa.kelulusan_terkunci : 1 selama belum ada STMS/SKL terbit; dipakai kunci 'lock' menu Kelulusan & Surat (F11.3/F11.4)
  * - dosen.persetujuan       : pengajuan seminar/sidang yang menunggu persetujuan pembimbing (Modul 2 F06.3, PR #69)
  * - dosen.revisi_dosen      : revisi yang menunggu keputusan dosen (Modul 2 F09.3, RevisionWorkspace::pendingCountFor)
  */
@@ -104,7 +109,8 @@ final class MenuBadgeCounter implements MenuBadgeSource
         $period = $user->study_program_id === null ? null : $this->periods->activePeriod($user->study_program_id);
 
         return ($period === null ? [] : ['pendaftaran' => $this->registrations->statusOf($user->id, $period->id) === 'needs_fix' ? 1 : 0])
-            + ['ajuan' => $this->ajuan($user), 'revisi' => $this->revisi($user)];
+            + ['ajuan' => $this->ajuan($user), 'revisi' => $this->revisi($user)]
+            + $this->kelulusan($user);
     }
 
     /** Sama dengan sidebar Kelompok 5 (PR #69): SubmissionService::supervisorPendingCount. */
@@ -178,6 +184,26 @@ final class MenuBadgeCounter implements MenuBadgeSource
                 || $existing?->status === SubmissionStatus::Rejected) ? 1 : 0;
         } catch (Throwable) {
             return 0;
+        }
+    }
+
+    /**
+     * Lencana Artefak Akhir dan gembok Kelulusan & Surat (Modul 2 M11, Kelompok 5).
+     *
+     * @return array<string, int>
+     */
+    private function kelulusan(User $user): array
+    {
+        if (! class_exists(ArtifactWorkspace::class) || ! class_exists(GraduationOverview::class)) {
+            return [];
+        }
+        try {
+            return [
+                'artefak' => app(ArtifactWorkspace::class)->needsActionFor($user),
+                'kelulusan_terkunci' => app(GraduationOverview::class)->hasLetter($user->id) ? 0 : 1,
+            ];
+        } catch (Throwable) {
+            return [];
         }
     }
 
