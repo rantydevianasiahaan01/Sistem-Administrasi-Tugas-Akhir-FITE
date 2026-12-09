@@ -29,7 +29,7 @@
         // [terang, teks sekunder terang, gelap]: mode gelap memakai versi gelap dari warna yang dipilih.
         const HEX = {
             biru: ['#0066CC', '#DBEAFE', '#0C2A4D'],
-            merah: ['#C0392B', '#FDE2DE', '#5C1A15'],
+            merah: ['#C0392B', '#FEECE9', '#5C1A15'],
             hitam: ['#1F2937', '#E5E7EB', '#0B1220'],
             hijau: ['#0F7A5C', '#D1FAE5', '#0A3D2F'],
             ungu: ['#5B4B9E', '#E9E5FB', '#2E2654'],
