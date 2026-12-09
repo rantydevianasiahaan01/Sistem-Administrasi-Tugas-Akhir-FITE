@@ -151,11 +151,11 @@ final class ExamRoomPage extends Component
             }
         }
 
-        // Nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal memperbaiki lalu mengirim ulang.
+        // Draf (AC-F08.4-04) dan nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal melanjutkan lalu mengirim.
         if ($this->scheduleId > 0 && config('modul1.contracts') !== 'fake') {
             foreach ($scores->sheets($this->scheduleId, (int) auth()->id()) as $byStudent) {
                 foreach ($byStudent as $studentId => $sheet) {
-                    if ($sheet['status'] !== ScoreLockStatus::Unlocked) {
+                    if (! in_array($sheet['status'], [ScoreLockStatus::Unlocked, ScoreLockStatus::Draft], true)) {
                         continue;
                     }
 
@@ -589,6 +589,28 @@ final class ExamRoomPage extends Component
 
         $this->resetValidation();
         $this->berhasil = 'Nilai dan fakta terkirim dan terkunci.';
+    }
+
+    /** Simpan isian rubrik sebagai draf tanpa mengirim dan mengunci (AC-F08.4-04). */
+    public function simpanDraf(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
+    {
+        $this->galatNilai = null;
+        $this->berhasil = null;
+        $room = $this->room($workspace);
+        $role = (string) $this->role($workspace);
+        $bagian = $scores->sections($room, $role);
+        abort_if($bagian === [], 403, 'Anda tidak menilai rubrik pada tahap ini.');
+
+        try {
+            $scores->saveDraft($room, $bagian, $role, (int) auth()->id(), $scores->students($room['groupId']), $this->nilai, $this->fakta);
+        } catch (RuleViolationException $e) {
+            $this->galatNilai = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
+
+            return;
+        }
+
+        $this->resetValidation();
+        $this->berhasil = 'Draf tersimpan. Nilai belum dikirim dan belum terkunci.';
     }
 
     /** Isi contoh nilai dan fakta (hanya demo lokal). */

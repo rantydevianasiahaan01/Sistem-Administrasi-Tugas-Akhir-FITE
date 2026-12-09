@@ -115,12 +115,16 @@
 
         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             @if ($bisaIsi)
+                <button type="button" wire:click="simpanDraf" wire:loading.attr="disabled" wire:target="simpanDraf"
+                    class="inline-flex h-11 items-center gap-2 rounded-lg border border-[#0066CC] bg-white px-5 text-sm font-semibold text-[#0066CC] hover:bg-fite-tint focus:outline-2 focus:outline-offset-2 focus:outline-fite-primary disabled:opacity-60">
+                    Simpan sebagai draf
+                </button>
                 <button type="button" wire:click="kirimNilai" wire:loading.attr="disabled" wire:target="kirimNilai"
                     wire:confirm="Nilai dan fakta yang dikirim akan terkunci. Lanjutkan?"
                     class="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0066CC] px-5 text-sm font-semibold text-white hover:bg-fite-primary-dark focus:outline-2 focus:outline-offset-2 focus:outline-fite-primary disabled:opacity-60">
                     <img src="{{ $ikon('kunci') }}" alt="" class="size-5 brightness-0 invert">Kirim &amp; kunci nilai
                 </button>
-                <span class="text-xs text-fite-text-secondary">Nilai yang sudah dikirim terkunci; hanya Koordinator TA yang dapat membuka kuncinya.</span>
+                <span class="text-xs text-fite-text-secondary">Draf boleh belum lengkap dan tidak terkunci. Nilai yang sudah dikirim terkunci; hanya Koordinator TA yang dapat membuka kuncinya.</span>
             @elseif ($terkunci)
                 <span class="text-xs text-fite-text-secondary">Nilai sudah dikirim dan terkunci; hanya Koordinator TA yang dapat membuka kuncinya.</span>
             @else
