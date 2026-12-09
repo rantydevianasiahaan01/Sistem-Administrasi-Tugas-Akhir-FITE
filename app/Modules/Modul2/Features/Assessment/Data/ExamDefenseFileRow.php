@@ -20,6 +20,12 @@ final readonly class ExamDefenseFileRow
         public bool $previewed = false,
     ) {}
 
+    /** Berkas sudah diunggah sehingga dapat dipratinjau; false bila belum diunggah di Modul 1. */
+    public function isAvailable(): bool
+    {
+        return $this->fileId !== null;
+    }
+
     public function subtitle(): string
     {
         $parts = array_values(array_filter([

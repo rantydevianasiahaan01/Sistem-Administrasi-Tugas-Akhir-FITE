@@ -28,7 +28,7 @@
 @else
     {{-- Kondisi 2: Sudah Diajukan (Daftar 7 Berkas Read-Only + Audit Trail) --}}
     @php
-        $totalBerkasSidang = count($berkasSidang);
+        $totalBerkasSidang = count(array_filter($berkasSidang, static fn ($f): bool => $f->isAvailable()));
         $semuaDipratinjau = $totalBerkasSidang > 0 && $jumlahBerkasDipratinjau === $totalBerkasSidang;
     @endphp
     <section class="{{ $kartu }} p-5 sm:p-6" aria-labelledby="judul-berkas-sidang">
@@ -69,6 +69,9 @@
                         </p>
                     </div>
 
+                    @if (! $item->isAvailable())
+                        <span class="{{ $chip }} shrink-0 bg-[#FFFBEB] text-[#92400E]">Belum diunggah</span>
+                    @else
                     <button
                         type="button"
                         wire:click="bukaPratinjauBerkasSidang('{{ $item->key }}')"
@@ -81,6 +84,7 @@
                         <img src="{{ $ikon('lihat') }}" alt="" class="size-4">
                         <span>{{ $item->previewed ? 'Tinjau ulang' : 'Pratinjau' }}</span>
                     </button>
+                    @endif
                 </div>
             @endforeach
         </div>
