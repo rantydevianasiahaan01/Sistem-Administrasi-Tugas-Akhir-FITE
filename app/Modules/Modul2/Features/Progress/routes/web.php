@@ -11,3 +11,8 @@ Route::middleware(['auth', 'role:mahasiswa|dosen|koordinator|baaf'])->group(func
     // Ringkasan Asesmen: Dashboard BAAF asli (Figma B04); peran lain sementara memakai tampilan prototipe Modul 1.
     Route::get('ringkasan-asesmen', AssessmentOverviewController::class)->name('overview');
 });
+
+// Monitoring & Statistik Koordinator TA (F12.6, Figma K16).
+Route::middleware(['auth', 'role:koordinator'])->group(function () {
+    Route::view('laporan', 'modul2-progress::pages.statistics')->name('reports');
+});
