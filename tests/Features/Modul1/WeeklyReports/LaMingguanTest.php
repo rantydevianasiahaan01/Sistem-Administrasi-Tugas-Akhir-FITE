@@ -240,9 +240,9 @@ it('Pemantauan tanpa kotak "Aturan aktif"; kartu ringkasan menyaring status; ten
         ->call('saring', 'tidak_aktif')->call('resetFilter')->assertSet('status', '')->assertSet('pembimbing', '');
 });
 
-it('Beranda Koordinator menampilkan kesehatan bimbingan, alur mahasiswa, dan beban pembimbing (revisi 8 Des 2026)', function () {
+it('Beranda Koordinator kembali ke tampilan formal: daftar tindakan saja, tanpa panel tambahan (revisi 9 Des 2026)', function () {
     $this->actingAs($this->koor)->get('/dashboard')->assertOk()
-        ->assertSee('Kesehatan bimbingan')->assertSee('Paling lama tanpa aktivitas')->assertSee('TAIF-3')
-        ->assertSee('Alur mahasiswa periode ini')->assertSee('Bimbingan aktif')
-        ->assertSee('Beban pembimbing')->assertSee($this->p1->name);
+        ->assertSee('Beranda · Koordinator TA')->assertSee('Perlu tindakan Anda')->assertSee('Seminar & Sidang · perlu tindakan')
+        ->assertSee('Validasi MoM, LA & LA MoM')
+        ->assertDontSee('Kesehatan bimbingan')->assertDontSee('Alur mahasiswa periode ini')->assertDontSee('Beban pembimbing');
 });
