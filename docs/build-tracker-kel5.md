@@ -340,3 +340,4 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F08.9` 🟡: halaman Kunci Nilai Koordinator TA, buka kunci dengan alasan dan jejak audit, penilai dapat kirim ulang |
 | 6 Des 2026 | `F09.4` 🟡: pemeriksaan harian tenggat revisi (pengingat ke mahasiswa, eskalasi ke Ketua Sidang, catatan `revision_notifications`, coba ulang bila gagal) + tanda "Lewat tenggat"; 279 tes Modul 2 lolos |
 | 8 Des 2026 | Perbaikan `F08.4`/`F08.7`: total nilai pada form rubrik tidak dihitung ulang saat satu nilai diubah (Livewire 4 memerlukan `wire:model.live.blur`); 13 tes rubrik lolos |
+| 9 Des 2026 | `F08.4` AC-F08.4-04: tombol "Simpan sebagai draf" pada form rubrik (`ExamScoreWorkspace::saveDraft`, `ExamRoomPage::simpanDraf`); draf boleh belum lengkap, tidak terkunci, dimuat kembali saat halaman dibuka; 4 tes baru, 143 tes Assessment lolos |

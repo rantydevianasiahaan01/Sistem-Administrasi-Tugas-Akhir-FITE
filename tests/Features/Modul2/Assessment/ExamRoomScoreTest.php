@@ -231,3 +231,76 @@ it('menolak kiriman setelah sidang ditutup oleh keputusan', function (): void {
 
     expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
 });
+
+// AC-F08.4-04: simpan sebagai draf.
+it('menyimpan isian rubrik sebagai draf tanpa mengunci dan memuatnya kembali saat halaman dibuka ulang', function (): void {
+    $ruang = ruangRubrik();
+    $mahasiswa = $ruang['students'][0];
+    $butir = $ruang['items'][0];
+    $lainnya = $ruang['items'][1];
+
+    halamanNilai($ruang)
+        ->assertSee('Simpan sebagai draf')
+        ->set("nilai.{$mahasiswa}.{$butir}", 77.5)
+        ->set("fakta.{$mahasiswa}.{$butir}", 'Baru sebagian.')
+        ->call('simpanDraf')
+        ->assertSee('Draf tersimpan');
+
+    $lembar = ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->where('student_id', $mahasiswa)->first();
+    expect($lembar->status)->toBe(ScoreLockStatus::Draft)
+        ->and($lembar->submitted_at)->toBeNull()
+        ->and($lembar->total_score)->toBeNull()
+        ->and(ScoreItem::query()->where('score_sheet_id', $lembar->id)->count())->toBe(1);
+
+    // Dibuka ulang: isian draf terisi kembali, butir lain tetap kosong, dan form masih bisa diedit.
+    halamanNilai($ruang)
+        ->assertSet("nilai.{$mahasiswa}.{$butir}", 77.5)
+        ->assertSet("fakta.{$mahasiswa}.{$butir}", 'Baru sebagian.')
+        ->assertSet("nilai.{$mahasiswa}.{$lainnya}", null)
+        ->assertSee('Kirim &amp; kunci nilai', false);
+
+    // Draf tidak dihitung sebagai nilai terkirim.
+    expect(DB::table('score_sheets')->where('assessment_schedule_id', $ruang['r']['scheduleId'])->where('status', 'locked')->count())->toBe(0);
+});
+
+it('menolak draf dengan nilai di luar rentang 0–100 dan tidak menyimpan apa pun', function (): void {
+    $ruang = ruangRubrik();
+    $mahasiswa = $ruang['students'][0];
+    $butir = $ruang['items'][0];
+
+    halamanNilai($ruang)
+        ->set("nilai.{$mahasiswa}.{$butir}", 130)
+        ->call('simpanDraf')
+        ->assertHasErrors(["nilai.{$mahasiswa}.{$butir}"]);
+
+    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
+});
+
+it('tidak membuat lembar bila draf kosong dan menghapus draf yang dikosongkan', function (): void {
+    $ruang = ruangRubrik();
+    $mahasiswa = $ruang['students'][0];
+    $butir = $ruang['items'][0];
+
+    halamanNilai($ruang)->call('simpanDraf')->assertSee('Draf tersimpan');
+    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
+
+    halamanNilai($ruang)->set("nilai.{$mahasiswa}.{$butir}", 60)->call('simpanDraf');
+    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(1);
+
+    halamanNilai($ruang)->set("nilai.{$mahasiswa}.{$butir}", null)->set("fakta.{$mahasiswa}.{$butir}", '')->call('simpanDraf');
+    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
+});
+
+it('mengunci draf saat nilai dilengkapi dan dikirim, lalu menolak draf pada lembar terkunci', function (): void {
+    $ruang = ruangRubrik();
+    $mahasiswa = $ruang['students'][0];
+    $butir = $ruang['items'][0];
+
+    halamanNilai($ruang)->set("nilai.{$mahasiswa}.{$butir}", 70)->call('simpanDraf');
+
+    $halaman = isiNilai(halamanNilai($ruang), $ruang, 90)->call('kirimNilai')->assertSee('terkirim dan terkunci');
+    expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->where('status', 'locked')->count())->toBe(count($ruang['students']));
+
+    $halaman->set("nilai.{$mahasiswa}.{$butir}", 10)->call('simpanDraf');
+    expect((float) ScoreItem::query()->whereHas('sheet', fn ($q) => $q->where('student_id', $mahasiswa)->where('assessment_schedule_id', $ruang['r']['scheduleId']))->where('assessment_component_id', $butir)->value('score'))->toBe(90.0);
+});
