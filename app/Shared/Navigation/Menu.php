@@ -41,6 +41,13 @@ final class Menu
                     if ($children === []) {
                         return null; // semua anak disembunyikan Gate
                     }
+                    // Satu anak saja yang aktif: bila halaman yang dibuka cocok persis dengan rute salah satu anak
+                    // (mis. /kelulusan/arsip = m2.graduation.archive), anak lain yang hanya cocok lewat pola
+                    // "*.index → *.*" (Verifikasi Artefak = m2.graduation.index) tidak ikut disorot.
+                    $persis = collect($children)->contains(fn ($c) => $c['ready'] && request()->routeIs($c['route']));
+                    if ($persis) {
+                        $children = array_map(fn ($c) => ['current' => $c['current'] && request()->routeIs($c['route'])] + $c, $children);
+                    }
                     // Grup tetap aktif bila halaman anaknya sedang dibuka, walau anak itu tampil tergembok.
                     $current = collect($children)->contains('current', true);
                     // 'lock' => kunci lencana: anak tampil redup + gembok selama sumber lencana memberi angka > 0

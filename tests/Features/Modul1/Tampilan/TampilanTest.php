@@ -36,3 +36,11 @@ it('halaman 404 dan 403 memakai tampilan bermerek', function () {
     $this->actingAs(Seed::user(AccountType::Student, Seed::program('IF')))
         ->get('/nilai-akhir')->assertForbidden()->assertSee('Akses ditolak');
 });
+
+it('menu samping hanya menyorot satu anak: /kelulusan/arsip tidak ikut menyorot Verifikasi Artefak (9 Des 2026)', function () {
+    $html = $this->actingAs(Seed::user(AccountType::Baaf))->get('/kelulusan/arsip')->assertOk()->getContent();
+
+    preg_match_all('/<a[^>]*aria-current="page"[^>]*>\s*(?:<[^>]+>\s*)*([^<]+)/', $html, $m);
+    $aktif = array_map('trim', $m[1]);
+    expect($aktif)->toContain('Arsip Digital')->not->toContain('Verifikasi Artefak');
+});
