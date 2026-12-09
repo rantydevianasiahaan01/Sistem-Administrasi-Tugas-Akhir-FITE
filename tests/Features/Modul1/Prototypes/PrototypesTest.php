@@ -37,8 +37,9 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['mhs_kelompok', '/jadwal-sidang', 'Jadwal Seminar/Sidang'],
     ['mhs_kelompok', '/ringkasan-asesmen', 'Dashboard Mahasiswa'],
     ['mhs_kelompok', '/revisi-saya', 'Belum ada revisi'],
-    ['mhs_kelompok', '/artefak-akhir', 'Checklist artefak akhir · S1IF'],
-    ['mhs_kelompok', '/kelulusan-saya', 'Surat Keterangan Lulus Tugas Akhir'],
+    // /artefak-akhir dan /kelulusan-saya kini halaman asli Kelompok 5 (F11.1, F11.3–F11.5, Figma M11).
+    // Rinciannya diuji di tests/Features/Modul2/Graduation/.
+    ['mhs_kelompok', '/artefak-akhir', 'Checklist artefak akhir ·'],
     ['dosen', '/ringkasan-asesmen', 'Dashboard Dosen'],
     ['dosen', '/asesmen/anak-bimbingan', 'Kelompok bimbingan'],
     // /pengajuan-sidang kini halaman asli Kelompok 5 (F06.4, Approval Pengajuan Koordinator TA); Dosen dialihkan ke
@@ -117,7 +118,16 @@ it('mahasiswa belum berkelompok: halaman Seminar & Sidang dan Nilai & Kelulusan 
     $this->actingAs($this->users['mahasiswa'])->get($uri)->assertForbidden()
         ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
     $this->actingAs($this->users['mhs_kelompok'])->get($uri)->assertOk()->assertDontSee('Menu terkunci');
-})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi', '/artefak-akhir', '/kelulusan-saya']);
+})->with(['/ringkasan-asesmen', '/jadwal-sidang', '/revisi', '/artefak-akhir']);
+
+// /kelulusan-saya kini halaman asli Kelompok 5 (F11.3–F11.5, Figma M11): mahasiswa berkelompok tetap melihat "Menu terkunci"
+// sampai BAAF menerbitkan surat. Rinciannya diuji di tests/Features/Modul2/Graduation/StudentGraduationPageTest.php.
+it('halaman Kelulusan & Surat mahasiswa: terkunci tanpa kelompok, dan menunggu surat BAAF bila sudah berkelompok', function () {
+    $this->actingAs($this->users['mahasiswa'])->get('/kelulusan-saya')->assertForbidden()
+        ->assertSee('Menu terkunci')->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok');
+    $this->actingAs($this->users['mhs_kelompok'])->get('/kelulusan-saya')->assertOk()
+        ->assertSee('Menu terkunci')->assertSee('Tersedia setelah surat diterbitkan BAAF.');
+});
 
 // /nilai-saya kini halaman asli Kelompok 5 (F10.4, Figma M10 › 143:3077): mahasiswa berkelompok tetap melihat "Menu terkunci"
 // sampai Koordinator mempublikasikan nilai. Rinciannya diuji di tests/Features/Modul2/FinalGrades/FinalGradePublicationTest.php.
