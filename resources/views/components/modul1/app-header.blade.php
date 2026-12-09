@@ -112,8 +112,8 @@
                 <flux:menu.separator />
                 <div class="px-3 pt-1 pb-2" x-data="{ t: window.FiteTema?.get() ?? 'light' }" x-on:fite-tema.window="t = $event.detail">
                     <p class="mb-2 text-xs text-fite-text-secondary">Tampilan</p>
-                    <div class="grid grid-cols-3 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
-                        @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap'], 'system' => ['computer-desktop', 'Sistem']] as $nilai => [$ikon, $label])
+                    <div class="grid grid-cols-2 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
+                        @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap']] as $nilai => [$ikon, $label])
                             <button type="button" role="radio" x-on:click="window.FiteTema.set('{{ $nilai }}')"
                                 :aria-checked="t === '{{ $nilai }}'"
                                 :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"

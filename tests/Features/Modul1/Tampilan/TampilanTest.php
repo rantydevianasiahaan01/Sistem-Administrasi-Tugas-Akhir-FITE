@@ -21,11 +21,12 @@ it('halaman login memuat logo IT Del, favicon, dan skrip tema', function () {
         ->assertDontSee('Akun uji');
 });
 
-it('header punya tombol mode gelap dan pilihan Tampilan', function () {
+it('header punya tombol mode gelap dan pilihan Tampilan Terang/Gelap saja (tanpa Sistem, 9 Des 2026)', function () {
     $this->actingAs(Seed::user(AccountType::Coordinator, Seed::program('IF')))
         ->get('/dashboard')->assertOk()
         ->assertSee('Ganti mode tampilan')
-        ->assertSee('Terang')->assertSee('Gelap')->assertSee('Sistem');
+        ->assertSee("FiteTema.set('light')", false)->assertSee("FiteTema.set('dark')", false)
+        ->assertDontSee("FiteTema.set('system')", false)->assertDontSee('prefers-color-scheme', false);
 });
 
 it('halaman 404 dan 403 memakai tampilan bermerek', function () {
