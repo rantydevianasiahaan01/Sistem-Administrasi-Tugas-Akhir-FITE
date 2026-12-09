@@ -12,6 +12,7 @@ use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
 use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
+use App\Modules\Modul2\Features\Graduation\Services\SupervisorArtifactReview;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Scheduling\Services\BaafScheduleService;
 use App\Modules\Modul2\Features\Scheduling\Services\CoordinatorScheduleService;
@@ -42,6 +43,8 @@ use Throwable;
  *                             ArtifactWorkspace::needsActionFor)
  * - mahasiswa.kelulusan_terkunci : 1 selama belum ada STMS/SKL terbit; dipakai kunci 'lock' menu Kelulusan & Surat (F11.3/F11.4)
  * - dosen.persetujuan       : pengajuan seminar/sidang yang menunggu persetujuan pembimbing (Modul 2 F06.3, PR #69)
+ *                             ditambah kelompok yang artefak akhirnya menunggu Pembimbing 1 (Modul 2 F11.2,
+ *                             SupervisorArtifactReview::pendingCountFor)
  * - dosen.revisi_dosen      : revisi yang menunggu keputusan dosen (Modul 2 F09.3, RevisionWorkspace::pendingCountFor)
  */
 final class MenuBadgeCounter implements MenuBadgeSource
@@ -113,15 +116,22 @@ final class MenuBadgeCounter implements MenuBadgeSource
             + $this->kelulusan($user);
     }
 
-    /** Sama dengan sidebar Kelompok 5 (PR #69): SubmissionService::supervisorPendingCount. */
+    /**
+     * Sama dengan lencana tab halaman Persetujuan Kelompok 5: SubmissionService::supervisorPendingCount (PR #69)
+     * ditambah antrean artefak akhir Pembimbing 1 (F11.2).
+     */
     private function persetujuan(User $user): int
     {
-        $svc = SubmissionService::class;
-        try {
-            return class_exists($svc) ? (int) app($svc)->supervisorPendingCount($user) : 0;
-        } catch (Throwable) {
-            return 0;
+        $count = 0;
+        foreach ([SubmissionService::class => 'supervisorPendingCount', SupervisorArtifactReview::class => 'pendingCountFor'] as $svc => $method) {
+            try {
+                $count += class_exists($svc) ? (int) app($svc)->{$method}($user) : 0;
+            } catch (Throwable) {
+                // lencana tidak boleh menggagalkan halaman
+            }
         }
+
+        return $count;
     }
 
     /** Sama dengan tab halaman Penjadwalan Kelompok 5 (M07): total antrean "Perlu dijadwalkan". */
