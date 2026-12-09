@@ -33,7 +33,8 @@ it('mengisi peran, prodi, dan pengguna contoh dengan id SampleData', function ()
 
     foreach (S::USERS as $id => $u) {
         $user = User::query()->find($id);
-        expect($user?->username)->toBe($u['username'])
+        // NIM mahasiswa berhuruf kapital (revisi 9 Des 2026), akun lain sama dengan SampleData.
+        expect($user?->username)->toBe($user->account_type === AccountType::Student ? strtoupper($u['username']) : $u['username'])
             ->and($user->hasRole($user->account_type->roleName()))->toBeTrue();
     }
 
@@ -90,6 +91,12 @@ it('GroupAccessGate asli = Fake', function () {
     DB::table('group_lecturers')->whereIn('role', ['examiner_1', 'examiner_2'])
         ->whereIn('ta_group_id', collect(S::GROUPS)->filter(fn (array $g) => ($g['examiners'] ?? []) === [])->keys())
         ->delete();
+
+    // Seeder menulis NIM mahasiswa berhuruf kapital (revisi 9 Des 2026); Fake memakai SampleData apa adanya.
+    // Perbandingan isi ringkasan dilakukan dengan username SampleData.
+    foreach (S::USERS as $id => $u) {
+        DB::table('users')->where('id', $id)->update(['username' => $u['username']]);
+    }
 
     $real = app(DatabaseGroupAccessGate::class);
     $fake = new Fakes\FakeGroupAccessGate;

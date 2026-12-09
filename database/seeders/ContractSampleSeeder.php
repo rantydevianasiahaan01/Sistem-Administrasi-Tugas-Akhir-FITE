@@ -106,7 +106,8 @@ class ContractSampleSeeder extends Seeder
         foreach (S::USERS as $id => $u) {
             $t = $type($id);
             $rows[] = [
-                'id' => $id, 'username' => $u['username'], 'name' => $u['name'], 'account_type' => $t->value,
+                // NIM mahasiswa memakai huruf kapital (mis. 11S22001) sama seperti akun yang dibuat BAAF (revisi 9 Des 2026).
+                'id' => $id, 'username' => $t === AccountType::Student ? strtoupper($u['username']) : $u['username'], 'name' => $u['name'], 'account_type' => $t->value,
                 'password' => $password, 'study_program_id' => $t === AccountType::Baaf ? null : S::STUDY_PROGRAM_ID,
                 'class' => $t === AccountType::Student ? 'IF-22' : null,
                 'is_active' => true, 'must_change_password' => false,

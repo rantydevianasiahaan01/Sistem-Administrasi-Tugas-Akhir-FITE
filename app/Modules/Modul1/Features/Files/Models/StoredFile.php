@@ -51,7 +51,7 @@ final class StoredFile extends Model
         ];
     }
 
-    /** Nama internal tanpa `_vN.ext`, mis. `11s22001_SeminarProposal_bukti`. */
+    /** Nama internal tanpa `_vN.ext`, mis. `11S22001_SeminarProposal_bukti`. */
     public function seriesName(): string
     {
         return (string) preg_replace('/_v\d+(\.[^.]*)?$/', '', $this->stored_name);

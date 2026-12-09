@@ -119,7 +119,7 @@ final class Accounts extends Component
     public function save(UserAccountService $accounts): void
     {
         $this->notice = $this->problem = null;
-        $this->username = trim($this->username); // disimpan persis seperti diketik, mis. 11S24028 (revisi 9 Des 2026)
+        $this->username = trim($this->username); // NIM mahasiswa dikapitalkan di UserAccountService (11s24028 → 11S24028); NIP disimpan seperti diketik
         $needsProgram = AccountRole::type($this->formRole) !== AccountType::Baaf;
 
         if ($this->editingId === null) {

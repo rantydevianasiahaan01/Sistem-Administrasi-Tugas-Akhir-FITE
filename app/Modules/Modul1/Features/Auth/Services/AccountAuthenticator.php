@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  * POST /auth/login (sesi SPA), dan POST /auth/tokens (FR-M00-01, -10, -15).
  *
  * Username PEKA huruf besar/kecil (masukan 8 Des 2026): harus diketik persis seperti terdaftar. Username
- * disimpan huruf kecil (Kelola Akun & impor menormalkannya), jadi "11S26100" ditolak bila akunnya "11s26100".
+ * disimpan persis seperti didaftarkan; NIM mahasiswa selalu berhuruf kapital (mis. 11S24028), jadi "11s24028" ditolak.
  * Gagal = ValidationException pada kolom `username` (HTTP 422). Akun nonaktif
  * ditolak dengan pesan sendiri, tetapi hanya setelah kata sandinya benar, supaya
  * status akun tidak bocor ke orang yang tidak tahu kata sandinya.

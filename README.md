@@ -41,7 +41,7 @@ Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_
 
 `scripts\dev.ps1` memakai PostgreSQL yang sudah berjalan (termasuk yang dipasang langsung di Windows tanpa Docker); bila belum berjalan, skrip menyalakan Docker Desktop dan kontainer PostgreSQL, lalu menjalankan server lokal cepat (`composer run serve` → `scripts/serve.php`: OPcache aktif tanpa mengubah `php.ini`, aset hasil build yang otomatis dibangun ulang bila berubah). Sedang mengubah CSS/JS dan butuh muat ulang otomatis? Pakai `.\scripts\dev.ps1 -Vite` (mode lama, lebih lambat). Pakai `.\scripts\dev.ps1 -Test` untuk menjalankan tes (Pint + Pest) setelah database siap. Tips kecepatan di laptop: `docs/PERFORMA-LOKAL.md`.
 
-**Jalan pintas uji alur Modul 1** (lokal): `php artisan db:seed --class=UjiAlurModul1Seeder` membuat mahasiswa `11s26100` / `password` yang sudah Layak, berkelompok, punya judul dari topik dosen, pembimbing dipublikasikan, dan 1 MoM disetujui, sehingga uji coba bisa dilanjutkan dari LA mingguan.
+**Jalan pintas uji alur Modul 1** (lokal): `php artisan db:seed --class=UjiAlurModul1Seeder` membuat mahasiswa `11S26100` / `password` yang sudah Layak, berkelompok, punya judul dari topik dosen, pembimbing dipublikasikan, dan 1 MoM disetujui, sehingga uji coba bisa dilanjutkan dari LA mingguan.
 
 ## Pekerjaan sehari-hari
 

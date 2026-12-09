@@ -75,6 +75,7 @@ Pelanggaran constraint dari PostgreSQL dipetakan di `bootstrap/app.php`: `23505`
 | `20261209000022-m00-kategori-pengumuman-peran` | `announcements.category` menerima `mahasiswa` dan `dosen` (hanya tampil bagi peran itu) |
 | `20261209000023-m00-username-huruf-besar` | `users.username` disimpan persis seperti didaftarkan (mis. `11S24028`); batasan huruf kecil dihapus, keunikan tetap tanpa beda huruf (`users_username_lower_unique`) |
 | `20261209000024-m03-draf-penguji` | Tabel `examiner_drafts`: draf Penguji 1 & 2 per kelompok sebelum dipublikasikan (tanpa peran/notifikasi sampai publikasi) |
+| `20261209000025-m00-nim-huruf-kapital` | Data: NIM mahasiswa diubah ke huruf kapital (mis. `11s24028` → `11S24028`) |
 
 Per 7 Desember 2026: 82 tabel + `sequelize_meta` di kedua database.
 

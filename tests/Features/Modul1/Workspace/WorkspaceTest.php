@@ -208,6 +208,16 @@ describe('GET /me/group dan halaman web', function () {
         $this->actingAs($this->baaf)->get("/kelompok/{$this->group}")->assertForbidden();
     });
 
+    it('fitur ruang kelompok tampil sebagai panel lipat (panah bawah/atas); template diunduh dari baris Template form (9 Des 2026)', function () {
+        approveTitle($this);
+
+        $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+        expect($html)->toContain('Fitur ruang kelompok')
+            ->toContain('aria-controls="panel-fitur-ruang"')
+            ->toContain('x-collapse')
+            ->toContain("ruang-fitur-{$this->group}");
+    });
+
     it('/kelompok-saya: mahasiswa diarahkan ke ruangnya; belum berkelompok tampil keadaan kosong; dosen 403', function () {
         $this->actingAs($this->mhs[1])->get('/kelompok-saya')->assertRedirect(route('m1.groups.workspace', ['group' => $this->group]));
         $this->actingAs($this->mhs[2])->get('/kelompok-saya')->assertOk()->assertSee('Anda belum punya kelompok');

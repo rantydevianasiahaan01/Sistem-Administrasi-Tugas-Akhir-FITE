@@ -5,8 +5,9 @@
 
     <x-modul1.unduh-template jenis="mom" :group-id="$group->id" />
     <x-modul1.unduh-template jenis="la" bawaan />
+    <x-modul1.unduh-template jenis="spm_sempro" :group-id="$id" catatan="Diisi Dosen Pembimbing." />
 --}}
-@props(['jenis', 'groupId' => null, 'bawaan' => false])
+@props(['jenis', 'groupId' => null, 'bawaan' => false, 'catatan' => null])
 
 @php
     $label = \App\Modules\Modul1\Features\Configuration\Models\FormTemplate::TYPES[$jenis] ?? $jenis;
@@ -18,7 +19,9 @@
     <a href="{{ $url }}" download data-reload class="text-sm font-semibold text-fite-primary hover:underline focus-visible:outline-2 focus-visible:outline-fite-primary">
         Unduh template {{ $label }} (.docx)
     </a>
-    @unless ($bawaan)
+    @if ($catatan)
+        <span class="text-xs text-fite-text-secondary">{{ $catatan }}</span>
+    @elseif (! $bawaan)
         <span class="text-xs text-fite-text-secondary">Isi di komputer Anda, simpan sebagai PDF/DOCX, lalu unggah di sini.</span>
-    @endunless
+    @endif
 </div>

@@ -291,9 +291,22 @@ describe('template form (FR-M04-10)', function () {
         // Belum ada template prodi → berkas bawaan .docx untuk semua jenis, termasuk lembar bimbingan.
         foreach (['mom', 'la', 'lembar_bimbingan', 'spm_sempro'] as $jenis) {
             $res = $this->actingAs($this->mhs)->get("/template-form/$jenis/unduh?kelompok=$group")->assertOk();
-            expect($res->headers->get('Content-Disposition'))->toContain('Template')->toContain('.docx');
+            expect($res->headers->get('Content-Disposition'))->toContain(FormTemplateDownloadController::NAMA_BAWAAN[$jenis]);
             expect(is_file(FormTemplateDownloadController::berkasBawaan($jenis)))->toBeTrue();
         }
+
+        // MoM, LA, dan SPM Sempro bawaan = template resmi TA 2026/2027 (diserahkan 9 Des 2026).
+        $isi = function (string $jenis): string {
+            $zip = new ZipArchive;
+            $zip->open(FormTemplateDownloadController::berkasBawaan($jenis));
+            $xml = (string) $zip->getFromName('word/document.xml');
+            $zip->close();
+
+            return strip_tags($xml);
+        };
+        expect($isi('mom'))->toContain('Minutes of Meeting')
+            ->and($isi('la'))->toContain('Rincian Kegiatan Mingguan')
+            ->and($isi('spm_sempro'))->toContain('SURAT PERNYATAAN SIAP MAJU SEMINAR PROPOSAL');
 
         // Template prodi diunggah → diarahkan ke unduhan bertanda tangan berkas prodi.
         Sanctum::actingAs($this->koor, ['modul1:*']);

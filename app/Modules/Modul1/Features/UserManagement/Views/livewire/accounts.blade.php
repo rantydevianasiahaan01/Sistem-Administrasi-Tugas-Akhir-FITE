@@ -82,7 +82,7 @@
                         </fieldset>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <flux:input wire:model="username" :label="$idLabel" :disabled="(bool) $editingId" :placeholder="$formRole === 'mahasiswa' ? 'mis. 11s24043' : 'mis. 0309198801'" />
+                                <flux:input wire:model="username" :label="$idLabel" :disabled="(bool) $editingId" :placeholder="$formRole === 'mahasiswa' ? 'mis. 11S24043 (huruf S otomatis kapital)' : 'mis. 0309198801'" />
                                 @error('username') <p class="mt-1 text-xs text-fite-danger">{{ $message }}</p> @enderror
                             </div>
                             <div>

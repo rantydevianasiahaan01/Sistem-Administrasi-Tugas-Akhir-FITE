@@ -68,7 +68,7 @@ it('daftar kata sandi awal hanya dapat diunduh satu kali, berikutnya 410 (AC5)',
 
     $first = $this->get("/api/v1/admin/user-imports/$id/credentials")->assertOk();
     $rows = (new SpreadsheetReader)->read($first->baseResponse->getFile()->getPathname(), 'xlsx');
-    expect($rows[0]['values']['username'])->toBe('11s20002');
+    expect($rows[0]['values']['username'])->toBe('11S20002'); // NIM mahasiswa berhuruf kapital (9 Des 2026)
 
     $this->getJson("/api/v1/admin/user-imports/$id/credentials")->assertStatus(410);
 });

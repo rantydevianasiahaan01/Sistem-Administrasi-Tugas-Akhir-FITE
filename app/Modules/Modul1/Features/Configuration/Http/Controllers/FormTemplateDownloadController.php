@@ -24,12 +24,15 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class FormTemplateDownloadController
 {
-    /** Nama berkas unduhan template bawaan. */
+    /**
+     * Nama berkas unduhan template bawaan. MoM, LA, dan SPM Sempro memakai template resmi TA 2026/2027
+     * (diserahkan 9 Des 2026); lembar bimbingan masih template buatan sistem.
+     */
     public const NAMA_BAWAAN = [
-        'mom' => 'Template MoM Bimbingan TA.docx',
-        'la' => 'Template LA Mingguan TA.docx',
-        'lembar_bimbingan' => 'Template Lembar Bimbingan TA.docx',
-        'spm_sempro' => 'Template SPM Seminar Proposal.docx',
+        'mom' => 'Template-MoM-TA-2026.docx',
+        'la' => 'Template-LA-TAIF-2026-2027.docx',
+        'lembar_bimbingan' => 'Template-Lembar-Bimbingan-TA.docx',
+        'spm_sempro' => 'Surat-Pernyataan-Siap-Maju-SEMPRO-2026-2027.docx',
     ];
 
     public function __construct(

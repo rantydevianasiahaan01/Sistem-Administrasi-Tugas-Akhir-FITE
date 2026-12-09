@@ -82,8 +82,8 @@ final class UserImportService
     private static function templateRows(): array
     {
         return [
-            ['11s20001', 'Contoh Mahasiswa', 'Mahasiswa', 'S1IF', '13IF1'],
-            ['11s20002', 'Contoh Mahasiswa Dua', 'Mahasiswa', 'S1IF', '13IF2'],
+            ['11S20001', 'Contoh Mahasiswa', 'Mahasiswa', 'S1IF', '13IF1'],
+            ['11S20002', 'Contoh Mahasiswa Dua', 'Mahasiswa', 'S1IF', '13IF2'],
             ['0309198801', 'Contoh Dosen', 'Dosen', 'S1IF', ''],
         ];
     }
@@ -338,6 +338,9 @@ final class UserImportService
                 $status = 'error';
             }
 
+            if ($role !== null && AccountRole::type($role) === AccountType::Student) {
+                $username = mb_strtoupper($username); // NIM mahasiswa berhuruf kapital, mis. 11S24028 (revisi 9 Des 2026)
+            }
             $out[] = [
                 'row' => $r['row'], 'values' => $v, 'username' => $username, 'name' => $name, 'role' => $role,
                 'role_label' => $role !== null ? AccountRole::OPTIONS[$role]['label'] : ($roleText !== '' ? $roleText : '—'),

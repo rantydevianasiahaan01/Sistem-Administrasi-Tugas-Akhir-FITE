@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * Jalan pintas uji alur Modul 1 (hanya APP_ENV=local):
  *   php artisan db:seed --class=UjiAlurModul1Seeder
  *
- * Membuat mahasiswa "Mahasiswa Uji" (11s26100, kata sandi: password) lalu menjalankan alur lewat layanan aplikasi
+ * Membuat mahasiswa "Mahasiswa Uji" (11S26100, kata sandi: password) lalu menjalankan alur lewat layanan aplikasi
  * yang sama dengan antarmuka: pendaftaran → Layak → kelompok → topik dosen + proposal → diambil dosen →
  * pembimbing ditetapkan & dipublikasikan → 1 jadwal bimbingan dikonfirmasi → MoM disetujui Pembimbing Utama.
  * Lanjutkan uji coba dari LA mingguan, formulir bimbingan, dokumen, similarity, dan kesiapan maju.
@@ -35,7 +35,7 @@ use Illuminate\Support\Facades\DB;
  */
 class UjiAlurModul1Seeder extends Seeder
 {
-    private const NIM = '11s26100';
+    private const NIM = '11S26100';
 
     public function run(): void
     {

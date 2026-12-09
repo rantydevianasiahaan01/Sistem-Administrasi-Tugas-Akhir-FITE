@@ -38,8 +38,12 @@ final class UserAccountService
         $role = $data['role'];
         $type = AccountRole::type($role);
         $programId = $type === AccountType::Baaf ? null : ($data['study_program_id'] ?? null);
-        // Disimpan persis seperti diketik BAAF (mis. 11S24028); duplikat tetap dicek tanpa membedakan huruf besar/kecil.
+        // NIM mahasiswa selalu berhuruf kapital (mis. 11s24028 → 11S24028); NIP/username lain disimpan persis seperti
+        // diketik. Duplikat tetap dicek tanpa membedakan huruf besar/kecil (revisi 9 Des 2026).
         $username = trim($data['username']);
+        if ($type === AccountType::Student) {
+            $username = mb_strtoupper($username);
+        }
 
         if (($taken = $this->registeredUsernames([$username])) !== []) {
             throw ValidationException::withMessages(['username' => "NIM/NIP {$username} sudah terdaftar sebagai akun {$taken[$username]}."]);

@@ -87,15 +87,15 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
     expect($lama->refresh()->name)->toBe('Nama Asli')
         ->and(User::query()->where('username', '11s20001')->count())->toBe(1)
         ->and(User::query()->where('username', '0309198812')->sole()->account_type)->toBe(AccountType::Lecturer)
-        ->and(array_column($draft->refresh()->created_accounts, 'username'))->toBe(['11s20002', '0309198811', '0309198812']);
+        ->and(array_column($draft->refresh()->created_accounts, 'username'))->toBe(['11S20002', '0309198811', '0309198812']);
 
     // Impor ulang berkas yang sama: semuanya sudah terdaftar, tidak ada akun ganda.
     Livewire::test(Accounts::class)->set('tab', 'impor')->set('importFile', berkasAkun([['11s20002', 'Lagi', 'Mahasiswa', 'IF', '']]))
-        ->call('startImport')->assertSee('0 siap dibuat')->assertSee('Sudah terdaftar sebagai akun 11s20002');
-    expect(User::query()->where('username', '11s20002')->count())->toBe(1);
+        ->call('startImport')->assertSee('0 siap dibuat')->assertSee('Sudah terdaftar sebagai akun 11S20002');
+    expect(User::query()->where('username', '11S20002')->count())->toBe(1);
 
     Livewire::test(Accounts::class)->set('tab', 'impor')->assertSee('Riwayat impor')->assertSee('3 dibuat')
-        ->call('toggleHistory', $draft->id)->assertSee('11s20002 · Rachel');
+        ->call('toggleHistory', $draft->id)->assertSee('11S20002 · Rachel');
 });
 
 it('draf dapat dibatalkan tanpa membuat akun; template .csv mengikuti kolom daftar akun', function () {
@@ -134,4 +134,14 @@ it('NIM disimpan persis seperti diketik (11S24028) dan login harus sama persis (
     $this->assertGuest();
     $this->post('/login', ['username' => '11S24028', 'password' => 'Rahasia123!'])->assertRedirect('/dashboard');
     $this->assertAuthenticatedAs($u);
+});
+
+it('NIM mahasiswa yang diketik huruf kecil disimpan berhuruf kapital (11s24030 → 11S24030); NIP/username dosen tetap', function () {
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'mahasiswa')->set('username', '11s24030')
+        ->set('name', 'Mhs')->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'dosen')->set('username', 'rina.dosen')
+        ->set('name', 'Dosen')->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
+
+    expect(User::query()->where('username', '11S24030')->exists())->toBeTrue()
+        ->and(User::query()->where('username', 'rina.dosen')->exists())->toBeTrue();
 });

@@ -6,6 +6,8 @@
             <x-ui.empty-state icon="lock-closed" title="Kesiapan maju belum aktif" description="Aktif setelah pembimbing dipublikasikan (tahap c)." />
         @else
             <p class="text-[13px] text-fite-text-secondary">Status ini dihitung ulang setiap kali dibuka dan dipakai pemeriksaan otomatis saat mengajukan seminar/sidang.</p>
+            {{-- Template resmi Surat Pernyataan Siap Maju Seminar Proposal (diisi & ditandatangani Dosen Pembimbing). --}}
+            <x-modul1.unduh-template class="mt-3" jenis="spm_sempro" :group-id="$group->id" catatan="Diisi dan ditandatangani Dosen Pembimbing setelah syarat Seminar Proposal terpenuhi, lalu dilampirkan saat pengajuan seminar." />
             @forelse ($results as $x)
                 @php($r = $x['r'])
                 <section class="mt-5 rounded-xl border border-fite-border bg-white shadow-fite-card" wire:key="ready-{{ $x['stage']->id }}">
