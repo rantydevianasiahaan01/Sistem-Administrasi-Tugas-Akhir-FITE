@@ -30,7 +30,7 @@ final readonly class ExaminedGroupsService
 {
     private const EXAMINER_ROLE_LABELS = [
         'examiner_1' => 'Penguji 1 · Ketua Penguji',
-        'examiner_2' => 'Penguji 2 · Anggota Penguji',
+        'examiner_2' => 'Penguji 2 (Anggota)',
     ];
 
     public function __construct(
@@ -72,6 +72,10 @@ final readonly class ExaminedGroupsService
 
         if ($simulasi === 'contoh') {
             return [$this->sampleTaif7Row()];
+        }
+
+        if ($simulasi === 'penguji2') {
+            return $this->samplePenguji2Rows();
         }
 
         $actualRows = $this->resolveActualExaminedGroups($user);
@@ -189,16 +193,21 @@ final readonly class ExaminedGroupsService
                 SubmissionStatus::Rejected => 'Ditolak',
             };
         } elseif ($dbContext !== null) {
-            $scheduleText = 'Menunggu jadwal Koordinator';
+            $scheduleText = match ($dbContext['statusLabel']) {
+                'Siap Dijadwalkan' => 'Menunggu jadwal Koordinator',
+                'Ditolak' => 'Pengajuan dikembalikan untuk perbaikan',
+                default => 'Menunggu persetujuan pengajuan',
+            };
             $statusLabel = $dbContext['statusLabel'];
         } else {
             $scheduleText = 'Belum dijadwalkan';
             $statusLabel = 'Siap diajukan';
         }
 
+        // Isolasi M06: berkas sidang / Ruang Ujian hanya terbuka setelah jadwal terbit untuk penguji tersebut.
         $roomUrl = $scheduleId !== null && $scheduleId > 0
             ? route('m2.exam-room.show', ['schedule' => $scheduleId, 'tab' => 'berkas'])
-            : route('m2.exam-room.group', ['group' => $summary->id, 'tab' => 'berkas']);
+            : null;
 
         return new ExaminedGroupRow(
             groupId: $summary->id,
@@ -228,18 +237,21 @@ final readonly class ExaminedGroupsService
         }
 
         try {
-            $submission = DB::table('assessment_submissions')
-                ->where('ta_group_id', $groupId)
-                ->orderByDesc('stage_id')
-                ->orderByDesc('attempt_no')
-                ->first(['id', 'stage_id', 'status']);
+            $submission = DB::table('assessment_submissions as sub')
+                ->leftJoin('stages as st', 'st.id', '=', 'sub.stage_id')
+                ->where('sub.ta_group_id', $groupId)
+                ->orderByDesc('sub.stage_id')
+                ->orderByDesc('sub.attempt_no')
+                ->first(['sub.id', 'sub.stage_id', 'sub.status', 'st.name as stage_name']);
 
             if ($submission === null) {
                 return null;
             }
 
             $stageId = (int) $submission->stage_id;
-            $stageName = $stages[$stageId] ?? 'Seminar Proposal';
+            $stageName = $submission->stage_name !== null
+                ? (string) $submission->stage_name
+                : ($stages[$stageId] ?? 'Seminar Proposal');
 
             $schedule = DB::table('assessment_schedules')
                 ->where('assessment_submission_id', $submission->id)
@@ -307,17 +319,10 @@ final readonly class ExaminedGroupsService
             ->translatedFormat('l, j M Y');
 
         $startHm = substr($startTime, 0, 5);
-        $endHm = $endTime !== null ? substr($endTime, 0, 5) : null;
+        $endHm = $endTime !== null && $endTime !== '' ? substr($endTime, 0, 5) : null;
         $startDot = str_replace(':', '.', $startHm);
         $endDot = $endHm !== null ? str_replace(':', '.', $endHm) : null;
-
-        $timeLabel = match ("{$startHm}-".($endHm ?? '')) {
-            '08:00-10:00' => 'Sesi 1 (08.00–10.00 WIB)',
-            '10:00-12:00' => 'Sesi 2 (10.00–12.00 WIB)',
-            '13:00-15:00' => 'Sesi 3 (13.00–15.00 WIB)',
-            '15:00-17:00' => 'Sesi 4 (15.00–17.00 WIB)',
-            default => $endDot !== null ? "{$startDot}–{$endDot} WIB" : "{$startDot} WIB",
-        };
+        $timeLabel = $endDot !== null ? "{$startDot}–{$endDot} WIB" : "{$startDot} WIB";
 
         if ($scheduleStatus === 'drafted') {
             return "{$dateLabel} · {$timeLabel} · ruang menunggu BAAF";
@@ -432,5 +437,40 @@ final readonly class ExaminedGroupsService
             roomUrl: null,
             isSample: true,
         );
+    }
+
+    /**
+     * Preset simulasi ?simulasi=penguji2 sesuai screenshot "Mahasiswa sedang mengajukan.png".
+     *
+     * @return list<ExaminedGroupRow>
+     */
+    private function samplePenguji2Rows(): array
+    {
+        return [
+            new ExaminedGroupRow(
+                groupId: 0,
+                groupCode: 'TAIF-7',
+                title: 'Klasifikasi Berita Hoaks Berbahasa Batak Toba',
+                memberNames: ['Andreas Simbolon', 'Maria Hutabarat'],
+                roleKey: 'examiner_2',
+                roleLabel: self::EXAMINER_ROLE_LABELS['examiner_2'],
+                scheduleText: 'Selasa, 12 Jan 2027 · 08.00–10.00 WIB · GD421',
+                stageStatusText: 'Seminar Proposal · Terjadwal',
+                roomUrl: null,
+                isSample: true,
+            ),
+            new ExaminedGroupRow(
+                groupId: 0,
+                groupCode: 'TAIF-8',
+                title: 'Prediksi Hasil Panen Padi Berbasis Data Cuaca',
+                memberNames: ['Kevin Situmorang', 'Ruth Gultom'],
+                roleKey: 'examiner_2',
+                roleLabel: self::EXAMINER_ROLE_LABELS['examiner_2'],
+                scheduleText: 'Senin, 11 Jan 2027 · 10.00–12.00 WIB · GD422',
+                stageStatusText: 'Seminar Proposal · Terjadwal',
+                roomUrl: null,
+                isSample: true,
+            ),
+        ];
     }
 }

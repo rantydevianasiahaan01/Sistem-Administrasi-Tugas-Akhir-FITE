@@ -55,6 +55,6 @@ final class ExaminedGroupsPage extends Component
 
         $candidate = strtolower(trim($this->simulasi !== '' ? $this->simulasi : (string) request()->query('simulasi', '')));
 
-        return in_array($candidate, ['contoh', 'terisi', 'kosong'], true) ? $candidate : '';
+        return in_array($candidate, ['contoh', 'penguji2', 'terisi', 'kosong'], true) ? $candidate : '';
     }
 }
