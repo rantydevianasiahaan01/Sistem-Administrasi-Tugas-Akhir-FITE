@@ -14,16 +14,18 @@ Penanda (dari build plan): 🟢 bisa sekarang · 🟡 sebagian · ⛔ terblokir.
 | Tahap A (setup Modul 2) | 🟡 | 4 / 11 selesai (K5-A2, K5-A3, K5-A4, K5-A9 ✅; migrasi v2.1 `017` + uji constraint lolos di `ta_paperless_test`) |
 | M06 `Submissions` | 🟡 | 0 / 6 selesai; `F06.5` (dulu F06.6) 🟡 (logika + 17 tes, perlu hapus langkah BAAF) |
 | M07 `Scheduling` | ⬜ | 0 / 4 |
-| M08 `Assessment` | 🟡 | 0 / 10 selesai; `F08.1`–`F08.10` 🟡 (halaman Ruang Ujian, Kunci Nilai, Daftar Hadir BAAF & Sidang Daring; tes v2.1 lolos); `F08.1` dikerjakan Manuel (PR #88) |
+| M08 `Assessment` | 🟡 | 0 / 9 selesai; `F08.1`–`F08.9` 🟡 (halaman Ruang Ujian, Kunci Nilai, Daftar Hadir BAAF; tes v2.1 lolos); `F08.1` dikerjakan Manuel (PR #88) |
 | M09 `Revisions` | 🟡 | 0 / 4 selesai; `F09.1`–`F09.4` 🟡 (logika, halaman, dan penjadwal pengingat/eskalasi; tes v2.1 lolos) |
 | M10 `FinalGrades` | 🟡 | 0 / 6 selesai; `F10.1`–`F10.5` 🟡 (halaman Nilai Akhir Koordinator: nilai administrasi, rekap, nilai huruf, finalisasi, publikasi; halaman Nilai mahasiswa, ekspor Excel); `F10.6` belum |
 | M11 `Graduation` | ⬜ | 0 / 5 |
 | M12 `Progress` | ⬜ | 0 / 6 |
-| **Total fitur** | 🟡 | **0 / 41 selesai · 20 fitur 🟡 (F06.5, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F08.10, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3, F10.4, F10.5)** |
+| **Total fitur** | 🟡 | **0 / 40 selesai · 19 fitur 🟡 (F06.5, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F08.9, F09.1, F09.2, F09.3, F09.4, F10.1, F10.2, F10.3, F10.4, F10.5)** |
 
 ## Dampak revisi spesifikasi v2.0 (4 Des 2026)
 
 Perubahan v2.1 (5 Des 2026, mengikuti desain Figma): 41 fitur (35 Must, 6 Should, 144 SP) setelah F09.5 dihapus; F08.2, F08.3, F08.6, F09.2, F09.4 berubah; ERD v2.1 memuat 28 tabel + 4 view.
+
+Perubahan v2.2 (9 Des 2026): F08.10 dihapus dari lingkup; 40 fitur (35 Must, 5 Should, 141 SP). Kode dan tabel `online_sessions` dipertahankan karena tampilan tautan Zoom masih memakainya.
 
 Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (35 Must, 7 Should, 147 SP)** berdasarkan Pembagian Modul baru, PRD v2.0, ERD v2.0 (26 tabel + 4 view), SRS v3.0, dan Product Backlog (PB-B01–PB-B67).
 
@@ -67,7 +69,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | K5-A10 | Konfirmasi tidak memakai spatie *teams* | 🟢 | ⬜ |
 | K5-A11 | `CODEOWNERS` Modul 2 | ⛔ | ⛔ |
 
-## Fitur Modul 2 (41 fitur)
+## Fitur Modul 2 (40 fitur)
 
 ### M06 — `Submissions` (6 Must, 0 Should, 22 SP)
 
@@ -97,7 +99,7 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | F07.3 | Publikasi ruangan, tautan zoom, & undangan jadwal *(dulu F07.4)* | M | 3 | 🟡 | ⬜ |
 | F07.4 | Penjadwalan ulang dengan alasan dan riwayat *(dulu F07.7)* | S | 3 | 🟢 | ⬜ |
 
-### M08 — `Assessment` (9 Must, 1 Should, 35 SP)
+### M08 — `Assessment` (9 Must, 0 Should, 32 SP)
 
 | ID | Fitur | Tingkat | SP | Penanda | Status |
 |---|---|---|---|---|---|
@@ -110,7 +112,6 @@ Spesifikasi Modul 2 resmi diperbarui dari 50 fitur (194 SP) menjadi **42 fitur (
 | F08.7 | Penilaian proses pembimbingan | M | 3 | 🟡 | 🟡 |
 | F08.8 | Penilaian proses pengujian *(BARU)* | M | 3 | 🟢 | 🟡 |
 | F08.9 | Kunci nilai & buka kunci oleh Koordinator *(dulu F08.8)* | M | 3 | 🟢 | 🟡 |
-| F08.10 | Dukungan sidang daring (tautan rapat & rekaman) *(dulu F08.9)* | S | 3 | 🟢 | 🟡 |
 
 **F08.5 (3 Des 2026, PR #40 masuk `main`) — 🟡 logika selesai:**
 
@@ -174,7 +175,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | Tab "Berkas sidang" pada Ruang Ujian (pratinjau read-only berkas pengajuan untuk pembimbing dan penguji, penghitung pratinjau, jejak audit), resolver hak akses `SubmissionFileAccess`, 5 tes Pest (AC-F08.1-01, -02) | `Assessment/Services/ExamDefenseFilesService.php`, `Assessment/Views/livewire/partials/tab-berkas.blade.php`, `Submissions/Services/SubmissionFileAccess.php`, `tests/Features/Modul2/Assessment/ExamRoomDefenseFilesTest.php` | ✅ |
 | Tes untuk AC-F08.1-03 (jadwal belum terbit → berkas belum dapat dibuka) | — | ⬜ belum terlihat pada tes yang ada |
 
-**F08.10 (8 Des 2026, branch `feat/m2-assessment-sidang-daring`) — 🟡 logika + halaman selesai:**
+**F08.10 — dihapus dari lingkup (PRD v2.2, 9 Des 2026); kode berikut dari 8 Des 2026 (branch `feat/m2-assessment-sidang-daring`) dipertahankan karena bagian lain bergantung padanya:**
 
 | Bagian | Berkas | Status |
 |---|---|---|
@@ -328,6 +329,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 7 Des 2026 | `F10.1` 🟡: halaman Nilai Akhir Koordinator (daftar kelompok + input nilai administrasi TA-I/TA-II dengan catatan) tersimpan ke PostgreSQL; kolom `administration_scores.note`; 307 tes Modul 2 lolos |
 | 7 Des 2026 | `F10.2` + `F10.3` 🟡: rekap nilai akhir per fase dan nilai huruf pada halaman Nilai Akhir, rincian "Telusuri", draf tersimpan di `final_grades` |
 | 8 Des 2026 | `F08.10` 🟡: halaman Daftar Hadir BAAF, tautan rekaman sidang daring, dan tampilan tautan Zoom + rekaman bagi pihak terkait; `F08.1` dicatat 🟡 (kerja Manuel, PR #88); 335 tes Modul 2 lolos |
+| 9 Des 2026 | `F08.10` dihapus dari lingkup (PRD v2.2, build plan v1.2): 40 fitur, 141 SP; kode dan tabel `online_sessions` tetap |
 | 8 Des 2026 | `F10.4` 🟡: finalisasi dan publikasi nilai akhir oleh Koordinator, halaman Nilai mahasiswa `/nilai-saya`; 348 tes Modul 2 lolos |
 | 8 Des 2026 | `F10.5` 🟡: ekspor Excel nilai akhir final per periode untuk Koordinator (halaman Ekspor dan halaman Nilai Akhir); 358 tes Modul 2 lolos |
 | 6 Des 2026 | `F08.2` 🟡: halaman Ruang Ujian dosen tab Daftar hadir `/ruang-ujian/{jadwal}` tersimpan ke PostgreSQL; data contoh dari `Modul2ExamRoomDemoSeeder`; 218 tes Modul 2 lolos |

@@ -1,7 +1,7 @@
 # PRD — Modul 2: Asesmen, Penilaian, dan Kelulusan
 
 > **Sistem Administrasi Tugas Akhir FITE (Paperless)** · Kelompok 5 (Tim B), APPL 2026
-> **Versi:** 2.1 (5 Desember 2026, penyelarasan dengan desain Figma) · **Status:** draf, ditinjau PM Kelompok 5
+> **Versi:** 2.2 (9 Desember 2026, F08.10 dihapus; sebelumnya 2.1, 5 Desember 2026, penyelarasan dengan desain Figma) · **Status:** draf, ditinjau PM Kelompok 5
 > **Acuan:** Pembagian Modul TA — Modul 2 (baru), Product Backlog Modul 2 Kelompok 5 (baru, PB-B01–PB-B67), User Story Modul 2 M06–M12 v2.0, Use Case Diagram Modul 2 M06–M12 v2.0, Use Case Scenario Modul 2 M06–M12 v2.0. Dokumen turunan: [ERD Modul 2 v2.1](ERD-modul2.md), [Build Plan](build-plan-kel5.md), [Build Tracker](build-tracker-kel5.md). SRS, Use Case, User Story, dan Class Diagram belum memuat perubahan versi 2.1 (diperbarui lewat PB-B30).
 
 ## Daftar Isi
@@ -28,7 +28,7 @@ Modul 2 mendigitalkan proses Tugas Akhir setelah bimbingan di Modul 1: pengajuan
 | Atribut | Nilai |
 |---|---|
 | Pemilik produk | Kelompok 5 (Tim B) |
-| Lingkup | M06–M12: 41 fitur (35 Must, 6 Should), 144 story point (124 SP Must, 20 SP Should) |
+| Lingkup | M06–M12: 40 fitur (35 Must, 5 Should), 141 story point (124 SP Must, 17 SP Should) |
 | Pengguna | Mahasiswa, Dosen Pembimbing (Pembimbing 1 sekaligus Ketua Sidang), Dosen Penguji, Koordinator TA per prodi, BAAF |
 | Aktor sistem | Sistem (gate, hitung nilai, rekap, konversi, daftar revisi, pengingat, peringatan dini) |
 | Prodi | S1IF (acuan); S1SI dan S1TE lewat konfigurasi Modul 1 |
@@ -40,7 +40,7 @@ Modul 2 mendigitalkan proses Tugas Akhir setelah bimbingan di Modul 1: pengajuan
 
 Versi 1.1 disusun dari prototipe v7 dan SRS rev7. Setelah validasi ulang pembagian modul (PB-B17), lingkup Modul 2 berubah dari 43 fitur (37 Must, 6 Should, 167 SP) menjadi 42 fitur (35 Must, 7 Should, 147 SP). Nomor fitur mengikuti dokumen Pembagian Modul baru dan nomor use case mengikuti User Story v2.0 (UC-01–UC-42).
 
-Versi 2.1 menyelaraskan daftar hadir (F08.2), lembar masukan (F08.3), berita acara (F08.6), serta tenggat dan tanggapan revisi (M09) dengan desain Figma yang disepakati tim, dan menghapus F09.5; lingkup menjadi 41 fitur (35 Must, 6 Should, 144 SP). Tabel di bawah membandingkan versi 1.1 dengan versi yang berlaku sekarang.
+Versi 2.1 menyelaraskan daftar hadir (F08.2), lembar masukan (F08.3), berita acara (F08.6), serta tenggat dan tanggapan revisi (M09) dengan desain Figma yang disepakati tim, dan menghapus F09.5; lingkup menjadi 41 fitur (35 Must, 6 Should, 144 SP). Versi 2.2 menghapus F08.10 (dukungan sidang daring; UC-20 tidak dinomori ulang); lingkup menjadi 40 fitur (35 Must, 5 Should, 141 SP). Tabel di bawah membandingkan versi 1.1 dengan versi yang berlaku sekarang.
 
 | Area | Versi 1.1 | Versi 2.x |
 |---|---|---|
@@ -121,10 +121,10 @@ Versi 2.1 menyelaraskan daftar hadir (F08.2), lembar masukan (F08.3), berita aca
 ### 2.5 BAAF
 
 - **Siapa:** Biro Administrasi Akademik FITE, lintas prodi.
-- **Kebutuhan:** Menetapkan ruangan atau tautan daring, mempublikasikan jadwal dan undangan, menjadwalkan ulang dan mendukung sidang daring (Should), menerbitkan STMS dan SKL, serta mengekspor rekap TA dan SK.
+- **Kebutuhan:** Menetapkan ruangan atau tautan daring, mempublikasikan jadwal dan undangan, menjadwalkan ulang (Should), menerbitkan STMS dan SKL, serta mengekspor rekap TA dan SK.
 - **Masalah saat ini:** Mengatur ruang dan menyusun surat satu per satu.
 - **Cakupan data:** Lintas prodi, **tanpa akses nilai**.
-- **Fitur:** F07.2, F07.3, F07.4 (Should), F08.10 (Should), F11.3, F11.4, F12.4.
+- **Fitur:** F07.2, F07.3, F07.4 (Should), F11.3, F11.4, F12.4.
 
 ### 2.6 Sistem
 
@@ -143,7 +143,6 @@ Kaprodi dan GBK tidak menjadi pengguna sistem. Akun, peran, konfigurasi, kelompo
 | Menyusun hari dan jam |  |  |  | ✓ |  | F07.1 |
 | Menetapkan ruangan atau tautan daring dan mempublikasikan jadwal |  |  |  |  | ✓ | F07.2, F07.3 |
 | Menjadwalkan ulang dengan alasan (Should) |  |  |  |  | ✓ | F07.4 |
-| Mengelola tautan rapat dan rekaman sidang daring (Should) |  |  |  |  | ✓ | F08.10 |
 | Membuka berkas sidang |  | ✓ | ✓ |  |  | F08.1 |
 | Mengunggah daftar hadir |  | Pembimbing 1 |  |  |  | F08.2 |
 | Mengisi lembar masukan dan file feedback per kelompok |  | ✓ | ✓ |  |  | F08.3 |
@@ -182,12 +181,12 @@ Semua aksi lain ditolak di sisi server. BAAF tidak dapat membuka, melihat, atau 
 |---|---|---|---|---|---|---|
 | M06 | Pengajuan dan Approval Seminar/Sidang | `Submissions` | F06.1–F06.6 | 6 | 0 | 22 |
 | M07 | Penjadwalan dan Penetapan Penguji | `Scheduling` | F07.1–F07.4 | 3 | 1 | 12 |
-| M08 | Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen | `Assessment` | F08.1–F08.10 | 9 | 1 | 35 |
+| M08 | Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen | `Assessment` | F08.1–F08.9 | 9 | 0 | 32 |
 | M09 | Revisi Pasca Sidang | `Revisions` | F09.1–F09.4 | 4 | 0 | 16 |
 | M10 | Nilai Akhir | `FinalGrades` | F10.1–F10.6 | 5 | 1 | 19 |
 | M11 | Artefak Akhir dan Kelulusan | `Graduation` | F11.1–F11.5 | 4 | 1 | 14 |
 | M12 | Dashboard, Monitoring, dan Laporan | `Progress` | F12.1–F12.6 | 4 | 2 | 26 |
-|  | **Jumlah** |  |  | 35 | 6 | 144 |
+|  | **Jumlah** |  |  | 35 | 5 | 141 |
 
 
 ### 3.2 Di Luar Lingkup
@@ -236,7 +235,7 @@ flowchart LR
 |---|---|---|
 | Pengajuan (M06) | Mahasiswa mengajukan kegiatan tahap aktif; pengajuan ganda ditolak. Gate memeriksa API F05.9 (dokumen lengkap, similarity lolos, bimbingan cukup). Dosen Pembimbing menyetujui Layak/Siap Maju, lalu Koordinator TA memberi approval. Penolakan wajib bercatatan; pengajuan ulang kembali melalui gate dan alur approval, riwayat penolakan tetap tersimpan. | F06.1–F06.6 |
 | Penjadwalan (M07) | Koordinator menyusun hari dan jam memakai dewan penguji dari Modul 1. BAAF menetapkan ruangan atau tautan daring, lalu mempublikasikan jadwal dan undangan kepada mahasiswa, pembimbing, dan penguji. Penjadwalan ulang dengan alasan (Should). | F07.1–F07.4 |
-| Pelaksanaan dan penilaian (M08) | Pembimbing dan penguji membuka berkas setelah jadwal terbit. Ketua Sidang mengunggah daftar hadir yang diisi dari templat. Dosen mengisi lembar masukan per kelompok beserta file feedback. Penilai mengisi rubrik per mahasiswa; pembimbing menilai proses pembimbingan dan penguji menilai proses pengujian. Nilai dihitung otomatis dan terkunci saat dikirim; buka kunci hanya oleh Koordinator dengan alasan. | F08.1–F08.5, F08.7–F08.10 |
+| Pelaksanaan dan penilaian (M08) | Pembimbing dan penguji membuka berkas setelah jadwal terbit. Ketua Sidang mengunggah daftar hadir yang diisi dari templat. Dosen mengisi lembar masukan per kelompok beserta file feedback. Penilai mengisi rubrik per mahasiswa; pembimbing menilai proses pembimbingan dan penguji menilai proses pengujian. Nilai dihitung otomatis dan terkunci saat dikirim; buka kunci hanya oleh Koordinator dengan alasan. | F08.1–F08.5, F08.7–F08.9 |
 | Keputusan (M08) | Ketua Sidang (Pembimbing 1) mengunggah berita acara bernomor dan memilih Lulus Tanpa Perbaikan, Lulus Dengan Perbaikan, atau Tidak Lulus Dengan Seminar Ulang; Pembimbing 2 dan para penguji mengonfirmasi; setelah lengkap, hasil berlaku dan statusnya dikirim ke Modul 1. | F08.6 |
 | Revisi (M09) | File feedback menjadi daftar revisi wajib. Ketua Sidang menetapkan tenggat. Mahasiswa mengunggah dokumen revisi beserta tanggapan per lembar masukan. Setiap penguji dan pembimbing menyetujui atau mengembalikan. Pengingat tenggat dan eskalasi ke Ketua Sidang. | F09.1–F09.4 |
 | Nilai akhir (M10) | Koordinator menginput nilai administrasi; sistem merekap nilai TA-I dan TA-II dan mengonversi ke huruf; Koordinator memfinalisasi, mempublikasikan, dan mengekspor nilai. Sanggahan nilai (Should). | F10.1–F10.6 |
@@ -403,7 +402,7 @@ Kriteria penerimaan:
 - **Use case:** UC-08 · **Backlog:** PB-B24 · **Aktor:** BAAF · **Sprint:** Sprint 4
 - **Pre-condition:** Koordinator TA telah menyimpan hari dan jam (UC-07) dan BAAF telah login.
 - **Post-condition:** Jadwal memiliki ruangan atau tautan daring dan siap dipublikasikan (UC-09).
-- **Relasi use case:** «include» Login (Modul 1, F00.1); di-«extend» oleh UC-20 Mengelola sidang daring [sidang dilaksanakan daring].
+- **Relasi use case:** «include» Login (Modul 1, F00.1).
 - **Perubahan dari User Story lama:** Lingkup diubah: BAAF hanya menetapkan ruangan dan tautan; SP 5 menjadi 3.
 
 Kriteria penerimaan:
@@ -460,7 +459,6 @@ Kriteria penerimaan (draf, ditulis lengkap saat masuk sprint):
 | UC-17 | F08.7 | PB-B38 | Penilaian proses pembimbingan | PBB | Must | 3 | S5 |
 | UC-18 | F08.8 | PB-B39 | Penilaian proses pengujian | PGJ | Must | 3 | S5 |
 | UC-19 | F08.9 | PB-B42 | Kunci nilai dan buka kunci oleh Koordinator | KOOR | Must | 3 | S6 |
-| UC-20 | F08.10 | PB-B62 | Dukungan sidang daring | BAAF | Should | 3 | — |
 
 
 #### F08.1 Akses berkas sidang untuk dosen penguji dan pembimbing (Must)
@@ -635,22 +633,6 @@ Kriteria penerimaan:
 - [ ] **AC-F08.9-04** **Given** penilai mengirim ulang setelah kunci dibuka, **When** tersimpan, **Then** nilai kembali terkunci dan dihitung ulang (F08.5). (UCS)
 - [ ] **AC-F08.9-05** **Given** pengguna selain Koordinator, **When** mencoba membuka kunci, **Then** akses ditolak. (UCS)
 
-
-#### F08.10 Dukungan sidang daring (Should)
-
-> Sebagai BAAF, saya ingin mendukung sidang daring (tautan rapat dan rekaman) agar sidang jarak jauh bisa berjalan.
-
-- **Use case:** UC-20 · **Backlog:** PB-B62 · **Aktor:** BAAF · **Sprint:** Backlog (jika waktu)
-- **Pre-condition:** Jadwal sidang ditetapkan daring (UC-08).
-- **Post-condition:** Tautan rapat dan rekaman sidang daring tersedia bagi pihak terkait.
-- **Relasi use case:** «extend» ke UC-08 Menetapkan ruangan dan tautan daring [sidang dilaksanakan daring].
-- **Perubahan dari User Story lama:** Dulu F08.9.
-
-Kriteria penerimaan (draf, ditulis lengkap saat masuk sprint):
-
-- [ ] **AC-F08.10-01** **Given** jadwal ditetapkan daring (F07.2), **When** BAAF mengisi atau memperbarui tautan rapat, **Then** tautan tampil bagi mahasiswa, pembimbing, dan penguji kelompok.
-- [ ] **AC-F08.10-02** **Given** sidang daring selesai, **When** BAAF menyimpan tautan rekaman, **Then** rekaman dapat dibuka pihak terkait.
-- [ ] **AC-F08.10-03** **Given** tautan tidak valid, **When** disimpan, **Then** ditolak.
 
 ### 5.4 M09 — Revisi Pasca Sidang
 
@@ -1196,8 +1178,8 @@ Penyesuaian tabel dituangkan di [ERD Modul 2 v2.1](ERD-modul2.md): daftar hadir 
 | Sprint 4 | 11 | 43 | pengajuan dan approval, ruangan dan publikasi jadwal, dashboard | F06.1, F06.2, F06.3, F06.4, F06.5, F06.6, F07.2, F07.3, F12.1, F12.2, F12.3 |
 | Sprint 5 | 11 | 38 | penyusunan jadwal, pelaksanaan sidang dan penilaian, awal revisi | F07.1, F08.1, F08.2, F08.3, F08.4, F08.5, F08.6, F08.7, F08.8, F09.1, F09.2 |
 | Sprint 6 | 13 | 43 | kunci nilai, approval dan tenggat revisi, nilai akhir, artefak dan surat, ekspor | F08.9, F09.3, F09.4, F10.1, F10.2, F10.3, F10.4, F10.5, F11.1, F11.2, F11.3, F11.4, F12.4 |
-| Should | 6 | 20 | dikerjakan bila seluruh Must di sprint itu selesai | F07.4, F08.10, F10.6, F11.5, F12.5, F12.6 |
-| **Jumlah** | 41 | 144 |  |  |
+| Should | 5 | 17 | dikerjakan bila seluruh Must di sprint itu selesai | F07.4, F10.6, F11.5, F12.5, F12.6 |
+| **Jumlah** | 40 | 141 |  |  |
 
 
 - **Item non-fitur per sprint** (Product Backlog): Sprint 4 — validasi ulang pembagian modul (PB-B17, selesai) dan mock JSON API Modul 1 (PB-B29); Sprint 5 — pembaruan artefak analisis dan desain (PB-B30); Sprint 6 — status hasil asesmen ke Modul 1 (PB-B55) dan deploy bersama Modul 1 (PB-B56); Sprint 7 — eksekusi test plan (PB-B57), uji integrasi end-to-end (PB-B58), uji dan demo keamanan (PB-B59); Minggu 16 — presentasi (PB-B60).
@@ -1210,7 +1192,7 @@ Penyesuaian tabel dituangkan di [ERD Modul 2 v2.1](ERD-modul2.md): daftar hadir 
 | Hal | Keadaan | Pemutus |
 |---|---|---|
 | Urutan sprint F07.1 | F07.1 tertulis Sprint 5, padahal F07.2 dan F07.3 (Sprint 4) bergantung padanya. Usulan: pindahkan ke Sprint 4 lewat Change Request. | PO Kelompok 5 + dosen MPTI |
-| Persetujuan perubahan lingkup | Perubahan 43/50 fitur menjadi 41 fitur (termasuk penghapusan F09.5 pada versi 2.1) adalah Change Request terhadap baseline (PB-B11). | Klien + dosen |
+| Persetujuan perubahan lingkup | Perubahan 43/50 fitur menjadi 40 fitur (termasuk penghapusan F09.5 pada versi 2.1 dan F08.10 pada versi 2.2) adalah Change Request terhadap baseline (PB-B11). | Klien + dosen |
 | Arti "SK" pada F12.4 | Belum dipastikan apakah SK berarti Surat Keterangan Lulus (F11.4) atau surat keputusan lain. | Klien + Koordinator |
 | Cakupan keamanan Kripto | Tanda tangan digital (F00.9) dan hash nilai dihapus; demo keamanan tinggal otentikasi, enkripsi data sensitif, proteksi API, akses lintas peran, dan kunci nilai. | Dosen Kriptografi |
 | Rubrik dan bobot proses pengujian (F08.8) | Komponen baru belum ada di konfigurasi S1IF; rumus nilai akhir v1.1 belum memuatnya. | Koordinator TA + Kelompok 4 (konfigurasi) |
@@ -1265,3 +1247,4 @@ Penyesuaian tabel dituangkan di [ERD Modul 2 v2.1](ERD-modul2.md): daftar hadir 
 
 | 2.0 | 4 Des 2026 | Disesuaikan dengan Pembagian Modul baru, Product Backlog baru, User Story v2.0, Use Case Diagram v2.0, dan Use Case Scenario v2.0: 42 fitur (35 Must, 7 Should), 147 SP; penomoran fitur dan UC baru; F00.9, hash nilai, sesi ulang, deteksi bentrok, verifikasi BAAF, arsip, dan pengguna publik dikeluarkan; F07.1 (jadwal oleh Koordinator) dan F08.8 (penilaian proses pengujian) ditambahkan; aktor diperbarui (Ketua Sidang, BAAF, Koordinator); kriteria penerimaan dari Product Backlog dan Use Case Scenario; aturan bisnis, NFR, kontrak, data, rencana rilis, dan keputusan terbuka diperbarui. |
 | 2.1 | 5 Des 2026 | Mengikuti desain Figma atas kesepakatan tim: daftar hadir diunggah dari templat (F08.2); berita acara diunggah, bernomor manual, dan dikonfirmasi Pembimbing 2 serta penguji (F08.6); templat feedback untuk Seminar Proposal dan Seminar Hasil (F08.3); tanggapan revisi per lembar masukan (F09.2); tenggat revisi ditetapkan Ketua Sidang (F09.4); F09.5 dihapus; BR-25 dan BR-26 baru; 41 fitur, 144 SP. Hash pada kunci nilai dan kolom "Fakta" pada rubrik di desain tidak diikuti. |
+| 2.2 | 9 Des 2026 | F08.10 (dukungan sidang daring, UC-20, PB-B62) dihapus dari lingkup; nomor fitur dan UC lain tidak diubah; 40 fitur (35 Must, 5 Should), 141 SP. Pengisian tautan Zoom tetap lewat F07.2. Masih perlu persetujuan klien dan dosen (Change Request). |
