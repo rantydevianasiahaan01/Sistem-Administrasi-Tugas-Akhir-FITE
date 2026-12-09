@@ -9,6 +9,10 @@ use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Fakes\SampleData;
 use App\Models\User;
+use App\Modules\Modul2\Features\Graduation\Data\ArtifactReviewDecision;
+use App\Modules\Modul2\Features\Graduation\Data\ArtifactReviewItem;
+use App\Modules\Modul2\Features\Graduation\Services\ArtifactSamples;
+use App\Modules\Modul2\Features\Graduation\Services\SupervisorArtifactReview;
 use App\Modules\Modul2\Features\Submissions\Data\StageViewItem;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use Illuminate\Contracts\View\View;
@@ -16,12 +20,22 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Throwable;
 
 /**
- * Komponen Livewire halaman Persetujuan Pembimbing 1 (F06.3, F06.5, F06.6 — PageDsnPersetujuan).
+ * Komponen Livewire halaman Persetujuan Pembimbing 1 (F06.3, F06.5, F06.6 — PageDsnPersetujuan) beserta
+ * sub-tab Artefak Akhir pada tab Sidang TA-II (F11.2, SupervisorArtifactReview).
+ *
+ * ?simulasi= (hanya local/testing): kosong | antrean | detail untuk Layak/Siap Maju, serta
+ * artefak | artefak-detail | artefak-setuju | artefak-kembalikan untuk Artefak Akhir.
  */
 final class SupervisorApprovalPage extends Component
 {
+    public const ARTIFACT_SIMULATIONS = ['artefak', 'artefak-detail', 'artefak-setuju', 'artefak-kembalikan'];
+
+    /** Contoh catatan pada ?simulasi=artefak-kembalikan (Figma: modal "Kembalikan artefak?"). */
+    public const ARTIFACT_SAMPLE_NOTE = 'Laporan final belum memuat lembar pengesahan bertanda tangan.';
+
     #[Url(as: 'tahap', except: 0)]
     public int $selectedStageId = 0;
 
@@ -46,6 +60,14 @@ final class SupervisorApprovalPage extends Component
     public ?string $tinjauRiwayatId = null;
 
     public ?string $pesanGalat = null;
+
+    public ?string $pesanSukses = null;
+
+    /** Memo per permintaan untuk hitungan artefak (tidak diserialisasi Livewire). */
+    private ?int $artifactPendingMemo = null;
+
+    /** @var list<ArtifactReviewDecision>|null */
+    private ?array $artifactHistoryMemo = null;
 
     public function mount(SubmissionService $service): void
     {
@@ -76,6 +98,8 @@ final class SupervisorApprovalPage extends Component
                     $this->detailGroupId = $seeded->groupId;
                     $this->activeTab = 'siap';
                 }
+            } elseif (in_array($scenario, self::ARTIFACT_SIMULATIONS, true)) {
+                $this->simulateArtifacts($scenario, $user, $service);
             }
         }
 
@@ -83,11 +107,11 @@ final class SupervisorApprovalPage extends Component
             $this->activeTab = 'siap';
         }
 
-        $stages = $service->supervisorStages($user);
+        $stages = $this->stagesFor($user, $service);
         if ($this->selectedStageId === 0 || $this->findUnlockedStage($stages, $this->selectedStageId) === null) {
             $defaultStageId = $stages[0]->id ?? SampleData::STAGE_SEMPRO;
             foreach ($stages as $stg) {
-                if (! $stg->isLocked() && $service->supervisorPendingCount($user, $stg->id) > 0) {
+                if (! $stg->isLocked() && $this->stagePendingCount($user, $service, $stages, $stg->id) > 0) {
                     $defaultStageId = $stg->id;
                     break;
                 }
@@ -97,7 +121,11 @@ final class SupervisorApprovalPage extends Component
 
         if ($this->detailGroupId !== null) {
             try {
-                $service->authorizePrimarySupervisorForGroup($this->detailGroupId, $user);
+                if ($this->activeTab === 'artefak') {
+                    $this->artifactReview()->authorize($user, $this->detailGroupId);
+                } else {
+                    $service->authorizePrimarySupervisorForGroup($this->detailGroupId, $user);
+                }
             } catch (ResourceNotFoundException) {
                 abort(404);
             } catch (NotAuthorizedException $e) {
@@ -111,7 +139,7 @@ final class SupervisorApprovalPage extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        $stages = $service->supervisorStages($user);
+        $stages = $this->stagesFor($user, $service);
         $target = $this->findUnlockedStage($stages, $stageId);
         if ($target === null) {
             return;
@@ -156,8 +184,30 @@ final class SupervisorApprovalPage extends Component
         $this->resetValidation();
     }
 
+    /** Sub-tab Artefak Akhir: buka "Pratinjau" berkas artefak akhir kelompok (F11.2). */
+    public function bukaDetailArtefak(int $groupId): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        try {
+            $this->artifactReview()->authorize($user, $groupId);
+        } catch (ResourceNotFoundException) {
+            abort(404);
+        } catch (NotAuthorizedException $e) {
+            abort(403, $e->getMessage());
+        }
+
+        $this->activeTab = 'artefak';
+        $this->kembaliKeDaftar();
+        $this->pesanSukses = null;
+        $this->tinjauRiwayatId = null;
+        $this->detailGroupId = $groupId;
+    }
+
     public function kembaliKeDaftar(): void
     {
+        $this->pesanSukses = null;
         $this->detailGroupId = null;
         $this->tandaBerkas = [];
         $this->modalKeputusan = null;
@@ -185,7 +235,9 @@ final class SupervisorApprovalPage extends Component
 
         /** @var User $user */
         $user = Auth::user();
-        $item = $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
+        $item = $this->activeTab === 'artefak'
+            ? $this->artifactDetail($user)
+            : $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
         if ($item === null) {
             return;
         }
@@ -217,7 +269,9 @@ final class SupervisorApprovalPage extends Component
 
         /** @var User $user */
         $user = Auth::user();
-        $item = $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
+        $item = $this->activeTab === 'artefak'
+            ? $this->artifactDetail($user)
+            : $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
         if ($item === null) {
             return;
         }
@@ -240,7 +294,9 @@ final class SupervisorApprovalPage extends Component
 
         /** @var User $user */
         $user = Auth::user();
-        $item = $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
+        $item = $this->activeTab === 'artefak'
+            ? $this->artifactDetail($user)
+            : $service->supervisorDetailItem($user, $this->detailGroupId, $this->selectedStageId);
         if ($item === null) {
             return;
         }
@@ -275,6 +331,12 @@ final class SupervisorApprovalPage extends Component
 
         /** @var User $user */
         $user = Auth::user();
+
+        if ($this->activeTab === 'artefak') {
+            $this->approveArtifacts($user);
+
+            return;
+        }
 
         try {
             $service->approveBySupervisor(
@@ -314,6 +376,12 @@ final class SupervisorApprovalPage extends Component
         /** @var User $user */
         $user = Auth::user();
 
+        if ($this->activeTab === 'artefak') {
+            $this->returnArtifacts($user, $cleanNote);
+
+            return;
+        }
+
         try {
             $service->rejectBySupervisor(
                 groupId: $this->detailGroupId,
@@ -344,7 +412,11 @@ final class SupervisorApprovalPage extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        if ($service->findSupervisorDecision($user, $decisionId) !== null) {
+        $found = $this->activeTab === 'artefak'
+            ? $this->artifactReview()->findDecision($user, $decisionId) !== null
+            : $service->findSupervisorDecision($user, $decisionId) !== null;
+
+        if ($found) {
             $this->tinjauRiwayatId = $decisionId;
         }
     }
@@ -360,7 +432,7 @@ final class SupervisorApprovalPage extends Component
         $user = Auth::user();
 
         try {
-            $stages = $service->supervisorStages($user);
+            $stages = $this->stagesFor($user, $service);
         } catch (NotAuthorizedException $e) {
             abort(403, $e->getMessage());
         }
@@ -370,8 +442,12 @@ final class SupervisorApprovalPage extends Component
 
         $pendingCountsByStage = [];
         foreach ($stages as $stg) {
-            $pendingCountsByStage[$stg->id] = $service->supervisorPendingCount($user, $stg->id);
+            $pendingCountsByStage[$stg->id] = $this->stagePendingCount($user, $service, $stages, $stg->id);
         }
+
+        $artifactStageId = self::artifactStageId($stages);
+        $artifactQueueCount = $artifactStageId !== null ? $this->artifactPendingCount($user) : 0;
+        $isArtifactView = $this->activeTab === 'artefak' && $selectedStage->id === $artifactStageId;
 
         $queueItems = $this->activeTab === 'siap'
             ? $service->supervisorQueueForStage($user, $selectedStage->id)
@@ -407,21 +483,243 @@ final class SupervisorApprovalPage extends Component
             }
         }
 
-        $tinjauDecision = $this->tinjauRiwayatId !== null
+        $tinjauDecision = $this->tinjauRiwayatId !== null && $this->activeTab !== 'artefak'
             ? $service->findSupervisorDecision($user, $this->tinjauRiwayatId)
             : null;
+
+        $artifactQueue = [];
+        $artifactHistory = [];
+        $artifactDetail = null;
+        $artifactTinjau = null;
+        $artifactViewUrls = [];
+        if ($isArtifactView) {
+            $review = $this->artifactReview();
+            try {
+                if ($this->detailGroupId === null) {
+                    $artifactQueue = $review->queueFor($user);
+                    $artifactHistory = $this->artifactHistory($user);
+                } else {
+                    $artifactDetail = $review->detailFor($user, $this->detailGroupId);
+                }
+            } catch (ResourceNotFoundException) {
+                abort(404);
+            } catch (NotAuthorizedException $e) {
+                abort(403, $e->getMessage());
+            }
+
+            if ($this->tinjauRiwayatId !== null) {
+                $artifactTinjau = $review->findDecision($user, $this->tinjauRiwayatId);
+            }
+
+            foreach ([...($artifactDetail?->files ?? []), ...($artifactTinjau?->files ?? [])] as $file) {
+                $artifactViewUrls[$file->key] = $review->viewUrl($file, $user);
+            }
+        }
 
         return view('modul2-submissions::livewire.supervisor-approval-page', [
             'stages' => $stages,
             'selectedStage' => $selectedStage,
             'pendingCountsByStage' => $pendingCountsByStage,
-            'siapQueueCount' => $pendingCountsByStage[$selectedStage->id] ?? 0,
+            'siapQueueCount' => $service->supervisorPendingCount($user, $selectedStage->id),
+            'artifactQueueCount' => $artifactQueueCount,
+            'isArtifactView' => $isArtifactView,
+            'artifactQueue' => $artifactQueue,
+            'artifactHistory' => $artifactHistory,
+            'artifactDetail' => $artifactDetail,
+            'artifactTinjau' => $artifactTinjau,
+            'artifactViewUrls' => $artifactViewUrls,
             'queueItems' => $queueItems,
             'historyItems' => $historyItems,
             'detailItem' => $detailItem,
             'pratinjauFile' => $pratinjauFile,
             'tinjauDecision' => $tinjauDecision,
         ]);
+    }
+
+    /** Setujui artefak akhir (modal "Setujui artefak akhir?" › Ya, kirim). */
+    private function approveArtifacts(User $user): void
+    {
+        $groupId = (int) $this->detailGroupId;
+
+        try {
+            $this->artifactReview()->approve($user, $groupId, $this->tandaBerkas);
+        } catch (NotAuthorizedException $e) {
+            abort(403, $e->getMessage());
+        } catch (ResourceNotFoundException) {
+            abort(404);
+        } catch (RuleViolationException $e) {
+            $this->pesanGalat = $e->reasons[0]->message ?? $e->getMessage();
+            $this->modalKeputusan = null;
+
+            return;
+        }
+
+        $this->simulasi = '';
+        $this->kembaliKeDaftar();
+        $this->pesanSukses = 'Artefak akhir disetujui dan diteruskan ke BAAF untuk verifikasi.';
+    }
+
+    /** Kembalikan artefak akhir bercatatan (modal "Kembalikan artefak?" › Kembalikan). */
+    private function returnArtifacts(User $user, string $note): void
+    {
+        $groupId = (int) $this->detailGroupId;
+
+        try {
+            $this->artifactReview()->returnForFix($user, $groupId, $this->tandaBerkas, $note);
+        } catch (NotAuthorizedException $e) {
+            abort(403, $e->getMessage());
+        } catch (ResourceNotFoundException) {
+            abort(404);
+        } catch (RuleViolationException $e) {
+            $reason = $e->reasons[0] ?? null;
+            if ($reason?->code === 'note_required') {
+                $this->addError('catatanPenolakan', $reason->message);
+
+                return;
+            }
+            $this->pesanGalat = $reason->message ?? $e->getMessage();
+            $this->modalKeputusan = null;
+
+            return;
+        }
+
+        $this->simulasi = '';
+        $this->kembaliKeDaftar();
+        $this->pesanSukses = 'Artefak akhir dikembalikan ke mahasiswa untuk diperbaiki.';
+    }
+
+    /** ?simulasi=artefak… (local/testing): siapkan TAIF-1 menunggu persetujuan artefak beserta keadaan Figma. */
+    private function simulateArtifacts(string $scenario, User $user, SubmissionService $service): void
+    {
+        if (! ArtifactSamples::allowed()) {
+            return;
+        }
+
+        try {
+            $groupId = $this->artifactReview()->seedDemo($user);
+        } catch (Throwable $e) {
+            report($e);
+            $groupId = null;
+        }
+
+        if ($groupId === null) {
+            return;
+        }
+
+        $this->artifactPendingMemo = null;
+        $this->artifactHistoryMemo = null;
+        $this->activeTab = 'artefak';
+        $this->selectedStageId = self::artifactStageId($this->stagesFor($user, $service)) ?? $this->selectedStageId;
+        $this->detailGroupId = $scenario === 'artefak' ? null : $groupId;
+        $this->tandaBerkas = [];
+        $this->modalKeputusan = null;
+        $this->catatanPenolakan = '';
+
+        if (! in_array($scenario, ['artefak-setuju', 'artefak-kembalikan'], true)) {
+            return;
+        }
+
+        $files = $this->artifactReview()->detailFor($user, $groupId)?->files ?? [];
+        foreach ($files as $i => $file) {
+            $this->tandaBerkas[$file->key] = $scenario === 'artefak-kembalikan' && $i === 0 ? 'tolak' : 'setujui';
+        }
+
+        $this->modalKeputusan = $scenario === 'artefak-setuju' ? 'setujui' : 'tolak';
+        $this->catatanPenolakan = $scenario === 'artefak-kembalikan' ? self::ARTIFACT_SAMPLE_NOTE : '';
+    }
+
+    private function artifactReview(): SupervisorArtifactReview
+    {
+        return app(SupervisorArtifactReview::class);
+    }
+
+    private function artifactDetail(User $user): ?ArtifactReviewItem
+    {
+        try {
+            return $this->artifactReview()->detailFor($user, (int) $this->detailGroupId);
+        } catch (ResourceNotFoundException) {
+            abort(404);
+        } catch (NotAuthorizedException $e) {
+            abort(403, $e->getMessage());
+        }
+    }
+
+    private function artifactPendingCount(User $user): int
+    {
+        return $this->artifactPendingMemo ??= $this->artifactReview()->pendingCountFor($user);
+    }
+
+    /** @return list<ArtifactReviewDecision> */
+    private function artifactHistory(User $user): array
+    {
+        if ($this->artifactHistoryMemo === null) {
+            try {
+                $this->artifactHistoryMemo = $this->artifactReview()->historyFor($user);
+            } catch (Throwable) {
+                $this->artifactHistoryMemo = [];
+            }
+        }
+
+        return $this->artifactHistoryMemo;
+    }
+
+    /**
+     * Tahapan tab dengan Sidang TA-II dibuka bila ada artefak akhir yang menunggu atau pernah diproses dosen.
+     *
+     * @return list<StageViewItem>
+     */
+    private function stagesFor(User $user, SubmissionService $service): array
+    {
+        // Tahap konfigurasi "Artefak Akhir" (checklist M11) tampil sebagai sub-tab, bukan tab kegiatan asesmen.
+        $all = $service->supervisorStages($user);
+        $stages = array_values(array_filter($all, static fn (StageViewItem $s): bool => mb_strtolower(trim($s->name)) !== 'artefak akhir')) ?: $all;
+        $artifactStageId = self::artifactStageId($stages);
+
+        if ($artifactStageId === null || ($this->artifactPendingCount($user) === 0 && $this->artifactHistory($user) === [])) {
+            return $stages;
+        }
+
+        return array_map(static fn (StageViewItem $stg): StageViewItem => $stg->id === $artifactStageId && $stg->isLocked()
+            ? new StageViewItem($stg->id, $stg->name, $stg->order, $stg->phaseCode, $stg->phaseLabel, 'active', $stg->isBackedByContract, $stg->approvalChain)
+            : $stg, $stages);
+    }
+
+    /**
+     * Lencana tab tahap: pengajuan Layak/Siap Maju ditambah antrean artefak akhir pada tab Sidang TA-II.
+     *
+     * @param  list<StageViewItem>  $stages
+     */
+    private function stagePendingCount(User $user, SubmissionService $service, array $stages, int $stageId): int
+    {
+        $count = $service->supervisorPendingCount($user, $stageId);
+
+        return $stageId === self::artifactStageId($stages) ? $count + $this->artifactPendingCount($user) : $count;
+    }
+
+    /**
+     * Tab tempat sub-tab Artefak Akhir aktif: Sidang TA-II (menurut nama, lalu id contoh, lalu tahap TA-II terakhir).
+     *
+     * @param  list<StageViewItem>  $stages
+     */
+    public static function artifactStageId(array $stages): ?int
+    {
+        foreach ($stages as $stage) {
+            if (mb_strtolower(trim($stage->name)) === 'sidang ta-ii') {
+                return $stage->id;
+            }
+        }
+
+        foreach ($stages as $stage) {
+            if ($stage->id === SampleData::STAGE_SIDANG) {
+                return $stage->id;
+            }
+        }
+
+        $candidates = array_filter($stages, static fn (StageViewItem $s): bool => $s->phaseCode === 'ta_2'
+            && mb_strtolower(trim($s->name)) !== 'artefak akhir');
+        usort($candidates, static fn (StageViewItem $a, StageViewItem $b): int => $b->order <=> $a->order);
+
+        return $candidates[0]->id ?? null;
     }
 
     /**
