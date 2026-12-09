@@ -23,6 +23,7 @@ use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Contracts\Monitoring\GroupActivityReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
@@ -60,6 +61,7 @@ final class DashboardBuilder
         private readonly AnnouncementFeed $announcements,
         private readonly GuidanceProgressReader $guidance,
         private readonly WeeklyReportReader $reports,
+        private readonly GroupActivityReader $activity,
     ) {}
 
     /** @return array<string, mixed> */
@@ -196,7 +198,8 @@ final class DashboardBuilder
             }
         }
         $pendingRegistrations = $this->registrations->pendingCount($period->id);
-        $ungrouped = max(0, $this->registrations->eligibleCount($period->id) - $grouped);
+        $eligible = $this->registrations->eligibleCount($period->id);
+        $ungrouped = max(0, $eligible - $grouped);
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
         $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
         $formsPending = array_sum(array_column($this->guidance->coordinatorQueue($publishedIds), 'forms_pending'));
@@ -227,6 +230,23 @@ final class DashboardBuilder
             $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
             $act('Validasi MoM, LA & LA MoM', $laWithoutFeedback, $laWithoutFeedback > 0 ? "$laWithoutFeedback LA mingguan belum Anda beri feedback." : 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+        ];
+
+        // Ringkasan formal Beranda Koordinator (revisi 9 Des 2026): angka periode dan status bimbingan kelompok.
+        $status = ['aktif' => 0, 'peringatan' => 0, 'tidak_aktif' => 0];
+        foreach ($published as $g) {
+            $a = $this->activity->activity($g)['status'];
+            if (isset($status[$a])) {
+                $status[$a]++;
+            }
+        }
+        $data['overview'] = [
+            'eligible' => $eligible,
+            'grouped' => $grouped,
+            'groups' => count($groupIds),
+            'published' => count($published),
+            'status' => $status,
+            'monitoring_url' => $this->url('m1.monitoring.index'),
         ];
 
         $data['m2_actions'] = [

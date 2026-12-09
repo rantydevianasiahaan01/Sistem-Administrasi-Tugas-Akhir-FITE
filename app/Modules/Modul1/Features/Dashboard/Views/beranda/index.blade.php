@@ -28,7 +28,7 @@
             $pk = \App\Shared\Navigation\CurrentRole::periodeKoordinator(auth()->user());
             $pemegang = \App\Shared\Navigation\CurrentRole::identitas(auth()->user());
         @endphp
-        {{-- Beranda Koordinator dikembalikan ke tampilan formal Figma K01 (revisi 9 Des 2026). --}}
+        {{-- Beranda Koordinator: kepala formal Figma K01 (revisi 9 Des 2026). --}}
         <x-ui.page-header
             :title="'Beranda · Koordinator TA '.strtok($pk['label'] ?? '', ' ')"
             :description="'Akun khusus prodi'.(str_starts_with($pemegang, 'Pemegang:') ? ' · '.$pemegang : '').' · Periode '.$data['period']['name'].' '.$data['period']['semester_label']"
@@ -49,7 +49,7 @@
     @if ($data['role'] === 'mahasiswa')
         @include('modul1-dashboard::beranda.partials.kelompok-saya', ['kelompok' => $data['group'], 'assessments' => $data['assessments'], 'registration' => $data['registration'] ?? null])
     @elseif ($data['role'] === 'koordinator' && isset($data['actions']))
-        @include('modul1-dashboard::beranda.partials.koordinator', ['actions' => $data['actions'], 'm2Actions' => $data['m2_actions']])
+        @include('modul1-dashboard::beranda.partials.koordinator', ['actions' => $data['actions'], 'm2Actions' => $data['m2_actions'], 'overview' => $data['overview'] ?? null])
     @elseif ($data['role'] === 'baaf')
         @include('modul1-dashboard::beranda.partials.baaf', ['stats' => $data['stats'] ?? [], 'actions' => $data['actions'] ?? []])
     @else
