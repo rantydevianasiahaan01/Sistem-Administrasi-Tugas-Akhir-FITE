@@ -173,7 +173,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | Bagian | Berkas | Status |
 |---|---|---|
 | Tab "Berkas sidang" pada Ruang Ujian (pratinjau read-only berkas pengajuan untuk pembimbing dan penguji, penghitung pratinjau, jejak audit), resolver hak akses `SubmissionFileAccess`, 5 tes Pest (AC-F08.1-01, -02) | `Assessment/Services/ExamDefenseFilesService.php`, `Assessment/Views/livewire/partials/tab-berkas.blade.php`, `Submissions/Services/SubmissionFileAccess.php`, `tests/Features/Modul2/Assessment/ExamRoomDefenseFilesTest.php` | ✅ |
-| Tes untuk AC-F08.1-03 (jadwal belum terbit → berkas belum dapat dibuka) | — | ⬜ belum terlihat pada tes yang ada |
+| AC-F08.1-03 (9 Des 2026, branch `fix/m2-berkas-sidang-kunci-jadwal`): tab Berkas sidang terkunci dan pratinjau ditolak selama jadwal belum berstatus `published`; 2 tes fake + 1 tes PostgreSQL (`ExamRoomBerkasJadwalTest`) | `Assessment/Services/ExamDefenseFilesService.php` (`scheduleOpen`), `Assessment/Services/ExamRoomWorkspace.php`, `Assessment/Views/livewire/partials/tab-berkas.blade.php`, `tests/Features/Modul2/Assessment/ExamRoomBerkasJadwalTest.php` | ✅ |
 
 **F08.10 — dihapus dari lingkup (PRD v2.2, 9 Des 2026); kode berikut dari 8 Des 2026 (branch `feat/m2-assessment-sidang-daring`) dipertahankan karena bagian lain bergantung padanya:**
 
@@ -342,3 +342,4 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 6 Des 2026 | `F08.9` 🟡: halaman Kunci Nilai Koordinator TA, buka kunci dengan alasan dan jejak audit, penilai dapat kirim ulang |
 | 6 Des 2026 | `F09.4` 🟡: pemeriksaan harian tenggat revisi (pengingat ke mahasiswa, eskalasi ke Ketua Sidang, catatan `revision_notifications`, coba ulang bila gagal) + tanda "Lewat tenggat"; 279 tes Modul 2 lolos |
 | 8 Des 2026 | Perbaikan `F08.4`/`F08.7`: total nilai pada form rubrik tidak dihitung ulang saat satu nilai diubah (Livewire 4 memerlukan `wire:model.live.blur`); 13 tes rubrik lolos |
+| 9 Des 2026 | `F08.1` AC-F08.1-01: tab Berkas sidang kini membaca checklist dokumen dan bukti similarity dari `DocumentReader` Modul 1 (lewat `SubmissionService::documentRows`) ditambah berkas yang diunggah mahasiswa saat pengajuan; daftar 7 berkas tetap dihapus; berkas yang belum diunggah ditandai dan tidak ikut hitungan pratinjau; kartu Jadwal Dosen (M07) masih memakai angka 7 sebagai perkiraan |

@@ -197,6 +197,12 @@ final class ExamRoomPage extends Component
             return;
         }
 
+        if (! $defenseFiles->scheduleOpen($room['scheduleStatus'], $sim)) {
+            $this->galat = 'Berkas sidang belum dapat dibuka sebelum jadwal sidang diterbitkan BAAF.';
+
+            return;
+        }
+
         $group = $gate->summary($room['groupId']);
         $result = $defenseFiles->recordPreview(
             group: $group,
@@ -211,7 +217,7 @@ final class ExamRoomPage extends Component
         );
 
         if ($result === null) {
-            $this->galat = 'Berkas sidang tidak ditemukan.';
+            $this->galat = 'Berkas sidang tidak ditemukan atau belum diunggah di Modul 1.';
 
             return;
         }
@@ -622,11 +628,13 @@ final class ExamRoomPage extends Component
         $sim = $this->activeSimulasi();
         $berkasTersedia = $defenseFiles->hasSubmission($room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
         $statusHeader = $defenseFiles->statusBadge($room['closed'], $room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
-        $berkasSidang = $berkasTersedia
+        $berkasTerkunci = $berkasTersedia && ! $defenseFiles->scheduleOpen($room['scheduleStatus'], $sim);
+        $berkasSidang = $berkasTersedia && ! $berkasTerkunci
             ? $defenseFiles->filesFor($group, $room['stageId'], $room['stageName'], (int) auth()->id())
             : [];
         $jumlahBerkasDipratinjau = count(array_filter($berkasSidang, static fn ($f): bool => $f->previewed));
-        $semuaBerkasDipratinjau = $berkasTersedia && $berkasSidang !== [] && $jumlahBerkasDipratinjau === count($berkasSidang);
+        $totalBerkasDapatDibuka = count(array_filter($berkasSidang, static fn ($f): bool => $f->isAvailable()));
+        $semuaBerkasDipratinjau = $berkasTersedia && $totalBerkasDapatDibuka > 0 && $jumlahBerkasDipratinjau === $totalBerkasDapatDibuka;
 
         $berkasPratinjauAktif = null;
         if ($this->pratinjauBerkasSidangKey !== null) {
@@ -707,6 +715,7 @@ final class ExamRoomPage extends Component
             'status' => $status,
             'statusHeader' => $statusHeader,
             'berkasTersedia' => $berkasTersedia,
+            'berkasTerkunci' => $berkasTerkunci,
             'berkasSidang' => $berkasSidang,
             'jumlahBerkasDipratinjau' => $jumlahBerkasDipratinjau,
             'berkasPratinjauAktif' => $berkasPratinjauAktif,

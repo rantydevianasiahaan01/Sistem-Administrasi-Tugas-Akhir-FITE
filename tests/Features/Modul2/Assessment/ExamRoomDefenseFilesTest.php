@@ -6,9 +6,11 @@ use App\Contracts\Modul1\Examiners\ExaminerAssignmentService;
 use App\Contracts\Modul1\Fakes\SampleData as S;
 use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Files\FileAction;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage;
+use App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionStore;
@@ -48,6 +50,14 @@ function akunUjiRuangBerkas(int $id, AccountType $type = AccountType::Lecturer):
         'is_active' => true,
         'must_change_password' => false,
     ]);
+}
+
+/** Kunci berkas sidang yang tampil di tab (AC-F08.1-01: dibaca dari DocumentReader Modul 1). @return list<string> */
+function kunciBerkasSidang(int $viewerId, int $stageId = S::STAGE_SEMPRO, string $stageName = 'Seminar Proposal'): array
+{
+    $rows = app(ExamDefenseFilesService::class)->filesFor(app(GroupAccessGate::class)->summary(1), $stageId, $stageName, $viewerId);
+
+    return array_map(static fn ($row): string => $row->key, $rows);
 }
 
 describe('otorisasi akses Ruang Ujian & tab Berkas sidang (F08.1)', function (): void {
@@ -116,7 +126,7 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toBeEmpty();
     });
 
-    it('menampilkan Kondisi 2 (7 berkas read-only), menaikkan counter hingga 7/7, menandai tab selesai (✓), dan mencatat audit trail', function (): void {
+    it('menampilkan Kondisi 2 (berkas dari Modul 1, read-only), menaikkan counter hingga lengkap, menandai tab selesai (✓), dan mencatat audit trail', function (): void {
         $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
         $pembimbing1 = akunUjiRuangBerkas(S::D1);
         $pembimbing2 = akunUjiRuangBerkas(S::D2);
@@ -126,30 +136,35 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
         PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
 
+        $kunci = kunciBerkasSidang(S::D2);
+        $total = count($kunci);
+        expect($total)->toBeGreaterThan(1);
+
+        // Jadwal sudah terbit (AC-F08.1-03): simulasi "berkas" meniru jadwal berstatus published.
         $lw = Livewire::actingAs($pembimbing2)
             ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
             ->assertSet('tab', 'berkas')
             ->assertSee('Pembimbing 2')
             ->assertSee('Menunggu Pembimbing')
             ->assertSee('Berkas sidang')
             ->assertSee('Pratinjau setiap berkas sebelum pelaksanaan. Tab ini bertanda ✓ setelah semua berkas dipratinjau.')
-            ->assertSee('0/7 dipratinjau')
+            ->assertSee("0/{$total} dipratinjau")
+            // Daftar berasal dari checklist dokumen Modul 1 (FakeDocumentReader), bukan daftar tetap di Modul 2.
             ->assertSee('Proposal TA')
-            ->assertSee('LA MoM Sempro')
-            ->assertSee('Surat Pernyataan Siap Maju')
-            ->assertSee('Slide Presentasi (EN)')
-            ->assertSee('Hasil Turnitin (similarity)')
-            ->assertSee('Hasil deteksi GenAI')
-            ->assertSee('Formulir bimbingan TA-I')
+            ->assertSee('Lembar Bimbingan')
+            ->assertSee('Laporan Similarity Turnitin (Proposal TA)')
+            ->assertSee('Hasil Deteksi GenAI (Proposal TA)')
+            ->assertDontSee('LA MoM Sempro')
             ->assertSee('Setiap pratinjau tercatat di audit trail. Penguji kelompok lain tidak dapat membuka berkas ini.')
             ->assertDontSee('Setujui Layak/Siap Maju')
             ->assertDontSee('Tolak pengajuan');
 
-        // Pratinjau berkas pertama -> modal terbuka, counter menjadi 1/7, tercatat di audit trail.
-        $lw->call('bukaPratinjauBerkasSidang', 'proposal_ta')
-            ->assertSet('pratinjauBerkasSidangKey', 'proposal_ta')
+        // Pratinjau berkas pertama -> modal terbuka, counter menjadi 1/N, tercatat di audit trail.
+        $lw->call('bukaPratinjauBerkasSidang', $kunci[0])
+            ->assertSet('pratinjauBerkasSidangKey', $kunci[0])
             ->assertSee('Pratinjau Berkas Sidang · Seminar Proposal')
-            ->assertSee('1/7 dipratinjau')
+            ->assertSee('1/'.$total.' dipratinjau')
             ->call('tutupPratinjauBerkasSidang')
             ->assertSet('pratinjauBerkasSidangKey', null);
 
@@ -157,23 +172,24 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         expect($auditLogs)->toHaveCount(1)
             ->and($auditLogs[0]['userId'])->toBe(S::D2)
             ->and($auditLogs[0]['role'])->toBe('supervisor_2')
-            ->and($auditLogs[0]['fileKey'])->toBe('proposal_ta');
+            ->and($auditLogs[0]['fileKey'])->toBe($kunci[0]);
 
-        // Pratinjau 6 berkas sisanya hingga lengkap 7/7 -> indikator tab Berkas sidang berubah menjadi selesai (✓).
-        foreach (['la_mom', 'surat_siap_maju', 'slide_presentasi', 'turnitin', 'genai', 'formulir_bimbingan'] as $key) {
+        // Pratinjau sisanya hingga lengkap -> indikator tab Berkas sidang berubah menjadi selesai (✓).
+        foreach (array_slice($kunci, 1) as $key) {
             $lw->call('bukaPratinjauBerkasSidang', $key);
         }
 
-        $lw->assertSee('7/7 dipratinjau')
+        $lw->assertSee("{$total}/{$total} dipratinjau")
             ->assertViewHas('status', fn (array $status): bool => ($status['berkas'] ?? null) === 'selesai');
 
-        expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toHaveCount(7);
+        expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toHaveCount($total);
 
-        // Penguji 1 yang baru membuka Ruang Ujian memiliki counter pratinjau mandiri (0/7).
+        // Penguji 1 yang baru membuka Ruang Ujian memiliki counter pratinjau mandiri (0/N).
         Livewire::actingAs($penguji1)
             ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
             ->assertSee('Penguji 1 · Ketua Penguji')
-            ->assertSee('0/7 dipratinjau');
+            ->assertSee("0/{$total} dipratinjau");
 
         // Saat Pembimbing 1 menyetujui pengajuan, badge status di Ruang Ujian ikut mencerminkan status aktual.
         app(SubmissionService::class)->approveBySupervisor(1, S::STAGE_SEMPRO, $pembimbing1, [
@@ -189,6 +205,52 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
         Livewire::actingAs($pembimbing2)
             ->test(ExamRoomPage::class, ['groupId' => 1])
             ->assertSee('Menunggu Koordinator');
+    });
+
+    it('menampilkan berkas yang diunggah mahasiswa saat pengajuan di samping dokumen Modul 1', function (): void {
+        $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
+        $pembimbing2 = akunUjiRuangBerkas(S::D2);
+
+        app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
+        $pdf = UploadedFile::fake()->createWithContent('Proposal_Final_Kelompok1.pdf', "%PDF-1.4\n%%EOF");
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, $pdf));
+
+        Livewire::actingAs($pembimbing2)
+            ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
+            ->assertSee('Proposal_Final_Kelompok1.pdf')
+            ->assertSee('Diunggah mahasiswa saat pengajuan')
+            ->assertSee('Proposal TA');
+    });
+
+    it('mengunci tab Berkas sidang selama jadwal belum diterbitkan BAAF (AC-F08.1-03)', function (): void {
+        $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
+        $pembimbing2 = akunUjiRuangBerkas(S::D2);
+
+        app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
+
+        // Mahasiswa sudah mengajukan, tetapi tidak ada jadwal terbit: berkas tidak tampil dan tidak bisa dipratinjau.
+        Livewire::actingAs($pembimbing2)
+            ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->assertSee('Berkas sidang belum dapat dibuka')
+            ->assertSee('setelah BAAF menerbitkan jadwal sidang')
+            ->assertDontSee('dipratinjau')
+            ->call('bukaPratinjauBerkasSidang', 'proposal_ta')
+            ->assertSet('pratinjauBerkasSidangKey', null)
+            ->assertSee('Berkas sidang belum dapat dibuka sebelum jadwal sidang diterbitkan BAAF.');
+
+        expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toBeEmpty();
+    });
+
+    it('hanya menganggap jadwal terbit bila statusnya published', function (): void {
+        $layanan = app(ExamDefenseFilesService::class);
+
+        expect($layanan->scheduleOpen('published'))->toBeTrue()
+            ->and($layanan->scheduleOpen('venue_set'))->toBeFalse()
+            ->and($layanan->scheduleOpen('drafted'))->toBeFalse()
+            ->and($layanan->scheduleOpen(null))->toBeFalse()
+            ->and($layanan->scheduleOpen(null, 'berkas'))->toBeTrue();
     });
 
     it('mendukung parameter URL ?simulasi=kosong dan ?simulasi=berkas untuk pengujian browser', function (): void {
@@ -213,14 +275,14 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
             ->get(route('m2.exam-room.show', ['schedule' => 1, 'simulasi' => 'berkas']))
             ->assertOk()
             ->assertSee('Menunggu Pembimbing')
-            ->assertSee('0/7 dipratinjau')
-            ->assertSee('Proposal_TAIF-1_v3.pdf')
+            ->assertSee('Proposal TA')
+            ->assertSee('dipratinjau')
             ->assertSee('Setiap pratinjau tercatat di audit trail.');
 
         $this->actingAs($pembimbing2)
             ->get(route('m2.exam-room.group', ['group' => 1, 'simulasi' => 'berkas']))
             ->assertOk()
             ->assertSee('Menunggu Pembimbing')
-            ->assertSee('0/7 dipratinjau');
+            ->assertSee('dipratinjau');
     });
 });
