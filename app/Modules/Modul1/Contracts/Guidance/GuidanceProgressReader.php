@@ -20,7 +20,7 @@ interface GuidanceProgressReader
      * Antrean Koordinator per kelompok: formulir menunggu validasi dan MoM disetujui yang dapat dibatalkan.
      *
      * @param  list<int>  $groupIds
-     * @return array<int, array{forms_pending:int, moms_approved:int}>
+     * @return array<int, array{forms_pending:int, moms_approved:int, moms_pending:int}>
      */
     public function coordinatorQueue(array $groupIds): array;
 

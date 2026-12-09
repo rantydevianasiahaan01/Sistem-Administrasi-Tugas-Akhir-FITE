@@ -138,12 +138,18 @@ final class DashboardBuilder
     {
         $supervised = 0;
         $examined = 0;
-        foreach ($this->gate->summariesFor($user->id) as $g) {
+        $summaries = $this->gate->summariesFor($user->id);
+        $ids = array_map(fn (GroupSummary $g) => $g->id, $summaries);
+        $moms = $ids === [] ? [] : $this->guidance->coordinatorQueue($ids);
+        $las = $ids === [] ? [] : $this->reports->coordinatorQueue($ids);
+        foreach ($summaries as $g) {
             $roles = $this->gate->rolesIn($g->id, $user->id);
-            $isSupervisor = in_array(GroupRole::PrimarySupervisor, $roles, true) || in_array(GroupRole::SecondarySupervisor, $roles, true);
+            $isPrimary = in_array(GroupRole::PrimarySupervisor, $roles, true);
+            $isSupervisor = $isPrimary || in_array(GroupRole::SecondarySupervisor, $roles, true);
             $isExaminer = in_array(GroupRole::Examiner1, $roles, true) || in_array(GroupRole::Examiner2, $roles, true);
             $supervised += $isSupervisor ? 1 : 0;
             $examined += $isExaminer ? 1 : 0;
+            $last = $isSupervisor ? $this->guidance->lastApprovedMeeting($g->id) : null;
             $data['groups'][] = [
                 'id' => $g->id,
                 'name' => $g->name,
@@ -152,6 +158,17 @@ final class DashboardBuilder
                     $roles, fn (GroupRole $r) => $r !== GroupRole::Member && $r !== GroupRole::Coordinator,
                 )))),
                 'url' => $this->url('m1.groups.workspace', ['group' => $g->id]),
+                // Beranda Dosen (9 Des 2026): keadaan bimbingan dan persetujuan yang menunggu Pembimbing Utama.
+                'members' => count($g->members),
+                'supervisor' => $isSupervisor,
+                'primary' => $isPrimary,
+                'activity' => $isSupervisor && $g->supervisorsPublished ? $this->activity->activity($g)['status'] : null,
+                'week' => $isSupervisor && $g->supervisorsPublished ? $this->reports->currentWeek($g) : null,
+                'last_meeting' => $last ? Carbon::instance($last)->timezone(config('app.timezone'))->locale('id')->translatedFormat('j M Y') : null,
+                'moms_pending' => $isPrimary ? ($moms[$g->id]['moms_pending'] ?? 0) : 0,
+                'las_pending' => $isPrimary ? ($las[$g->id]['pending'] ?? 0) : 0,
+                'moms_url' => $this->url('m1.groups.moms', ['group' => $g->id]),
+                'las_url' => $this->url('m1.groups.weekly-reports', ['group' => $g->id]),
             ];
         }
 

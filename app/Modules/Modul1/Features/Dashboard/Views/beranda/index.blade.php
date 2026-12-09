@@ -52,6 +52,11 @@
         @include('modul1-dashboard::beranda.partials.koordinator', ['actions' => $data['actions'], 'm2Actions' => $data['m2_actions'], 'overview' => $data['overview'] ?? null])
     @elseif ($data['role'] === 'baaf')
         @include('modul1-dashboard::beranda.partials.baaf', ['stats' => $data['stats'] ?? [], 'actions' => $data['actions'] ?? []])
+    @elseif ($data['role'] === 'dosen')
+        @include('modul1-dashboard::beranda.partials.dosen', ['cards' => $data['cards'], 'groups' => $data['groups']])
+        @if ($data['programs'] !== [])
+            @include('modul1-dashboard::beranda.partials.prodi', ['programs' => $data['programs']])
+        @endif
     @else
         @include('modul1-dashboard::beranda.partials.ringkasan', ['ringkasan' => $data['cards']])
         @if ($data['groups'] !== [])
