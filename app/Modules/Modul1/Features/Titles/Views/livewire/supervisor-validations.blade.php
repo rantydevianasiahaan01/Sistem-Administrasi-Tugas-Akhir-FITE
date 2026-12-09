@@ -1,40 +1,14 @@
 {{--
     Prototipe HTML v6 #/koor/pembimbing "Penetapan & Publikasi Pembimbing" (FR-M03-04, FR-M03-06):
-    alur 5 langkah · A. Perlu validasi · B. Siap dipublikasikan (centang + publikasi massal) · C. Sudah dipublikasikan.
+    Revisi 9 Des 2026: kotak alur 5 langkah dihapus; bagian ditampilkan sebagai tab berangka (Perlu validasi ·
+    Siap dipublikasikan · Sudah dipublikasikan · Menunggu dosen) dengan ringkasan di atasnya.
 --}}
 @php
-    $langkah = [
-        [1, 'Buat kelompok', null, false, route('m1.groups.index')],
-        [2, 'Publikasikan kelompok', null, false, route('m1.groups.index')],
-        [3, 'Dosen memilih usulan', $flow['menunggu'] ? $flow['menunggu'].' menunggu' : null, false, null],
-        [4, 'Validasi pembimbing', $flow['validasi'] ? $flow['validasi'].' perlu validasi' : null, true, '#perlu-validasi'],
-        [5, 'Publikasikan pembimbing', $flow['siap'] ? $flow['siap'].' siap' : null, true, '#siap-publikasi'],
-    ];
     $peran = fn (array $l) => $l['role'] === 'supervisor_1' ? 'Pembimbing 1' : 'Pembimbing 2';
 @endphp
 <div class="space-y-8">
     <x-ui.page-header title="Penetapan & Publikasi Pembimbing" description="Validasi dosen yang memilih usulan judul, lalu publikasikan agar bimbingan aktif." />
 
-    {{-- Alur 5 langkah --}}
-    <ol class="grid grid-cols-2 gap-2 md:grid-cols-5" aria-label="Alur kelompok dan pembimbing">
-        @foreach ($langkah as [$n, $label, $chip, $aktif, $href])
-            <li>
-                <a @if ($href) href="{{ $href }}" @if (! str_starts_with($href, '#')) wire:navigate @endif @endif @class([
-                    'block h-full min-h-11 rounded-lg border px-3 py-2.5',
-                    'border-fite-primary bg-[#EEF5FD]' => $aktif,
-                    'border-fite-border bg-white hover:bg-fite-subtle' => ! $aktif,
-                ]) @if ($n === 4) aria-current="step" @endif>
-                    <span class="flex items-center gap-2">
-                        <span @class(['flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', 'bg-fite-primary text-white' => $aktif, 'bg-fite-subtle text-fite-text-secondary' => ! $aktif])>{{ $n }}</span>
-                        <span @class(['text-[13px]', 'font-semibold text-fite-primary-dark' => $aktif, 'text-fite-text' => ! $aktif])>{{ $label }}</span>
-                    </span>
-                    @if ($chip)
-                        <span class="ms-8 mt-1 inline-flex rounded-full bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#BE123C]">{{ $chip }}</span>
-                    @endif
-                </a>
-            </li>
-        @endforeach
-    </ol>
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
@@ -49,15 +23,44 @@
         </x-ui.alert>
     @endif
 
-    {{-- A. Perlu validasi --}}
+    {{-- Tab bagian --}}
+    @php
+        $tabs = [
+            'validasi' => ['Perlu validasi', $queue->count(), 'clipboard-document-check', 'Dosen sudah memilih usulan'],
+            'publikasi' => ['Siap dipublikasikan', $ready->count(), 'megaphone', 'Pembimbing sudah disetujui'],
+            'terbit' => ['Sudah dipublikasikan', $published->count(), 'check-badge', 'Bimbingan aktif'],
+            'menunggu' => ['Menunggu dosen', $waiting->count(), 'clock', 'Usulan belum diambil dosen'],
+        ];
+    @endphp
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" role="tablist" aria-label="Bagian penetapan pembimbing">
+        @foreach ($tabs as $kunci => [$label, $jumlah, $ikon, $ket])
+            <button type="button" role="tab" aria-selected="{{ $tab === $kunci ? 'true' : 'false' }}" wire:click="$set('tab', '{{ $kunci }}')"
+                @class([
+                    'flex items-center gap-3 rounded-xl border p-3.5 text-start transition focus-visible:outline-2 focus-visible:outline-fite-primary',
+                    'border-fite-primary bg-fite-tint shadow-fite-card' => $tab === $kunci,
+                    'border-fite-border bg-white hover:border-fite-primary/40 hover:bg-fite-subtle' => $tab !== $kunci,
+                ])>
+                <span @class(['flex size-10 shrink-0 items-center justify-center rounded-xl', 'bg-fite-primary text-white' => $tab === $kunci, 'bg-fite-subtle text-fite-text-secondary' => $tab !== $kunci])>
+                    <flux:icon :name="$ikon" class="size-5" />
+                </span>
+                <span class="min-w-0">
+                    <span class="flex items-baseline gap-1.5">
+                        <span class="text-xl font-semibold tabular-nums text-fite-heading">{{ $jumlah }}</span>
+                        @if ($jumlah > 0 && in_array($kunci, ['validasi', 'publikasi'], true))<span class="size-2 rounded-full bg-[#F97316]" aria-hidden="true"></span>@endif
+                    </span>
+                    <span @class(['block truncate text-[13px] font-semibold', 'text-fite-primary-dark' => $tab === $kunci, 'text-fite-text' => $tab !== $kunci])>{{ $label }}</span>
+                    <span class="block truncate text-[11.5px] text-fite-text-secondary">{{ $ket }}</span>
+                </span>
+            </button>
+        @endforeach
+    </div>
+
+    {{-- Perlu validasi --}}
+    @if ($tab === 'validasi')
     <section id="perlu-validasi" aria-labelledby="judul-a" class="scroll-mt-24">
-        <div class="flex items-start gap-3">
-            <span @class(['flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold', 'bg-fite-primary text-white' => $queue->isNotEmpty(), 'bg-fite-subtle text-fite-text-secondary' => $queue->isEmpty()])>A</span>
+        <div>
             <div>
-                <h2 id="judul-a" class="flex items-center gap-2 text-[19px] font-semibold text-fite-text">
-                    Perlu validasi
-                    @if ($queue->isNotEmpty())<span class="rounded-full bg-[#FFF1F2] px-2 py-0.5 text-xs font-semibold text-[#BE123C]">{{ $queue->count() }}</span>@endif
-                </h2>
+                <h2 id="judul-a" class="text-[17px] font-semibold text-fite-text">Perlu validasi</h2>
                 <p class="text-[13px] text-fite-text-secondary">Dosen sudah memilih usulan. Setujui untuk menjadikannya Pembimbing Utama, atau tolak agar usulan terbuka lagi untuk dosen lain.</p>
             </div>
         </div>
@@ -145,15 +148,14 @@
         @endif
     </section>
 
-    {{-- B. Siap dipublikasikan --}}
+    @endif
+
+    {{-- Siap dipublikasikan --}}
+    @if ($tab === 'publikasi')
     <section id="siap-publikasi" aria-labelledby="judul-b" class="scroll-mt-24">
-        <div class="flex items-start gap-3">
-            <span @class(['flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold', 'bg-fite-primary text-white' => $ready->isNotEmpty(), 'bg-fite-subtle text-fite-text-secondary' => $ready->isEmpty()])>B</span>
+        <div>
             <div>
-                <h2 id="judul-b" class="flex items-center gap-2 text-[19px] font-semibold text-fite-text">
-                    Siap dipublikasikan
-                    @if ($ready->isNotEmpty())<span class="rounded-full bg-[#FFF1F2] px-2 py-0.5 text-xs font-semibold text-[#BE123C]">{{ $ready->count() }}</span>@endif
-                </h2>
+                <h2 id="judul-b" class="text-[17px] font-semibold text-fite-text">Siap dipublikasikan</h2>
                 <p class="text-[13px] text-fite-text-secondary">Pembimbing sudah disetujui. Publikasikan agar peran pembimbing aktif, kelompok masuk tahap (c), dan bimbingan dimulai.</p>
             </div>
         </div>
@@ -213,16 +215,15 @@
         @endif
     </section>
 
-    {{-- C. Sudah dipublikasikan --}}
+    @endif
+
+    {{-- Sudah dipublikasikan --}}
+    @if ($tab === 'terbit')
     <section aria-labelledby="judul-c">
-        <div class="flex items-start gap-3">
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DCFCE7] text-sm font-semibold text-[#15803D]">C</span>
+        <div>
             <div>
-                <h2 id="judul-c" class="flex items-center gap-2 text-[19px] font-semibold text-fite-text">
-                    Sudah dipublikasikan
-                    @if ($published->isNotEmpty())<span class="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-xs font-semibold text-[#15803D]">{{ $published->count() }}</span>@endif
-                </h2>
-                <p class="text-[13px] text-fite-text-secondary">Bimbingan aktif.</p>
+                <h2 id="judul-c" class="text-[17px] font-semibold text-fite-text">Sudah dipublikasikan</h2>
+                <p class="text-[13px] text-fite-text-secondary">Kelompok dengan bimbingan aktif. Buka ruang kelompok untuk melihat jadwal, MoM, dan LA.</p>
             </div>
         </div>
 
@@ -263,27 +264,31 @@
         @endif
     </section>
 
-    {{-- Prototipe v6: "Menunggu dosen memilih (n)" --}}
-    <details class="group rounded-xl border border-fite-border bg-white shadow-fite-card" @if ($waiting->isEmpty()) aria-disabled="true" @endif>
-        <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-semibold text-fite-text">
-            <flux:icon.chevron-right class="size-4 text-fite-text-secondary transition group-open:rotate-90" />
-            Menunggu dosen memilih ({{ $waiting->count() }})
-            <span class="ms-auto text-xs font-normal text-fite-text-secondary">Usulan terkirim yang belum diambil dosen</span>
-        </summary>
+    @endif
+
+    {{-- Menunggu dosen memilih (prototipe v6) --}}
+    @if ($tab === 'menunggu')
+    <section aria-labelledby="judul-d">
+        <h2 id="judul-d" class="text-[17px] font-semibold text-fite-text">Menunggu dosen memilih</h2>
+        <p class="text-[13px] text-fite-text-secondary">Usulan judul yang sudah dikirim kelompok, tetapi belum diambil dosen mana pun.</p>
         @if ($waiting->isEmpty())
-            <p class="border-t border-fite-divider px-5 py-4 text-sm text-fite-text-secondary">Tidak ada usulan yang menunggu dosen.</p>
+            <div class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-fite-input bg-white/60 px-4 py-4 text-sm text-fite-text-secondary">
+                <flux:icon.check-circle class="size-5 shrink-0 text-fite-success" />
+                <span>Tidak ada usulan yang menunggu dosen.</span>
+            </div>
         @else
-            <ul class="divide-y divide-fite-divider border-t border-fite-divider">
+            <ul class="mt-4 divide-y divide-fite-divider rounded-xl border border-fite-border bg-white shadow-fite-card">
                 @foreach ($waiting as $p)
-                    <li wire:key="tunggu-{{ $p->id }}" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3 text-sm">
+                    <li wire:key="tunggu-{{ $p->id }}" class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 py-3.5 text-sm">
                         <span class="w-24 shrink-0 font-semibold text-fite-text">{{ $names[$p->ta_group_id] ?? '—' }}</span>
                         <span class="min-w-0 flex-1 text-fite-text">{{ $p->title }}
-                            @if ($p->topic)<span class="ms-1 rounded-full bg-fite-tint px-2 py-0.5 text-[11px] font-semibold text-fite-primary">topik dosen</span>@endif
+                            @if ($p->topic)<span class="ms-1 rounded-full bg-fite-tint px-2 py-0.5 text-[11px] font-semibold text-fite-primary">topik {{ $p->topic->lecturer?->name ?? 'dosen' }}</span>@endif
                         </span>
                         <span class="text-xs text-fite-text-secondary">diajukan <x-ui.waktu :at="$p->submitted_at" :absolut="false" class="inline" /></span>
                     </li>
                 @endforeach
             </ul>
         @endif
-    </details>
+    </section>
+    @endif
 </div>

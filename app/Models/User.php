@@ -50,10 +50,11 @@ class User extends Authenticatable
         ];
     }
 
+    /** NIM/NIP disimpan persis seperti didaftarkan (mis. 11S24028); hanya spasi di tepi yang dibuang (revisi 9 Des 2026). */
     protected function username(): Attribute
     {
         return Attribute::make(
-            set: fn (string $value) => mb_strtolower(trim($value)),
+            set: fn (string $value) => trim($value),
         );
     }
 

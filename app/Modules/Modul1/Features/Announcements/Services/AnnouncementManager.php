@@ -53,7 +53,8 @@ final class AnnouncementManager
     /** @return list<string> */
     public static function categoriesFor(User $user): array
     {
-        return $user->isBaaf() ? ['fite', 'baaf', 'info'] : ['coordinator', 'info'];
+        // Elemen pertama = kategori bawaan formulir. Mahasiswa/Dosen: hanya tampil bagi peran itu (AnnouncementAudience).
+        return $user->isBaaf() ? ['fite', 'baaf', 'info', 'mahasiswa', 'dosen'] : ['coordinator', 'info', 'mahasiswa', 'dosen'];
     }
 
     /** @param array<string, mixed> $input */

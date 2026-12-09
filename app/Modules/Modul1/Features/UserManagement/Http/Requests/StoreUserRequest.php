@@ -21,7 +21,7 @@ final class StoreUserRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['username' => mb_strtolower(trim((string) $this->input('username')))]);
+        $this->merge(['username' => trim((string) $this->input('username'))]); // huruf besar/kecil dipertahankan
     }
 
     /** @return array<string, mixed> */
@@ -30,7 +30,7 @@ final class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:150'],
             'username' => [
-                'required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/',
+                'required', 'string', 'regex:/^[A-Za-z0-9._-]{3,30}$/',
                 function (string $attr, mixed $value, Closure $fail): void {
                     if (User::query()->where('username', $value)->exists()) {
                         $fail('Username sudah terdaftar.');
@@ -51,7 +51,7 @@ final class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.regex' => 'Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.',
+            'username.regex' => 'Username 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
             'study_program_id.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
             'study_program_id.prohibited' => 'Akun BAAF tingkat fakultas, tanpa prodi.',
         ];

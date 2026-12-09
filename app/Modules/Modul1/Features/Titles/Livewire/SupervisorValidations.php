@@ -18,6 +18,7 @@ use App\Modules\Modul1\Features\Titles\Services\TitleProposalService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -42,6 +43,10 @@ final class SupervisorValidations extends Component
     public string $note = '';
 
     public ?int $periodId = null;
+
+    /** Tab aktif: validasi | publikasi | terbit | menunggu ('' = otomatis, bagian pertama yang berisi). */
+    #[Url(as: 'tab', except: '')]
+    public string $tab = '';
 
     public ?string $notice = null;
 
@@ -128,6 +133,10 @@ final class SupervisorValidations extends Component
         // Ringkasan kelompok baru memuat pembimbing setelah dipublikasikan (aturan akses), jadi ambil penetapannya langsung.
         $assigned = $supervisors->assignedSupervisors($ready->concat($published)->map(fn (GroupSummary $g) => $g->id)->all());
         $supervisorsOf = fn (GroupSummary $g) => $assigned[$g->id] ?? [];
+
+        if (! in_array($this->tab, ['validasi', 'publikasi', 'terbit', 'menunggu'], true)) {
+            $this->tab = $queue->isNotEmpty() ? 'validasi' : ($ready->isNotEmpty() ? 'publikasi' : ($published->isNotEmpty() ? 'terbit' : 'menunggu'));
+        }
 
         return view('modul1-titles::livewire.supervisor-validations', [
             'flow' => [

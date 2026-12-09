@@ -35,7 +35,7 @@ it('BAAF membuat akun mahasiswa; kata sandi awal tampil sekali, peran spatie ter
         ->assertHasNoErrors()
         ->assertSee('Akun Gideon Jomok dibuat');
 
-    $user = User::query()->where('username', 'ifs24036')->firstOrFail();
+    $user = User::query()->where('username', 'IFS24036')->firstOrFail(); // disimpan persis seperti diketik (9 Des 2026)
     $plain = $page->get('credential')['password'];
     expect($user->hasRole('mahasiswa'))->toBeTrue()
         ->and($user->must_change_password)->toBeTrue()

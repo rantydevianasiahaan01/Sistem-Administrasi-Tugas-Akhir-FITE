@@ -119,14 +119,14 @@ final class Accounts extends Component
     public function save(UserAccountService $accounts): void
     {
         $this->notice = $this->problem = null;
-        $this->username = mb_strtolower(trim($this->username));
+        $this->username = trim($this->username); // disimpan persis seperti diketik, mis. 11S24028 (revisi 9 Des 2026)
         $needsProgram = AccountRole::type($this->formRole) !== AccountType::Baaf;
 
         if ($this->editingId === null) {
             Gate::authorize('create', User::class);
             $this->validate([
                 'name' => ['required', 'string', 'max:150'],
-                'username' => ['required', 'string', 'regex:/^[a-z0-9._-]{3,30}$/', function ($attr, $value, $fail) use ($accounts) {
+                'username' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]{3,30}$/', function ($attr, $value, $fail) use ($accounts) {
                     // NIM/NIP sudah terdaftar (termasuk beda huruf besar/kecil atau nol di depan) → tolak, jangan gandakan.
                     if (($taken = $accounts->registeredUsernames([(string) $value])) !== []) {
                         $fail('NIM/NIP sudah terdaftar sebagai akun '.reset($taken).'.');
@@ -356,7 +356,7 @@ final class Accounts extends Component
     protected function messages(): array
     {
         return [
-            'username.regex' => 'NIM/NIP 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau tanda hubung.',
+            'username.regex' => 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
             'formProgram.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
         ];
     }

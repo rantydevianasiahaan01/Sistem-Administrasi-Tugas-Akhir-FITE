@@ -59,7 +59,7 @@ final class TitleProposalService
     public function forGroup(int $groupId): Collection
     {
         return TitleProposal::query()->where('ta_group_id', $groupId)
-            ->with(['submitter:id,name,username', 'selector:id,name', 'validator:id,name', 'topic:id,title'])
+            ->with(['submitter:id,name,username', 'selector:id,name', 'validator:id,name', 'topic:id,title,lecturer_id', 'topic.lecturer:id,name'])
             ->orderByRaw("CASE WHEN status IN ('pending_lecturer','selected','approved') THEN 0 ELSE 1 END")
             ->orderByDesc('submitted_at')->orderByDesc('id')
             ->get();

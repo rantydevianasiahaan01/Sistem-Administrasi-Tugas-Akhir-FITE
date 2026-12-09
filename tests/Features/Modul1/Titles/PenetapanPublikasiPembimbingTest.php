@@ -46,14 +46,18 @@ beforeEach(function () {
     $this->p2 = ($this->usul)($this->g2, $mhs[1], 'Analisis Sentimen Wisata Danau Toba', $this->d2);
 });
 
-it('menampilkan alur 5 langkah dan bagian A dengan dosen pengambil serta bebannya', function () {
+it('menampilkan tab berangka (tanpa kotak 5 langkah) dan tab Perlu validasi dengan dosen pengambil serta bebannya', function () {
     $this->actingAs($this->koor)->get('/penetapan-pembimbing')->assertOk()
         ->assertSee('Penetapan &amp; Publikasi Pembimbing', false)
-        ->assertSee('Validasi pembimbing')->assertSee('2 perlu validasi')
+        ->assertDontSee('Validasi pembimbing')->assertDontSee('Dosen memilih usulan') // kotak alur 5 langkah dihapus (9 Des 2026)
         ->assertSee('Perlu validasi')->assertSee('Deteksi Hama Daun Kopi')->assertSee($this->d1->name)
         ->assertSee('beban 0')
-        ->assertSee('Siap dipublikasikan')->assertSee('Kelompok muncul di sini setelah pembimbingnya disetujui pada langkah A.')
-        ->assertSee('Sudah dipublikasikan');
+        ->assertSee('Siap dipublikasikan')->assertSee('Sudah dipublikasikan')->assertSee('Menunggu dosen');
+
+    $this->actingAs($this->koor);
+    Livewire::test(SupervisorValidations::class)->assertSet('tab', 'validasi')
+        ->set('tab', 'publikasi')->assertSee('Kelompok muncul di sini setelah pembimbingnya disetujui pada langkah A.')
+        ->set('tab', 'menunggu')->assertSee('Tidak ada usulan yang menunggu dosen.');
 });
 
 it('setujui memindahkan kelompok ke B; tolak wajib catatan dan mengembalikan usulan ke dosen lain', function () {
@@ -63,9 +67,10 @@ it('setujui memindahkan kelompok ke B; tolak wajib catatan dan mengembalikan usu
         ->call('approve', $this->p1)
         ->assertSet('problems', [])
         ->assertSee('TAIF-1: '.$this->d1->name.' ditetapkan sebagai Pembimbing 1.')
-        ->assertSee('1 siap')
+        ->set('tab', 'publikasi')
         ->assertSeeInOrder(['Siap dipublikasikan', 'TAIF-1', 'Deteksi Hama Daun Kopi', $this->d1->name, $this->d2->name])
         ->assertDontSee('Belum ada Pembimbing 1')
+        ->set('tab', 'validasi')
         ->call('reject', $this->p2)->assertHasErrors('note')
         ->set('note', 'Bidang dosen tidak sesuai topik.')
         ->call('reject', $this->p2)->assertHasNoErrors()
@@ -89,7 +94,8 @@ it('publikasi massal di bagian B mengaktifkan bimbingan dan memindahkan kelompok
 
     expect(DB::table('ta_groups')->whereIn('id', [$this->g1, $this->g2])->where('is_published', true)->where('room_stage', 'c')->count())->toBe(2)
         ->and(DB::table('notifications')->where('notifiable_id', $this->d1->id)->where('data', 'like', '%supervisors_published%')->exists())->toBeTrue();
-    $c->assertSee('Tidak ada yang menunggu publikasi.');
+    $c->set('tab', 'publikasi')->assertSee('Tidak ada yang menunggu publikasi.')
+        ->set('tab', 'terbit')->assertSee('TAIF-1')->assertSee('Buka ruang');
 });
 
 it('hanya Koordinator prodi yang boleh membuka dan memublikasikan', function () {

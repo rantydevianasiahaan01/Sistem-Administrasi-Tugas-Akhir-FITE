@@ -72,6 +72,9 @@ Pelanggaran constraint dari PostgreSQL dipetakan di `bootstrap/app.php`: `23505`
 | `20261207000019-m10-catatan-nilai-administrasi` | `administration_scores.note` (catatan alasan nilai administrasi, Modul 2) |
 | `20261207000020-m03-usulan-judul-topik-proposal` | `title_proposals.topic_id` (usulan yang mengambil topik dosen); menghapus `users.can_supervise` / `can_examine` (peran akun kembali Mahasiswa / Dosen / Koordinator TA) |
 | `20261208000021-m01-template-lembar-bimbingan` | `form_templates.type` menerima `lembar_bimbingan` (template formulir/lembar bimbingan yang diunduh mahasiswa) |
+| `20261209000022-m00-kategori-pengumuman-peran` | `announcements.category` menerima `mahasiswa` dan `dosen` (hanya tampil bagi peran itu) |
+| `20261209000023-m00-username-huruf-besar` | `users.username` disimpan persis seperti didaftarkan (mis. `11S24028`); batasan huruf kecil dihapus, keunikan tetap tanpa beda huruf (`users_username_lower_unique`) |
+| `20261209000024-m03-draf-penguji` | Tabel `examiner_drafts`: draf Penguji 1 & 2 per kelompok sebelum dipublikasikan (tanpa peran/notifikasi sampai publikasi) |
 
 Per 7 Desember 2026: 82 tabel + `sequelize_meta` di kedua database.
 

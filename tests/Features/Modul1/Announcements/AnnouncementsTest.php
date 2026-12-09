@@ -347,3 +347,32 @@ describe('halaman web', function () {
         Livewire::actingAs($this->mhs)->test(Show::class, ['announcementId' => $id])->assertNotFound();
     });
 });
+
+describe('kategori Mahasiswa & Dosen (revisi 9 Des 2026)', function () {
+    it('pilihan kategori: Info, Mahasiswa, Dosen, FITE untuk BAAF; prodi ditampilkan dengan kodenya', function () {
+        Livewire::actingAs($this->baaf)->test(Manage::class)->call('create')
+            ->assertSeeInOrder(['Info', 'Mahasiswa', 'Dosen', 'FITE'])
+            ->set('category', 'mahasiswa')->assertSee('Hanya tampil bagi mahasiswa prodi target.')
+            ->set('targetType', 'program')->assertSee('IF ·');
+    });
+
+    it('kategori Mahasiswa hanya untuk mahasiswa prodi target; kategori Dosen hanya untuk dosen & Koordinator', function () {
+        $mhsIf = annDraft($this, $this->baaf, ['category' => 'mahasiswa', 'title' => 'Info mahasiswa IF', 'target_type' => 'program', 'study_program_ids' => [$this->if]]);
+        annPublish($this, $this->baaf, $mhsIf)->assertOk();
+        $dosen = annDraft($this, $this->baaf, ['category' => 'dosen', 'title' => 'Info dosen FITE']);
+        annPublish($this, $this->baaf, $dosen)->assertOk();
+
+        $lihat = function ($user) {
+            Sanctum::actingAs($user, ['modul1:*']);
+
+            return collect($this->getJson('/api/v1/announcements')->assertOk()->json('data'))->pluck('title')->all();
+        };
+        expect($lihat($this->mhs))->toContain('Info mahasiswa IF')->not->toContain('Info dosen FITE')
+            ->and($lihat($this->mhsTe))->not->toContain('Info mahasiswa IF')->not->toContain('Info dosen FITE')
+            ->and($lihat($this->dosen))->toContain('Info dosen FITE')->not->toContain('Info mahasiswa IF')
+            ->and($lihat($this->koor))->toContain('Info dosen FITE');
+
+        Sanctum::actingAs($this->dosen, ['modul1:*']);
+        $this->getJson("/api/v1/announcements/$mhsIf")->assertForbidden();
+    });
+});

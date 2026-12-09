@@ -145,3 +145,16 @@ it('lewat UI: mahasiswa mengambil topik + unggah proposal; dosen lain tidak meli
     Livewire::test(LecturerProposals::class)->assertSee('Chatbot Layanan Akademik')->assertSee($this->code)
         ->assertSee('Mengambil topik Anda')->assertDontSee($this->mhs[0]->name);
 });
+
+it('mahasiswa melihat nama dosen pada usulan judulnya: pemilik topik sebelum diambil, dosen pengambil setelahnya (revisi 9 Des 2026)', function () {
+    Sanctum::actingAs($this->mhs[0], ['modul1:*']);
+    $id = $this->postJson("/api/v1/groups/{$this->group}/title-proposals", usulanBody(['topic_id' => $this->topic->id]))->assertCreated()->json('data.id');
+
+    $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/judul")->assertOk()
+        ->assertSee($this->d1->name)->assertSee('Pemilik topik · belum mengambil');
+
+    Sanctum::actingAs($this->d1, ['modul1:*']);
+    $this->postJson("/api/v1/title-proposals/{$id}/claim")->assertOk();
+    $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/judul")->assertOk()
+        ->assertSee($this->d1->name)->assertSee('Dosen yang mengambil usulan');
+});

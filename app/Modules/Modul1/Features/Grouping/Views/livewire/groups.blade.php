@@ -1,5 +1,5 @@
 {{--
-    Figma K03 "Pemetaan Kelompok" (HTML v6 K-13): alur 5 langkah, "Daftar kelompok (n)" dengan anggota,
+    Figma K03 "Pemetaan Kelompok" (HTML v6 K-13): "Daftar kelompok (n)" (kotak alur 5 langkah dihapus, revisi 9 Des 2026) dengan anggota,
     status, usulan judul, aksi Pratinjau/Buka ruang · Ubah · Hapus; modal K03_01 Buat / K03_03 Ubah / K03_02 Pratinjau.
     Kelompok langsung terlihat oleh anggotanya setelah dibentuk (status "Dipublikasikan").
 --}}
@@ -10,13 +10,6 @@
         'approved' => ['success', 'Disetujui'],
         'rejected' => ['danger', 'Ditolak'],
     ];
-    $langkah = [
-        [1, 'Buat kelompok', null, true, null],
-        [2, 'Publikasikan kelompok', null, true, null],
-        [3, 'Dosen memilih usulan', $flow['menunggu'] ? $flow['menunggu'].' menunggu' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
-        [4, 'Validasi pembimbing', $flow['validasi'] ? $flow['validasi'].' perlu validasi' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation') : null],
-        [5, 'Publikasikan pembimbing', $flow['siap'] ? $flow['siap'].' siap' : null, false, Route::has('m1.supervisors.validation') ? route('m1.supervisors.validation').'#siap-publikasi' : '#daftar-kelompok'],
-    ];
 @endphp
 <div>
     <x-ui.page-header title="Pemetaan Kelompok" description="Bentuk kelompok dari mahasiswa Layak, lalu publikasikan.">
@@ -25,26 +18,6 @@
         @endif
     </x-ui.page-header>
 
-    {{-- Alur kelompok & pembimbing (HTML v6 KelompokFlow) --}}
-    <ol class="grid grid-cols-2 gap-2 md:grid-cols-5" aria-label="Alur kelompok dan pembimbing">
-        @foreach ($langkah as [$n, $label, $chip, $aktif, $href])
-            <li>
-                <a @if ($href) href="{{ $href }}" @if (! str_starts_with($href, '#')) wire:navigate @endif @endif @class([
-                    'block h-full rounded-lg border px-3 py-2.5',
-                    'border-fite-primary bg-[#EEF5FD]' => $aktif,
-                    'border-fite-border bg-white hover:bg-fite-subtle' => ! $aktif,
-                ])>
-                    <span class="flex items-center gap-2">
-                        <span @class(['flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold', 'bg-fite-primary text-white' => $aktif, 'bg-fite-subtle text-fite-text-secondary' => ! $aktif])>{{ $n }}</span>
-                        <span @class(['text-[13px]', 'font-semibold text-fite-primary-dark' => $aktif, 'text-fite-text' => ! $aktif])>{{ $label }}</span>
-                    </span>
-                    @if ($chip)
-                        <span class="ms-8 mt-1 inline-flex rounded-full bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#BE123C]">{{ $chip }}</span>
-                    @endif
-                </a>
-            </li>
-        @endforeach
-    </ol>
 
     @if ($notice)
         <x-ui.alert variant="success" class="mt-5">{{ $notice }}</x-ui.alert>

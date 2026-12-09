@@ -25,7 +25,7 @@ it('BAAF membuat akun mahasiswa; kata sandi awal tampil sekali dan disimpan seba
         'study_program_id' => $this->if, 'class' => '13IF1',
     ])->assertCreated();
 
-    $user = User::query()->where('username', '11s20001')->firstOrFail();
+    $user = User::query()->where('username', '11S20001')->firstOrFail(); // disimpan persis seperti diketik (9 Des 2026)
     expect($res->json('data.role'))->toBe('mahasiswa')
         ->and($res->json('initial_password'))->toMatch('/^(?=.*[A-Za-z])(?=.*\d).{10}$/')
         ->and(Hash::check($res->json('initial_password'), $user->password))->toBeTrue()

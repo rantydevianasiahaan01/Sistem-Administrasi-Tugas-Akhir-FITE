@@ -28,11 +28,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 final class Announcement extends Model
 {
+    /** Urutan = urutan pilihan di formulir (revisi 9 Des 2026: Info, Mahasiswa, Dosen, FITE). */
     public const CATEGORIES = [
-        'fite' => 'FITE',
-        'baaf' => 'BAAF',
-        'coordinator' => 'Koordinator TA',
         'info' => 'Info',
+        'mahasiswa' => 'Mahasiswa',
+        'dosen' => 'Dosen',
+        'fite' => 'FITE',
+        'coordinator' => 'Koordinator TA',
+        'baaf' => 'BAAF',
+    ];
+
+    /** Kategori yang hanya tampil bagi peran tertentu (selain pembuat & BAAF). */
+    public const UNTUK_PERAN = [
+        'mahasiswa' => ['student'],
+        'dosen' => ['lecturer', 'coordinator'],
     ];
 
     protected $table = 'announcements';

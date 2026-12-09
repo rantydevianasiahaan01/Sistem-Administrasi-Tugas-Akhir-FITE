@@ -207,6 +207,7 @@ final class DashboardBuilder
         $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
         $formsPending = array_sum(array_column($this->guidance->coordinatorQueue($publishedIds), 'forms_pending'));
         $laWithoutFeedback = array_sum(array_column($this->reports->coordinatorQueue($publishedIds), 'without_feedback'));
+        $noExaminers = count(array_filter($published, fn (GroupSummary $g) => ! in_array(GroupRole::Examiner1, array_map(fn ($l) => $l->role, $g->lecturers), true)));
 
         $data['cards'] = [
             $this->card('pending_registrations', $pendingRegistrations, "$pendingRegistrations pendaftaran menunggu verifikasi", 'Tinjau kelayakan pendaftaran TA mahasiswa.', 'm1.registrations.queue'),
@@ -229,7 +230,7 @@ final class DashboardBuilder
                 $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
             $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
             $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir/rekap bimbingan menunggu keputusan Anda." : 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
-            $act('Tetapkan dosen penguji', 0, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm2.examiners.index'),
+            $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
             $act('Validasi MoM, LA & LA MoM', $laWithoutFeedback, $laWithoutFeedback > 0 ? "$laWithoutFeedback LA mingguan belum Anda beri feedback." : 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
         ];
@@ -270,7 +271,7 @@ final class DashboardBuilder
         $data['loads'] = array_slice($loads, 0, 6);
 
         $data['m2_actions'] = [
-            $act('Penetapan dosen penguji (Kelompok › Penguji)', 0, '', 'Buka', 'm2.examiners.index'),
+            $act('Penetapan dosen penguji (Kelompok › Penguji)', 0, '', 'Buka', 'm1.examiners.index'),
             $act('Approval pengajuan seminar/sidang', 0, '', 'Buka', 'm2.submissions.queue'),
             $act('Penjadwalan seminar/sidang (hari & sesi)', 0, '', 'Buka', 'm2.schedules.index'),
             $act('Nilai akhir', 0, '', 'Buka', 'm2.final-grades.index'),

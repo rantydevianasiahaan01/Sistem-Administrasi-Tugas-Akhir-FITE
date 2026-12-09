@@ -56,7 +56,7 @@ app()->booted(function () {
         'revisions.mine' => ['revisi-saya', 'm2-mhs-revisi', 'mahasiswa'], // usulan
         'artifacts.mine' => ['artefak-akhir', 'm2-mhs-artefak', 'mahasiswa'], // usulan
         'graduation.mine' => ['kelulusan-saya', 'm2-mhs-lulus', 'mahasiswa'], // usulan
-        'examiners.index' => ['penetapan-penguji', 'koordinator-penguji', 'koordinator'],
+        // examiners.index: halaman asli m1.examiners.index (Grouping, revisi 9 Des 2026).
         'schedules.index' => ['jadwal-sidang', ['mahasiswa' => 'm2-mhs-jadwal', 'dosen' => 'm2-dsn-jadwal', 'koordinator' => 'm2-koor-penjadwalan', 'baaf' => 'm2-baaf-ruang-zoom'], $semua],
         'sessions.scores' => ['jadwal-sidang/{assessmentSchedule}/nilai', 'm2-lembar-nilai', 'dosen|koordinator'],
         'revisions.overdue' => ['pemantauan/revisi', 'm2-revisi', 'koordinator'],

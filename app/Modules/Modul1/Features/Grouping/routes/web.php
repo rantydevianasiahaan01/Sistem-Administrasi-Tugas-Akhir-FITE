@@ -20,5 +20,9 @@ Route::middleware('auth')->controller(LecturerGroupsController::class)->name('le
     Route::get('anak-penguji', 'examinedPage')->name('examined');
 });
 
+// Penetapan Penguji Koordinator (revisi 9 Des 2026): belum ditetapkan · draf · dipublikasikan.
+// Menggantikan halaman prototipe m2.examiners.index.
+Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('penetapan-penguji', 'modul1-grouping::pages.examiners')->name('examiners.index'));
+
 // Pengajuan perubahan kelompok (FR-M03-09): keputusan Koordinator. Menggantikan prototipe m1.perubahan.index.
 Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('pengajuan-perubahan', 'modul1-grouping::pages.change-requests')->name('perubahan.index'));

@@ -134,7 +134,7 @@ return [
                 ['label' => 'Pemetaan Kelompok', 'route' => 'm1.groups.index'],
                 ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index'],
                 ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation', 'badge' => 'pembimbing'],
-                ['label' => 'Penguji', 'route' => 'm2.examiners.index'],
+                ['label' => 'Penguji', 'route' => 'm1.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [

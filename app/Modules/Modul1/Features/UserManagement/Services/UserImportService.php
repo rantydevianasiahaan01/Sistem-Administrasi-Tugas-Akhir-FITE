@@ -274,7 +274,7 @@ final class UserImportService
 
             return '';
         };
-        $usernames = array_map(fn ($r) => mb_strtolower($pick($r['values'], 'username')), $rows);
+        $usernames = array_map(fn ($r) => $pick($r['values'], 'username'), $rows);
         $existing = $this->accounts->registeredUsernames($usernames);
         // Satu akun Koordinator TA aktif per prodi: prodi yang sudah punya, dan yang sudah dipakai baris sebelumnya di berkas.
         $coordinatorPrograms = array_flip(array_map('intval', User::query()->where('account_type', AccountType::Coordinator->value)
@@ -284,7 +284,7 @@ final class UserImportService
         $out = [];
         foreach ($rows as $r) {
             $v = $r['values'];
-            $username = mb_strtolower($pick($v, 'username'));
+            $username = $pick($v, 'username'); // huruf besar/kecil dipertahankan (revisi 9 Des 2026)
             $name = $pick($v, 'nama');
             $roleText = $pick($v, 'peran');
             $code = strtoupper($pick($v, 'kode_prodi'));
@@ -298,14 +298,14 @@ final class UserImportService
 
             if ($username === '') {
                 $reasons[] = 'NIM/NIP wajib diisi.';
-            } elseif (! preg_match('/^[a-z0-9._-]{3,30}$/', $username)) {
+            } elseif (! preg_match('/^[A-Za-z0-9._-]{3,30}$/', $username)) {
                 $reasons[] = 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
             } elseif (isset($existing[$username])) {
                 $status = 'exists';
                 $reasons[] = "Sudah terdaftar sebagai akun {$existing[$username]} — dilewati, tidak ditimpa.";
-            } elseif (isset($seen[$username])) {
+            } elseif (isset($seen[mb_strtolower($username)])) {
                 $status = 'exists';
-                $reasons[] = "NIM/NIP ganda di berkas (sama dengan baris {$seen[$username]}) — dilewati.";
+                $reasons[] = "NIM/NIP ganda di berkas (sama dengan baris {$seen[mb_strtolower($username)]}) — dilewati.";
             }
             if ($name === '') {
                 $reasons[] = 'Nama wajib diisi.';
@@ -329,8 +329,8 @@ final class UserImportService
             if (mb_strlen($class) > 20) {
                 $reasons[] = 'Kelas maksimal 20 karakter.';
             }
-            if ($username !== '' && ! isset($seen[$username])) {
-                $seen[$username] = $r['row'];
+            if ($username !== '' && ! isset($seen[mb_strtolower($username)])) {
+                $seen[mb_strtolower($username)] = $r['row']; // ganda di berkas: tanpa beda huruf besar/kecil
             }
             if ($status === 'ok' && $reasons !== []) {
                 $status = 'error';

@@ -117,3 +117,21 @@ it('impor Koordinator TA: hanya satu aktif per prodi', function () {
         ['koor.te2', 'Koor TE Ganda', 'Koordinator TA', 'TE', ''],   // ganda di berkas
     ]))->call('startImport')->assertSee('1 siap dibuat')->assertSee('sudah punya akun Koordinator TA aktif');
 });
+
+it('NIM disimpan persis seperti diketik (11S24028) dan login harus sama persis (revisi 9 Des 2026)', function () {
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'mahasiswa')->set('username', ' 11S24028 ')
+        ->set('name', 'Kifran')->set('formProgram', (string) $this->if)->call('save')->assertHasNoErrors();
+    $u = User::query()->where('username', '11S24028')->first();
+    expect($u)->not->toBeNull()->and(User::query()->where('username', '11s24028')->exists())->toBeFalse();
+
+    // Varian huruf kecil dianggap NIM yang sama: ditolak, tidak digandakan.
+    Livewire::test(Accounts::class)->call('create')->set('formRole', 'mahasiswa')->set('username', '11s24028')
+        ->set('name', 'Ganda')->set('formProgram', (string) $this->if)->call('save')->assertHasErrors('username');
+
+    $u->forceFill(['password' => 'Rahasia123!', 'must_change_password' => false])->save();
+    auth()->logout();
+    $this->post('/login', ['username' => '11s24028', 'password' => 'Rahasia123!'])->assertSessionHasErrors('username');
+    $this->assertGuest();
+    $this->post('/login', ['username' => '11S24028', 'password' => 'Rahasia123!'])->assertRedirect('/dashboard');
+    $this->assertAuthenticatedAs($u);
+});

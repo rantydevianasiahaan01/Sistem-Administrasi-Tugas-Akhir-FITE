@@ -17,7 +17,8 @@
             <h2 class="text-lg font-semibold text-fite-text">{{ $editingId ? 'Ubah pengumuman' : 'Pengumuman baru' }}</h2>
 
             <form wire:submit="save" class="mt-4 grid gap-4 sm:grid-cols-2">
-                <flux:select wire:model="category" label="Kategori">
+                <flux:select wire:model.live="category" label="Kategori"
+                    :description:trailing="match ($category) { 'mahasiswa' => 'Hanya tampil bagi mahasiswa prodi target.', 'dosen' => 'Hanya tampil bagi dosen dan Koordinator TA.', 'fite' => 'Pengumuman tingkat fakultas.', default => null }">
                     @foreach ($categories as $key => $label)
                         <flux:select.option value="{{ $key }}">{{ $label }}</flux:select.option>
                     @endforeach
@@ -32,7 +33,7 @@
                 </div>
 
                 @if ($isCoordinator)
-                    <p class="text-sm text-fite-text-secondary sm:col-span-2">Target: prodi Anda.</p>
+                    <p class="text-sm text-fite-text-secondary sm:col-span-2">Target: {{ $category === 'mahasiswa' ? 'mahasiswa' : ($category === 'dosen' ? 'dosen' : 'seluruh akun') }} prodi Anda.</p>
                 @else
                     <flux:radio.group wire:model.live="targetType" label="Target">
                         <flux:radio value="all" label="Semua prodi" />
@@ -41,7 +42,7 @@
                     @if ($targetType === 'program')
                         <flux:checkbox.group wire:model="programIds" label="Prodi">
                             @foreach ($programs as $p)
-                                <flux:checkbox value="{{ $p->id }}" label="{{ $p->name }}" />
+                                <flux:checkbox value="{{ $p->id }}" label="{{ $p->code }} · {{ $p->name }}" />
                             @endforeach
                         </flux:checkbox.group>
                     @endif

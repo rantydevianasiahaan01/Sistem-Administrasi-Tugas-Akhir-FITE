@@ -73,7 +73,7 @@
     @endif
 
     <x-ui.table
-        :headers="['Judul', 'Bidang', 'Proposal', 'Status', 'Dosen pengambil', 'Catatan']"
+        :headers="['Judul', 'Bidang', 'Proposal', 'Status', 'Dosen', 'Catatan']"
         :empty="$history->isEmpty()"
         empty-title="Belum ada usulan judul"
         empty-description="Anggota kelompok dapat mengajukan usulan judul."
@@ -83,7 +83,7 @@
                 <td class="min-w-56">
                     <div class="font-medium">{{ $p->title }}</div>
                     <div class="text-fite-text-secondary">Diajukan {{ $p->submitter?->name }} · {{ \App\Shared\Support\TanggalWib::singkat($p->submitted_at) }}</div>
-                    @if ($p->topic)<div class="text-xs text-fite-primary">Topik dosen: {{ $p->topic->title }}</div>@endif
+                    @if ($p->topic)<div class="text-xs text-fite-primary">Topik dosen: {{ $p->topic->title }} · {{ $p->topic->lecturer?->name }}</div>@endif
                 </td>
                 <td>{{ $p->field }}</td>
                 <td class="whitespace-nowrap">
@@ -94,7 +94,18 @@
                     @endif
                 </td>
                 <td><x-ui.badge-status :status="$p->status->badge()">{{ $p->status->label() }}</x-ui.badge-status></td>
-                <td>{{ $p->selector?->name ?? '—' }}</td>
+                {{-- Revisi 9 Des 2026: nama dosen selalu tampil bagi mahasiswa --}}
+                <td class="min-w-44">
+                    @if ($p->selector)
+                        <p class="font-medium text-fite-text">{{ $p->selector->name }}</p>
+                        <p class="text-xs text-fite-text-secondary">{{ $p->status->value === 'approved' ? 'Pembimbing Utama' : 'Dosen yang mengambil usulan' }}</p>
+                    @elseif ($p->topic?->lecturer)
+                        <p class="font-medium text-fite-text">{{ $p->topic->lecturer->name }}</p>
+                        <p class="text-xs text-fite-text-secondary">Pemilik topik · belum mengambil</p>
+                    @else
+                        <p class="text-fite-text-secondary">Belum ada dosen yang mengambil</p>
+                    @endif
+                </td>
                 <td class="text-fite-text-secondary">{{ $p->rejection_reason ?? $p->validation_note ?? '—' }}</td>
             </tr>
         @endforeach

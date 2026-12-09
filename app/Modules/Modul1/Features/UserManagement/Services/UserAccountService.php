@@ -38,7 +38,8 @@ final class UserAccountService
         $role = $data['role'];
         $type = AccountRole::type($role);
         $programId = $type === AccountType::Baaf ? null : ($data['study_program_id'] ?? null);
-        $username = mb_strtolower(trim($data['username']));
+        // Disimpan persis seperti diketik BAAF (mis. 11S24028); duplikat tetap dicek tanpa membedakan huruf besar/kecil.
+        $username = trim($data['username']);
 
         if (($taken = $this->registeredUsernames([$username])) !== []) {
             throw ValidationException::withMessages(['username' => "NIM/NIP {$username} sudah terdaftar sebagai akun {$taken[$username]}."]);
@@ -80,7 +81,7 @@ final class UserAccountService
         $norm = fn (string $u) => ctype_digit($u) ? (ltrim($u, '0') ?: '0') : mb_strtolower($u);
         $wanted = [];
         foreach ($usernames as $u) {
-            $u = mb_strtolower(trim($u));
+            $u = trim($u); // kunci hasil = username persis seperti dicari; pencocokan tetap tanpa beda huruf
             if ($u !== '') {
                 $wanted[$norm($u)][] = $u;
             }
