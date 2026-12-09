@@ -34,10 +34,11 @@
             :description="'Akun khusus prodi'.(str_starts_with($pemegang, 'Pemegang:') ? ' · '.$pemegang : '').' · Periode '.$data['period']['name'].' '.$data['period']['semester_label']"
         />
     @elseif ($data['role'] === 'baaf')
-        @include('modul1-dashboard::beranda.partials.sambutan', [
-            'judul' => 'BAAF',
-            'keterangan' => 'Biro Administrasi Akademik FITE · menaungi '.implode(', ', $data['program_codes'] ?? []).'.',
-        ])
+        {{-- Beranda BAAF: kepala formal, seragam dengan Koordinator (revisi 9 Des 2026). --}}
+        <x-ui.page-header
+            title="Beranda · BAAF"
+            :description="'Biro Administrasi Akademik FITE · menaungi '.implode(', ', $data['program_codes'] ?? [])"
+        />
     @else
         @include('modul1-dashboard::beranda.partials.sambutan', [
             'judul' => $data['name'],
@@ -51,7 +52,7 @@
     @elseif ($data['role'] === 'koordinator' && isset($data['actions']))
         @include('modul1-dashboard::beranda.partials.koordinator', ['actions' => $data['actions'], 'm2Actions' => $data['m2_actions'], 'overview' => $data['overview'] ?? null])
     @elseif ($data['role'] === 'baaf')
-        @include('modul1-dashboard::beranda.partials.baaf', ['stats' => $data['stats'] ?? [], 'actions' => $data['actions'] ?? []])
+        @include('modul1-dashboard::beranda.partials.baaf', ['stats' => $data['stats'] ?? [], 'actions' => $data['actions'] ?? [], 'programs' => $data['programs'] ?? []])
     @elseif ($data['role'] === 'dosen')
         @include('modul1-dashboard::beranda.partials.dosen', ['cards' => $data['cards'], 'groups' => $data['groups']])
         @if ($data['programs'] !== [])

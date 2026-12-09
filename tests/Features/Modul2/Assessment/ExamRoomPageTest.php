@@ -45,7 +45,7 @@ it('menampilkan langkah unduh templat dan unggah untuk Ketua Sidang', function (
         ->assertSee('Pembimbing 1 · Ketua Sidang')
         ->assertSee('Tahap Anda saat ini:')
         ->assertSee('Belum dikirim')
-        ->assertSee('Template_Daftar_Hadir_Sempro_TAIF-1.pdf')
+        ->assertSee('02__DaH-SEMPRO_TA1-2627.docx')
         ->assertSee('Unggah daftar hadir yang sudah diisi')
         ->assertSee('PDF/JPG/PNG (pindaian) · maks 10 MB');
 });

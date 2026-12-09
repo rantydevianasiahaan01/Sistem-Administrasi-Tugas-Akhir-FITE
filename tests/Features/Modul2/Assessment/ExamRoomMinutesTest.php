@@ -103,7 +103,7 @@ it('menyimpan berita acara versi 1 bernomor otomatis oleh Ketua Sidang', functio
 
     ruangBa($r)
         ->assertSee('Unggah berita acara yang sudah diisi')
-        ->assertSee('Template_Berita_Acara_Sempro_TAIF-1.pdf')
+        ->assertSee('05__BA-SEMPRO_TA1-2627.docx')
         ->set('berkasBa', pindaianBa('ba-sempro.pdf'))
         ->assertSet('konfirmasiBa', true)
         ->assertSee('Kirim berita acara')

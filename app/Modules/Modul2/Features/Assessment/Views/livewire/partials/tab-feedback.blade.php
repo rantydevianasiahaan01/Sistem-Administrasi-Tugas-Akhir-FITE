@@ -1,8 +1,9 @@
 {{-- F08.3: lembar feedback dosen. Figma: M08 › 106:736 (Pembimbing 1), 117:941 (Pembimbing 2), 118:2712 (Penguji 1), 120:2171 (Penguji 2). Memakai variabel halaman induk. --}}
 @php
     $jenis = str_starts_with($role, 'supervisor') ? 'pembimbing' : 'penguji';
-    $namaTemplatFeedback = 'Template_Lembar_Feedback_'.ucfirst($jenis)."_{$room['stageShort']}_{$group->officialCode}.pdf";
-    $berkasTemplatFeedback = asset('templates/modul2/Template_Lembar_Feedback_'.ucfirst($jenis).'.pdf');
+    $jenisTemplat = $jenis === 'pembimbing' ? \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::FEEDBACK_PEMBIMBING : \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::FEEDBACK_PENGUJI;
+    $namaTemplatFeedback = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::namaBerkas($jenisTemplat, $room['stageName']);
+    $berkasTemplatFeedback = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::url($jenisTemplat, $room['stageName']);
     $sudahKirim = $feedbackSaya !== null;
     $bisaKirim = ! $room['closed'];
 @endphp
@@ -27,9 +28,6 @@
                 <p class="truncate text-sm font-medium text-fite-text">{{ $namaTemplatFeedback }}</p>
                 <p class="text-xs text-fite-text-secondary">Template Lembar Feedback {{ ucfirst($jenis) }} · diisi di luar sistem</p>
             </div>
-            <a href="{{ $berkasTemplatFeedback }}" target="_blank" rel="noopener" class="{{ $tautan }}">
-                <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Pratinjau
-            </a>
             <a href="{{ $berkasTemplatFeedback }}" download="{{ $namaTemplatFeedback }}" class="{{ $tombolGaris }}">
                 <img src="{{ $ikon('unduh') }}" alt="" class="size-5">Unduh template
             </a>

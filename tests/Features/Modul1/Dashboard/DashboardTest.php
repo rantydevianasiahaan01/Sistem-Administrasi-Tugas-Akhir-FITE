@@ -196,7 +196,8 @@ describe('halaman web', function () {
         $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('Kelompok bimbingan')->assertSee('Persetujuan menunggu')
             ->assertSee('Kelompok Anda')->assertSee('Bimbingan terakhir')->assertSee('Buka ruang');
         $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Verifikasi kelayakan pendaftaran')->assertSee('Buka Verifikasi');
-        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Biro Administrasi Akademik FITE')->assertSee('Pendaftaran masuk (FITE)')->assertDontSee('Ringkasan prodi');
+        $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Beranda · BAAF')->assertSee('Biro Administrasi Akademik FITE')->assertSee('Pendaftaran masuk (FITE)')
+            ->assertSee('Program studi')->assertSee('Seminar, Sidang &amp; Kelulusan · perlu tindakan', false)->assertDontSee('Ringkasan prodi');
     });
 
     it('/beranda dan / diarahkan ke /dashboard', function () {

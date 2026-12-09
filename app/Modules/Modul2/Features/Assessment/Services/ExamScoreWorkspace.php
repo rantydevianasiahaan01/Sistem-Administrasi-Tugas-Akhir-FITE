@@ -252,11 +252,117 @@ final class ExamScoreWorkspace
         });
     }
 
+    /**
+     * Simpan isian rubrik sebagai draf (AC-F08.4-04): nilai dan fakta boleh belum lengkap, lembar tidak terkunci,
+     * dan belum dihitung sebagai nilai terkirim. Lembar terkunci ditolak; lembar yang kuncinya dibuka tetap
+     * berstatus "unlocked" sampai penilai mengirim ulang.
+     *
+     * @param  array{scheduleId: int, closed: bool}  $room
+     * @param  list<array{type: string, items: list<array{id: int, name: string, weight: float, description: ?string}>}>  $sections
+     * @param  list<array{id: int, name: string}>  $students
+     * @param  array<int|string, array<int|string, mixed>>  $scores  [mahasiswa][butir] => nilai (boleh kosong)
+     * @param  array<int|string, array<int|string, mixed>>  $evidence  [mahasiswa][butir] => fakta (boleh kosong)
+     *
+     * @throws ValidationException 422 bila ada nilai terisi di luar 0–100
+     * @throws RuleViolationException 409 bila sidang sudah ditutup, rubrik kosong, atau lembar sudah terkunci
+     */
+    public function saveDraft(array $room, array $sections, string $role, int $assessorId, array $students, array $scores, array $evidence): void
+    {
+        if ($room['closed']) {
+            throw RuleViolationException::because([new Reason('exam_closed', 'Sidang sudah ditutup oleh keputusan; nilai tidak dapat disimpan.')]);
+        }
+
+        if ($sections === [] || $students === [] || collect($sections)->contains(fn (array $section): bool => $section['items'] === [])) {
+            throw RuleViolationException::because([new Reason('rubric_not_configured', 'Butir rubrik atau mahasiswa kelompok belum tersedia.')]);
+        }
+
+        $errors = [];
+        $payload = [];
+
+        foreach ($sections as $section) {
+            foreach ($students as $student) {
+                foreach ($section['items'] as $item) {
+                    $score = $scores[$student['id']][$item['id']] ?? null;
+                    $fact = trim((string) ($evidence[$student['id']][$item['id']] ?? ''));
+                    $hasScore = $score !== null && trim((string) $score) !== '';
+
+                    if ($hasScore && (! is_numeric($score) || (float) $score < 0 || (float) $score > 100)) {
+                        $errors["nilai.{$student['id']}.{$item['id']}"] = "Nilai {$item['name']} untuk {$student['name']} harus berupa angka 0–100.";
+
+                        continue;
+                    }
+
+                    $payload[$section['type']][$student['id']][$item['id']] = [
+                        'score' => $hasScore ? round((float) $score, 2) : null,
+                        'evidence' => $fact === '' ? null : $fact,
+                    ];
+                }
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $existing = $this->sheets($room['scheduleId'], $assessorId);
+
+        foreach ($sections as $section) {
+            foreach ($students as $student) {
+                if (isset($existing[$section['type']][$student['id']])) {
+                    $this->locks->assertEditable($existing[$section['type']][$student['id']]['status']);
+                }
+            }
+        }
+
+        DB::transaction(function () use ($room, $sections, $role, $assessorId, $students, $payload, $existing): void {
+            foreach ($sections as $section) {
+                foreach ($students as $student) {
+                    $this->storeDraftSheet(
+                        $room['scheduleId'], $section['type'], $role, $assessorId, $student['id'],
+                        $payload[$section['type']][$student['id']], $existing[$section['type']][$student['id']]['status'] ?? null,
+                    );
+                }
+            }
+        });
+    }
+
     /** Hapus lembar nilai penilai ini untuk jadwal tersebut (hanya demo `?demo=reset`). */
     public function reset(int $scheduleId, int $assessorId): void
     {
         ScoreSheet::query()->where('assessment_schedule_id', $scheduleId)->where('assessor_id', $assessorId)
             ->whereIn('component', [self::COMPONENT, self::COMPONENT_SUPERVISION])->each(fn (ScoreSheet $sheet) => $sheet->delete());
+    }
+
+    /**
+     * Simpan satu lembar sebagai draf. Lembar yang sama sekali kosong tidak dibuat (atau dihapus bila drafnya sudah ada).
+     *
+     * @param  array<int, array{score: ?float, evidence: ?string}>  $values  [butir] => nilai dan fakta
+     */
+    private function storeDraftSheet(int $scheduleId, string $type, string $role, int $assessorId, int $studentId, array $values, ?ScoreLockStatus $current): void
+    {
+        $keys = ['assessment_schedule_id' => $scheduleId, 'student_id' => $studentId, 'assessor_id' => $assessorId, 'component' => $type];
+        $sheet = ScoreSheet::query()->where($keys)->first();
+        $empty = collect($values)->every(fn (array $v): bool => $v['score'] === null && $v['evidence'] === null);
+
+        if ($empty) {
+            $sheet?->delete();
+
+            return;
+        }
+
+        $sheet ??= new ScoreSheet($keys);
+        $sheet->fill([
+            'assessor_role' => $role,
+            'status' => $current === ScoreLockStatus::Unlocked ? ScoreLockStatus::Unlocked : ScoreLockStatus::Draft,
+        ])->save();
+
+        $sheet->items()->delete();
+        foreach ($values as $componentId => $value) {
+            if ($value['score'] === null && $value['evidence'] === null) {
+                continue;
+            }
+            $sheet->items()->create(['assessment_component_id' => $componentId, 'score' => $value['score'], 'evidence' => $value['evidence']]);
+        }
     }
 
     /**
