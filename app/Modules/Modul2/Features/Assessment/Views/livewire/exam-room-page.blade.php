@@ -9,7 +9,8 @@
 
     $peranWarna = str_starts_with($role, 'supervisor') ? 'bg-[#EFF6FF] text-[#004C99]' : 'bg-[#FFFBEB] text-[#92400E]';
     $kodeKelompok = $group->officialCode;
-    $namaTemplat = "Template_Daftar_Hadir_{$room['stageShort']}_{$kodeKelompok}.pdf";
+    $namaTemplat = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::namaBerkas(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::DAFTAR_HADIR, $room['stageName']);
+    $berkasTemplat = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::url(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::DAFTAR_HADIR, $room['stageName']);
     $namaContoh = "Daftar_Hadir_{$room['stageShort']}_{$kodeKelompok}_terisi.pdf";
 
     $tabs = [
@@ -124,10 +125,7 @@
                             <p class="truncate text-sm font-medium text-fite-text">{{ $namaTemplat }}</p>
                             <p class="text-xs text-fite-text-secondary">Template Daftar Hadir · diisi di luar sistem</p>
                         </div>
-                        <a href="{{ asset('templates/modul2/Template_Daftar_Hadir.pdf') }}" target="_blank" rel="noopener" class="{{ $tautan }}">
-                            <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Pratinjau
-                        </a>
-                        <a href="{{ asset('templates/modul2/Template_Daftar_Hadir.pdf') }}" download="{{ $namaTemplat }}" class="{{ $tombolGaris }}">
+                        <a href="{{ $berkasTemplat }}" download="{{ $namaTemplat }}" class="{{ $tombolGaris }}">
                             <img src="{{ $ikon('unduh') }}" alt="" class="size-5">Unduh template
                         </a>
                     </div>

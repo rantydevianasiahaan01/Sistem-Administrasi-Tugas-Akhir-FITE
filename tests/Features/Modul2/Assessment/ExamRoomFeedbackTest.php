@@ -65,7 +65,7 @@ it('menampilkan kartu lembar feedback dan tabel dosen lain', function (): void {
     Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
         ->call('pilihTab', 'pelaksanaan')
         ->assertSee('Lembar feedback pembimbing · Pembimbing 1 (Ketua Sidang)')
-        ->assertSee('Template_Lembar_Feedback_Pembimbing_Sempro_TAIF-1.pdf')
+        ->assertSee('03__Feedback-Pembimbing-SEMPRO_TA1-2627.docx')
         ->assertSee('Belum dikirim')
         ->assertSee('PDF/DOCX · maks 10 MB')
         ->assertSee('Seminar Proposal tidak memiliki nilai angka.')
