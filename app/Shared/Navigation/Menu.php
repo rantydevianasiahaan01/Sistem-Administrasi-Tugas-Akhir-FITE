@@ -35,12 +35,19 @@ final class Menu
             // 'can' => [ability, argumen]: item disembunyikan bila Gate menolak (mis. Anak penguji, FR-M03-13).
             ->filter(self::allowed(...))
             ->values()
-            ->map(function (array $item) use ($angka) {
+            ->map(function (array $item) use ($angka, $badges) {
                 if (! empty($item['children'])) {
                     $children = array_map(fn ($c) => self::resolve($c) + ['count' => $angka($c)], array_values(array_filter($item['children'], self::allowed(...))));
                     if ($children === []) {
                         return null; // semua anak disembunyikan Gate
                     }
+                    // Grup tetap aktif bila halaman anaknya sedang dibuka, walau anak itu tampil tergembok.
+                    $current = collect($children)->contains('current', true);
+                    // 'lock' => kunci lencana: anak tampil redup + gembok selama sumber lencana memberi angka > 0
+                    // (mis. Kelulusan & Surat sebelum surat terbit). Rute tetap terdaftar dan menampilkan halaman terkuncinya.
+                    $children = array_map(fn ($c) => isset($c['lock']) && $c['ready'] && ($badges[$c['lock']] ?? 0) > 0
+                        ? ['ready' => false, 'current' => false] + $c
+                        : $c, $children);
                     $first = collect($children)->firstWhere('ready', true);
                     $kunci = collect($children)->every(fn ($c) => ($c['locked_reason'] ?? null) === 'kelompok');
 
@@ -50,7 +57,7 @@ final class Menu
                         'route' => $first['route'] ?? null,
                         'href' => $first['href'] ?? '#',
                         'ready' => $first !== null,
-                        'current' => collect($children)->contains('current', true),
+                        'current' => $current,
                         'children' => $children,
                         // Grup menjumlahkan lencana anaknya (HTML v6: "Kelompok 9").
                         'count' => $kunci ? 0 : array_sum(array_column($children, 'count')),
