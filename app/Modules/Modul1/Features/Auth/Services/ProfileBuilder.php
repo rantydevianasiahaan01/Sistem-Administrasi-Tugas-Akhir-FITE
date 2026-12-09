@@ -22,7 +22,8 @@ use App\Shared\Navigation\Menu;
  */
 final class ProfileBuilder
 {
-    private const EXAMINED_GROUPS_ROUTE = 'm1.lecturer.examined';
+    // Menu sidebar mengarah ke halaman Anak Penguji Modul 2 (Figma M06 › Penguji 2).
+    private const EXAMINED_GROUPS_ROUTE = 'm2.examination.index';
 
     public function __construct(
         private readonly PeriodReader $periods,

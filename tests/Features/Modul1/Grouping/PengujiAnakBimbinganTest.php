@@ -207,15 +207,15 @@ describe('Anak penguji (FR-M03-13, baca saja)', function () {
 
     it('menu Anak penguji hanya tampil bila ada penugasan aktif (sidebar dan GET /me)', function () {
         $this->actingAs($this->d['Citra']);
-        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->not->toContain('m1.lecturer.examined')->toContain('m1.lecturer.supervised');
+        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->not->toContain('m2.examination.index')->toContain('m1.lecturer.supervised');
         $this->get('/anak-penguji')->assertOk()->assertSee('Belum ada kelompok yang diuji');
 
         $this->examiners->assign($this->g1, $this->d['Citra']->id, $this->d['Dewi']->id, $this->koor->id);
-        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->toContain('m1.lecturer.examined');
+        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->toContain('m2.examination.index');
         $this->get('/anak-penguji')->assertOk()->assertSee('TAIF-1')->assertSee('Penguji 1');
 
         Sanctum::actingAs($this->d['Citra'], ['modul1:*']);
-        expect(collect($this->getJson('/api/v1/me')->json('data.menus'))->pluck('route'))->toContain('m1.lecturer.examined');
+        expect(collect($this->getJson('/api/v1/me')->json('data.menus'))->pluck('route'))->toContain('m2.examination.index');
     });
 
     it('Beranda Dosen: kartu kelompok uji bertautan ke /anak-penguji', function () {
