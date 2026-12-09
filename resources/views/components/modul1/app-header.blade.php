@@ -16,7 +16,7 @@
     $periodeKoor = \App\Shared\Navigation\CurrentRole::periodeKoordinator($user);
 @endphp
 
-{{-- Warna bilah atas dari variabel --fite-kepala (dipasang partials/tema; mode gelap biru gelap). --}}
+{{-- Warna bilah atas dari variabel --fite-kepala (dipasang partials/tema; mode gelap memakai versi gelap warna pilihan). --}}
 <header {{ $attributes->class('sticky top-0 z-40 text-white transition-colors dark:shadow-[0_1px_0_#1E3A5F]') }} style="background-color: var(--fite-kepala, #0066CC)">
     {{-- Figma "figma-proyek" > Header: tinggi 72 px, logo 40×44, judul dua baris 17/600,
          tombol menu tepat di tepi kanan sidebar (260 px), lonceng + menu akun di kanan. --}}
