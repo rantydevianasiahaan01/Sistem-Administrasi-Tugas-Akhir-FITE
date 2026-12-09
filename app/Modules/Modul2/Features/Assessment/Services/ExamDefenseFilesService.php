@@ -4,16 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\Assessment\Services;
 
-use App\Contracts\Modul1\Fakes\SampleData;
+use App\Contracts\Modul1\Documents\SubmissionStatus as DocumentStatus;
 use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Modules\Modul2\Features\Assessment\Data\ExamDefenseFileRow;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionStore;
 use App\Shared\Support\TanggalWib;
-use App\Shared\Support\UkuranBerkas;
 use DateTimeImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -26,6 +25,7 @@ final readonly class ExamDefenseFilesService
     public function __construct(
         private SubmissionStore $store,
         private FileAccessService $fileAccess,
+        private SubmissionService $submissions,
     ) {}
 
     /**
@@ -50,6 +50,15 @@ final readonly class ExamDefenseFilesService
         }
 
         return $dbSubmissionStatus !== null && $dbSubmissionStatus !== 'gate_failed';
+    }
+
+    /**
+     * Berkas sidang baru boleh dibuka setelah jadwal diterbitkan BAAF (AC-F08.1-03, BR-08).
+     * Mode simulasi "berkas" meniru kondisi jadwal sudah terbit pada pengujian tampilan.
+     */
+    public function scheduleOpen(?string $scheduleStatus, string $simulasi = ''): bool
+    {
+        return $scheduleStatus === 'published' || $simulasi === 'berkas';
     }
 
     /**
@@ -163,7 +172,9 @@ final readonly class ExamDefenseFilesService
     }
 
     /**
-     * Daftar 7 berkas sidang beserta status pratinjau per dosen.
+     * Daftar berkas sidang beserta status pratinjau per dosen (AC-F08.1-01): dokumen tahap dan bukti similarity
+     * dari Modul 1 (DocumentReader), ditambah berkas yang diunggah mahasiswa saat pengajuan di Modul 2.
+     * Berkas yang belum diunggah ikut tampil tetapi tidak dapat dipratinjau.
      *
      * @return list<ExamDefenseFileRow>
      */
@@ -173,163 +184,51 @@ final readonly class ExamDefenseFilesService
         string $stageName,
         int $viewerId,
     ): array {
-        $code = $group->officialCode;
-        $isTa2 = $stageName === 'Seminar Hasil' || $stageName === 'Sidang TA-II' || $stageId === SampleData::STAGE_SIDANG;
-        $formPhase = $isTa2 ? 'TA-II' : 'TA-I';
-        $formCode = $isTa2 ? 'TA2' : 'TA1';
-        $approvedInfo = 'disetujui pembimbing di Modul 1 · 25 Nov 2026 · 19.00 WIB';
-
-        [$customMainName, $customMainSize, $customMainFileId] = $this->resolveCustomMainFile($group->id, $stageId);
         $previewedKeys = $this->store->previewedExamFileKeys($group->id, $stageId, $viewerId);
         $isSeen = static fn (string $key): bool => in_array($key, $previewedKeys, true);
 
-        if ($isTa2) {
-            return [
-                new ExamDefenseFileRow(
-                    key: 'naskah_ta',
-                    label: 'Laporan Tugas Akhir',
-                    fileName: $customMainName ?? "Laporan_TA_{$code}_v3.pdf",
-                    sizeLabel: $customMainSize ?? '1 KB',
-                    requirementLabel: 'Wajib',
-                    validationLabel: $approvedInfo,
-                    fileId: $customMainFileId ?? SampleData::documentFileId($group->id, 3),
-                    previewed: $isSeen('naskah_ta'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'la_mom',
-                    label: $stageName === 'Seminar Hasil' ? 'LA MoM Semhas' : 'LA MoM Sidang TA-II',
-                    fileName: "TA2_LA_MoM_Sidang_{$code}.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: 'Wajib',
-                    validationLabel: $approvedInfo,
-                    fileId: null,
-                    previewed: $isSeen('la_mom'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'surat_siap_maju',
-                    label: 'Surat Pernyataan Siap Maju',
-                    fileName: "TA2_Surat_Pernyataan_Siap_Maju_{$code}.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: 'Wajib',
-                    validationLabel: $approvedInfo,
-                    fileId: null,
-                    previewed: $isSeen('surat_siap_maju'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'slide_presentasi',
-                    label: 'Slide Presentasi (EN)',
-                    fileName: "TA2_Slide_Presentasi_{$code}.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: 'Opsional',
-                    validationLabel: $approvedInfo,
-                    fileId: null,
-                    previewed: $isSeen('slide_presentasi'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'turnitin',
-                    label: 'Hasil Turnitin (similarity)',
-                    fileName: "Turnitin_Laporan_TA_{$code}_v3.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: '',
-                    validationLabel: 'Similarity 9% (batas 15%) · divalidasi Koordinator',
-                    fileId: SampleData::proofFileId('turnitin', $group->id, 3),
-                    previewed: $isSeen('turnitin'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'genai',
-                    label: 'Hasil deteksi GenAI',
-                    fileName: "GenAI_Laporan_TA_{$code}_v3.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: '',
-                    validationLabel: 'GenAI 5% (batas 10%) · divalidasi Koordinator',
-                    fileId: SampleData::proofFileId('genai', $group->id, 3),
-                    previewed: $isSeen('genai'),
-                ),
-                new ExamDefenseFileRow(
-                    key: 'formulir_bimbingan',
-                    label: "Formulir bimbingan {$formPhase}",
-                    fileName: "Formulir_Bimbingan_{$code}_{$formCode}.pdf",
-                    sizeLabel: '1 KB',
-                    requirementLabel: '',
-                    validationLabel: 'Disetujui Koordinator di Modul 1',
-                    fileId: null,
-                    previewed: $isSeen('formulir_bimbingan'),
-                ),
-            ];
+        $rows = [];
+        foreach ($this->submissions->documentRows($group, $stageId, $viewerId) as $doc) {
+            $rows[] = new ExamDefenseFileRow(
+                key: $doc->key,
+                label: $doc->documentName,
+                fileName: $doc->isUploaded() ? $doc->fileName : '',
+                sizeLabel: $doc->sizeLabel,
+                requirementLabel: '',
+                validationLabel: match ($doc->status) {
+                    DocumentStatus::Approved => 'Disetujui di Modul 1',
+                    DocumentStatus::PendingReview => 'Menunggu review di Modul 1',
+                    DocumentStatus::RevisionNeeded => 'Perlu revisi di Modul 1',
+                    DocumentStatus::NotUploaded => '',
+                },
+                fileId: $doc->fileId,
+                previewed: $doc->isUploaded() && $isSeen($doc->key),
+            );
         }
 
-        return [
-            new ExamDefenseFileRow(
-                key: 'proposal_ta',
-                label: 'Proposal TA',
-                fileName: $customMainName ?? "Proposal_{$code}_v3.pdf",
-                sizeLabel: $customMainSize ?? '1 KB',
-                requirementLabel: 'Wajib',
-                validationLabel: $approvedInfo,
-                fileId: $customMainFileId ?? SampleData::documentFileId($group->id, 1),
-                previewed: $isSeen('proposal_ta'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'la_mom',
-                label: 'LA MoM Sempro',
-                fileName: "Sempro_LA_MoM_Sempro_{$code}.pdf",
-                sizeLabel: '1 KB',
-                requirementLabel: 'Wajib',
-                validationLabel: $approvedInfo,
-                fileId: null,
-                previewed: $isSeen('la_mom'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'surat_siap_maju',
-                label: 'Surat Pernyataan Siap Maju',
-                fileName: "Sempro_Surat_Pernyataan_Siap_Maju_{$code}.pdf",
-                sizeLabel: '1 KB',
-                requirementLabel: 'Wajib',
-                validationLabel: $approvedInfo,
-                fileId: null,
-                previewed: $isSeen('surat_siap_maju'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'slide_presentasi',
-                label: 'Slide Presentasi (EN)',
-                fileName: "Sempro_Slide_Presentasi_{$code}.pdf",
-                sizeLabel: '1 KB',
-                requirementLabel: 'Opsional',
-                validationLabel: $approvedInfo,
-                fileId: null,
-                previewed: $isSeen('slide_presentasi'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'turnitin',
-                label: 'Hasil Turnitin (similarity)',
-                fileName: "Turnitin_Proposal_{$code}_v3.pdf",
-                sizeLabel: '1 KB',
+        // Saat mengajukan tanpa unggahan baru, berkas tahap dari Modul 1 dilampirkan; jangan tampilkan dua kali.
+        $listedFileIds = array_filter(array_map(static fn (ExamDefenseFileRow $row): ?int => $row->fileId, $rows));
+
+        $record = $this->store->find($group->id, $stageId);
+        foreach ($record?->currentCycleFiles() ?? [] as $file) {
+            if (in_array($file->fileId, $listedFileIds, true)) {
+                continue;
+            }
+
+            $key = "pengajuan-{$file->id}";
+            $rows[] = new ExamDefenseFileRow(
+                key: $key,
+                label: $file->label,
+                fileName: $file->originalName,
+                sizeLabel: $file->formattedSize(),
                 requirementLabel: '',
-                validationLabel: 'Similarity 12% (batas 20%) · divalidasi Koordinator',
-                fileId: SampleData::proofFileId('turnitin', $group->id, 1),
-                previewed: $isSeen('turnitin'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'genai',
-                label: 'Hasil deteksi GenAI',
-                fileName: "GenAI_Proposal_{$code}_v3.pdf",
-                sizeLabel: '1 KB',
-                requirementLabel: '',
-                validationLabel: 'GenAI 6% (batas 10%) · divalidasi Koordinator',
-                fileId: SampleData::proofFileId('genai', $group->id, 1),
-                previewed: $isSeen('genai'),
-            ),
-            new ExamDefenseFileRow(
-                key: 'formulir_bimbingan',
-                label: "Formulir bimbingan {$formPhase}",
-                fileName: "Formulir_Bimbingan_{$code}_{$formCode}.pdf",
-                sizeLabel: '1 KB',
-                requirementLabel: '',
-                validationLabel: 'Disetujui Koordinator di Modul 1',
-                fileId: null,
-                previewed: $isSeen('formulir_bimbingan'),
-            ),
-        ];
+                validationLabel: 'Diunggah mahasiswa saat pengajuan',
+                fileId: $file->fileId > 0 ? $file->fileId : null,
+                previewed: $file->fileId > 0 && $isSeen($key),
+            );
+        }
+
+        return $rows;
     }
 
     /**
@@ -357,7 +256,7 @@ final readonly class ExamDefenseFilesService
             }
         }
 
-        if ($selected === null) {
+        if ($selected === null || ! $selected->isAvailable()) {
             return null;
         }
 
@@ -415,48 +314,5 @@ final readonly class ExamDefenseFilesService
     public function resetPreviews(int $groupId, int $stageId, int $userId): void
     {
         $this->store->resetExamFilePreviews($groupId, $stageId, $userId);
-    }
-
-    /**
-     * @return array{0: ?string, 1: ?string, 2: ?int}
-     */
-    private function resolveCustomMainFile(int $groupId, int $stageId): array
-    {
-        $storeRecord = $this->store->find($groupId, $stageId);
-        if ($storeRecord !== null) {
-            $cycleFiles = $storeRecord->currentCycleFiles();
-            if ($cycleFiles !== []) {
-                $first = $cycleFiles[0];
-
-                return [$first->originalName, $first->formattedSize(), $first->fileId > 0 ? $first->fileId : null];
-            }
-        }
-
-        if (config('modul1.contracts') === 'fake') {
-            return [null, null, null];
-        }
-
-        try {
-            $dbFile = DB::table('submission_files as sf')
-                ->join('assessment_submissions as a', 'a.id', '=', 'sf.assessment_submission_id')
-                ->join('files as f', 'f.id', '=', 'sf.file_id')
-                ->where('a.ta_group_id', $groupId)
-                ->where('a.stage_id', $stageId)
-                ->orderByDesc('sf.cycle')
-                ->orderBy('sf.id')
-                ->first(['f.id', 'f.original_name', 'f.size']);
-
-            if ($dbFile !== null) {
-                return [
-                    (string) $dbFile->original_name,
-                    UkuranBerkas::format((int) $dbFile->size),
-                    (int) $dbFile->id,
-                ];
-            }
-        } catch (Throwable) {
-            // Fallback ke berkas contoh bila tabel belum terisi atau mode pengujian tanpa DB.
-        }
-
-        return [null, null, null];
     }
 }

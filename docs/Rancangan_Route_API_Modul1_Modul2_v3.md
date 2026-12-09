@@ -715,7 +715,6 @@ Data pelaksanaan bersarang di jadwal sidang. Komponen, porsi penilai, dan skala 
 | POST | `/signatures` | PBB, PGJ, KS, KOOR | `sign,<objek>` | F00.9 | Body `signable_type` (`score_sheet`/`assessment_decision`/`final_grade`), `signable_id`. Mengembalikan `verification_code` + data QR |
 | GET | `/signatures/{signature}` | Penanda tangan, KOOR | `view,signature` | F00.9 | — |
 | GET | `/verify/{verificationCode}` | *guest* (publik) | `throttle:verify` (`api.guest.php` Modul 2) | F00.9 | Valid/tidak, penanda tangan, waktu, jenis; tanpa data nilai |
-| PUT | `/assessment-schedules/{assessmentSchedule}/online-session` | BAAF | `update,assessmentSchedule` | F08.9 (Should) | `meeting_url`, `recording_url` |
 
 ### Halaman web M08
 
@@ -1121,7 +1120,6 @@ Rekap: 57 FR (47 Must, 10 Should), semuanya punya route atau mekanisme pengganti
 | F08.6 | Must | S5 | `PUT .../decision`, `POST .../decision/finalize`, `POST .../minutes-file` |
 | F08.7 | Must | S5 | `PUT /groups/{group}/supervision-scores/{student}` |
 | F08.8 | Must | S6 | `submit` (hash), `unlock`, `integrity` |
-| F08.9 | Should | – | `PUT .../online-session` |
 | F09.1 | Must | S5 | Dibentuk saat `decision/finalize`; `GET /groups/{group}/revisions` |
 | F09.2 | Must | S5 | `POST /revisions/{revision}/submissions` |
 | F09.3 | Must | S6 | `approve`, `request-changes` |
