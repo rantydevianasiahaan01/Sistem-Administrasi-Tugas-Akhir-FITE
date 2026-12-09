@@ -26,13 +26,19 @@
         const WARNA = ['biru', 'merah', 'hitam', 'hijau', 'ungu'];
         const bacaWarna = () => { try { const w = localStorage.getItem('fite.warna-kepala'); return WARNA.includes(w) ? w : 'biru' } catch (e) { return 'biru' } };
         // Warna dipasang langsung sebagai variabel --fite-kepala pada <html> (tidak bergantung pada hasil build CSS).
-        // Mode gelap selalu biru gelap.
-        const HEX = { biru: ['#0066CC', '#DBEAFE'], merah: ['#C0392B', '#FDE2DE'], hitam: ['#1F2937', '#E5E7EB'], hijau: ['#0F7A5C', '#D1FAE5'], ungu: ['#5B4B9E', '#E9E5FB'] };
+        // [terang, teks sekunder terang, gelap]: mode gelap memakai versi gelap dari warna yang dipilih.
+        const HEX = {
+            biru: ['#0066CC', '#DBEAFE', '#0C2A4D'],
+            merah: ['#C0392B', '#FDE2DE', '#5C1A15'],
+            hitam: ['#1F2937', '#E5E7EB', '#0B1220'],
+            hijau: ['#0F7A5C', '#D1FAE5', '#0A3D2F'],
+            ungu: ['#5B4B9E', '#E9E5FB', '#2E2654'],
+        };
         const terapkanWarna = (w) => {
             const html = document.documentElement;
             html.dataset.warnaKepala = w;
             const gelap = html.classList.contains('dark');
-            html.style.setProperty('--fite-kepala', gelap ? '#0C2A4D' : HEX[w][0]);
+            html.style.setProperty('--fite-kepala', gelap ? HEX[w][2] : HEX[w][0]);
             gelap ? html.style.removeProperty('--color-fite-header-sub') : html.style.setProperty('--color-fite-header-sub', HEX[w][1]);
         };
         window.FiteWarnaKepala = {
