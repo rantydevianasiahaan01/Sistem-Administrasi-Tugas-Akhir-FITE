@@ -19,3 +19,8 @@ Route::middleware(['auth', 'role:koordinator|baaf'])->group(function () {
     Route::get('ekspor', ExportPageController::class)->name('exports.index');
     Route::get('ekspor/unduh', RecapExportController::class)->name('exports.download');
 });
+
+// Monitoring & Statistik Koordinator TA (F12.6, Figma K16).
+Route::middleware(['auth', 'role:koordinator'])->group(function () {
+    Route::view('laporan', 'modul2-progress::pages.statistics')->name('reports');
+});
