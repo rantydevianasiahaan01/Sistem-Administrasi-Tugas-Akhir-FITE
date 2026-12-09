@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * - BAAF: Dashboard BAAF asli (Figma "PERUBAHAN · HTML v6" B04).
  * - Mahasiswa: Dashboard Mahasiswa dengan status kelayakan yang sama dengan halaman Pengajuan Seminar/Sidang.
  * - Dosen: Dashboard Dosen asli (HTML v6 #/m2/dsn-dash) — ringkasan peran pembimbing & penguji dalam satu akun.
- * - Koordinator: tetap memakai tampilan prototipe Modul 1 per peran sampai halaman aslinya dibuat.
+ * - Koordinator: Dashboard Koordinator TA asli (Figma K11, F12.3 + peringatan dini F12.5).
  *
  * Simulasi (hanya local/testing):
  * - BAAF: ?simulasi=contoh (3 jadwal terbit seperti Figma) atau ?simulasi=kosong (empty state).
@@ -27,11 +27,6 @@ use Illuminate\Http\Request;
  */
 final class AssessmentOverviewController
 {
-    /** Peta peran → tampilan prototipe Modul 1 untuk peran yang halaman aslinya belum dibuat. */
-    private const PROTOTYPE_VIEWS = [
-        'koordinator' => 'm2-koor-ringkasan',
-    ];
-
     public function __invoke(
         Request $request,
         BaafDashboardService $dashboard,
@@ -61,7 +56,7 @@ final class AssessmentOverviewController
         }
 
         if ($type !== AccountType::Baaf) {
-            return view('modul1-prototypes::pages.m2-per-peran', ['peta' => self::PROTOTYPE_VIEWS]);
+            return view('modul2-progress::pages.coordinator-dashboard');
         }
 
         if ($simulasi === 'contoh') {
