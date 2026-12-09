@@ -27,6 +27,9 @@ final class WaktuPermintaanLokal
 
     private float $waktuKueri = 0.0;
 
+    /** @var list<string> isi kueri bila FITE_LOG_KUERI=1 (mencari kueri berulang/lambat) */
+    private array $daftar = [];
+
     public function handle(Request $request, Closure $next): Response
     {
         if (! self::aktif()) {
@@ -36,6 +39,9 @@ final class WaktuPermintaanLokal
         Event::listen(QueryExecuted::class, function (QueryExecuted $e): void {
             $this->kueri++;
             $this->waktuKueri += $e->time;
+            if (getenv('FITE_LOG_KUERI')) {
+                $this->daftar[] = sprintf('%6.1f ms  %s', $e->time, mb_strimwidth((string) preg_replace('/\s+/', ' ', $e->sql), 0, 160, '…'));
+            }
         });
 
         $response = $next($request);
@@ -57,7 +63,7 @@ final class WaktuPermintaanLokal
         file_put_contents('php://stderr', sprintf(
             "  %s  %-6s %-42s %s%5.0f ms\e[0m  ·  %d kueri %.0f ms\n",
             now('Asia/Jakarta')->format('H:i:s'), $jenis, mb_strimwidth('/'.ltrim($request->path(), '/'), 0, 42, '…'), $warna, $ms, $this->kueri, $this->waktuKueri,
-        ));
+        ).implode('', array_map(fn (string $q) => "            {$q}\n", $this->daftar)));
     }
 
     private static function aktif(): bool

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Shared\Support\ServerLokal;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,7 +15,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Server lokal mode cepat (composer run serve): tampilan Blade sudah dikompilasi di awal dan kode tidak
+        // berubah selama server berjalan, jadi tanggal berkas Blade tidak perlu diperiksa di setiap klik.
+        if (ServerLokal::modeCepat()) {
+            config(['view.check_cache_timestamps' => false]);
+        }
     }
 
     public function boot(): void

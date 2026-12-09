@@ -26,6 +26,20 @@ Server cepat (`scripts/serve.php`):
   itu ke tim: angka ini menunjukkan apakah yang lambat server/basis data atau peramban. Waktu yang sama juga
   ada di DevTools → Network → (permintaan) → Timing → *Server Timing*.
 
+**Mode cepat (bawaan sejak 9 Des 2026).** `composer run serve`:
+
+- OPcache tidak memeriksa ulang ~1.100 berkas PHP di setiap klik, dan tanggal berkas Blade tidak diperiksa
+  (`opcache.validate_timestamps=0`, `view.check_cache_timestamps=false`). Satu perpindahan halaman turun dari
+  ±1.350 menjadi ±470 pemeriksaan berkas; di Windows setiap pemeriksaan ikut dipindai antivirus.
+  **Akibatnya: setelah mengubah kode atau `git pull`, hentikan server (Ctrl+C) lalu jalankan lagi.**
+  Bila sedang mengubah kode terus-menerus: `composer run serve -- --pantau`.
+- Bila `.env` masih `SESSION_DRIVER=database` / `CACHE_STORE=database` / `QUEUE_CONNECTION=database`, server lokal
+  otomatis memakai `file` / `file` / `sync` (tanpa mengubah `.env`), sehingga tidak ada lagi tulisan ke tabel
+  `sessions` dan `cache` di setiap klik. Pakai `-- --env-asli` untuk mematikannya.
+- Aset hasil build (`public/build/assets/*`) dikirim dengan `Cache-Control: immutable`, jadi muat ulang halaman
+  tidak mengantre unduhan CSS/JS lagi di `php -S` (yang hanya melayani satu permintaan sekaligus).
+- `FITE_LOG_KUERI=1` sebelum `composer run serve` mencetak setiap kueri di bawah baris waktu (mencari kueri lambat).
+
 `php artisan serve` (dan `composer run dev`) kini memakai pengaturan OPcache yang sama
 (`App\Shared\Console\ServeCommand`), jadi tidak perlu lagi mengubah `php.ini`.
 

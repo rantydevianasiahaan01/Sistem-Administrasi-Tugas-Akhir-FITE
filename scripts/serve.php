@@ -6,9 +6,12 @@
  * Kenapa: `php artisan serve` memakai PHP mode CLI yang OPcache-nya mati secara bawaan, sehingga sekitar 1.500 berkas
  * Laravel diterjemahkan ulang di SETIAP klik (sangat terasa di Windows). Skrip ini menjalankan server bawaan PHP
  * dengan OPcache + realpath cache aktif lewat parameter -d, tanpa perlu mengubah php.ini di setiap laptop.
- * Perubahan kode tetap langsung terlihat (opcache.revalidate_freq=0).
+ * Mode cepat (bawaan, 9 Des 2026): berkas PHP dan Blade tidak diperiksa ulang di setiap klik, sesi & cache memakai
+ * berkas (bukan tabel PostgreSQL). Perubahan kode terlihat setelah server dijalankan ulang (Ctrl+C, lalu jalankan lagi).
  *
  * Opsi:  --port=8000  --host=127.0.0.1  --vite (biarkan Vite dev server / public/hot dipakai)
+ *        --pantau   perubahan kode langsung terlihat tanpa menjalankan ulang server (sedikit lebih lambat)
+ *        --env-asli SESSION_DRIVER/CACHE_STORE/QUEUE_CONNECTION dari .env dipakai apa adanya
  */
 
 declare(strict_types=1);
@@ -17,17 +20,18 @@ use App\Shared\Support\ServerLokal;
 $root = dirname(__DIR__);
 chdir($root);
 
-$opt = getopt('', ['port::', 'host::', 'vite']);
+$opt = getopt('', ['port::', 'host::', 'vite', 'pantau', 'env-asli']);
 $host = (string) ($opt['host'] ?? '127.0.0.1');
 $port = (string) ($opt['port'] ?? '8000');
 $pakaiVite = isset($opt['vite']);
+$pantau = isset($opt['pantau']) || $pakaiVite;
 $php = PHP_BINARY;
 
 $tulis = static fn (string $s) => fwrite(STDOUT, $s.PHP_EOL);
 
 // 1. OPcache, realpath cache, Xdebug mati (pengaturan sama dengan `php artisan serve`, lihat ServerLokal).
 require $root.'/app/Shared/Support/ServerLokal.php';
-$flags = ServerLokal::flagPhp();
+$flags = ServerLokal::flagPhp($pantau);
 $opcache = ServerLokal::opcacheTersedia();
 
 // 2. Aset: pakai hasil build (cepat). public/hot membuat Laravel memuat aset dari Vite dev server.
@@ -85,6 +89,24 @@ $tulis('- Mengoptimalkan autoloader Composer (beberapa detik) ...');
 exec($composer.' dump-autoload --optimize --no-scripts --no-interaction --quiet 2>&1', $_, $kodeComposer);
 $tulis($kodeComposer === 0 ? '- Autoloader Composer dioptimalkan.' : '- composer tidak ditemukan, autoloader tidak dioptimalkan (tidak apa-apa).');
 
+// 3b. Sesi, cache, dan antrean memakai berkas/sinkron, bukan tabel PostgreSQL. Dengan driver database setiap klik
+//     menulis ke tabel sessions dan cache (pembatas laju), dan setiap tulisan menunggu disk PostgreSQL (terasa di Windows).
+//     Variabel lingkungan sungguhan diutamakan Laravel di atas isi .env, jadi .env tidak perlu diubah.
+if (! isset($opt['env-asli'])) {
+    $isiEnv = is_file($root.'/.env') ? (string) file_get_contents($root.'/.env') : '';
+    $diganti = [];
+    foreach (['SESSION_DRIVER' => 'file', 'CACHE_STORE' => 'file', 'QUEUE_CONNECTION' => 'sync'] as $kunci => $nilai) {
+        if (preg_match('/^'.$kunci.'=\s*"?database"?\s*$/m', $isiEnv) === 1) {
+            putenv("$kunci=$nilai");
+            $_ENV[$kunci] = $nilai;
+            $diganti[] = "$kunci=$nilai";
+        }
+    }
+    if ($diganti !== []) {
+        $tulis('- Server lokal memakai '.implode(', ', $diganti).' (lebih ringan dari tabel database; .env tidak diubah).');
+    }
+}
+
 // 4. Bersihkan cache lama lalu siapkan cache tampilan (Blade) sekali di awal.
 $tulis('- Menyiapkan cache aplikasi ...');
 passthru(escapeshellarg($php).' artisan optimize:clear --ansi');
@@ -99,6 +121,9 @@ $router = $root.'/scripts/router.php';
 
 $tulis('');
 $tulis("Server cepat berjalan di http://$host:$port  (OPcache: ".($opcache ? 'aktif' : 'TIDAK tersedia, lihat docs/PERFORMA-LOKAL.md').')');
+$tulis($pantau
+    ? 'Mode pantau: perubahan kode langsung terlihat.'
+    : 'Mode cepat: setelah mengubah kode atau git pull, hentikan (Ctrl+C) lalu jalankan lagi composer run serve.');
 $tulis('Tekan Ctrl+C untuk berhenti.');
 $tulis('');
 

@@ -21,14 +21,16 @@ final class ServerLokal
      *
      * @return list<string>
      */
-    public static function flagPhp(): array
+    public static function flagPhp(bool $pantauKode = true): array
     {
         $flags = [
             'opcache.enable=1',
             'opcache.enable_cli=1',
-            'opcache.validate_timestamps=1',
-            // Periksa perubahan berkas paling sering tiap 1 detik (bukan setiap permintaan): ~1.100 pemeriksaan
-            // berkas per klik jadi hilang. Perubahan kode tetap terlihat setelah menyimpan + muat ulang.
+            // Mode cepat (composer run serve, 9 Des 2026): OPcache tidak memeriksa ulang ~1.100 berkas PHP di setiap
+            // klik. Di Windows setiap pemeriksaan berkas ikut dipindai antivirus, sehingga satu klik bisa
+            // menghabiskan ratusan milidetik hanya untuk itu. Perubahan kode terlihat setelah server dijalankan ulang.
+            // Mode pantau (php artisan serve, atau composer run serve -- --pantau): diperiksa paling sering tiap 1 detik.
+            'opcache.validate_timestamps='.($pantauKode ? '1' : '0'),
             'opcache.revalidate_freq=1',
             'opcache.memory_consumption=256',
             'opcache.interned_strings_buffer=32',
@@ -47,6 +49,17 @@ final class ServerLokal
         }
 
         return $flags;
+    }
+
+    /**
+     * Server lokal berjalan dalam mode cepat: php -S dengan OPcache yang tidak memeriksa ulang berkas.
+     * Dipakai AppServiceProvider untuk juga melewati pemeriksaan tanggal berkas Blade (2 pemeriksaan berkas per
+     * tampilan, ratusan per klik). Di PHP-FPM produksi dan saat pengujian selalu false.
+     */
+    public static function modeCepat(): bool
+    {
+        return PHP_SAPI === 'cli-server' && extension_loaded('Zend OPcache')
+            && (bool) ini_get('opcache.enable') && ! (bool) ini_get('opcache.validate_timestamps');
     }
 
     /** OPcache tersedia (sudah dimuat, atau berkasnya ada di folder ekstensi PHP). */

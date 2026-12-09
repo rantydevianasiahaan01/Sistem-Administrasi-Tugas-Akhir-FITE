@@ -30,3 +30,11 @@ it('pencatat waktu permintaan tidak aktif di luar server lokal (produksi dan tes
 it('koneksi basis data persisten hanya untuk php -S', function () {
     expect(config('database.connections.pgsql.options')[PDO::ATTR_PERSISTENT])->toBeFalse();
 });
+
+it('composer run serve mode cepat: OPcache tidak memeriksa ulang berkas; php artisan serve tetap memantau (9 Des 2026)', function () {
+    expect(ServerLokal::flagPhp(false))->toContain('opcache.validate_timestamps=0')
+        ->and(ServerLokal::flagPhp())->toContain('opcache.validate_timestamps=1')
+        // Di luar php -S (pengujian, PHP-FPM produksi) mode cepat tidak pernah aktif: Blade tetap diperiksa.
+        ->and(ServerLokal::modeCepat())->toBeFalse()
+        ->and(config('view.check_cache_timestamps', true))->toBeTrue();
+});
