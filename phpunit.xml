@@ -38,6 +38,7 @@
         <env name="CACHE_LIMITER_STORE" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="MODUL1_CONTRACTS" value="auto"/>
+        <env name="M2_MIRROR_SUBMISSIONS" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
