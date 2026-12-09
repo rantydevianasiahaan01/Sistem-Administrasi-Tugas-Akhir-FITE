@@ -11,7 +11,9 @@ use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
+use App\Modules\Modul2\Features\Graduation\Services\BaafArtifactVerification;
 use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
+use App\Modules\Modul2\Features\Graduation\Services\LetterIssuance;
 use App\Modules\Modul2\Features\Graduation\Services\SupervisorArtifactReview;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Scheduling\Services\BaafScheduleService;
@@ -34,6 +36,10 @@ use Throwable;
  *                             CoordinatorScheduleService::pendingCount)
  * - baaf.ruang_zoom         : jadwal dari Koordinator yang menunggu ruang & tautan Zoom BAAF, seluruh prodi
  *                             (Modul 2 M07 F07.2, BaafScheduleService::pendingCount)
+ * - baaf.verifikasi_artefak : kelompok yang artefak akhirnya disetujui Pembimbing 1 dan menunggu verifikasi BAAF
+ *                             (Modul 2 M11, BaafArtifactVerification::pendingCount)
+ * - baaf.penerbitan_surat   : jenis surat (STMS/SKL) per kelompok yang masih punya surat belum terkirim, kelompok
+ *                             yang sudah menyelesaikan Sidang TA-II (Modul 2 M11, LetterIssuance::pendingCount)
  * - dosen.usulan            : usulan judul prodi yang menunggu dosen
  * - mahasiswa.pendaftaran   : 1 bila pendaftaran berstatus Perlu Perbaikan
  * - mahasiswa.ajuan         : 1 bila kelompok siap mengajukan seminar/sidang atau pengajuannya ditolak
@@ -82,7 +88,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
                 'mahasiswa' => $this->student($user),
-                'baaf' => ['ruang_zoom' => $this->ruangZoom($user)],
+                'baaf' => ['ruang_zoom' => $this->ruangZoom($user)] + $this->kelulusanBaaf(),
                 default => [],
             };
         } catch (Throwable) {
@@ -215,6 +221,26 @@ final class MenuBadgeCounter implements MenuBadgeSource
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Lencana Verifikasi Artefak dan Penerbitan Surat BAAF (Modul 2 M11, Kelompok 5): sama dengan lencana tab
+     * halaman masing-masing, berkurang begitu artefak diverifikasi atau surat dikirim.
+     *
+     * @return array<string, int>
+     */
+    private function kelulusanBaaf(): array
+    {
+        $counts = [];
+        foreach (['verifikasi_artefak' => BaafArtifactVerification::class, 'penerbitan_surat' => LetterIssuance::class] as $key => $svc) {
+            try {
+                $counts[$key] = class_exists($svc) ? (int) app($svc)->pendingCount() : 0;
+            } catch (Throwable) {
+                $counts[$key] = 0; // lencana tidak boleh menggagalkan halaman
+            }
+        }
+
+        return $counts;
     }
 
     /** Sama dengan sidebar Kelompok 5 (F09.3): revisi menunggu keputusan dosen yang login. */
