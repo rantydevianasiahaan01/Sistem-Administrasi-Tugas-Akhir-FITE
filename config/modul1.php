@@ -175,7 +175,7 @@ return [
             ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue', 'badge' => 'pendaftaran'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
-                ['label' => 'Ruang & Tautan Zoom', 'route' => 'm2.schedules.index'],
+                ['label' => 'Ruang & Tautan Zoom', 'route' => 'm2.schedules.index', 'badge' => 'ruang_zoom'],
             ]],
             ['label' => 'Kelulusan', 'icon' => 'academic-cap', 'children' => [
                 ['label' => 'Verifikasi Artefak', 'route' => 'm2.graduation.index'],
