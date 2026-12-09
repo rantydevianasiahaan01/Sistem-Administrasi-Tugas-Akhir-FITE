@@ -92,18 +92,16 @@ $tulis($kodeComposer === 0 ? '- Autoloader Composer dioptimalkan.' : '- composer
 // 3b. Sesi, cache, dan antrean memakai berkas/sinkron, bukan tabel PostgreSQL. Dengan driver database setiap klik
 //     menulis ke tabel sessions dan cache (pembatas laju), dan setiap tulisan menunggu disk PostgreSQL (terasa di Windows).
 //     Variabel lingkungan sungguhan diutamakan Laravel di atas isi .env, jadi .env tidak perlu diubah.
+$diganti = [];
 if (! isset($opt['env-asli'])) {
     $isiEnv = is_file($root.'/.env') ? (string) file_get_contents($root.'/.env') : '';
-    $diganti = [];
     foreach (['SESSION_DRIVER' => 'file', 'CACHE_STORE' => 'file', 'QUEUE_CONNECTION' => 'sync'] as $kunci => $nilai) {
         if (preg_match('/^'.$kunci.'=\s*"?database"?\s*$/m', $isiEnv) === 1) {
-            putenv("$kunci=$nilai");
-            $_ENV[$kunci] = $nilai;
-            $diganti[] = "$kunci=$nilai";
+            $diganti[$kunci] = $nilai;
         }
     }
     if ($diganti !== []) {
-        $tulis('- Server lokal memakai '.implode(', ', $diganti).' (lebih ringan dari tabel database; .env tidak diubah).');
+        $tulis('- Server lokal memakai '.http_build_query($diganti, '', ', ').' (lebih ringan dari tabel database; .env tidak diubah).');
     }
 }
 
@@ -127,8 +125,17 @@ $tulis($pantau
 $tulis('Tekan Ctrl+C untuk berhenti.');
 $tulis('');
 
-// Baris waktu per permintaan di terminal (App\Shared\Http\Middleware\WaktuPermintaanLokal).
-putenv('FITE_LOG_WAKTU=1');
+// Pengaturan untuk proses php -S dibaca router.php dari berkas, bukan dari variabel lingkungan: di Windows variabel
+// yang di-putenv() di sini tidak selalu sampai ke proses php -S, sehingga baris waktu per klik tidak pernah muncul.
+//  - log: baris waktu per permintaan (App\Shared\Http\Middleware\WaktuPermintaanLokal)
+//  - kueri: daftar kueri per permintaan (FITE_LOG_KUERI=1 composer run serve)
+//  - env: SESSION_DRIVER/CACHE_STORE/QUEUE_CONNECTION pengganti (langkah 3b)
+@mkdir($root.'/storage/framework', 0775, true);
+file_put_contents($root.'/storage/framework/server-lokal.php', '<?php return '.var_export([
+    'log' => true,
+    'kueri' => (bool) getenv('FITE_LOG_KUERI'),
+    'env' => $diganti,
+], true).';'.PHP_EOL);
 $tulis('Setiap klik dicatat di bawah: hijau < 400 ms, kuning < 1 detik, merah >= 1 detik.');
 $tulis('');
 

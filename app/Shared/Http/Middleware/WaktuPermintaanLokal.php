@@ -39,7 +39,7 @@ final class WaktuPermintaanLokal
         Event::listen(QueryExecuted::class, function (QueryExecuted $e): void {
             $this->kueri++;
             $this->waktuKueri += $e->time;
-            if (getenv('FITE_LOG_KUERI')) {
+            if (self::opsi('kueri') || getenv('FITE_LOG_KUERI')) {
                 $this->daftar[] = sprintf('%6.1f ms  %s', $e->time, mb_strimwidth((string) preg_replace('/\s+/', ' ', $e->sql), 0, 160, '…'));
             }
         });
@@ -53,7 +53,7 @@ final class WaktuPermintaanLokal
 
     public function terminate(Request $request, Response $response): void
     {
-        if (! self::aktif() || ! getenv('FITE_LOG_WAKTU')) {
+        if (! self::aktif() || ! (self::opsi('log') || getenv('FITE_LOG_WAKTU'))) {
             return;
         }
 
@@ -68,7 +68,14 @@ final class WaktuPermintaanLokal
 
     private static function aktif(): bool
     {
-        return PHP_SAPI === 'cli-server' && app()->isLocal();
+        // composer run serve (scripts/router.php) selalu aktif; php artisan serve hanya bila APP_ENV=local.
+        return PHP_SAPI === 'cli-server' && (defined('FITE_SERVER_LOKAL') || app()->isLocal());
+    }
+
+    /** Opsi dari scripts/serve.php yang dibaca scripts/router.php (storage/framework/server-lokal.php). */
+    private static function opsi(string $kunci): bool
+    {
+        return defined('FITE_SERVER_LOKAL') && (bool) (constant('FITE_SERVER_LOKAL')[$kunci] ?? false);
     }
 
     private static function mulai(): float
