@@ -19,6 +19,32 @@ use Symfony\Component\Console\Attribute\AsCommand;
 #[AsCommand(name: 'serve')]
 final class ServeCommand extends LaravelServeCommand
 {
+    /**
+     * Sebelum server menyala (9 Des 2026): halaman tampil tanpa CSS bila public/hot tertinggal dari Vite dev server
+     * yang sudah berhenti, atau bila public/build belum dibangun. Keduanya diperiksa sekali di sini.
+     */
+    public function handle()
+    {
+        $hot = public_path('hot');
+        if (is_file($hot)) {
+            $url = parse_url(trim((string) file_get_contents($hot)));
+            $soket = @fsockopen(trim((string) ($url['host'] ?? '127.0.0.1'), '[]'), (int) ($url['port'] ?? 5173), $errno, $errstr, 0.5);
+            if ($soket === false) {
+                @unlink($hot);
+                $this->components->warn('public/hot dihapus: Vite dev server tidak berjalan, aset dimuat dari public/build.');
+            } else {
+                fclose($soket);
+            }
+        }
+        if (! is_file($hot) && ! is_file(public_path('build/manifest.json'))) {
+            $this->components->error('Tampilan belum dibangun (public/build kosong). Jalankan dulu: npm run build');
+
+            return self::FAILURE;
+        }
+
+        return parent::handle();
+    }
+
     protected function serverCommand()
     {
         $perintah = parent::serverCommand(); // [php, '-S', host:port, server.php]
