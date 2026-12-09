@@ -1,8 +1,8 @@
 {{-- F08.6 + F08.5: Keputusan & berita acara, rekap nilai sementara (Figma 114:639, 114:868). Figma F08.6: M08 › 107:461 (Ketua Sidang, unggah & keputusan), 108:533 (terkirim, menunggu konfirmasi), 118:993 / 118:2957 / 120:2377 (Pembimbing 2 dan penguji mengonfirmasi). Memakai variabel halaman induk. --}}
 @php
     $namaKetua = $ketuaName ?? 'Ketua Sidang';
-    $namaTemplatBa = "Template_Berita_Acara_{$room['stageShort']}_{$group->officialCode}.pdf";
-    $berkasTemplatBa = asset('templates/modul2/Template_Berita_Acara.pdf');
+    $namaTemplatBa = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::namaBerkas(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::BERITA_ACARA, $room['stageName']);
+    $berkasTemplatBa = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::url(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::BERITA_ACARA, $room['stageName']);
     $adaBa = $minutes !== null;
     $bisaKirimBa = $isKetua && ! $room['closed'] && ! $kurangBa;
     $tombolUtama = 'inline-flex h-11 items-center gap-2 rounded-lg bg-[#0066CC] px-4 text-sm font-semibold text-white hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary';
@@ -127,9 +127,6 @@
                         <p class="truncate text-sm font-medium text-fite-text">{{ $namaTemplatBa }}</p>
                         <p class="text-xs text-fite-text-secondary">Template Berita Acara · diisi di luar sistem</p>
                     </div>
-                    <a href="{{ $berkasTemplatBa }}" target="_blank" rel="noopener" class="{{ $tautan }}">
-                        <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Pratinjau
-                    </a>
                     <a href="{{ $berkasTemplatBa }}" download="{{ $namaTemplatBa }}" class="{{ $tombolGaris }}">
                         <img src="{{ $ikon('unduh') }}" alt="" class="size-5">Unduh template
                     </a>

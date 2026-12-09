@@ -151,11 +151,11 @@ final class ExamRoomPage extends Component
             }
         }
 
-        // Nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal memperbaiki lalu mengirim ulang.
+        // Draf (AC-F08.4-04) dan nilai yang kuncinya dibuka Koordinator (F08.9) diisi kembali agar penilai tinggal melanjutkan lalu mengirim.
         if ($this->scheduleId > 0 && config('modul1.contracts') !== 'fake') {
             foreach ($scores->sheets($this->scheduleId, (int) auth()->id()) as $byStudent) {
                 foreach ($byStudent as $studentId => $sheet) {
-                    if ($sheet['status'] !== ScoreLockStatus::Unlocked) {
+                    if (! in_array($sheet['status'], [ScoreLockStatus::Unlocked, ScoreLockStatus::Draft], true)) {
                         continue;
                     }
 
@@ -197,6 +197,12 @@ final class ExamRoomPage extends Component
             return;
         }
 
+        if (! $defenseFiles->scheduleOpen($room['scheduleStatus'], $sim)) {
+            $this->galat = 'Berkas sidang belum dapat dibuka sebelum jadwal sidang diterbitkan BAAF.';
+
+            return;
+        }
+
         $group = $gate->summary($room['groupId']);
         $result = $defenseFiles->recordPreview(
             group: $group,
@@ -211,7 +217,7 @@ final class ExamRoomPage extends Component
         );
 
         if ($result === null) {
-            $this->galat = 'Berkas sidang tidak ditemukan.';
+            $this->galat = 'Berkas sidang tidak ditemukan atau belum diunggah di Modul 1.';
 
             return;
         }
@@ -585,6 +591,28 @@ final class ExamRoomPage extends Component
         $this->berhasil = 'Nilai dan fakta terkirim dan terkunci.';
     }
 
+    /** Simpan isian rubrik sebagai draf tanpa mengirim dan mengunci (AC-F08.4-04). */
+    public function simpanDraf(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
+    {
+        $this->galatNilai = null;
+        $this->berhasil = null;
+        $room = $this->room($workspace);
+        $role = (string) $this->role($workspace);
+        $bagian = $scores->sections($room, $role);
+        abort_if($bagian === [], 403, 'Anda tidak menilai rubrik pada tahap ini.');
+
+        try {
+            $scores->saveDraft($room, $bagian, $role, (int) auth()->id(), $scores->students($room['groupId']), $this->nilai, $this->fakta);
+        } catch (RuleViolationException $e) {
+            $this->galatNilai = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
+
+            return;
+        }
+
+        $this->resetValidation();
+        $this->berhasil = 'Draf tersimpan. Nilai belum dikirim dan belum terkunci.';
+    }
+
     /** Isi contoh nilai dan fakta (hanya demo lokal). */
     public function isiContohNilai(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
     {
@@ -622,11 +650,13 @@ final class ExamRoomPage extends Component
         $sim = $this->activeSimulasi();
         $berkasTersedia = $defenseFiles->hasSubmission($room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
         $statusHeader = $defenseFiles->statusBadge($room['closed'], $room['groupId'], $room['stageId'], $room['submissionStatus'], $sim);
-        $berkasSidang = $berkasTersedia
+        $berkasTerkunci = $berkasTersedia && ! $defenseFiles->scheduleOpen($room['scheduleStatus'], $sim);
+        $berkasSidang = $berkasTersedia && ! $berkasTerkunci
             ? $defenseFiles->filesFor($group, $room['stageId'], $room['stageName'], (int) auth()->id())
             : [];
         $jumlahBerkasDipratinjau = count(array_filter($berkasSidang, static fn ($f): bool => $f->previewed));
-        $semuaBerkasDipratinjau = $berkasTersedia && $berkasSidang !== [] && $jumlahBerkasDipratinjau === count($berkasSidang);
+        $totalBerkasDapatDibuka = count(array_filter($berkasSidang, static fn ($f): bool => $f->isAvailable()));
+        $semuaBerkasDipratinjau = $berkasTersedia && $totalBerkasDapatDibuka > 0 && $jumlahBerkasDipratinjau === $totalBerkasDapatDibuka;
 
         $berkasPratinjauAktif = null;
         if ($this->pratinjauBerkasSidangKey !== null) {
@@ -707,6 +737,7 @@ final class ExamRoomPage extends Component
             'status' => $status,
             'statusHeader' => $statusHeader,
             'berkasTersedia' => $berkasTersedia,
+            'berkasTerkunci' => $berkasTerkunci,
             'berkasSidang' => $berkasSidang,
             'jumlahBerkasDipratinjau' => $jumlahBerkasDipratinjau,
             'berkasPratinjauAktif' => $berkasPratinjauAktif,

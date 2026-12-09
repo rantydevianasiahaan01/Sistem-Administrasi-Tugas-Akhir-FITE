@@ -16,7 +16,7 @@ use Throwable;
  */
 final class LecturerScheduleService
 {
-    /** Ruang Ujian selalu memuat 7 berkas sidang (ExamDefenseFilesService::filesFor). */
+    /** Perkiraan jumlah berkas sidang pada kartu Jadwal; daftar sebenarnya di Ruang Ujian dibaca dari Modul 1 (ExamDefenseFilesService::filesFor). */
     public const DEFENSE_FILE_COUNT = 7;
 
     /** @var array<string, string> */

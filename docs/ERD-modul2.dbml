@@ -395,7 +395,7 @@ Table online_sessions {
   indexes {
     assessment_schedule_id [unique]
   }
-  Note: '''Kelas: SidangDaring · M08 · UC-20 (Should). Tautan rapat dan rekaman sidang daring yang dikelola BAAF (F08.10, Should).'''
+  Note: '''Kelas: SidangDaring · M08 · UC-20 (dihapus). Tautan rapat dan rekaman sidang daring. Fitur F08.10 dihapus dari lingkup (PRD v2.2, 9 Des 2026); tabel dipertahankan karena tampilan tautan Zoom masih memakainya.'''
 }
 
 // ===================== M09 Revisi Pasca Sidang =====================
