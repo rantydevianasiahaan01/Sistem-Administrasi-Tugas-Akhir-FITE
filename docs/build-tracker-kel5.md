@@ -303,7 +303,7 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | F12.3 | Dashboard Koordinator | M | 5 | 🟡 | 🟡 |
 | F12.4 | Ekspor Excel rekap TA & SK tanpa kolom nilai *(kandidat Should)* | M | 3 | 🟡 | ⬜ |
 | F12.5 | Peringatan dini kelompok tertinggal | S | 3 | ⛔ | 🟡 |
-| F12.6 | Statistik lintas prodi dan periode | S | 5 | ⛔ | ⛔ |
+| F12.6 | Statistik lintas prodi dan periode | S | 5 | ⛔ | 🟡 |
 
 ## Log
 
@@ -344,5 +344,6 @@ Desain Figma menyatukan keduanya pada satu kartu "Form penilaian rubrik" di tab 
 | 8 Des 2026 | Perbaikan `F08.4`/`F08.7`: total nilai pada form rubrik tidak dihitung ulang saat satu nilai diubah (Livewire 4 memerlukan `wire:model.live.blur`); 13 tes rubrik lolos |
 | 9 Des 2026 | `F08.4` AC-F08.4-04: tombol "Simpan sebagai draf" pada form rubrik (`ExamScoreWorkspace::saveDraft`, `ExamRoomPage::simpanDraf`); draf boleh belum lengkap, tidak terkunci, dimuat kembali saat halaman dibuka; 4 tes baru, 143 tes Assessment lolos |
 | 9 Des 2026 | `F08.1` AC-F08.1-01: tab Berkas sidang kini membaca checklist dokumen dan bukti similarity dari `DocumentReader` Modul 1 (lewat `SubmissionService::documentRows`) ditambah berkas yang diunggah mahasiswa saat pengajuan; daftar 7 berkas tetap dihapus; berkas yang belum diunggah ditandai dan tidak ikut hitungan pratinjau; kartu Jadwal Dosen (M07) masih memakai angka 7 sebagai perkiraan |
+| 9 Des 2026 | `F12.6`: halaman Monitoring & Statistik Koordinator asli di `/laporan` (Figma K16) menggantikan prototipe; lintas prodi per periode (kelompok, terjadwal/selesai, lulus, perlu perhatian: revisi lewat tenggat atau belum ada Pembimbing 1) dan lintas periode per prodi (kelompok, lulus tepat waktu = SKL terbit paling lambat akhir periode, persentase; periode berjalan ditandai); filter periode dan prodi; keterangan data kosong; hanya angka agregat; 4 tes baru |
 | 9 Des 2026 | `F12.1`: Dashboard Mahasiswa (lanjutan `StudentDashboardService` buatan Manuel) kini memakai timeline pribadi dari jendela kegiatan Modul 1 (bukan data contoh), tiga notifikasi terbaru, banner "lulus dan siap yudisium" bila SKL terbit, dan pesan bila data Modul 1 tidak tersedia (AC-F12.1-04); nilai tidak tampil di dashboard (AC-F12.1-03); 5 tes baru |
 | 9 Des 2026 | `F12.3` + `F12.5`: Dashboard Koordinator TA asli di `/ringkasan-asesmen` (Figma K11) menggantikan prototipe; progres bimbingan dari `ProgressReader` Modul 1, status tahap dari pengajuan asesmen, penanda (belum ada pembimbing, kurang bimbingan, revisi lewat tenggat), saringan "Perlu perhatian", data tersimpan saat API Modul 1 gagal, tombol Kirim pengingat ke anggota + Pembimbing 1; pemeriksaan berkala terjadwal (AC-F12.5-01) dan tabel `early_warnings` belum dipakai; 5 tes baru |
