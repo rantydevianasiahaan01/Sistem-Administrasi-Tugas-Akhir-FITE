@@ -116,10 +116,10 @@ return [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
                 // Halaman asli Kelompok 5 (PR #69, F06.3/F06.5/F06.6): /persetujuan-pembimbing.
                 ['label' => 'Persetujuan', 'route' => 'm2.submissions.approvals', 'badge' => 'persetujuan'],
-                // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
+                // Tampil untuk semua dosen (temuan demo M06, 10 Des 2026); dosen tanpa penugasan penguji melihat
+                // halaman kosong "Belum ada kelompok yang Anda uji". Isi tetap dibatasi penugasan (FR-M03-13).
                 // Persetujuan Revisi (F09.3, /persetujuan-revisi) dibuka dari tab Revisi Ruang Ujian dan notifikasi.
-                ['label' => 'Anak Penguji', 'route' => 'm2.examination.index',
-                    'can' => ['viewExaminedGroups', 'App\\Modules\\Modul1\\Features\\Grouping\\Models\\Group']],
+                ['label' => 'Anak Penguji', 'route' => 'm2.examination.index'],
                 ['label' => 'Anak Bimbingan', 'route' => 'm2.supervision.index'],
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
             ]],

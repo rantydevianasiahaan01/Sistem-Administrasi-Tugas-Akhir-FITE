@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  * pembimbing ditetapkan & dipublikasikan → 1 jadwal bimbingan dikonfirmasi → MoM disetujui Pembimbing Utama.
  * Lanjutkan uji coba dari LA mingguan, formulir bimbingan, dokumen, similarity, dan kesiapan maju.
  *
- * Membutuhkan akun bawaan DatabaseSeeder: baaf.fite, koordinator.if, rina.siregar, andreas.hutabarat.
+ * Membutuhkan akun bawaan DatabaseSeeder: baaf.fite, koordinator.if, rina.siregar (atau rosni.panjaitan), andreas.hutabarat.
  */
 class UjiAlurModul1Seeder extends Seeder
 {
@@ -52,7 +52,7 @@ class UjiAlurModul1Seeder extends Seeder
 
         $akun = fn (string $u) => User::query()->where('username', $u)->first()
             ?? throw new \RuntimeException("Akun bawaan {$u} tidak ditemukan. Jalankan php artisan db:seed lebih dulu.");
-        [$baaf, $koor, $p1, $p2] = [$akun('baaf.fite'), $akun('koordinator.if'), $akun('rina.siregar'), $akun('andreas.hutabarat')];
+        [$baaf, $koor, $p1, $p2] = [$akun('baaf.fite'), $akun('koordinator.if'), (User::query()->where('username', 'rosni.panjaitan')->first() ?? $akun('rina.siregar')), $akun('andreas.hutabarat')];
         $prodi = (int) $koor->study_program_id;
         $gate = app(GroupAccessGate::class);
 
