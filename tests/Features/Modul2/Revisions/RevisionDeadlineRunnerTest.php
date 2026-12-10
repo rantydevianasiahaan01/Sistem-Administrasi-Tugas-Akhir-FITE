@@ -6,7 +6,7 @@ use App\Contracts\Modul1\Notifications\NotificationData;
 use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\User;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
-use App\Modules\Modul2\Features\Revisions\Livewire\LecturerRevisionApprovalPage;
+use App\Modules\Modul2\Features\Revisions\Livewire\RevisionRoomPanel;
 use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionDeadlineRunner;
 use Illuminate\Console\Scheduling\Schedule;
@@ -160,8 +160,8 @@ it('menampilkan tanda lewat tenggat dan riwayat eskalasi pada halaman Ketua Sida
 
     test()->actingAs(User::query()->findOrFail($k['lecturers']['supervisor_1']));
 
-    Livewire::test(LecturerRevisionApprovalPage::class)
-        ->call('pilihTab', 'riwayat')->assertSee('Lewat tenggat')
-        ->call('bukaDetail', $k['revision']->id)
+    // Temuan demo 22: kini di tab Revisi Ruang Ujian.
+    Livewire::test(RevisionRoomPanel::class, ['revisionId' => $k['revision']->id])
+        ->assertSee('Lewat tenggat')
         ->assertSee('Pengingat dan eskalasi tenggat')->assertSee('Eskalasi keterlambatan')->assertSee('Terkirim');
 });

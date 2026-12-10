@@ -553,8 +553,9 @@ final class ExamRoomPage extends Component
             $notifications->notifyGroup($groupId, [GroupRole::PrimarySupervisor], new NotificationData(
                 type: 'revision_due_date_needed',
                 title: 'Tetapkan tenggat revisi',
-                body: 'Revisi kelompok dibuka. Tetapkan tenggat revisi pada halaman Persetujuan Revisi.',
-                routeName: 'm2.revisions.approvals',
+                body: 'Revisi kelompok dibuka. Tetapkan tenggat revisi pada tab Revisi di Ruang Ujian.',
+                routeName: 'm2.exam-room.show',
+                routeParams: ['schedule' => $this->scheduleId, 'tab' => 'revisi'],
                 groupId: $groupId,
                 dedupeKey: "revision-due-needed-{$revision->id}",
             ));
