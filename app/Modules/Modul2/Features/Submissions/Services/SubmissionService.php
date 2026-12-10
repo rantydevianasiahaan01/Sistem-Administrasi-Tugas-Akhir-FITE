@@ -874,10 +874,10 @@ final class SubmissionService
         $baseStages = $this->stagesForGroup($groups[0]);
         $unlockedStageIds = [SampleData::STAGE_SEMPRO => true];
 
+        // Tab tahap terbuka hanya bila sudah ada pengajuan (atau keputusan dosen) pada tahap itu; Seminar Proposal selalu
+        // terbuka. Tahap aktif kelompok saja tidak cukup (temuan demo M06: Pembimbing 2 TAIF-1 sudah melihat Sidang TA-II
+        // karena kelompok lain yang ia bimbing berada di tahap itu tanpa pengajuan).
         foreach ($groups as $group) {
-            $active = $this->activeStageForGroup($group);
-            $unlockedStageIds[$active->id] = true;
-
             foreach ($baseStages as $stage) {
                 if ($this->store->find($group->id, $stage->id) !== null) {
                     $unlockedStageIds[$stage->id] = true;
@@ -1504,7 +1504,7 @@ final class SubmissionService
     private function isLocalDemoLecturer(User $user): bool
     {
         return app()->environment('local')
-            && in_array(strtolower((string) $user->username), ['dosen.demo', 'rina.siregar'], true);
+            && in_array(strtolower((string) $user->username), ['dosen.demo', 'rina.siregar', 'rosni.panjaitan'], true);
     }
 
     private function effectiveLecturerId(User $user): int

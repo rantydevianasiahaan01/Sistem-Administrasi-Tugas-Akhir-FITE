@@ -7,6 +7,7 @@ use App\Contracts\Modul1\Fakes\SampleData as S;
 use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul2\Features\Submissions\Data\AssessmentSubmissionRecord;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Livewire\StudentSubmissionPage;
 use App\Modules\Modul2\Features\Submissions\Livewire\SupervisorApprovalPage;
@@ -317,5 +318,22 @@ describe('tampilan antrean, detail 7 berkas, setujui, tolak bercatatan, & riwaya
         } finally {
             app()->detectEnvironment(static fn (): string => (string) $originalEnv);
         }
+    });
+});
+
+describe('tab tahap Persetujuan hanya terbuka bila ada pengajuan (temuan demo M06 no. 4)', function () {
+    it('Pembimbing 1 TAIF-4 (tahap Sidang TA-II) tidak melihat tab Sidang TA-II sebelum ada pengajuan', function () {
+        $andreas = buatAkunUjiPersetujuan(S::D2);
+        $tahap = fn (): array => collect(app(SubmissionService::class)->supervisorStages($andreas))->mapWithKeys(fn ($s) => [$s->name => $s->state])->all();
+
+        expect($tahap())->toMatchArray(['Seminar Proposal' => 'active', 'Sidang TA-II' => 'locked']);
+
+        // Begitu TAIF-4 mengajukan Sidang TA-II, tab itu terbuka.
+        app(SubmissionStore::class)->save(new AssessmentSubmissionRecord(
+            id: 1001, groupId: 4, stageId: S::STAGE_SIDANG, attemptNo: 1, cycle: 1, status: SubmissionStatus::PendingSupervisor,
+            approvalChain: [], submittedBy: S::M1, submittedByName: 'Mahasiswa', submittedAt: new DateTimeImmutable,
+        ));
+
+        expect($tahap())->toMatchArray(['Seminar Proposal' => 'active', 'Sidang TA-II' => 'active']);
     });
 });

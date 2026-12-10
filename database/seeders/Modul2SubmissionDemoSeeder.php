@@ -21,7 +21,10 @@ class Modul2SubmissionDemoSeeder extends Seeder
 {
     private const GROUP_ID = 1;
 
-    /** Nama tampilan demo; username tetap. */
+    /** Username demo Pembimbing 1 TAIF-1, sesuai namanya (temuan demo M06, 10 Des 2026). */
+    public const SUPERVISOR_USERNAME = 'rosni.panjaitan';
+
+    /** Nama tampilan demo; username tetap kecuali Pembimbing 1 (lihat SUPERVISOR_USERNAME). */
     private const NAMES = [
         S::M2 => 'Yosua Hutapea',
         S::M3 => 'Grace Simanjuntak',
@@ -61,6 +64,11 @@ class Modul2SubmissionDemoSeeder extends Seeder
     {
         foreach (self::NAMES as $id => $name) {
             DB::table('users')->where('id', $id)->update(['name' => $name]);
+        }
+
+        // Login Pembimbing 1 memakai nama Rosni, bukan username data contoh (rina.siregar).
+        if (! DB::table('users')->where('username', self::SUPERVISOR_USERNAME)->where('id', '<>', S::D1)->exists()) {
+            DB::table('users')->where('id', S::D1)->update(['username' => self::SUPERVISOR_USERNAME]);
         }
 
         DB::table('users')->whereIn('id', [...$members, S::D1, S::K1])->update([

@@ -267,7 +267,7 @@ describe('GET /me dan PUT /me/password', function () {
             ->assertJsonPath('data.menus.0.available', true);
     });
 
-    it('mahasiswa melihat kelompoknya; menu Anak Penguji hanya bila dosen menguji', function () {
+    it('mahasiswa melihat kelompoknya; menu Anak Penguji tampil untuk semua dosen (temuan demo M06)', function () {
         // Satu mock untuk seluruh tes: controller di-cache per route, jadi gate tidak bisa ditukar di tengah tes.
         $examiner = false;
         $gate = Mockery::mock(GroupAccessGate::class);
@@ -287,7 +287,8 @@ describe('GET /me dan PUT /me/password', function () {
         $dosenToken = tokenFor($this->dosen);
         resetAuth();
         $routes = collect($this->withToken($dosenToken)->getJson('/api/v1/me')->json('data.menus'))->pluck('route');
-        expect($routes)->not->toContain('m2.examination.index')->and($routes)->toContain('m1.lecturer.supervised');
+        // Dosen tanpa penugasan penguji tetap melihat menunya; halamannya menampilkan keadaan kosong.
+        expect($routes)->toContain('m2.examination.index')->and($routes)->toContain('m1.lecturer.supervised');
 
         $examiner = true;
         resetAuth();
