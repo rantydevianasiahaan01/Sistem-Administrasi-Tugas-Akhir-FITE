@@ -29,6 +29,7 @@ use App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\FeedbackSheetService;
 use App\Modules\Modul2\Features\Assessment\Services\OnlineSessionWorkspace;
 use App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace;
+use App\Modules\Modul2\Features\Assessment\Services\UploadDraftStore;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
@@ -140,6 +141,14 @@ final class ExamRoomPage extends Component
                 }
                 $workspace->resetFeedback($this->scheduleId, (int) auth()->id());
                 $scores->reset($this->scheduleId, (int) auth()->id());
+            }
+        }
+
+        // Temuan demo 21: hasil berita acara yang dipilih pada draf dipulihkan.
+        if ($this->scheduleId > 0 && config('modul1.contracts') !== 'fake') {
+            $drafBa = app(UploadDraftStore::class)->find($this->scheduleId, (int) auth()->id(), UploadDraftStore::MINUTES);
+            if ($drafBa !== null && $drafBa['outcome'] !== null) {
+                $this->hasil = $drafBa['outcome'];
             }
         }
 
@@ -265,32 +274,44 @@ final class ExamRoomPage extends Component
         $this->pratinjauBerkasSidangWaktu = null;
     }
 
+    /** Temuan demo 14: berkas daftar hadir yang dipilih langsung tersimpan sebagai draf, lalu konfirmasi kirim dibuka. */
     public function updatedBerkas(): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $this->validateOnly('berkas');
+        $room = $this->ketuaSidang(app(ExamRoomWorkspace::class));
+
+        $this->simpanDrafUnggahan(UploadDraftStore::ATTENDANCE, $this->berkas, 'daftar_hadir', ['pdf', 'jpg', 'jpeg', 'png'], $room);
+        $this->reset('berkas');
         $this->tampilkanKonfirmasi = true;
     }
 
+    /** Menutup konfirmasi; draf tetap tersimpan dan dapat dikirim nanti. */
     public function batalKonfirmasi(): void
     {
         $this->tampilkanKonfirmasi = false;
         $this->reset('berkas');
     }
 
-    public function kirim(ExamRoomWorkspace $workspace, AttendanceSheetService $service, FileStorageService $files): void
+    public function kirim(ExamRoomWorkspace $workspace, AttendanceSheetService $service, UploadDraftStore $drafts): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $room = $this->ketuaSidang($workspace);
-        $this->validateOnly('berkas');
+        $draf = $drafts->find($this->scheduleId, (int) auth()->id(), UploadDraftStore::ATTENDANCE);
+
+        if ($draf === null) {
+            $this->tampilkanKonfirmasi = false;
+            $this->validateOnly('berkas'); // tanpa draf: aturan 'required' berlaku
+
+            return;
+        }
 
         $latest = $workspace->latestAttendanceData($this->scheduleId);
 
-        // Uji aturan lebih dulu agar berkas tidak tersimpan bila sidang sudah ditutup.
         try {
-            $service->upload($latest, 0, (int) auth()->id(), $room['closed']);
+            $sheet = $service->upload($latest, $draf['fileId'], (int) auth()->id(), $room['closed']);
         } catch (RuleViolationException $e) {
             $this->galat = $e->reasons[0]->message ?? $e->getMessage();
             $this->tampilkanKonfirmasi = false;
@@ -298,29 +319,25 @@ final class ExamRoomPage extends Component
             return;
         }
 
-        $upload = $this->berkas;
-
-        $metadata = $files->store($upload, new FileStoreRequest(
-            uploadedBy: (int) auth()->id(),
-            kind: 'daftar_hadir',
-            rule: new FileRule(['pdf', 'jpg', 'jpeg', 'png'], 10),
-            groupId: $room['groupId'],
-            stageId: $room['stageId'],
-        ));
-
-        $sheet = $service->upload($latest, $metadata->id, (int) auth()->id(), false);
         $workspace->saveAttendance($this->scheduleId, $sheet);
+        $drafts->forget($this->scheduleId, (int) auth()->id(), UploadDraftStore::ATTENDANCE);
 
         $this->tampilkanKonfirmasi = false;
         $this->reset('berkas');
         $this->berhasil = 'Daftar hadir terkirim.';
     }
 
+    /** Temuan demo 16: berkas lembar feedback yang dipilih langsung tersimpan sebagai draf. */
     public function updatedBerkasFeedback(): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $this->validateOnly('berkasFeedback');
+        $room = $this->room(app(ExamRoomWorkspace::class));
+        abort_if($this->role(app(ExamRoomWorkspace::class)) === null, 403);
+
+        $this->simpanDrafUnggahan(UploadDraftStore::FEEDBACK, $this->berkasFeedback, 'feedback', ['pdf', 'docx'], $room);
+        $this->reset('berkasFeedback');
         $this->konfirmasiFeedback = true;
     }
 
@@ -331,13 +348,12 @@ final class ExamRoomPage extends Component
     }
 
     /** F08.3: dosen mengirim lembar feedback miliknya; unggah ulang membentuk versi baru. */
-    public function kirimFeedback(ExamRoomWorkspace $workspace, FeedbackSheetService $service, FileStorageService $files): void
+    public function kirimFeedback(ExamRoomWorkspace $workspace, FeedbackSheetService $service, UploadDraftStore $drafts): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $room = $this->room($workspace);
         $role = (string) $workspace->roleOf($room['groupId'], (int) auth()->id());
-        $this->validateOnly('berkasFeedback');
 
         if ($workspace->latestAttendance($this->scheduleId) === null) {
             $this->galat = 'Lembar feedback dibuka setelah Ketua Sidang mengunggah daftar hadir.';
@@ -353,31 +369,44 @@ final class ExamRoomPage extends Component
             return;
         }
 
-        $upload = $this->berkasFeedback;
+        $draf = $drafts->find($this->scheduleId, (int) auth()->id(), UploadDraftStore::FEEDBACK);
 
-        $metadata = $files->store($upload, new FileStoreRequest(
-            uploadedBy: (int) auth()->id(),
-            kind: 'feedback',
-            rule: new FileRule(['pdf', 'docx'], 10),
-            groupId: $room['groupId'],
-            stageId: $room['stageId'],
-        ));
+        if ($draf === null) {
+            $this->konfirmasiFeedback = false;
+            $this->validateOnly('berkasFeedback'); // tanpa draf: aturan 'required' berlaku
+
+            return;
+        }
 
         $latest = $workspace->latestFeedbackData($this->scheduleId, (int) auth()->id());
-        $sheet = $service->submit($latest, (int) auth()->id(), $role, null, $metadata->id);
+        $sheet = $service->submit($latest, (int) auth()->id(), $role, null, $draf['fileId']);
         $workspace->saveFeedback($this->scheduleId, $room['groupId'], $sheet);
+        $drafts->forget($this->scheduleId, (int) auth()->id(), UploadDraftStore::FEEDBACK);
 
         $this->konfirmasiFeedback = false;
         $this->reset('berkasFeedback');
         $this->berhasil = 'Lembar feedback terkirim.';
     }
 
+    /** Temuan demo 21: berkas berita acara yang dipilih langsung tersimpan sebagai draf beserta hasil yang dipilih. */
     public function updatedBerkasBa(): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $this->validateOnly('berkasBa');
+        $room = $this->ketuaSidang(app(ExamRoomWorkspace::class));
+
+        $this->simpanDrafUnggahan(UploadDraftStore::MINUTES, $this->berkasBa, 'berita_acara', ['pdf', 'jpg', 'jpeg', 'png'], $room, $this->hasilValid());
+        $this->reset('berkasBa');
         $this->konfirmasiBa = true;
+    }
+
+    /** Pilihan hasil berita acara ikut tersimpan pada draf. */
+    public function updatedHasil(): void
+    {
+        if ($this->scheduleId > 0) {
+            app(UploadDraftStore::class)->setOutcome($this->scheduleId, (int) auth()->id(), $this->hasilValid());
+        }
     }
 
     public function batalKonfirmasiBa(): void
@@ -386,13 +415,37 @@ final class ExamRoomPage extends Component
         $this->reset('berkasBa');
     }
 
+    /** Membuka kembali konfirmasi kirim untuk draf yang tersimpan. */
+    public function lanjutkanDraf(string $jenis): void
+    {
+        $this->galat = null;
+        $this->berhasil = null;
+
+        match ($jenis) {
+            UploadDraftStore::ATTENDANCE => $this->tampilkanKonfirmasi = true,
+            UploadDraftStore::FEEDBACK => $this->konfirmasiFeedback = true,
+            UploadDraftStore::MINUTES => $this->konfirmasiBa = true,
+            default => null,
+        };
+    }
+
+    public function hapusDraf(string $jenis, UploadDraftStore $drafts): void
+    {
+        if (! in_array($jenis, [UploadDraftStore::ATTENDANCE, UploadDraftStore::FEEDBACK, UploadDraftStore::MINUTES], true)) {
+            return;
+        }
+
+        $drafts->forget($this->scheduleId, (int) auth()->id(), $jenis);
+        $this->tampilkanKonfirmasi = $this->konfirmasiFeedback = $this->konfirmasiBa = false;
+        $this->berhasil = 'Draf dihapus.';
+    }
+
     /** F08.6: Ketua Sidang mengirim berita acara dan memilih hasil; unggah ulang membentuk versi baru. */
-    public function kirimBa(ExamRoomWorkspace $workspace, AssessmentMinutesService $service, FileStorageService $files): void
+    public function kirimBa(ExamRoomWorkspace $workspace, AssessmentMinutesService $service, UploadDraftStore $drafts): void
     {
         $this->galat = null;
         $this->berhasil = null;
         $room = $this->ketuaSidang($workspace);
-        $this->validateOnly('berkasBa');
         $this->validateOnly('hasil');
 
         $syarat = $this->syaratBeritaAcara($workspace, $room);
@@ -404,14 +457,22 @@ final class ExamRoomPage extends Component
             return;
         }
 
+        $draf = $drafts->find($this->scheduleId, (int) auth()->id(), UploadDraftStore::MINUTES);
+
+        if ($draf === null) {
+            $this->konfirmasiBa = false;
+            $this->validateOnly('berkasBa'); // tanpa draf: aturan 'required' berlaku
+
+            return;
+        }
+
         $latest = $workspace->latestMinutes($this->scheduleId);
         $number = $workspace->minutesNumber($room['groupId'], $this->scheduleId, $room['stageName'], $room['stageShort']);
         $outcome = AssessmentOutcome::from($this->hasil);
         $pending = $workspace->pendingAssessorRoles($room['stageName'], $this->scheduleId);
 
-        // Uji aturan lebih dulu agar berkas tidak tersimpan bila berita acara tidak dapat dikirim.
         try {
-            $service->submit($workspace->decision($this->scheduleId), $latest['record'] ?? null, $number, $outcome, 0, $pending, (int) auth()->id());
+            $minutes = $service->submit($workspace->decision($this->scheduleId), $latest['record'] ?? null, $number, $outcome, $draf['fileId'], $pending, (int) auth()->id());
         } catch (RuleViolationException $e) {
             $this->galat = $e->reasons[0]->message ?? $e->getMessage();
             $this->konfirmasiBa = false;
@@ -419,18 +480,8 @@ final class ExamRoomPage extends Component
             return;
         }
 
-        $upload = $this->berkasBa;
-
-        $metadata = $files->store($upload, new FileStoreRequest(
-            uploadedBy: (int) auth()->id(),
-            kind: 'berita_acara',
-            rule: new FileRule(['pdf', 'jpg', 'jpeg', 'png'], 10),
-            groupId: $room['groupId'],
-            stageId: $room['stageId'],
-        ));
-
-        $minutes = $service->submit($workspace->decision($this->scheduleId), $latest['record'] ?? null, $number, $outcome, $metadata->id, $pending, (int) auth()->id());
         $workspace->saveMinutes($this->scheduleId, $minutes);
+        $drafts->forget($this->scheduleId, (int) auth()->id(), UploadDraftStore::MINUTES);
 
         $this->konfirmasiBa = false;
         $this->reset('berkasBa');
@@ -690,6 +741,11 @@ final class ExamRoomPage extends Component
             ];
         }
 
+        $drafts = app(UploadDraftStore::class);
+        $drafHadir = $hasDbSchedule ? $drafts->find($room['scheduleId'], (int) auth()->id(), UploadDraftStore::ATTENDANCE) : null;
+        $drafFeedback = $hasDbSchedule ? $drafts->find($room['scheduleId'], (int) auth()->id(), UploadDraftStore::FEEDBACK) : null;
+        $drafBa = $hasDbSchedule ? $drafts->find($room['scheduleId'], (int) auth()->id(), UploadDraftStore::MINUTES) : null;
+
         return view('modul2-assessment::livewire.exam-room-page', [
             'room' => $room,
             'daring' => $hasDbSchedule ? app(OnlineSessionWorkspace::class)->find($room['scheduleId']) : null, // F08.10
@@ -710,20 +766,23 @@ final class ExamRoomPage extends Component
             'berkasPratinjauAktif' => $berkasPratinjauAktif,
             'ringkasan' => $this->tab === 'ringkasan' ? $this->ringkasan($workspace, $scores, $group) : null,
             'demo' => $this->demoAllowed(),
-            'namaBerkas' => $this->berkas?->getClientOriginalName(),
+            'drafHadir' => $drafHadir,
+            'namaBerkas' => $drafHadir['fileName'] ?? null,
             'feedbackSaya' => $feedbackTerkirim ? $this->feedbackSayaDetail($workspace, $feedbackSaya) : null,
             'feedbackLain' => array_values(array_filter(
                 $workspace->feedbackOverview($room['groupId'], $room['scheduleId']),
                 fn (array $row): bool => $row['lecturerId'] !== (int) auth()->id(),
             )),
-            'namaFeedback' => $this->berkasFeedback?->getClientOriginalName(),
+            'drafFeedback' => $drafFeedback,
+            'namaFeedback' => $drafFeedback['fileName'] ?? null,
             'feedbackSemua' => $workspace->feedbackOverview($room['groupId'], $room['scheduleId']),
             'minutes' => $minutes,
             'decision' => $decision,
             'revisiInfo' => $workspace->revisionInfo($room['scheduleId']),
             'konfirmasiSaya' => $konfirmasiSaya,
             'nomorBa' => $workspace->minutesNumber($room['groupId'], $room['scheduleId'], $room['stageName'], $room['stageShort']),
-            'namaBa' => $this->berkasBa?->getClientOriginalName(),
+            'drafBa' => $drafBa,
+            'namaBa' => $drafBa['fileName'] ?? null,
             'hasilOpsi' => AssessmentOutcome::cases(),
             'rekap' => ($this->tab === 'keputusan' && $hasDbSchedule) ? $recap->recap($room, $scores->students($room['groupId'])) : null,
             'bagianRubrik' => $bagian,
@@ -861,6 +920,32 @@ final class ExamRoomPage extends Component
             'anggota' => array_map(static fn (array $s): array => ['name' => $s['name'], 'detail' => ''], $scores->students($group->id)),
             'panitia' => $panitia,
         ];
+    }
+
+    /**
+     * Simpan berkas pilihan dosen lewat FileStorageService lalu catat sebagai draf (menggantikan draf lama).
+     *
+     * @param  list<string>  $ekstensi
+     * @param  array{groupId: int, stageId: int}  $room
+     */
+    private function simpanDrafUnggahan(string $jenis, mixed $berkas, string $kindBerkas, array $ekstensi, array $room, ?string $outcome = null): void
+    {
+        abort_if($this->scheduleId <= 0, 404);
+
+        $metadata = app(FileStorageService::class)->store($berkas, new FileStoreRequest(
+            uploadedBy: (int) auth()->id(),
+            kind: $kindBerkas,
+            rule: new FileRule($ekstensi, 10),
+            groupId: $room['groupId'],
+            stageId: $room['stageId'],
+        ));
+
+        app(UploadDraftStore::class)->put($this->scheduleId, (int) auth()->id(), $jenis, $metadata->id, $outcome);
+    }
+
+    private function hasilValid(): ?string
+    {
+        return AssessmentOutcome::tryFrom($this->hasil)?->value;
     }
 
     private function demoAllowed(): bool

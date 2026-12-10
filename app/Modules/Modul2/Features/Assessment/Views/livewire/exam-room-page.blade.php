@@ -143,6 +143,9 @@
                     @endif
 
                     @if ($bisaUnggah)
+                        @if ($drafHadir)
+                            @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafHadir, 'jenis' => 'attendance'])
+                        @endif
                         @if ($terkirim)
                             <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <label class="{{ $tombolGaris }}">
@@ -216,11 +219,11 @@
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-fite-text">{{ $namaBa }}</p>
-                        <p class="text-xs text-fite-text-secondary">Berkas pilihan Anda · hasil pengisian template di luar sistem</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
                 <label for="hasil-ba" class="mt-4 block text-sm font-medium text-fite-text">Hasil sesuai berita acara <span class="text-[#DC3545]">*</span></label>
-                <select id="hasil-ba" wire:model="hasil" class="mt-1.5 h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus-visible:outline-2 focus-visible:outline-fite-primary">
+                <select id="hasil-ba" wire:model.live="hasil" class="mt-1.5 h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus-visible:outline-2 focus-visible:outline-fite-primary">
                     @foreach ($hasilOpsi as $opsi)
                         <option value="{{ $opsi->value }}">{{ $opsi->label() }}</option>
                     @endforeach
@@ -247,7 +250,7 @@
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-fite-text">{{ $namaFeedback }}</p>
-                        <p class="text-xs text-fite-text-secondary">Berkas pilihan Anda · hasil pengisian template di luar sistem</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, mahasiswa kelompok dapat melihat berkas ini. Dosen lain hanya melihat status kiriman.</p>
@@ -268,7 +271,7 @@
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-fite-text">{{ $namaBerkas }}</p>
-                        <p class="text-xs text-fite-text-secondary">Berkas pilihan Anda · hasil pengisian template di luar sistem</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, Pembimbing 2, Penguji 1, dan Penguji 2 dapat melihat berkas ini.</p>

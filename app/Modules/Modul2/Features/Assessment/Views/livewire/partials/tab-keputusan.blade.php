@@ -160,6 +160,9 @@
                 @elseif ($kurangBa)
                     <div class="mt-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3 text-[13px] text-[#92400E]">{{ $kurangBa }}</div>
                 @elseif ($adaBa)
+                    @if ($drafBa)
+                        @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafBa, 'jenis' => 'minutes'])
+                    @endif
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <label class="{{ $tombolGaris }}">
                             <img src="{{ $ikon('ulang') }}" alt="" class="size-5">Unggah ulang
@@ -168,6 +171,9 @@
                         <span class="text-xs text-fite-text-secondary">Salah kirim? Unggah ulang; pihak lain melihat kiriman terbaru.</span>
                     </div>
                 @else
+                    @if ($drafBa)
+                        @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafBa, 'jenis' => 'minutes'])
+                    @endif
                     <div class="mt-3 flex min-h-[116px] flex-col items-center justify-center rounded-lg border border-dashed border-[#9AA3AF] bg-[#FAFBFD] px-3 py-4 text-center">
                         <p class="text-sm font-medium text-fite-text">Unggah berita acara yang sudah diisi</p>
                         <p class="text-xs text-fite-text-secondary">

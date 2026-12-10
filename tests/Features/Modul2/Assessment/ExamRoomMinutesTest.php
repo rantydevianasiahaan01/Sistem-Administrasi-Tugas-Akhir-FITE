@@ -226,10 +226,13 @@ it('menolak pengiriman berita acara oleh dosen selain Ketua Sidang', function ()
 
     foreach (['supervisor_2', 'examiner_1', 'examiner_2'] as $peran) {
         $this->actingAs(dosenBa($r, $peran));
-        ruangBa($r)->set('berkasBa', pindaianBa())->call('kirimBa')->assertForbidden();
+        // Ditolak sejak berkas dipilih (draf tidak dibuat), dan kirimBa tanpa berkas pun ditolak.
+        ruangBa($r)->set('berkasBa', pindaianBa())->assertForbidden();
+        ruangBa($r)->call('kirimBa')->assertForbidden();
     }
 
-    expect(MinutesSubmission::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0);
+    expect(MinutesSubmission::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0)
+        ->and(DB::table('assessment_upload_drafts')->where('assessment_schedule_id', $r['scheduleId'])->where('kind', 'minutes')->count())->toBe(0);
 });
 
 it('menunggu berita acara pada tampilan dosen lain sebelum dikirim', function (): void {
@@ -283,4 +286,32 @@ it('memajukan tahap dan tab Revisi untuk Ketua Sidang setelah mengirim', functio
 
     Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
         ->assertSeeInOrder(['Tahap Anda saat ini:', 'Revisi']);
+});
+
+// Temuan demo 21: draf berita acara beserta hasil yang dipilih.
+it('berita acara: draf menyimpan berkas dan hasil yang dipilih, dipulihkan saat ruang dibuka ulang', function (): void {
+    $r = RuangUjian::buat();
+    siapkanBeritaAcara($r);
+    $this->actingAs(dosenBa($r, 'supervisor_1'));
+
+    Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
+        ->call('pilihTab', 'keputusan')
+        ->set('berkasBa', pindaianBa('ba-draf.pdf'))
+        ->assertSet('konfirmasiBa', true)
+        ->set('hasil', 'passed_without_revision')
+        ->call('batalKonfirmasiBa');
+
+    expect(DB::table('assessment_upload_drafts')->where('assessment_schedule_id', $r['scheduleId'])->where('kind', 'minutes')->value('outcome'))
+        ->toBe('passed_without_revision');
+
+    Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
+        ->assertSet('hasil', 'passed_without_revision')
+        ->call('pilihTab', 'keputusan')
+        ->assertSee('ba-draf.pdf')
+        ->call('lanjutkanDraf', 'minutes')
+        ->call('kirimBa')
+        ->assertSee('Berita acara terkirim.');
+
+    expect(DB::table('assessment_upload_drafts')->where('assessment_schedule_id', $r['scheduleId'])->where('kind', 'minutes')->count())->toBe(0)
+        ->and(MinutesSubmission::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(1);
 });

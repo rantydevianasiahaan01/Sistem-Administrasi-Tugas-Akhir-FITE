@@ -55,6 +55,9 @@
         @endif
 
         @if ($bisaKirim)
+            @if ($drafFeedback)
+                @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafFeedback, 'jenis' => 'feedback'])
+            @endif
             @if ($sudahKirim)
                 <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                     <label class="{{ $tombolGaris }}">
