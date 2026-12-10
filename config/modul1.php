@@ -112,14 +112,14 @@ return [
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index', 'badge' => 'usulan'],
             ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
+                // Urutan hasil demo M06 (10 Des 2026): Ringkasan Asesmen, Persetujuan, Anak Penguji, Anak Bimbingan, Jadwal.
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
                 // Halaman asli Kelompok 5 (PR #69, F06.3/F06.5/F06.6): /persetujuan-pembimbing.
-                ['label' => 'Persetujuan Pembimbing', 'route' => 'm2.submissions.approvals', 'badge' => 'persetujuan'],
-                // Halaman asli Kelompok 5 (PR #80-an, F09.3): /persetujuan-revisi.
-                ['label' => 'Persetujuan Revisi', 'route' => 'm2.revisions.approvals', 'badge' => 'revisi_dosen'],
+                ['label' => 'Persetujuan', 'route' => 'm2.submissions.approvals', 'badge' => 'persetujuan'],
                 // Tampil hanya bila ada penugasan penguji aktif (FR-M03-13; GroupPolicy::viewExaminedGroups).
+                // Persetujuan Revisi (F09.3, /persetujuan-revisi) dibuka dari tab Revisi Ruang Ujian dan notifikasi.
                 ['label' => 'Anak Penguji', 'route' => 'm2.examination.index',
-                    'can' => ['viewExaminedGroups', 'App\Modules\Modul1\Features\Grouping\Models\Group']],
+                    'can' => ['viewExaminedGroups', 'App\\Modules\\Modul1\\Features\\Grouping\\Models\\Group']],
                 ['label' => 'Anak Bimbingan', 'route' => 'm2.supervision.index'],
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
             ]],
@@ -146,7 +146,7 @@ return [
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
-                ['label' => 'Approval Pengajuan', 'route' => 'm2.submissions.queue'],
+                ['label' => 'Approval Pengajuan', 'route' => 'm2.submissions.queue', 'badge' => 'approval'],
                 // Halaman asli Kelompok 5 (M07): antrean "Perlu dijadwalkan" keempat kegiatan asesmen.
                 ['label' => 'Penjadwalan', 'route' => 'm2.schedules.index', 'badge' => 'penjadwalan'],
             ]],
