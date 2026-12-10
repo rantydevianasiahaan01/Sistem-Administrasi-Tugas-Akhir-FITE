@@ -19,33 +19,27 @@ use App\Modules\Modul2\Features\Revisions\Services\RevisionSubmissionService;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 /**
  * F09.2: halaman mahasiswa untuk mengunggah berkas revisi dan menanggapi setiap lembar masukan.
+ * Temuan demo 23: revisi per tahap asesmen (4 tab dapat dipilih); tahap berikutnya terkunci sampai revisi
+ * tahap sebelumnya disetujui seluruh dosen. Temuan demo 24: tanpa berkas/respon contoh.
  */
 final class StudentRevisionPage extends Component
 {
     use WithFileUploads;
 
-    private const SAMPLE_FILE_NAME = 'Proposal_TAIF-1_Revisi.pdf';
-
-    /** Contoh tanggapan per peran dosen (hanya untuk demo lokal). */
-    private const SAMPLE_RESPONSES = [
-        'examiner_1' => 'Ditambahkan subbab 3.4.2 berisi precision@5 dan nDCG@10 serta skenario uji 5-fold.',
-        'examiner_2' => 'Ditambahkan baseline TF-IDF pada Tabel 3.3 dan dibandingkan di Bab 4.',
-        'supervisor_1' => 'Korpus dibatasi 412 abstrak TA FITE 2015–2026 (Bab 1.4 butir 2).',
-        'supervisor_2' => 'Ditambahkan persamaan cosine similarity dan normalisasi L2 pada Bab 2.3.',
-    ];
+    /** Tahap asesmen yang dipilih (stages.id). */
+    #[Url(as: 'tahap', except: null)]
+    public ?int $tahap = null;
 
     /** @var TemporaryUploadedFile|null */
     public $berkas = null;
-
-    public bool $berkasContoh = false;
 
     public string $catatan = '';
 
@@ -62,7 +56,16 @@ final class StudentRevisionPage extends Component
     public function mount(RevisionWorkspace $workspace): void
     {
         $group = $this->group();
-        $revision = $workspace->find($group->id);
+        $tahapan = $workspace->stageOverview($group->id);
+
+        if (collect($tahapan)->firstWhere('id', $this->tahap) === null) {
+            // Bawaan: tahap pertama yang revisinya belum tuntas; bila semua tuntas, tahap terakhir yang punya revisi.
+            $this->tahap = collect($tahapan)->first(fn (array $t): bool => $t['revision'] !== null && ! $t['cleared'])['id']
+                ?? collect($tahapan)->filter(fn (array $t): bool => $t['revision'] !== null)->last()['id']
+                ?? ($tahapan[0]['id'] ?? null);
+        }
+
+        $revision = $this->selectedRevision($workspace);
 
         if ($revision === null) {
             return;
@@ -79,42 +82,29 @@ final class StudentRevisionPage extends Component
             $revision->refresh();
         }
 
-        $latest = $workspace->latestSubmission($revision);
+        $this->muatKiriman($workspace, $revision);
+    }
 
-        if ($latest !== null) {
-            $this->catatan = (string) $latest->note;
-            foreach ($latest->responses as $response) {
-                $this->tanggapan[$response->lecturerId] = $response->response;
-            }
+    /** Temuan demo 23: berpindah tab tahap asesmen. */
+    public function pilihTahap(int $stageId, RevisionWorkspace $workspace): void
+    {
+        if (collect($workspace->stageOverview($this->group()->id))->firstWhere('id', $stageId) === null) {
+            return;
+        }
+
+        $this->tahap = $stageId;
+        $this->reset('berkas', 'catatan', 'tanggapan', 'tampilkanKonfirmasi', 'lembarTerbuka', 'galat');
+        $this->resetValidation();
+
+        $revision = $this->selectedRevision($workspace);
+        if ($revision !== null) {
+            $this->muatKiriman($workspace, $revision);
         }
     }
 
     public function updatedBerkas(): void
     {
-        $this->berkasContoh = false;
         $this->validateOnly('berkas');
-    }
-
-    public function gunakanBerkasContoh(): void
-    {
-        abort_unless($this->demoAllowed(), 403);
-        $this->reset('berkas');
-        $this->resetValidation('berkas');
-        $this->berkasContoh = true;
-    }
-
-    public function isiResponContoh(RevisionWorkspace $workspace): void
-    {
-        abort_unless($this->demoAllowed(), 403);
-
-        $revision = $this->revision($workspace);
-        $this->tanggapan = [];
-
-        foreach ($workspace->lecturers($revision) as $dosen) {
-            $this->tanggapan[$dosen['id']] = self::SAMPLE_RESPONSES[$dosen['role']] ?? 'Sudah diperbaiki sesuai masukan.';
-        }
-
-        $this->resetValidation();
     }
 
     public function bukaLembar(int $lecturerId): void
@@ -130,6 +120,9 @@ final class StudentRevisionPage extends Component
     public function mintaKonfirmasi(RevisionWorkspace $workspace, RevisionSubmissionService $service): void
     {
         $this->galat = null;
+        if (! $this->tahapTerbuka($workspace)) {
+            return;
+        }
         $this->validate();
 
         // Uji aturan F09.2 lebih dahulu agar modal hanya muncul untuk kiriman yang sah.
@@ -145,6 +138,9 @@ final class StudentRevisionPage extends Component
     {
         $this->tampilkanKonfirmasi = false;
         $this->galat = null;
+        if (! $this->tahapTerbuka($workspace)) {
+            return;
+        }
         $this->validate();
 
         $group = $this->group();
@@ -154,7 +150,7 @@ final class StudentRevisionPage extends Component
             return;
         }
 
-        $upload = $this->berkasContoh ? $this->sampleFile() : $this->berkas;
+        $upload = $this->berkas;
 
         $metadata = $files->store($upload, new FileStoreRequest(
             uploadedBy: (int) auth()->id(),
@@ -170,18 +166,30 @@ final class StudentRevisionPage extends Component
         }
 
         $workspace->saveSubmission($revision, $result);
-        $this->reset('berkas', 'berkasContoh');
+        $this->reset('berkas');
     }
 
     public function render(RevisionWorkspace $workspace): View
     {
-        $revision = $workspace->find($this->group()->id);
+        $tahapan = $workspace->stageOverview($this->group()->id);
+        $index = collect($tahapan)->search(fn (array $t): bool => $t['id'] === $this->tahap);
+        $index = $index === false ? 0 : (int) $index;
+        $terpilih = $tahapan[$index] ?? null;
+        $sebelumnya = $index > 0 ? $tahapan[$index - 1] : null;
+        $navigasi = [
+            'tahapan' => $tahapan,
+            'terpilih' => $terpilih,
+            // Tahap terkunci bila revisi tahap sebelumnya belum tuntas (temuan demo 23).
+            'terkunciOleh' => $sebelumnya !== null && ! $sebelumnya['cleared'] ? $sebelumnya : null,
+        ];
+        $revision = $terpilih['revision'] ?? null;
 
-        if ($revision === null) {
-            return view('modul2-revisions::livewire.student-revision-page', ['revision' => null]);
+        if ($revision === null || $navigasi['terkunciOleh'] !== null) {
+            return view('modul2-revisions::livewire.student-revision-page', ['revision' => null, ...$navigasi]);
         }
 
         return view('modul2-revisions::livewire.student-revision-page', [
+            ...$navigasi,
             'revision' => $revision,
             'lecturers' => $workspace->lecturers($revision),
             'minutes' => $workspace->minutes($revision),
@@ -191,8 +199,7 @@ final class StudentRevisionPage extends Component
             'decisions' => $workspace->decisions($revision),
             'submissions' => $workspace->submissions($revision),
             'canUpload' => $workspace->needsUpload($revision),
-            'demo' => $this->demoAllowed(),
-            'namaBerkas' => $this->berkasContoh ? self::SAMPLE_FILE_NAME : $this->berkas?->getClientOriginalName(),
+            'namaBerkas' => $this->berkas?->getClientOriginalName(),
         ]);
     }
 
@@ -200,7 +207,7 @@ final class StudentRevisionPage extends Component
     protected function rules(): array
     {
         return [
-            'berkas' => $this->berkasContoh ? ['nullable'] : ['required', 'file', 'mimes:pdf', 'max:10240'],
+            'berkas' => ['required', 'file', 'mimes:pdf', 'max:10240'],
             'catatan' => ['nullable', 'string'],
         ];
     }
@@ -245,10 +252,42 @@ final class StudentRevisionPage extends Component
         return null;
     }
 
-    /** Revisi kelompok mahasiswa; 404 bila belum dibuka. */
+    /** Revisi kelompok pada tahap terpilih; 404 bila belum dibuka. */
     private function revision(RevisionWorkspace $workspace): Revision
     {
-        return $workspace->find($this->group()->id) ?? abort(404, 'Revisi belum dibuka untuk kelompok Anda.');
+        return $this->selectedRevision($workspace) ?? abort(404, 'Revisi belum dibuka untuk kelompok Anda.');
+    }
+
+    private function selectedRevision(RevisionWorkspace $workspace): ?Revision
+    {
+        return $this->tahap === null ? null : $workspace->findForStage($this->group()->id, $this->tahap);
+    }
+
+    /** Server menolak kiriman bila revisi tahap sebelumnya belum tuntas (temuan demo 23/27). */
+    private function tahapTerbuka(RevisionWorkspace $workspace): bool
+    {
+        $tahapan = $workspace->stageOverview($this->group()->id);
+        $index = collect($tahapan)->search(fn (array $t): bool => $t['id'] === $this->tahap);
+
+        if ($index !== false && $index > 0 && ! $tahapan[$index - 1]['cleared']) {
+            $this->galat = "Revisi belum bisa dilakukan pada tahap ini. Selesaikan revisi {$tahapan[$index - 1]['name']} terlebih dahulu.";
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function muatKiriman(RevisionWorkspace $workspace, Revision $revision): void
+    {
+        $latest = $workspace->latestSubmission($revision);
+
+        if ($latest !== null) {
+            $this->catatan = (string) $latest->note;
+            foreach ($latest->responses as $response) {
+                $this->tanggapan[$response->lecturerId] = $response->response;
+            }
+        }
     }
 
     /** Hanya mahasiswa anggota kelompok; diperiksa ulang pada setiap aksi. */
@@ -271,15 +310,5 @@ final class StudentRevisionPage extends Component
     private function demoAllowed(): bool
     {
         return app()->environment('local', 'testing');
-    }
-
-    private function sampleFile(): UploadedFile
-    {
-        abort_unless($this->demoAllowed(), 403);
-
-        $path = (string) tempnam(sys_get_temp_dir(), 'rev');
-        file_put_contents($path, "%PDF-1.4\n%%EOF");
-
-        return new UploadedFile($path, self::SAMPLE_FILE_NAME, 'application/pdf', null, true);
     }
 }

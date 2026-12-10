@@ -12,6 +12,7 @@ use App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus;
 use App\Modules\Modul2\Features\Assessment\Models\AssessmentResult;
 use App\Modules\Modul2\Features\Assessment\Models\FeedbackSheet;
 use App\Modules\Modul2\Features\Assessment\Models\MinutesSubmission;
+use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalResult;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionDueDateResult;
@@ -93,6 +94,52 @@ final class RevisionWorkspace
     public function find(int $groupId): ?Revision
     {
         return Revision::query()->where('ta_group_id', $groupId)->latest('id')->first();
+    }
+
+    /** Revisi kelompok pada satu tahap asesmen (lewat hasil sidang → jadwal → pengajuan tahap itu). */
+    public function findForStage(int $groupId, int $stageId): ?Revision
+    {
+        return Revision::query()
+            ->where('revisions.ta_group_id', $groupId)
+            ->join('assessment_results as ar', 'ar.id', '=', 'revisions.assessment_result_id')
+            ->join('assessment_schedules as sc', 'sc.id', '=', 'ar.assessment_schedule_id')
+            ->join('assessment_submissions as su', 'su.id', '=', 'sc.assessment_submission_id')
+            ->where('su.stage_id', $stageId)
+            ->orderByDesc('revisions.id')
+            ->select('revisions.*')
+            ->first();
+    }
+
+    /**
+     * Temuan demo 23/27: ringkasan per tahap asesmen kelompok, berurutan. Tahap "tuntas" bila hasil sidang Lulus
+     * Tanpa Perbaikan atau revisinya sudah disetujui seluruh dosen; tahap berikutnya baru terbuka setelah itu.
+     *
+     * @return list<array{id: int, name: string, revision: ?Revision, outcome: ?string, cleared: bool}>
+     */
+    public function stageOverview(int $groupId): array
+    {
+        $rows = [];
+
+        foreach (app(ExamRoomWorkspace::class)->stages($groupId) as $stage) {
+            $outcome = $stage['id'] > 0
+                ? DB::table('assessment_results as ar')
+                    ->join('assessment_schedules as sc', 'sc.id', '=', 'ar.assessment_schedule_id')
+                    ->join('assessment_submissions as su', 'su.id', '=', 'sc.assessment_submission_id')
+                    ->where('su.ta_group_id', $groupId)->where('su.stage_id', $stage['id'])
+                    ->orderByDesc('ar.id')->value('ar.outcome')
+                : null;
+            $revision = $stage['id'] > 0 ? $this->findForStage($groupId, $stage['id']) : null;
+
+            $rows[] = [
+                'id' => $stage['id'],
+                'name' => $stage['name'],
+                'revision' => $revision,
+                'outcome' => $outcome === null ? null : (string) $outcome,
+                'cleared' => $outcome === 'passed_without_revision' || $revision?->status === RevisionStatus::Completed,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
