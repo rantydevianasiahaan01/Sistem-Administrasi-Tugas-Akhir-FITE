@@ -178,6 +178,30 @@ it('keempat tab tahap dapat diklik; tahap berikutnya terkunci sampai revisi sebe
         ->assertSee('Revisi selesai');
 });
 
+it('tahap yang tidak ada di konfigurasi prodi tidak mengunci Sidang TA-II (konfigurasi dua tahap)', function (): void {
+    $k = RevisiKelompok::buat();
+    $this->actingAs($k['student']);
+    $program = (int) DB::table('ta_groups')->where('id', $k['groupId'])->value('study_program_id');
+    $period = (int) DB::table('ta_groups')->where('id', $k['groupId'])->value('academic_period_id');
+    $sidang2 = Seed::stage($program, $period, 'Sidang TA-II', 2, 'ta_2');
+
+    // Revisi Seminar Proposal belum selesai: Sidang TA-II terkunci oleh Seminar Proposal, bukan oleh Seminar Hasil.
+    $halaman = Livewire::test(StudentRevisionPage::class)
+        ->call('pilihTahap', $sidang2)
+        ->assertSee('Selesaikan revisi Seminar Proposal terlebih dahulu')
+        ->assertDontSee('Selesaikan revisi Seminar Hasil');
+
+    $k['revision']->forceFill(['status' => RevisionStatus::Completed, 'completed_at' => now()])->save();
+
+    $halaman->call('pilihTahap', $sidang2)
+        ->assertDontSee('belum bisa dilakukan')
+        ->assertSee('Belum ada revisi')
+        // Tab tahap yang tidak dikonfigurasi (id tampilan negatif) menjelaskan dirinya, bukan terkunci.
+        ->call('pilihTahap', -103)
+        ->assertSee('tidak termasuk tahapan asesmen pada konfigurasi program studi Anda')
+        ->assertDontSee('belum bisa dilakukan');
+});
+
 it('tidak menampilkan tombol contoh demo dan tabel feedback memiliki kolom lebar tetap (temuan demo 24, 25)', function (): void {
     $k = RevisiKelompok::buat();
     $this->actingAs($k['student']);
