@@ -150,9 +150,7 @@
                     <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $minutes['record']->version }} · {{ $minutes['uploaderName'] }} · {{ $waktu($minutes['record']->submittedAt) }}</p>
                 </div>
                 <span class="{{ $chip }} bg-[#F0FDF4] text-[#166534]">Terbaru</span>
-                <button type="button" wire:click="pratinjau({{ $minutes['record']->fileId }})" class="{{ $tautan }}">
-                    <img src="{{ $ikon('lihat') }}" alt="" class="size-5">{{ $isKetua ? 'Tinjau ulang' : 'Pratinjau' }}
-                </button>
+                <livewire:modul1-files::file-link :file-id="$minutes['record']->fileId" variant="tautan" :label-pratinjau="$isKetua ? 'Tinjau ulang' : 'Pratinjau'" :wire:key="'pratinjau-ba-'.$minutes['record']->fileId" />
             </div>
         @endif
 
@@ -167,9 +165,6 @@
                             <img src="{{ $ikon('ulang') }}" alt="" class="size-5">Unggah ulang
                             <input type="file" wire:model="berkasBa" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                         </label>
-                        @if ($demo)
-                            <button type="button" wire:click="gunakanBaContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                        @endif
                         <span class="text-xs text-fite-text-secondary">Salah kirim? Unggah ulang; pihak lain melihat kiriman terbaru.</span>
                     </div>
                 @else
@@ -184,9 +179,6 @@
                                 <img src="{{ $ikon('unggah') }}" alt="" class="size-5 brightness-0 invert">Pilih berkas
                                 <input type="file" wire:model="berkasBa" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                             </label>
-                            @if ($demo)
-                                <button type="button" wire:click="gunakanBaContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                            @endif
                         </div>
                     </div>
                 @endif
@@ -247,9 +239,7 @@
         </table>
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" wire:click="pratinjau({{ $minutes['record']->fileId }})" class="{{ $tombolGaris }} h-11 px-4 text-sm">
-                <img src="{{ $ikon('berkas') }}" alt="" class="size-5">Lihat berita acara
-            </button>
+            <livewire:modul1-files::file-link :file-id="$minutes['record']->fileId" :preview="true" label="Lihat berita acara" :wire:key="'lihat-ba-'.$minutes['record']->fileId" />
             @if (! $isKetua && ! $konfirmasiSaya && ! $room['closed'])
                 <button type="button" wire:click="konfirmasiBeritaAcara" wire:loading.attr="disabled" wire:target="konfirmasiBeritaAcara" class="{{ $tombolUtama }}">
                     <img src="{{ $ikon('centang') }}" alt="" class="size-5 brightness-0 invert">Konfirmasi berita acara

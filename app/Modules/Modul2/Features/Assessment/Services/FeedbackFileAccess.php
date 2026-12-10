@@ -10,16 +10,17 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Hak akses berkas lembar masukan (feedback_sheets.feedback_file_id): dosen aktif kelompok,
- * mahasiswa anggota kelompok (yang menanggapinya pada revisi), dan BAAF. Didaftarkan lewat tag modul1.file_access.
+ * Hak akses berkas lembar masukan (feedback_sheets.feedback_file_id): dosen pengirimnya sendiri,
+ * mahasiswa anggota kelompok (yang menanggapinya pada revisi), dan BAAF. Dosen panitia lain hanya melihat
+ * status kiriman, bukan isi berkasnya. Didaftarkan lewat tag modul1.file_access.
  */
 final class FeedbackFileAccess implements FileAccessResolver
 {
     public function resolve(int $fileId, int $userId, FileAction $action): ?bool
     {
-        $groupId = DB::table('feedback_sheets')->where('feedback_file_id', $fileId)->value('ta_group_id');
+        $sheet = DB::table('feedback_sheets')->where('feedback_file_id', $fileId)->first(['ta_group_id', 'lecturer_id']);
 
-        if ($groupId === null) {
+        if ($sheet === null) {
             return null; // bukan berkas lembar masukan
         }
 
@@ -29,8 +30,11 @@ final class FeedbackFileAccess implements FileAccessResolver
             return false;
         }
 
+        $groupId = (int) $sheet->ta_group_id;
+
         return $user->isBaaf()
-            || DB::table('group_lecturers')->where('ta_group_id', $groupId)->where('lecturer_id', $userId)->where('is_active', true)->exists()
+            || ((int) $sheet->lecturer_id === $userId
+                && DB::table('group_lecturers')->where('ta_group_id', $groupId)->where('lecturer_id', $userId)->where('is_active', true)->exists())
             || DB::table('group_members')->where('ta_group_id', $groupId)->where('student_id', $userId)->where('is_active', true)->exists();
     }
 }

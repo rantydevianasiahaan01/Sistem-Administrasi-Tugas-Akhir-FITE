@@ -50,9 +50,7 @@
                     <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $feedbackSaya['record']->version }} · {{ $feedbackSaya['uploaderName'] }} · {{ $waktu($feedbackSaya['record']->submittedAt) }}</p>
                 </div>
                 <span class="{{ $chip }} bg-[#F0FDF4] text-[#166534]">Terbaru</span>
-                <button type="button" wire:click="pratinjau({{ $feedbackSaya['record']->feedbackFileId }})" class="{{ $tautan }}">
-                    <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Tinjau ulang
-                </button>
+                <livewire:modul1-files::file-link :file-id="$feedbackSaya['record']->feedbackFileId" variant="tautan" label-pratinjau="Tinjau ulang" :wire:key="'pratinjau-feedback-'.$feedbackSaya['record']->feedbackFileId" />
             </div>
         @endif
 
@@ -63,9 +61,6 @@
                         <img src="{{ $ikon('ulang') }}" alt="" class="size-5">Unggah ulang
                         <input type="file" wire:model="berkasFeedback" accept=".pdf,.docx" class="sr-only">
                     </label>
-                    @if ($demo)
-                        <button type="button" wire:click="gunakanFeedbackContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                    @endif
                     <span class="text-xs text-fite-text-secondary">Salah kirim? Unggah ulang; pihak lain melihat kiriman terbaru.</span>
                 </div>
             @else
@@ -80,9 +75,6 @@
                             <img src="{{ $ikon('unggah') }}" alt="" class="size-5 brightness-0 invert">Pilih berkas
                             <input type="file" wire:model="berkasFeedback" accept=".pdf,.docx" class="sr-only">
                         </label>
-                        @if ($demo)
-                            <button type="button" wire:click="gunakanFeedbackContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                        @endif
                     </div>
                 </div>
             @endif
@@ -113,19 +105,20 @@
 
 <section class="{{ $kartu }} p-6" aria-labelledby="judul-feedback-lain">
     <h2 id="judul-feedback-lain" class="text-lg font-semibold leading-7 text-fite-text">Lembar feedback dosen lain</h2>
-    <p class="mt-0.5 text-xs text-fite-text-secondary">Kiriman terakhir setiap dosen panitia untuk kelompok ini.</p>
+    <p class="mt-0.5 text-xs text-fite-text-secondary">Status kiriman setiap dosen panitia untuk kelompok ini. Isi lembar feedback dosen lain tidak ditampilkan.</p>
 
     <table class="mt-5 w-full text-left">
         <thead>
             <tr class="bg-[#F8FAFC] text-xs font-medium text-fite-text-secondary">
-                <th scope="col" class="w-[58%] px-4 py-3 font-medium">Dosen</th>
+                <th scope="col" class="w-14 px-4 py-3 font-medium">No</th>
+                <th scope="col" class="px-4 py-3 font-medium">Dosen</th>
                 <th scope="col" class="w-[30%] px-4 py-3 font-medium">Status</th>
-                <th scope="col" class="px-4 py-3 font-medium"><span class="sr-only">Berkas</span></th>
             </tr>
         </thead>
         <tbody>
             @foreach ($feedbackLain as $baris)
                 <tr wire:key="feedback-lain-{{ $baris['lecturerId'] }}" class="border-t border-fite-border">
+                    <td class="px-4 py-3.5 text-sm tabular-nums text-fite-text-secondary">{{ $loop->iteration }}</td>
                     <td class="px-4 py-3.5">
                         <p class="text-sm text-fite-text">{{ $baris['label'] }}</p>
                         <p class="text-xs text-fite-text-secondary">{{ $baris['name'] }}</p>
@@ -135,15 +128,6 @@
                             <span class="{{ $chip }} bg-[#F0FDF4] text-[#166534]">Terkirim</span>
                         @else
                             <span class="{{ $chip }} bg-[#FFFBEB] text-[#92400E]">Menunggu</span>
-                        @endif
-                    </td>
-                    <td class="px-4 py-3.5 text-sm text-fite-text">
-                        @if ($baris['record'] && $baris['record']->feedbackFileId)
-                            <button type="button" wire:click="pratinjau({{ $baris['record']->feedbackFileId }})" class="{{ $tautan }}">
-                                <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Lihat
-                            </button>
-                        @else
-                            —
                         @endif
                     </td>
                 </tr>

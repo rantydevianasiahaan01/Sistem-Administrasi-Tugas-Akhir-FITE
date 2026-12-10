@@ -151,7 +151,7 @@ it('menampilkan kiriman dosen lain pada tabel', function (): void {
     Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
         ->call('pilihTab', 'pelaksanaan')
         ->assertSee('Terkirim')
-        ->assertSee('Lihat')
+        ->assertDontSee('>Lihat<', false)
         ->assertDontSee('Tinjau ulang');
 });
 
@@ -203,22 +203,26 @@ it('mengizinkan dosen kelompok dan mahasiswa kelompok membuka berkas feedback', 
     $akses = app(FileAccessService::class);
     $asing = dosenRuang(RuangUjian::buat(), 'supervisor_1');
 
-    expect($akses->canView($fileId, $r['lecturers']['supervisor_2']))->toBeTrue()
+    // Temuan demo 19: dosen panitia lain hanya melihat status, bukan isi lembar feedback.
+    expect($akses->canView($fileId, $r['lecturers']['examiner_1']))->toBeTrue()
+        ->and($akses->canView($fileId, $r['lecturers']['supervisor_1']))->toBeFalse()
+        ->and($akses->canView($fileId, $r['lecturers']['supervisor_2']))->toBeFalse()
+        ->and($akses->canView($fileId, $r['lecturers']['examiner_2']))->toBeFalse()
         ->and($akses->canView($fileId, $r['student']->id))->toBeTrue()
         ->and($akses->canView($fileId, $asing->id))->toBeFalse();
 });
 
-it('memakai berkas contoh bernama sesuai peran pada mode demo', function (): void {
+it('tabel feedback dosen lain hanya berisi No, Dosen, dan Status tanpa tautan berkas', function (): void {
     $r = RuangUjian::buat();
     bukaFeedback($r);
-    $this->actingAs(dosenRuang($r, 'supervisor_2'));
+    $this->actingAs(dosenRuang($r, 'examiner_1'));
+    Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
+        ->set('berkasFeedback', berkasFeedback())->call('kirimFeedback');
 
+    $this->actingAs(dosenRuang($r, 'supervisor_2'));
     Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
         ->call('pilihTab', 'pelaksanaan')
-        ->call('gunakanFeedbackContoh')
-        ->assertSee('Feedback_Pembimbing_2_Sempro_TAIF-1_terisi.pdf')
-        ->call('kirimFeedback')
-        ->assertSee('Lembar feedback terkirim.');
-
-    expect(FeedbackSheet::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(1);
+        ->assertSeeInOrder(['Lembar feedback dosen lain', 'No', 'Dosen', 'Status', '1', 'Penguji 1 (Ketua Penguji)', 'Terkirim'])
+        ->assertDontSee('>Lihat<', false)
+        ->assertDontSee('Gunakan berkas contoh (demo)');
 });

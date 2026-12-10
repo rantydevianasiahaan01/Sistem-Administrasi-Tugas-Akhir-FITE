@@ -39,13 +39,20 @@
                     Pratinjau setiap berkas sebelum pelaksanaan. Tab ini bertanda ✓ setelah semua berkas dipratinjau.
                 </p>
             </div>
-            <span @class([
-                $chip,
-                'bg-[#F0FDF4] text-[#166534]' => $semuaDipratinjau,
-                'bg-[#FFFBEB] text-[#92400E]' => ! $semuaDipratinjau,
-            ])>
-                {{ $jumlahBerkasDipratinjau }}/{{ $totalBerkasSidang }} dipratinjau
-            </span>
+            <div class="flex flex-wrap items-center gap-3">
+                @if (! $semuaDipratinjau && $totalBerkasSidang > 0)
+                    <button type="button" wire:click="tandaiSemuaPratinjau" wire:loading.attr="disabled" wire:target="tandaiSemuaPratinjau" class="{{ $tautan }}">
+                        <img src="{{ $ikon('centang') }}" alt="" class="size-4">Tandai semua pratinjau
+                    </button>
+                @endif
+                <span @class([
+                    $chip,
+                    'bg-[#F0FDF4] text-[#166534]' => $semuaDipratinjau,
+                    'bg-[#FFFBEB] text-[#92400E]' => ! $semuaDipratinjau,
+                ])>
+                    {{ $jumlahBerkasDipratinjau }}/{{ $totalBerkasSidang }} dipratinjau
+                </span>
+            </div>
         </div>
 
         <div class="mt-4 space-y-2.5">

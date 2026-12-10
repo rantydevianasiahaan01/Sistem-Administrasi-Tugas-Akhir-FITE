@@ -30,6 +30,9 @@ final class FileLink extends Component
     /** button = satu tombol; tautan = tautan teks "Pratinjau" + "Unduh" (Figma K-01b); tautan-pratinjau = "Pratinjau" saja. */
     public string $variant = 'button';
 
+    /** Teks tautan pratinjau pada varian tautan (mis. "Tinjau ulang" di Ruang Ujian Modul 2). */
+    public string $labelPratinjau = 'Pratinjau';
+
     public ?string $problem = null;
 
     /** Jendela pratinjau (mode preview): URL bertanda tangan, jenis tampilan, nama berkas. */

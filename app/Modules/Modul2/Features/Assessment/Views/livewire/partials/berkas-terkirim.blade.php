@@ -8,7 +8,6 @@
         <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $attendance['record']->version }} · {{ $attendance['uploaderName'] }} · {{ $waktu($attendance['record']->uploadedAt) }}</p>
     </div>
     <span class="{{ $chip }} bg-[#F0FDF4] text-[#166534]">Terbaru</span>
-    <button type="button" wire:click="pratinjau({{ $attendance['record']->fileId }})" class="{{ $tautan }}">
-        <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Tinjau ulang
-    </button>
+    {{-- Pratinjau di jendela dalam halaman agar dosen tetap di Ruang Ujian (temuan demo 18). --}}
+    <livewire:modul1-files::file-link :file-id="$attendance['record']->fileId" variant="tautan" label-pratinjau="Tinjau ulang" :wire:key="'pratinjau-hadir-'.$attendance['record']->fileId" />
 </div>
