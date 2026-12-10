@@ -98,6 +98,7 @@ final class SubmissionStore
         $records = $this->readRecords();
         $records[$this->key($record->groupId, $record->stageId)] = $record;
         $this->writeRecords($records);
+        app(SubmissionDatabaseMirror::class)->sync($record);
 
         return $record;
     }

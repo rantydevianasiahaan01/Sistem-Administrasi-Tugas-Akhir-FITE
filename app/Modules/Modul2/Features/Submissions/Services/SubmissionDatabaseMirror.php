@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Modul2\Features\Submissions\Services;
+
+use App\Modules\Modul2\Features\Submissions\Data\AssessmentSubmissionRecord;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionHistoryEntry;
+use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Jembatan M06 → M07: pengajuan seminar/sidang disimpan alur M06 di SubmissionStore, sedangkan Penjadwalan (M07),
+ * Dashboard, dan Ruang Ujian membaca tabel assessment_submissions. Setiap penyimpanan di store dicerminkan ke tabel itu.
+ *
+ * Persetujuan Koordinator (status Approved) menjadi ready_to_schedule sehingga kelompok masuk antrean "Perlu dijadwalkan".
+ * Baris yang sudah maju di database (scheduled, completed, retake_required) tidak pernah diturunkan lagi.
+ */
+final class SubmissionDatabaseMirror
+{
+    private const LOCKED = ['scheduled', 'completed', 'retake_required'];
+
+    /** Status store → status tabel assessment_submissions; null = tidak dicerminkan (draf). */
+    public static function databaseStatus(SubmissionStatus $status): ?string
+    {
+        return match ($status) {
+            SubmissionStatus::Draft => null,
+            SubmissionStatus::PendingSupervisor => 'gate_passed',
+            SubmissionStatus::PendingBaaf, SubmissionStatus::PendingCoordinator => 'supervisor_approved',
+            SubmissionStatus::Approved => 'ready_to_schedule',
+            SubmissionStatus::Rejected => 'rejected',
+        };
+    }
+
+    /** Cerminkan satu pengajuan; galat dicatat tetapi tidak menggagalkan alur pengguna. */
+    public function sync(AssessmentSubmissionRecord $record): bool
+    {
+        if (! config('modul2.mirror_submissions', true)) {
+            return false;
+        }
+
+        $status = self::databaseStatus($record->status);
+        if ($status === null) {
+            return false;
+        }
+
+        try {
+            // Kelompok, tahap, dan pengaju harus ada di database (data contoh kontrak palsu tidak selalu ada).
+            if (! DB::table('ta_groups')->where('id', $record->groupId)->exists()
+                || ! DB::table('stages')->where('id', $record->stageId)->exists()
+                || ! DB::table('users')->where('id', $record->submittedBy)->exists()) {
+                return false;
+            }
+
+            $row = DB::table('assessment_submissions')
+                ->where('ta_group_id', $record->groupId)->where('stage_id', $record->stageId)->where('attempt_no', $record->attemptNo)
+                ->first(['id', 'status']);
+
+            if ($row !== null && in_array($row->status, self::LOCKED, true)) {
+                return false;
+            }
+
+            $values = [
+                'cycle' => $record->cycle,
+                'status' => $status,
+                'submitted_by' => $record->submittedBy,
+                'submitted_at' => $record->submittedAt,
+                'decision_history' => json_encode(array_map(fn (SubmissionHistoryEntry $e): array => [
+                    'cycle' => $e->cycle, 'actor' => $e->actorName, 'step' => $e->stepLabel, 'action' => $e->action,
+                    'note' => $e->note, 'at' => $e->occurredAt->format(DATE_ATOM),
+                ], $record->history), JSON_UNESCAPED_UNICODE),
+                'updated_at' => now(),
+            ];
+
+            if ($row === null) {
+                DB::table('assessment_submissions')->insert($values + [
+                    'ta_group_id' => $record->groupId, 'stage_id' => $record->stageId, 'attempt_no' => $record->attemptNo, 'created_at' => now(),
+                ]);
+            } else {
+                DB::table('assessment_submissions')->where('id', $row->id)->update($values);
+            }
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('Pengajuan gagal dicerminkan ke assessment_submissions.', [
+                'group' => $record->groupId, 'stage' => $record->stageId, 'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
+}

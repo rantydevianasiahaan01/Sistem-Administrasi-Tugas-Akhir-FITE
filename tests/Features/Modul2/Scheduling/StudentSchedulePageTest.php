@@ -115,7 +115,7 @@ describe('otorisasi route m2.schedules.index', function () {
 describe('kartu jadwal dari basis data', function () {
     it('menampilkan jadwal terbit lengkap dengan ruang, Zoom, penguji, dan pembimbing', function () {
         $k = kelompokJadwalMahasiswa([
-            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(7)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
+            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(7)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
         ]);
         $tanggal = now('Asia/Jakarta')->addDays(7)->locale('id');
 
@@ -139,9 +139,9 @@ describe('kartu jadwal dari basis data', function () {
 
     it('menandai jadwal yang sudah lewat sebagai Selesai dan tidak menampilkan jadwal yang belum terbit', function () {
         $k = kelompokJadwalMahasiswa([
-            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->subDays(30)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
-            ['stage' => 'Sidang TA-I', 'order' => 2, 'date' => now()->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456701'],
-            ['stage' => 'Seminar Hasil', 'order' => 3, 'date' => now()->addDays(40)->toDateString(), 'url' => 'https://zoom.us/j/8123456702', 'status' => 'drafted'],
+            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->subDays(30)->toDateString(), 'url' => 'https://zoom.us/j/8123456700'],
+            ['stage' => 'Sidang TA-I', 'order' => 2, 'date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'url' => 'https://zoom.us/j/8123456701'],
+            ['stage' => 'Seminar Hasil', 'order' => 3, 'date' => now('Asia/Jakarta')->addDays(40)->toDateString(), 'url' => 'https://zoom.us/j/8123456702', 'status' => 'drafted'],
         ]);
 
         $this->actingAs($k['student'])->get(route('m2.schedules.index'))
@@ -153,7 +153,7 @@ describe('kartu jadwal dari basis data', function () {
 
     it('menampilkan empty state bila belum ada jadwal yang terbit', function () {
         $k = kelompokJadwalMahasiswa([
-            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now()->addDays(7)->toDateString(), 'url' => 'https://zoom.us/j/8123456700', 'status' => 'drafted'],
+            ['stage' => 'Seminar Proposal', 'order' => 1, 'date' => now('Asia/Jakarta')->addDays(7)->toDateString(), 'url' => 'https://zoom.us/j/8123456700', 'status' => 'drafted'],
         ]);
 
         $this->actingAs($k['student'])->get(route('m2.schedules.index'))

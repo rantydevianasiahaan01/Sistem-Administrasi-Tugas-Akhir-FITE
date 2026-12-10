@@ -120,7 +120,7 @@ class Modul2RevisionDemoSeeder extends Seeder
 
         return (int) DB::table('revisions')->insertGetId([
             'assessment_result_id' => $resultId, 'ta_group_id' => $groupId, 'status' => 'in_progress',
-            'due_date' => $now->copy()->addDays(3)->toDateString(), 'due_set_by' => $leader, 'due_set_at' => $now,
+            'due_date' => now('Asia/Jakarta')->addDays(3)->toDateString(), 'due_set_by' => $leader, 'due_set_at' => $now,
         ]);
     }
 
