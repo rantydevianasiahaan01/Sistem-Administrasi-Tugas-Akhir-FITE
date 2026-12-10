@@ -387,6 +387,36 @@ final class RevisionWorkspace
         return $latest !== null && ! $latest->approvals()->where('lecturer_id', $lecturerId)->exists();
     }
 
+    /**
+     * Temuan demo 26: revisi kelompok yang dinilai dosen ini, per tahap asesmen, untuk Persetujuan › tab Revisi.
+     * "menunggu" = kiriman terakhir mahasiswa belum diputuskan dosen ini.
+     *
+     * @return list<array{revision: Revision, stageId: int, stageName: string, scheduleId: int, menunggu: bool, latest: ?RevisionSubmissionRecord}>
+     */
+    public function lecturerRows(int $lecturerId): array
+    {
+        $rows = [];
+
+        foreach ($this->forLecturer($lecturerId) as $revision) {
+            $scheduleId = (int) $revision->assessmentResult->assessment_schedule_id;
+            $stage = DB::table('assessment_schedules as sc')
+                ->join('assessment_submissions as su', 'su.id', '=', 'sc.assessment_submission_id')
+                ->join('stages as st', 'st.id', '=', 'su.stage_id')
+                ->where('sc.id', $scheduleId)->first(['st.id', 'st.name']);
+
+            $rows[] = [
+                'revision' => $revision,
+                'stageId' => (int) ($stage->id ?? 0),
+                'stageName' => (string) ($stage->name ?? ''),
+                'scheduleId' => $scheduleId,
+                'menunggu' => $this->awaitsDecisionOf($revision, $lecturerId),
+                'latest' => $this->latestSubmission($revision),
+            ];
+        }
+
+        return $rows;
+    }
+
     public function pendingCountFor(int $lecturerId): int
     {
         return $this->forLecturer($lecturerId)->filter(fn (Revision $r): bool => $this->awaitsDecisionOf($r, $lecturerId))->count();

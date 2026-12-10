@@ -8,11 +8,13 @@ use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Common\ResourceNotFoundException;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Fakes\SampleData;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\User;
 use App\Modules\Modul2\Features\Graduation\Data\ArtifactReviewDecision;
 use App\Modules\Modul2\Features\Graduation\Data\ArtifactReviewItem;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactSamples;
 use App\Modules\Modul2\Features\Graduation\Services\SupervisorArtifactReview;
+use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Submissions\Data\StageViewItem;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use Illuminate\Contracts\View\View;
@@ -68,6 +70,9 @@ final class SupervisorApprovalPage extends Component
 
     /** @var list<ArtifactReviewDecision>|null */
     private ?array $artifactHistoryMemo = null;
+
+    /** @var list<array<string, mixed>>|null Revisi kelompok yang dinilai dosen ini (temuan demo 26). */
+    private ?array $revisionRowsMemo = null;
 
     public function mount(SubmissionService $service): void
     {
@@ -516,7 +521,17 @@ final class SupervisorApprovalPage extends Component
             }
         }
 
+        $revisiTahap = array_values(array_filter(
+            $this->revisionRows($user),
+            static fn (array $row): bool => self::tahapSama($row, $selectedStage),
+        ));
+        $gate = app(GroupAccessGate::class);
+        $revisiTahap = array_map(static fn (array $row): array => $row + ['group' => $gate->summary($row['revision']->ta_group_id)], $revisiTahap);
+
         return view('modul2-submissions::livewire.supervisor-approval-page', [
+            'revisiMenunggu' => array_values(array_filter($revisiTahap, static fn (array $r): bool => $r['menunggu'])),
+            'revisiRiwayat' => array_values(array_filter($revisiTahap, static fn (array $r): bool => ! $r['menunggu'])),
+            'revisiQueueCount' => count(array_filter($revisiTahap, static fn (array $r): bool => $r['menunggu'])),
             'stages' => $stages,
             'selectedStage' => $selectedStage,
             'pendingCountsByStage' => $pendingCountsByStage,
@@ -674,14 +689,36 @@ final class SupervisorApprovalPage extends Component
         $all = $service->supervisorStages($user);
         $stages = array_values(array_filter($all, static fn (StageViewItem $s): bool => mb_strtolower(trim($s->name)) !== 'artefak akhir')) ?: $all;
         $artifactStageId = self::artifactStageId($stages);
+        $bukaArtefak = $artifactStageId !== null && ($this->artifactPendingCount($user) > 0 || $this->artifactHistory($user) !== []);
+        // Temuan demo 26: tahap yang memiliki revisi untuk dosen ini ikut terbuka; tahap lain tetap terkunci.
+        $revisi = $this->revisionRows($user);
+        $punyaRevisi = static fn (StageViewItem $stg): bool => array_filter($revisi, static fn (array $r): bool => self::tahapSama($r, $stg)) !== [];
 
-        if ($artifactStageId === null || ($this->artifactPendingCount($user) === 0 && $this->artifactHistory($user) === [])) {
-            return $stages;
-        }
-
-        return array_map(static fn (StageViewItem $stg): StageViewItem => $stg->id === $artifactStageId && $stg->isLocked()
+        return array_map(static fn (StageViewItem $stg): StageViewItem => $stg->isLocked()
+            && (($bukaArtefak && $stg->id === $artifactStageId) || $punyaRevisi($stg))
             ? new StageViewItem($stg->id, $stg->name, $stg->order, $stg->phaseCode, $stg->phaseLabel, 'active', $stg->isBackedByContract, $stg->approvalChain)
             : $stg, $stages);
+    }
+
+    /** Baris revisi milik tab tahap ini: id tahap sama, atau nama tahap sama (tahap contoh vs tahap basis data). */
+    private static function tahapSama(array $row, StageViewItem $stage): bool
+    {
+        return $row['stageId'] === $stage->id
+            || mb_strtolower(trim((string) $row['stageName'])) === mb_strtolower(trim($stage->name));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function revisionRows(User $user): array
+    {
+        if ($this->revisionRowsMemo === null) {
+            try {
+                $this->revisionRowsMemo = config('modul1.contracts') === 'fake' ? [] : app(RevisionWorkspace::class)->lecturerRows($user->id);
+            } catch (Throwable) {
+                $this->revisionRowsMemo = [];
+            }
+        }
+
+        return $this->revisionRowsMemo;
     }
 
     /**
@@ -691,7 +728,9 @@ final class SupervisorApprovalPage extends Component
      */
     private function stagePendingCount(User $user, SubmissionService $service, array $stages, int $stageId): int
     {
-        $count = $service->supervisorPendingCount($user, $stageId);
+        $count = $service->supervisorPendingCount($user, $stageId)
+            + count(array_filter($this->revisionRows($user), static fn (array $r): bool => $r['menunggu']
+                && ($r['stageId'] === $stageId || (($stg = collect($stages)->firstWhere('id', $stageId)) !== null && self::tahapSama($r, $stg)))));
 
         return $stageId === self::artifactStageId($stages) ? $count + $this->artifactPendingCount($user) : $count;
     }
