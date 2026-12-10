@@ -175,12 +175,11 @@ final class StudentRevisionPage extends Component
         $index = collect($tahapan)->search(fn (array $t): bool => $t['id'] === $this->tahap);
         $index = $index === false ? 0 : (int) $index;
         $terpilih = $tahapan[$index] ?? null;
-        $sebelumnya = $index > 0 ? $tahapan[$index - 1] : null;
         $navigasi = [
             'tahapan' => $tahapan,
             'terpilih' => $terpilih,
-            // Tahap terkunci bila revisi tahap sebelumnya belum tuntas (temuan demo 23).
-            'terkunciOleh' => $sebelumnya !== null && ! $sebelumnya['cleared'] ? $sebelumnya : null,
+            // Tahap terkunci bila revisi tahap sebelumnya (yang ada di konfigurasi prodi) belum tuntas (temuan demo 23).
+            'terkunciOleh' => ($terpilih['configured'] ?? false) ? RevisionWorkspace::blockingStage($tahapan, $index) : null,
         ];
         $revision = $terpilih['revision'] ?? null;
 
@@ -269,8 +268,10 @@ final class StudentRevisionPage extends Component
         $tahapan = $workspace->stageOverview($this->group()->id);
         $index = collect($tahapan)->search(fn (array $t): bool => $t['id'] === $this->tahap);
 
-        if ($index !== false && $index > 0 && ! $tahapan[$index - 1]['cleared']) {
-            $this->galat = "Revisi belum bisa dilakukan pada tahap ini. Selesaikan revisi {$tahapan[$index - 1]['name']} terlebih dahulu.";
+        $penghalang = $index === false ? null : RevisionWorkspace::blockingStage($tahapan, (int) $index);
+
+        if ($penghalang !== null) {
+            $this->galat = "Revisi belum bisa dilakukan pada tahap ini. Selesaikan revisi {$penghalang['name']} terlebih dahulu.";
 
             return false;
         }

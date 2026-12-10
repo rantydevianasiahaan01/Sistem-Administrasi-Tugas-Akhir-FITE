@@ -96,6 +96,23 @@ final class RevisionWorkspace
         return Revision::query()->where('ta_group_id', $groupId)->latest('id')->first();
     }
 
+    /**
+     * Tahap yang mengunci tahap ke-$index: tahap terkonfigurasi terdekat sebelumnya yang belum tuntas.
+     *
+     * @param  list<array{configured: bool, cleared: bool, name: string}>  $stages
+     * @return array{configured: bool, cleared: bool, name: string}|null
+     */
+    public static function blockingStage(array $stages, int $index): ?array
+    {
+        for ($i = $index - 1; $i >= 0; $i--) {
+            if ($stages[$i]['configured']) {
+                return $stages[$i]['cleared'] ? null : $stages[$i];
+            }
+        }
+
+        return null;
+    }
+
     /** Revisi kelompok pada satu tahap asesmen (lewat hasil sidang → jadwal → pengajuan tahap itu). */
     public function findForStage(int $groupId, int $stageId): ?Revision
     {
@@ -114,7 +131,9 @@ final class RevisionWorkspace
      * Temuan demo 23/27: ringkasan per tahap asesmen kelompok, berurutan. Tahap "tuntas" bila hasil sidang Lulus
      * Tanpa Perbaikan atau revisinya sudah disetujui seluruh dosen; tahap berikutnya baru terbuka setelah itu.
      *
-     * @return list<array{id: int, name: string, revision: ?Revision, outcome: ?string, cleared: bool}>
+     * "configured" = tahap itu ada di konfigurasi prodi; tab tahap lain hanya tampilan dan tidak pernah mengunci.
+     *
+     * @return list<array{id: int, name: string, configured: bool, revision: ?Revision, outcome: ?string, cleared: bool}>
      */
     public function stageOverview(int $groupId): array
     {
@@ -133,6 +152,7 @@ final class RevisionWorkspace
             $rows[] = [
                 'id' => $stage['id'],
                 'name' => $stage['name'],
+                'configured' => $stage['id'] > 0,
                 'revision' => $revision,
                 'outcome' => $outcome === null ? null : (string) $outcome,
                 'cleared' => $outcome === 'passed_without_revision' || $revision?->status === RevisionStatus::Completed,

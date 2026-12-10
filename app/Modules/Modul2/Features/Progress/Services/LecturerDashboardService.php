@@ -508,7 +508,7 @@ final class LecturerDashboardService
             $rows = DB::table('assessment_submissions as sub')
                 ->leftJoin('stages as st', 'st.id', '=', 'sub.stage_id')
                 ->whereIn('sub.ta_group_id', array_keys($primarySupervisedSummaries))
-                ->orderByDesc('sub.stage_id')
+                ->orderByDesc('st.order') // tahap terjauh menurut urutan tahapan, bukan id
                 ->orderByDesc('sub.attempt_no')
                 ->get(['sub.ta_group_id', 'sub.stage_id', 'sub.attempt_no', 'sub.status', 'st.name as stage_name']);
 
@@ -713,7 +713,7 @@ final class LecturerDashboardService
             $submission = DB::table('assessment_submissions as sub')
                 ->leftJoin('stages as st', 'st.id', '=', 'sub.stage_id')
                 ->where('sub.ta_group_id', $groupId)
-                ->orderByDesc('sub.stage_id')
+                ->orderByDesc('st.order') // tahap terjauh menurut urutan tahapan, bukan id
                 ->orderByDesc('sub.attempt_no')
                 ->first(['sub.id', 'sub.stage_id', 'sub.status', 'st.name as stage_name']);
 

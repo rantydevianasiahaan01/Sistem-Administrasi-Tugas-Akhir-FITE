@@ -35,7 +35,9 @@
     </div>
 
 @if ($revision === null)
-    @if ($terkunciOleh)
+    @if (! ($terpilih['configured'] ?? true))
+        <x-ui.empty-state icon="document-text" title="Tidak ada revisi" :description="$namaTahap.' tidak termasuk tahapan asesmen pada konfigurasi program studi Anda.'" />
+    @elseif ($terkunciOleh)
         <div role="status" class="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-6 py-5 text-[#92400E]">
             <p class="text-base font-semibold">Revisi {{ $namaTahap }} belum bisa dilakukan</p>
             <p class="mt-1 text-sm">Selesaikan revisi {{ $terkunciOleh['name'] }} terlebih dahulu. Revisi tahap ini terbuka setelah seluruh dosen menyetujui revisi {{ $terkunciOleh['name'] }}.</p>
