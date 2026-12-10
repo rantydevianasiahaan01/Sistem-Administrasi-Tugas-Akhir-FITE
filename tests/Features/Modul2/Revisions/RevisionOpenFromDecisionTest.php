@@ -9,6 +9,7 @@ use App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage;
 use App\Modules\Modul2\Features\Assessment\Models\AssessmentResult;
 use App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
+use App\Modules\Modul2\Features\Revisions\Livewire\RevisionRoomPanel;
 use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
@@ -153,12 +154,27 @@ it('menampilkan ringkasan pada tab Revisi di Ruang Ujian sesuai keadaan', functi
     konfirmasiRev($r);
     $this->actingAs(dosenRev($r, 'supervisor_1'));
 
+    // Temuan demo 22: tenggat dan persetujuan langsung di tab Revisi, tanpa halaman persetujuan terpisah.
     Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
         ->call('pilihTab', 'revisi')
-        ->assertSee('Sedang berjalan')
-        ->assertSee('Belum ditetapkan Ketua Sidang')
-        ->assertSee('4 lembar menjadi daftar revisi')
-        ->assertSee('Buka halaman persetujuan revisi');
+        ->assertSeeLivewire(RevisionRoomPanel::class)
+        ->assertDontSee('Buka halaman persetujuan revisi');
+
+    $revisionId = (int) DB::table('revisions as v')->join('assessment_results as a', 'a.id', '=', 'v.assessment_result_id')
+        ->where('a.assessment_schedule_id', $r['scheduleId'])->value('v.id');
+
+    Livewire::test(RevisionRoomPanel::class, ['revisionId' => $revisionId])
+        ->assertSee('Tenggat revisi')
+        ->assertSee('Tetapkan tenggat revisi')
+        ->assertSee('Persetujuan revisi')
+        ->assertSee('Belum ada kiriman · tenggat belum ditetapkan Ketua Sidang')
+        ->assertSee('Belum dikirim mahasiswa')
+        ->assertSeeInOrder(['Penguji 1 (Ketua Penguji)', 'Penguji 2 (Anggota Penguji)', 'Pembimbing 1 (Ketua Sidang)', 'Pembimbing 2']);
+
+    $this->actingAs(dosenRev($r, 'examiner_1'));
+    Livewire::test(RevisionRoomPanel::class, ['revisionId' => $revisionId])
+        ->assertDontSee('Tanggal tenggat revisi')
+        ->assertSee('Persetujuan revisi');
 });
 
 it('menjelaskan bahwa hasil tanpa perbaikan tidak membuka tahap revisi', function (): void {
