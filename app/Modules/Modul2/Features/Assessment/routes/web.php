@@ -10,6 +10,11 @@ Route::middleware('auth')->group(function (): void {
     Route::view('asesmen/anak-penguji', 'modul2-assessment::pages.examined-groups')
         ->name('examination.index');
 
+    // Dosen pembimbing: kelompok yang dibimbing beserta peran dan pintu masuk Ruang Ujian (temuan demo 17;
+    // menggantikan prototipe m2-dsn-bimbingan pada URL yang sama).
+    Route::view('asesmen/anak-bimbingan', 'modul2-assessment::pages.supervised-groups')
+        ->name('supervision.index');
+
     // Ruang Ujian berdasarkan kelompok (akses pratinjau berkas sebelum/sesudah jadwal terbit — F08.1 / F06).
     Route::get('ruang-ujian/kelompok/{group}', fn (GroupSummary|int $group) => view('modul2-assessment::pages.exam-room-group', [
         'group' => $group instanceof GroupSummary ? $group->id : (int) $group,

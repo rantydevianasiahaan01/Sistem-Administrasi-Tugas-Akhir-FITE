@@ -41,7 +41,8 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     // Rinciannya diuji di tests/Features/Modul2/Graduation/.
     ['mhs_kelompok', '/artefak-akhir', 'Checklist artefak akhir ·'],
     ['dosen', '/ringkasan-asesmen', 'Dashboard Dosen'],
-    ['dosen', '/asesmen/anak-bimbingan', 'Kelompok bimbingan'],
+    // /asesmen/anak-bimbingan kini halaman asli Kelompok 5 (temuan demo 17); diuji di tests/Features/Modul2/Assessment/SupervisedGroupsPageTest.php.
+    ['dosen', '/asesmen/anak-bimbingan', 'Daftar kelompok bimbingan'],
     // /pengajuan-sidang kini halaman asli Kelompok 5 (F06.4, Approval Pengajuan Koordinator TA); Dosen dialihkan ke
     // /persetujuan-pembimbing. Diuji di tests/Features/Modul2/Submissions/CoordinatorApprovalPageTest.php.
     ['dosen', '/jadwal-sidang', 'Jadwal saya'],

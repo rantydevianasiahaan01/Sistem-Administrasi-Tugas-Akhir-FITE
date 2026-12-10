@@ -1,15 +1,23 @@
-{{-- Halaman Modul 2: Anak Penguji (F08.1 / F12.2 — daftar kelompok tempat dosen ditetapkan sebagai penguji). --}}
+{{-- Halaman Modul 2: Anak Penguji (F08.1 / F12.2) dan Anak Bimbingan (temuan demo 17) memakai tabel yang sama. --}}
+@php
+    $judul ??= 'Anak Penguji';
+    $deskripsi ??= 'Kelompok tempat Anda ditetapkan sebagai penguji oleh Koordinator (Modul 1 › Kelompok › Penguji). Berkas hanya terbuka untuk kelompok yang dijadwalkan untuk Anda.';
+    $labelDaftar ??= 'Daftar kelompok penguji';
+    $kosongJudul ??= 'Belum ada kelompok yang Anda uji';
+    $kosongTeks ??= 'Anda belum ditetapkan sebagai Penguji 1 atau Penguji 2 pada kelompok mana pun untuk periode ini.';
+    $warnaPeran ??= 'bg-[#FFFBEB] text-[#92400E]';
+@endphp
 <div class="mx-auto flex w-full max-w-[1056px] flex-col gap-6 pb-10">
     <div>
-        <h1 class="text-2xl font-semibold leading-8 text-fite-text">Anak Penguji</h1>
+        <h1 class="text-2xl font-semibold leading-8 text-fite-text">{{ $judul }}</h1>
         <p class="mt-1 max-w-[840px] text-sm leading-5 text-fite-text-secondary">
-            Kelompok tempat Anda ditetapkan sebagai penguji oleh Koordinator (Modul 1 › Kelompok › Penguji). Berkas hanya terbuka untuk kelompok yang dijadwalkan untuk Anda.
+            {{ $deskripsi }}
         </p>
     </div>
 
     <section
         class="rounded-xl border border-fite-border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_rgba(16,24,40,0.04)] sm:p-6"
-        aria-label="Daftar kelompok penguji"
+        aria-label="{{ $labelDaftar }}"
     >
         <div class="overflow-x-auto">
             <table class="w-full min-w-[680px] border-collapse text-left">
@@ -40,7 +48,7 @@
                             </td>
 
                             <td class="px-4 py-4 whitespace-nowrap">
-                                <span class="inline-flex items-center rounded-full bg-[#FFFBEB] px-3 py-1 text-xs font-medium leading-4 text-[#92400E]">
+                                <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium leading-4 {{ $warnaPeran }}">
                                     {{ $row->roleLabel }}
                                 </span>
                             </td>
@@ -80,9 +88,9 @@
                                         <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
                                     </svg>
                                 </div>
-                                <p class="mt-3 text-sm font-semibold text-fite-text">Belum ada kelompok yang Anda uji</p>
+                                <p class="mt-3 text-sm font-semibold text-fite-text">{{ $kosongJudul }}</p>
                                 <p class="mx-auto mt-1 max-w-md text-xs leading-5 text-fite-text-secondary">
-                                    Anda belum ditetapkan sebagai Penguji 1 atau Penguji 2 pada kelompok mana pun untuk periode ini.
+                                    {{ $kosongTeks }}
                                 </p>
                             </td>
                         </tr>

@@ -33,6 +33,11 @@ final readonly class ExaminedGroupsService
         'examiner_2' => 'Penguji 2 (Anggota)',
     ];
 
+    private const SUPERVISOR_ROLE_LABELS = [
+        'supervisor_1' => 'Pembimbing 1 (Utama)',
+        'supervisor_2' => 'Pembimbing 2 (Pendamping)',
+    ];
+
     public function __construct(
         private GroupAccessGate $groupAccess,
         private ExaminerAssignmentService $examiners,
@@ -85,6 +90,50 @@ final readonly class ExaminedGroupsService
         }
 
         return $actualRows;
+    }
+
+    /**
+     * Temuan demo 17 (halaman Anak Bimbingan): kelompok tempat dosen menjadi Pembimbing 1/2, dengan peran
+     * dari Modul 1 dan tautan Ruang Ujian. Pembimbing dapat membuka ruang sebelum jadwal terbit
+     * (Ruang Ujian per kelompok) untuk meninjau berkas pengajuan.
+     *
+     * @return list<ExaminedGroupRow>
+     *
+     * @throws NotAuthorizedException
+     */
+    public function supervisedFor(User $user): array
+    {
+        $this->authorizeLecturer($user);
+
+        $rows = [];
+        foreach ($this->groupAccess->summariesFor($user->id) as $summary) {
+            if (! $summary->supervisorsPublished) {
+                continue;
+            }
+
+            $role = $this->resolveSupervisorRole($summary->id, $user->id);
+            if ($role !== null) {
+                $rows[$summary->id] = $this->buildActualRow($summary, $role);
+            }
+        }
+        ksort($rows);
+
+        return array_values($rows);
+    }
+
+    private function resolveSupervisorRole(int $groupId, int $userId): ?string
+    {
+        try {
+            $roles = $this->groupAccess->rolesIn($groupId, $userId);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return match (true) {
+            in_array(GroupRole::PrimarySupervisor, $roles, true) => 'supervisor_1',
+            in_array(GroupRole::SecondarySupervisor, $roles, true) => 'supervisor_2',
+            default => null,
+        };
     }
 
     /**
@@ -205,9 +254,12 @@ final readonly class ExaminedGroupsService
         }
 
         // Isolasi M06: berkas sidang / Ruang Ujian hanya terbuka setelah jadwal terbit untuk penguji tersebut.
-        $roomUrl = $scheduleId !== null && $scheduleId > 0
-            ? route('m2.exam-room.show', ['schedule' => $scheduleId, 'tab' => 'berkas'])
-            : null;
+        $isSupervisor = isset(self::SUPERVISOR_ROLE_LABELS[$roleKey]);
+        $roomUrl = match (true) {
+            $scheduleId !== null && $scheduleId > 0 => route('m2.exam-room.show', ['schedule' => $scheduleId, 'tab' => 'berkas']),
+            $isSupervisor => route('m2.exam-room.group', ['group' => $summary->id]),
+            default => null,
+        };
 
         return new ExaminedGroupRow(
             groupId: $summary->id,
@@ -218,7 +270,7 @@ final readonly class ExaminedGroupsService
                 $summary->members,
             )),
             roleKey: $roleKey,
-            roleLabel: self::EXAMINER_ROLE_LABELS[$roleKey],
+            roleLabel: self::EXAMINER_ROLE_LABELS[$roleKey] ?? self::SUPERVISOR_ROLE_LABELS[$roleKey],
             scheduleText: $scheduleText,
             stageStatusText: "{$stageName} · {$statusLabel}",
             roomUrl: $roomUrl,
