@@ -11,6 +11,7 @@ use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionDeadlineRunner;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Mockery\MockInterface;
@@ -89,7 +90,7 @@ it('tidak mengirim pengingat bila tenggat masih jauh (AC-F09.4-02)', function ()
 it('tidak mengirim pengingat bila revisi sudah diunggah sebelum tenggat (AC-F09.4-04)', function (): void {
     $k = revisiBertenggat(2);
     test()->actingAs($k['student']);
-    Livewire::test(StudentRevisionPage::class)->call('gunakanBerkasContoh')->call('isiResponContoh')->call('mintaKonfirmasi')->call('kirim');
+    Livewire::test(StudentRevisionPage::class)->set('berkas', UploadedFile::fake()->createWithContent('revisi.pdf', "%PDF-1.4\n%%EOF"))->set('tanggapan', RevisiKelompok::tanggapan($k))->call('mintaKonfirmasi')->call('kirim');
     pemberitahu();
 
     app(RevisionDeadlineRunner::class)->run();

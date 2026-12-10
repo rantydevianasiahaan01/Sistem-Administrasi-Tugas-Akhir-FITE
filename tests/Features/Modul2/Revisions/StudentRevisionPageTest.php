@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Tests\Features\Modul1\Support\Seed;
 use Tests\Features\Modul2\Support\RevisiKelompok;
 use Tests\TestCase;
 
@@ -65,7 +66,7 @@ it('mewajibkan berkas revisi', function (): void {
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
-        ->call('isiResponContoh')
+        ->set('tanggapan', RevisiKelompok::tanggapan($k))
         ->call('mintaKonfirmasi')
         ->assertHasErrors(['berkas' => 'required'])
         ->assertSet('tampilkanKonfirmasi', false);
@@ -76,7 +77,7 @@ it('menahan kiriman bila ada lembar yang belum ditanggapi', function (): void {
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
-        ->call('gunakanBerkasContoh')
+        ->set('berkas', UploadedFile::fake()->createWithContent('revisi.pdf', "%PDF-1.4\n%%EOF"))
         ->set('tanggapan.'.$k['lecturers']['examiner_1'], 'Sudah diperbaiki.')
         ->call('mintaKonfirmasi')
         ->assertHasErrors('responses')
@@ -93,7 +94,7 @@ it('menyimpan kiriman revisi dan tanggapannya ke basis data', function (): void 
     Livewire::test(StudentRevisionPage::class)
         ->set('berkas', pdfRevisi())
         ->set('catatan', 'Perubahan ditandai kuning.')
-        ->call('isiResponContoh')
+        ->set('tanggapan', RevisiKelompok::tanggapan($k))
         ->call('mintaKonfirmasi')
         ->assertSet('tampilkanKonfirmasi', true)
         ->call('kirim')
@@ -118,7 +119,7 @@ it('menerima kiriman kedua setelah revisi dikembalikan dosen', function (): void
     $this->actingAs($k['student']);
 
     Livewire::test(StudentRevisionPage::class)
-        ->call('gunakanBerkasContoh')->call('isiResponContoh')
+        ->set('berkas', UploadedFile::fake()->createWithContent('revisi.pdf', "%PDF-1.4\n%%EOF"))->set('tanggapan', RevisiKelompok::tanggapan($k))
         ->call('mintaKonfirmasi')->call('kirim');
 
     $first = $k['revision']->submissions()->sole();
@@ -131,7 +132,7 @@ it('menerima kiriman kedua setelah revisi dikembalikan dosen', function (): void
     Livewire::test(StudentRevisionPage::class)
         ->assertSee('Revisi dikembalikan oleh')
         ->assertSee('Bab 2.3 belum lengkap.')
-        ->call('gunakanBerkasContoh')
+        ->set('berkas', UploadedFile::fake()->createWithContent('revisi.pdf', "%PDF-1.4\n%%EOF"))
         ->call('mintaKonfirmasi')->call('kirim')
         ->assertHasNoErrors()
         ->assertDontSee('Revisi dikembalikan oleh');
@@ -148,6 +149,44 @@ it('menolak kiriman saat revisi sudah selesai', function (): void {
     Livewire::test(StudentRevisionPage::class)
         ->assertSee('Revisi selesai')
         ->assertDontSee('Pilih berkas');
+});
+
+it('keempat tab tahap dapat diklik; tahap berikutnya terkunci sampai revisi sebelumnya tuntas (temuan demo 23)', function (): void {
+    $k = RevisiKelompok::buat();
+    $this->actingAs($k['student']);
+    $program = (int) DB::table('ta_groups')->where('id', $k['groupId'])->value('study_program_id');
+    $period = (int) DB::table('ta_groups')->where('id', $k['groupId'])->value('academic_period_id');
+    $sidang1 = Seed::stage($program, $period, 'Sidang TA-I', 2, 'ta_1');
+
+    $halaman = Livewire::test(StudentRevisionPage::class)
+        ->assertSee('Revisi Pasca Seminar Proposal')
+        ->assertSeeInOrder(['Seminar Proposal · aktif', 'Sidang TA-I', 'Seminar Hasil', 'Sidang TA-II'])
+        ->call('pilihTahap', $sidang1)
+        ->assertSet('tahap', $sidang1)
+        ->assertSee('Revisi Pasca Sidang TA-I')
+        ->assertSee('Revisi Sidang TA-I belum bisa dilakukan')
+        ->assertSee('Selesaikan revisi Seminar Proposal terlebih dahulu')
+        ->assertDontSee('Pilih berkas');
+
+    // Setelah revisi Seminar Proposal disetujui seluruh dosen, tab Sidang TA-I tidak lagi terkunci.
+    $k['revision']->forceFill(['status' => RevisionStatus::Completed, 'completed_at' => now()])->save();
+    $halaman->call('pilihTahap', $sidang1)
+        ->assertDontSee('belum bisa dilakukan')
+        ->assertSee('Belum ada revisi')
+        ->call('pilihTahap', (int) DB::table('stages')->where('study_program_id', $program)->where('name', 'Seminar Proposal')->value('id'))
+        ->assertSee('Seminar Proposal · selesai')
+        ->assertSee('Revisi selesai');
+});
+
+it('tidak menampilkan tombol contoh demo dan tabel feedback memiliki kolom lebar tetap (temuan demo 24, 25)', function (): void {
+    $k = RevisiKelompok::buat();
+    $this->actingAs($k['student']);
+
+    Livewire::test(StudentRevisionPage::class)
+        ->assertDontSee('Isi respon contoh (demo)')
+        ->assertDontSee('Gunakan berkas contoh')
+        ->assertSee('<col class="w-12">', false)
+        ->assertSeeInOrder(['Dosen', 'Lembar feedback', 'Respon &amp; catatan mahasiswa'], false);
 });
 
 it('merender halaman penuh bersama tanda pada menu Revisi', function (): void {

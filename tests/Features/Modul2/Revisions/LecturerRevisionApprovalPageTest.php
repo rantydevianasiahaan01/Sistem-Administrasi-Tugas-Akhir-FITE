@@ -8,6 +8,7 @@ use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Livewire\RevisionRoomPanel;
 use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -28,7 +29,7 @@ function kirimRevisiMahasiswa(array $k): void
 {
     test()->actingAs($k['student']);
     Livewire::test(StudentRevisionPage::class)
-        ->call('gunakanBerkasContoh')->call('isiResponContoh')
+        ->set('berkas', UploadedFile::fake()->createWithContent('revisi.pdf', "%PDF-1.4\n%%EOF"))->set('tanggapan', RevisiKelompok::tanggapan($k))
         ->call('mintaKonfirmasi')->call('kirim');
 }
 

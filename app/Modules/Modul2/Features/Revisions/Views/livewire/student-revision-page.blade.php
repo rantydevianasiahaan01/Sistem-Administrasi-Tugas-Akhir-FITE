@@ -1,14 +1,51 @@
-{{-- F09.2. Figma: frame 126:45, 126:302, 126:579, 127:196, 127:458, 127:771. --}}
-@if ($revision === null)
-    <div class="mx-auto w-full max-w-[1056px]">
-        <h1 class="text-2xl font-semibold text-fite-text">Revisi Pasca Seminar Proposal</h1>
-        <x-ui.empty-state
-            class="mt-4"
-            icon="document-text"
-            title="Belum ada revisi"
-            description="Daftar revisi dibuka setelah berita acara dikonfirmasi dengan keputusan Lulus Dengan Perbaikan."
-        />
+{{-- F09.2. Figma: frame 126:45, 126:302, 126:579, 127:196, 127:458, 127:771. Temuan demo 23–25: revisi per tahap, tanpa contoh demo, tabel feedback rapi. --}}
+@php
+    $namaTahap = $terpilih['name'] ?? 'Seminar Proposal';
+@endphp
+<div class="mx-auto flex w-full max-w-[1056px] flex-col gap-4">
+    <div>
+        <h1 class="text-2xl font-semibold text-fite-text">Revisi Pasca {{ $namaTahap }}</h1>
+        <p class="mt-1 text-sm text-fite-text-secondary">Lihat lembar feedback dari 2 penguji dan 2 pembimbing, unggah berkas revisi, lalu tulis respon &amp; catatan untuk setiap lembar.</p>
     </div>
+
+    {{-- Temuan demo 23: keempat tahap dapat dipilih --}}
+    <div role="tablist" aria-label="Tahap asesmen" class="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-fite-border bg-white p-[3px]">
+        @foreach ($tahapan as $t)
+            @php
+                $dipilih = $t['id'] === ($terpilih['id'] ?? null);
+                $keterangan = match (true) {
+                    $t['cleared'] => ' · selesai',
+                    $t['revision'] !== null => ' · aktif',
+                    default => '',
+                };
+            @endphp
+            <button
+                type="button"
+                role="tab"
+                wire:key="tab-tahap-{{ $t['id'] }}"
+                wire:click="pilihTahap({{ $t['id'] }})"
+                aria-selected="{{ $dipilih ? 'true' : 'false' }}"
+                @class([
+                    'flex h-9 items-center whitespace-nowrap rounded-md px-2.5 text-sm focus-visible:outline-2 focus-visible:outline-fite-primary',
+                    'bg-[#E6F0FB] font-semibold text-[#0066CC]' => $dipilih,
+                    'font-medium text-fite-text-secondary hover:text-fite-text' => ! $dipilih,
+                ])
+            >{{ $t['name'] }}{{ $keterangan }}</button>
+        @endforeach
+    </div>
+
+@if ($revision === null)
+    @if ($terkunciOleh)
+        <div role="status" class="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-6 py-5 text-[#92400E]">
+            <p class="text-base font-semibold">Revisi {{ $namaTahap }} belum bisa dilakukan</p>
+            <p class="mt-1 text-sm">Selesaikan revisi {{ $terkunciOleh['name'] }} terlebih dahulu. Revisi tahap ini terbuka setelah seluruh dosen menyetujui revisi {{ $terkunciOleh['name'] }}.</p>
+        </div>
+    @elseif (($terpilih['outcome'] ?? null) === 'passed_without_revision')
+        <x-ui.empty-state icon="check-circle" title="Tidak ada revisi" :description="'Hasil '.$namaTahap.' Lulus Tanpa Perbaikan, sehingga tidak ada revisi untuk tahap ini.'" />
+    @else
+        <x-ui.empty-state icon="document-text" title="Belum ada revisi" :description="'Revisi '.$namaTahap.' dibuka setelah berita acara dikonfirmasi dengan keputusan Lulus Dengan Perbaikan.'" />
+    @endif
+</div>
 @else
 @php
     $waktu = fn ($nilai) => str_replace(', ', ' · ', \App\Shared\Support\TanggalWib::tanggalWaktu($nilai));
@@ -64,31 +101,11 @@
         };
     };
 
-    $tab = $selesai
-        ? ['Seminar Proposal · selesai', 'Sidang TA-I · aktif', 'Seminar Hasil', 'Sidang TA-II']
-        : ['Seminar Proposal · aktif', 'Sidang TA-I', 'Seminar Hasil', 'Sidang TA-II'];
-
     $kartu = 'rounded-xl border border-fite-border bg-white shadow-[0_2px_4px_rgba(16,24,40,0.06)]';
     $judulKartu = 'text-lg font-semibold leading-7 text-fite-text';
     $isian = 'block w-full rounded-lg border border-[#9AA3AF] bg-white px-3.5 py-2.5 text-sm text-fite-text placeholder:text-[#99A3B0] focus:border-fite-primary focus:outline-none focus:ring-1 focus:ring-fite-primary';
     $tautan = 'inline-flex items-center gap-2 rounded text-[13px] font-semibold text-[#0066CC] hover:underline';
 @endphp
-
-<div class="mx-auto flex w-full max-w-[1056px] flex-col gap-4">
-    <div>
-        <h1 class="text-2xl font-semibold text-fite-text">Revisi Pasca Seminar Proposal</h1>
-        <p class="mt-1 text-sm text-fite-text-secondary">Lihat lembar feedback dari 2 penguji dan 2 pembimbing, unggah berkas revisi, lalu tulis respon &amp; catatan untuk setiap lembar.</p>
-    </div>
-
-    <div class="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg border border-fite-border bg-white p-[3px]">
-        @foreach ($tab as $label)
-            <span @class([
-                'flex h-9 items-center whitespace-nowrap rounded-md px-2.5 text-sm',
-                'bg-[#E6F0FB] font-semibold text-[#0066CC]' => $loop->first,
-                'font-medium text-fite-text-secondary' => ! $loop->first,
-            ])>{{ $label }}</span>
-        @endforeach
-    </div>
 
     {{-- Ringkasan --}}
     <div class="grid gap-4 lg:grid-cols-3">
@@ -168,7 +185,7 @@
     <section class="{{ $kartu }} p-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="{{ $judulKartu }}">Berita acara Seminar Proposal</h2>
+                <h2 class="{{ $judulKartu }}">Berita acara {{ $namaTahap }}</h2>
                 <p class="mt-0.5 text-xs text-fite-text-secondary">Diunggah Ketua Sidang (Pembimbing 1) {{ $minutes['uploadedBy'] }} · {{ $waktu($minutes['submittedAt']) }}</p>
             </div>
             <span class="{{ $chip }} {{ $minutes['confirmed'] ? $nada['hijau'] : $nada['kuning'] }}">{{ $minutes['confirmed'] ? 'Dikonfirmasi seluruh dosen' : 'Menunggu konfirmasi dosen' }}</span>
@@ -196,9 +213,6 @@
                 <h2 class="{{ $judulKartu }}">Lembar feedback dosen untuk kelompok</h2>
                 <p class="mt-0.5 text-xs text-fite-text-secondary">Buka setiap lembar feedback, lalu tulis respon &amp; catatan agar dosen tahu bagian yang direvisi.</p>
             </div>
-            @if ($canUpload && $demo)
-                <button type="button" wire:click="isiResponContoh" class="rounded px-3 py-2 text-sm font-semibold text-[#0066CC] hover:underline">Isi respon contoh (demo)</button>
-            @endif
         </div>
 
         @error('responses')
@@ -210,8 +224,9 @@
         @enderror
 
         <div class="mt-4 overflow-x-auto rounded-[10px] border border-fite-border">
-            <table class="w-full min-w-[760px] table-fixed text-left">
-                <colgroup><col class="w-[220px]"><col class="w-[260px]"><col></colgroup>
+            {{-- Temuan demo 25: kolom No disisipkan otomatis oleh CSS (app.css), jadi ikut mendapat lebar sendiri. --}}
+            <table class="w-full min-w-[820px] table-fixed text-left">
+                <colgroup><col class="w-12"><col class="w-[200px]"><col class="w-[230px]"><col></colgroup>
                 <thead class="bg-[#F8FAFC] text-xs text-fite-text-secondary">
                     <tr class="h-10">
                         <th scope="col" class="px-3 font-medium">Dosen</th>
@@ -221,7 +236,7 @@
                 </thead>
                 <tbody>
                     @foreach ($lecturers as $dosen)
-                        <tr wire:key="lembar-{{ $dosen['id'] }}" class="h-[100px] border-t border-fite-border align-top">
+                        <tr wire:key="lembar-{{ $dosen['id'] }}" class="border-t border-fite-border align-top">
                             <td class="px-3 py-3">
                                 <p class="text-sm font-medium text-fite-text">{{ $dosen['title'] }}</p>
                                 <p class="text-xs text-fite-text-secondary">{{ $dosen['name'] }}</p>
@@ -239,7 +254,7 @@
                                         wire:model.live.debounce.400ms="tanggapan.{{ $dosen['id'] }}"
                                         aria-label="Respon untuk {{ $dosen['title'] }}"
                                         placeholder="Respon &amp; catatan: bagian mana yang direvisi dan bagaimana"
-                                        class="{{ $isian }} h-[102px] resize-none"
+                                        class="{{ $isian }} h-24 resize-y"
                                     ></textarea>
                                 @else
                                     <p class="whitespace-pre-line text-sm text-fite-text">{{ $tanggapan[$dosen['id']] ?? '—' }}</p>
@@ -274,9 +289,6 @@
                             Pilih berkas
                             <input type="file" wire:model="berkas" accept="application/pdf,.pdf" class="sr-only">
                         </label>
-                        @if ($demo)
-                            <button type="button" wire:click="gunakanBerkasContoh" class="h-[34px] rounded-lg px-3 text-[13px] font-semibold text-[#0066CC] hover:underline">Gunakan berkas contoh</button>
-                        @endif
                     </div>
                 </div>
                 @error('berkas')
@@ -360,7 +372,7 @@
         @php($dibuka = collect($lecturers)->firstWhere('id', $lembarTerbuka))
         <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" wire:keydown.escape.window="tutupLembar">
             <div role="dialog" aria-modal="true" aria-labelledby="judul-lembar" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
-                <h2 id="judul-lembar" class="{{ $judulKartu }}">{{ $dibuka ? 'Lembar feedback '.$dibuka['title'] : 'Berita acara Seminar Proposal' }}</h2>
+                <h2 id="judul-lembar" class="{{ $judulKartu }}">{{ $dibuka ? 'Lembar feedback '.$dibuka['title'] : 'Berita acara '.$namaTahap }}</h2>
                 <p class="mt-1 break-all text-xs text-fite-text-secondary">{{ $dibuka['file'] ?? $minutes['fileName'] }}</p>
                 <p class="mt-3 text-sm text-fite-text">{{ $dibuka ? $dibuka['sheet']->content : $minutes['content'].' Hasil: '.$minutes['outcome'].'.' }}</p>
                 <p class="mt-3 text-xs text-fite-text-secondary">Pratinjau isi; pembukaan berkas PDF menunggu akses berkas (K5-A8).</p>

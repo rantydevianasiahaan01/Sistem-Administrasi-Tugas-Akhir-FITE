@@ -43,6 +43,22 @@ final class RevisiKelompok
     }
 
     /**
+     * Respon mahasiswa untuk keempat lembar feedback (pengganti tombol "Isi respon contoh (demo)" yang dihapus, temuan demo 24).
+     *
+     * @param  array{lecturers: array<string, int>}  $k
+     * @return array<int, string>
+     */
+    public static function tanggapan(array $k): array
+    {
+        $isi = [];
+        foreach ($k['lecturers'] as $role => $lecturerId) {
+            $isi[$lecturerId] = "Sudah diperbaiki sesuai masukan {$role}.";
+        }
+
+        return $isi;
+    }
+
+    /**
      * Data contoh (id eksplisit) membuat urutan id PostgreSQL tertinggal, jadi sinkronkan sebelum menyisipkan baris uji.
      * setval tidak ikut dibatalkan transaksi, tetapi hanya memajukan urutan sehingga tidak berbahaya.
      */
