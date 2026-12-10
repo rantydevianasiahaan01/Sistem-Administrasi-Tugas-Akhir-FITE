@@ -342,11 +342,55 @@
                         <x-ui.button icon="arrow-path" wire:click="bukaModalUbah" wire:loading.attr="disabled" wire:target="bukaModalUbah">Simpan perubahan jadwal</x-ui.button>
                         <p class="mt-2 text-xs text-fite-text-secondary">Perubahan jadwal wajib beralasan; mahasiswa, dosen, dan BAAF menerima notifikasi.</p>
                     @else
-                        <x-ui.button icon="paper-airplane" wire:click="tetapkanJadwal" wire:loading.attr="disabled" wire:target="tetapkanJadwal">Tetapkan jadwal &amp; teruskan ke BAAF</x-ui.button>
+                        <x-ui.button icon="paper-airplane" wire:click="bukaModalTetapkan" wire:loading.attr="disabled" wire:target="bukaModalTetapkan">Tetapkan jadwal &amp; teruskan ke BAAF</x-ui.button>
                         <p class="mt-2 text-xs text-fite-text-secondary">BAAF menerima notifikasi untuk menetapkan ruang dan tautan Zoom.</p>
                     @endif
                 </div>
             </section>
+
+            {{-- Modal konfirmasi "Tetapkan jadwal?" --}}
+            @if (! $isReschedule && $modalTetapkan)
+                <div
+                    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+                    x-data
+                    x-on:keydown.escape.window="$wire.tutupModalTetapkan()"
+                    wire:click.self="tutupModalTetapkan"
+                >
+                    <div role="dialog" aria-modal="true" aria-labelledby="judul-modal-tetapkan-jadwal" class="max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-xl bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+                        <h3 id="judul-modal-tetapkan-jadwal" class="text-lg font-semibold leading-7 text-fite-text">Tetapkan jadwal?</h3>
+                        <p class="mt-1 text-sm text-fite-text-secondary">Periksa kembali jadwal sebelum diteruskan ke BAAF.</p>
+
+                        <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Kelompok TA</dt>
+                                <dd class="mt-0.5 text-sm leading-5 text-fite-text"><strong class="font-semibold">{{ $detail->groupCode }}</strong> · {{ $detail->title }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Kegiatan</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $detail->stageName }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-fite-text-secondary">Tanggal</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $previewDate ?? '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-fite-text-secondary">Jam</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $previewTime ?? '—' }}</dd>
+                            </div>
+                        </dl>
+
+                        <p class="mt-4 text-xs text-fite-text-secondary">BAAF menerima notifikasi untuk menetapkan ruang dan tautan Zoom.</p>
+
+                        <div class="mt-5 flex flex-col-reverse gap-2.5 border-t border-fite-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
+                            <x-ui.button variant="outline" class="w-full sm:w-auto" wire:click="tutupModalTetapkan">Batal</x-ui.button>
+                            <x-ui.button class="w-full sm:w-auto" wire:click="tetapkanJadwal" wire:loading.attr="disabled" wire:target="tetapkanJadwal">
+                                <span wire:loading.remove wire:target="tetapkanJadwal">Ya, tetapkan &amp; teruskan</span>
+                                <span wire:loading wire:target="tetapkanJadwal">Menyimpan...</span>
+                            </x-ui.button>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{-- Modal konfirmasi "Ubah jadwal?" --}}
             @if ($isReschedule && $modalUbah)

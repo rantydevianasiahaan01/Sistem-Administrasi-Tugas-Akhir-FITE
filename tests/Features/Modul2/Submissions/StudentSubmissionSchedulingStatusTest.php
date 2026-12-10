@@ -71,13 +71,12 @@ describe('simulasi ?simulasi=menunggu-jadwal', function () {
             ->assertSee('Riwayat pengajuan')
             ->assertSeeInOrder(['Waktu', 'Oleh', 'Aksi', 'Catatan'])
             ->assertSeeInOrder([
-                '7 Januari 2027 · 10.40 WIB', 'Sistem', 'Dosen penguji dari Modul 1',
-                'Penguji 1 (Ketua Penguji): Samuel Pardede · Penguji 2: Jaya Santoso · ditetapkan Koordinator di Modul 1',
                 '7 Januari 2027 · 10.40 WIB', 'Koordinator', 'Approval akhir', '—',
                 '6 Januari 2027 · 10.05 WIB', 'Pembimbing', 'Menyetujui Layak/Siap Maju', 'Proposal layak maju sesuai hasil bimbingan.',
                 '4 Januari 2027 · 09.12 WIB', 'Mahasiswa', 'Mengajukan Seminar Proposal', 'Berkas siap untuk diajukan',
             ])
             ->assertDontSee('Menetapkan jadwal')
+            ->assertDontSee('Dosen penguji dari Modul 1')
             ->assertDontSee('Menunggu Ruang &amp; Zoom BAAF', false)
             ->assertDontSee('Pemeriksaan Otomatis Syarat Maju')
             ->assertDontSee('Berkas yang ikut diajukan');
@@ -112,7 +111,8 @@ describe('simulasi ?simulasi=menunggu-baaf', function () {
             ->assertSee('Menunggu Ruang & Zoom BAAF')
             ->assertSee('Belum dijadwalkan')
             ->assertSee("Pengajuan {$judul} sedang diproses")
-            ->assertSeeInOrder([...$riwayatJadwal, 'Sistem', 'Dosen penguji dari Modul 1', 'Koordinator', 'Approval akhir', 'Pembimbing', 'Mahasiswa'])
+            ->assertSeeInOrder([...$riwayatJadwal, 'Koordinator', 'Approval akhir', 'Pembimbing', 'Mahasiswa'])
+            ->assertDontSee('Dosen penguji dari Modul 1')
             ->assertDontSee('Menunggu Jadwal Koordinator');
     })->with([
         'sempro' => ['sempro', 'Seminar Proposal', ['8 Januari 2027 · 11.18 WIB', 'Koordinator', 'Menetapkan jadwal', 'Selasa, 12 Januari 2027 · 13.00–15.00 WIB']],

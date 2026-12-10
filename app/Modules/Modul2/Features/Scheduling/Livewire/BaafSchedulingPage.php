@@ -49,6 +49,8 @@ final class BaafSchedulingPage extends Component
 
     public bool $modalPerbarui = false;
 
+    public bool $modalPublikasi = false;
+
     public ?string $pesanSukses = null;
 
     public ?string $pesanGalat = null;
@@ -122,7 +124,36 @@ final class BaafSchedulingPage extends Component
         }
     }
 
-    /** Mode penetapan awal: simpan ruang & tautan Zoom lalu publikasikan undangan. */
+    /** Mode penetapan awal: periksa ruang & tautan lalu buka modal konfirmasi "Publikasikan jadwal?". */
+    public function bukaModalPublikasi(BaafScheduleService $service): void
+    {
+        if ($this->detailId === null) {
+            return;
+        }
+
+        $this->resetErrorBag();
+        $this->pesanGalat = null;
+
+        if ($this->isSimulation()) {
+            $this->modalPublikasi = $this->validSimulatedVenue();
+
+            return;
+        }
+
+        try {
+            $service->validateVenue($this->ruangId, $this->tautanZoom);
+            $this->modalPublikasi = true;
+        } catch (ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+        }
+    }
+
+    public function tutupModalPublikasi(): void
+    {
+        $this->modalPublikasi = false;
+    }
+
+    /** Mode penetapan awal (dari modal konfirmasi): simpan ruang & tautan Zoom lalu publikasikan undangan. */
     public function publikasikan(BaafScheduleService $service): void
     {
         if ($this->detailId === null) {
@@ -131,6 +162,7 @@ final class BaafSchedulingPage extends Component
 
         $this->resetErrorBag();
         $this->pesanGalat = null;
+        $this->modalPublikasi = false;
 
         if ($this->isSimulation()) {
             if ($this->validSimulatedVenue()) {
@@ -379,6 +411,7 @@ final class BaafSchedulingPage extends Component
     private function resetDetailState(): void
     {
         $this->modalPerbarui = false;
+        $this->modalPublikasi = false;
         $this->alasan = '';
         $this->pesanGalat = null;
         $this->ruangId = '';

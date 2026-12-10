@@ -344,6 +344,38 @@ describe('Simpan & publikasikan jadwal', function () {
             ->toThrow(ValidationException::class);
     });
 
+    it('meminta konfirmasi dengan ringkasan jadwal, ruang, dan Zoom sebelum publikasi', function () {
+        $b = ruangZoomBaaf(['TAIF-1' => ['stage' => 'sempro']]);
+        $room = ruangUji('GD421');
+
+        $halaman = Livewire::actingAs($b['baaf'])
+            ->test(BaafSchedulingPage::class)
+            ->call('bukaDetail', $b['submissions']['TAIF-1'])
+            ->call('bukaModalPublikasi')
+            ->assertHasErrors(['ruangId', 'tautanZoom'])
+            ->assertSet('modalPublikasi', false)
+            ->set('ruangId', (string) $room)
+            ->set('tautanZoom', 'https://zoom.us/j/8123456700')
+            ->call('bukaModalPublikasi')
+            ->assertHasNoErrors()
+            ->assertSet('modalPublikasi', true)
+            ->assertSee('Publikasikan jadwal?')
+            ->assertSee('Selasa, 12 Januari 2027')
+            ->assertSee('GD421')
+            ->assertSee('https://zoom.us/j/8123456700')
+            ->call('tutupModalPublikasi')
+            ->assertSet('modalPublikasi', false);
+
+        expect(DB::table('assessment_schedules')->where('id', $b['schedules']['TAIF-1'])->value('status'))->toBe('drafted');
+
+        $halaman->call('bukaModalPublikasi')
+            ->call('publikasikan')
+            ->assertSet('modalPublikasi', false)
+            ->assertSee('Jadwal TAIF-1 dipublikasikan.');
+
+        expect(DB::table('assessment_schedules')->where('id', $b['schedules']['TAIF-1'])->value('status'))->toBe('published');
+    });
+
     it('mempublikasikan jadwal, mengirim undangan, dan terlihat di halaman Mahasiswa, Dosen, dan Koordinator', function () {
         $b = ruangZoomBaaf(['TAIF-1' => ['stage' => 'sempro']]);
         $room = ruangUji('GD421');
