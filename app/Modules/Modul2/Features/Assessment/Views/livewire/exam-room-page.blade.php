@@ -11,7 +11,6 @@
     $kodeKelompok = $group->officialCode;
     $namaTemplat = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::namaBerkas(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::DAFTAR_HADIR, $room['stageName']);
     $berkasTemplat = \App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::url(\App\Modules\Modul2\Features\Assessment\Services\TemplateDokumenAsesmen::DAFTAR_HADIR, $room['stageName']);
-    $namaContoh = "Daftar_Hadir_{$room['stageShort']}_{$kodeKelompok}_terisi.pdf";
 
     $tabs = [
         'ringkasan' => 'Ringkasan', 'berkas' => 'Berkas sidang', 'daftar-hadir' => 'Daftar hadir',
@@ -99,7 +98,9 @@
         <x-ui.alert variant="danger" heading="Tidak dapat dikirim">{{ $galat }}</x-ui.alert>
     @endif
 
-    @if ($tab === 'berkas')
+    @if ($tab === 'ringkasan')
+        @include('modul2-assessment::livewire.partials.tab-ringkasan')
+    @elseif ($tab === 'berkas')
         @include('modul2-assessment::livewire.partials.tab-berkas')
     @elseif ($tab === 'daftar-hadir')
         <section class="{{ $kartu }} p-6" aria-labelledby="judul-daftar-hadir">
@@ -142,15 +143,15 @@
                     @endif
 
                     @if ($bisaUnggah)
+                        @if ($drafHadir)
+                            @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafHadir, 'jenis' => 'attendance'])
+                        @endif
                         @if ($terkirim)
                             <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <label class="{{ $tombolGaris }}">
                                     <img src="{{ $ikon('ulang') }}" alt="" class="size-5">Unggah ulang
                                     <input type="file" wire:model="berkas" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                                 </label>
-                                @if ($demo)
-                                    <button type="button" wire:click="gunakanBerkasContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                                @endif
                                 <span class="text-xs text-fite-text-secondary">Salah kirim? Unggah ulang; pihak lain melihat kiriman terbaru.</span>
                             </div>
                         @else
@@ -165,9 +166,6 @@
                                         <img src="{{ $ikon('unggah') }}" alt="" class="size-5 brightness-0 invert">Pilih berkas
                                         <input type="file" wire:model="berkas" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                                     </label>
-                                    @if ($demo)
-                                        <button type="button" wire:click="gunakanBerkasContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                                    @endif
                                 </div>
                             </div>
                         @endif
@@ -220,12 +218,12 @@
                 <div class="mt-3 flex items-center gap-3 rounded-lg border border-fite-border bg-white px-3.5 py-3">
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-medium text-fite-text">{{ $baContoh ? $namaBaContoh : $namaBa }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $baContoh ? 'Berkas contoh (demo) · hasil pengisian template di luar sistem' : 'Berkas pilihan Anda · hasil pengisian template di luar sistem' }}</p>
+                        <p class="truncate text-sm font-medium text-fite-text">{{ $namaBa }}</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
                 <label for="hasil-ba" class="mt-4 block text-sm font-medium text-fite-text">Hasil sesuai berita acara <span class="text-[#DC3545]">*</span></label>
-                <select id="hasil-ba" wire:model="hasil" class="mt-1.5 h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus-visible:outline-2 focus-visible:outline-fite-primary">
+                <select id="hasil-ba" wire:model.live="hasil" class="mt-1.5 h-11 w-full rounded-lg border border-[#9AA3AF] bg-white px-3 text-sm text-fite-text focus-visible:outline-2 focus-visible:outline-fite-primary">
                     @foreach ($hasilOpsi as $opsi)
                         <option value="{{ $opsi->value }}">{{ $opsi->label() }}</option>
                     @endforeach
@@ -251,11 +249,11 @@
                 <div class="mt-3 flex items-center gap-3 rounded-lg border border-fite-border bg-white px-3.5 py-3">
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-medium text-fite-text">{{ $feedbackContoh ? $namaFeedbackContoh : $namaFeedback }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $feedbackContoh ? 'Berkas contoh (demo) · hasil pengisian template di luar sistem' : 'Berkas pilihan Anda · hasil pengisian template di luar sistem' }}</p>
+                        <p class="truncate text-sm font-medium text-fite-text">{{ $namaFeedback }}</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
-                <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, dosen lain dan mahasiswa kelompok dapat melihat berkas ini.</p>
+                <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, mahasiswa kelompok dapat melihat berkas ini. Dosen lain hanya melihat status kiriman.</p>
                 <div class="mt-4 flex justify-end gap-3 border-t border-fite-border pt-3.5">
                     <x-ui.button variant="secondary" wire:click="batalKonfirmasiFeedback">Batal</x-ui.button>
                     <x-ui.button wire:click="kirimFeedback" wire:loading.attr="disabled" wire:target="kirimFeedback">Kirim</x-ui.button>
@@ -272,8 +270,8 @@
                 <div class="mt-3 flex items-center gap-3 rounded-lg border border-fite-border bg-white px-3.5 py-3">
                     <img src="{{ $ikon('berkas') }}" alt="" class="size-5 shrink-0">
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-medium text-fite-text">{{ $berkasContoh ? $namaContoh : $namaBerkas }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $berkasContoh ? 'Berkas contoh (demo) · hasil pengisian template di luar sistem' : 'Berkas pilihan Anda · hasil pengisian template di luar sistem' }}</p>
+                        <p class="truncate text-sm font-medium text-fite-text">{{ $namaBerkas }}</p>
+                        <p class="text-xs text-fite-text-secondary">Tersimpan sebagai draf · Batal tidak menghapus draf</p>
                     </div>
                 </div>
                 <p class="mt-3 text-xs text-fite-text-secondary">Setelah dikirim, Pembimbing 2, Penguji 1, dan Penguji 2 dapat melihat berkas ini.</p>

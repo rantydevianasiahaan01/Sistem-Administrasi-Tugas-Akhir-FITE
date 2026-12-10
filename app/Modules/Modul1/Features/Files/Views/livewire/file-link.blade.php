@@ -4,7 +4,7 @@
         {{-- Figma K-01b / M-02: "Pratinjau" (ikon mata) membuka jendela pratinjau, "Unduh" mengunduh. --}}
         <button type="button" wire:click="open" wire:loading.attr="disabled"
                 class="inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-fite-primary hover:bg-fite-tint focus-visible:outline-2 focus-visible:outline-fite-primary">
-            <flux:icon.eye variant="outline" class="size-4" /> Pratinjau
+            <flux:icon.eye variant="outline" class="size-4" /> {{ $labelPratinjau }}
         </button>
         @if ($variant === 'tautan')
             <button type="button" wire:click="unduh" wire:loading.attr="disabled"

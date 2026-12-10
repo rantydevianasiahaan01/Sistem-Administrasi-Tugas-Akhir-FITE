@@ -126,13 +126,14 @@ it('menolak unggah dari dosen selain Ketua Sidang', function (): void {
     foreach (['supervisor_2', 'examiner_1', 'examiner_2'] as $peran) {
         $this->actingAs(sebagai($r, $peran));
 
+        // Ditolak sejak berkas dipilih (draf tidak dibuat), bukan baru saat Kirim.
         Livewire::test(ExamRoomPage::class, ['scheduleId' => $r['scheduleId']])
             ->set('berkas', pindaianHadir())
-            ->call('kirim')
             ->assertForbidden();
     }
 
-    expect(AttendanceSheet::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0);
+    expect(AttendanceSheet::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0)
+        ->and(DB::table('assessment_upload_drafts')->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(0);
 });
 
 it('menolak unggah setelah sidang ditutup', function (): void {

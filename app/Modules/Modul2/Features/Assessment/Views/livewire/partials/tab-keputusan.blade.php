@@ -150,9 +150,7 @@
                     <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $minutes['record']->version }} · {{ $minutes['uploaderName'] }} · {{ $waktu($minutes['record']->submittedAt) }}</p>
                 </div>
                 <span class="{{ $chip }} bg-[#F0FDF4] text-[#166534]">Terbaru</span>
-                <button type="button" wire:click="pratinjau({{ $minutes['record']->fileId }})" class="{{ $tautan }}">
-                    <img src="{{ $ikon('lihat') }}" alt="" class="size-5">{{ $isKetua ? 'Tinjau ulang' : 'Pratinjau' }}
-                </button>
+                <livewire:modul1-files::file-link :file-id="$minutes['record']->fileId" variant="tautan" :label-pratinjau="$isKetua ? 'Tinjau ulang' : 'Pratinjau'" :wire:key="'pratinjau-ba-'.$minutes['record']->fileId" />
             </div>
         @endif
 
@@ -162,17 +160,20 @@
                 @elseif ($kurangBa)
                     <div class="mt-3 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-3 text-[13px] text-[#92400E]">{{ $kurangBa }}</div>
                 @elseif ($adaBa)
+                    @if ($drafBa)
+                        @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafBa, 'jenis' => 'minutes'])
+                    @endif
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                         <label class="{{ $tombolGaris }}">
                             <img src="{{ $ikon('ulang') }}" alt="" class="size-5">Unggah ulang
                             <input type="file" wire:model="berkasBa" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                         </label>
-                        @if ($demo)
-                            <button type="button" wire:click="gunakanBaContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                        @endif
                         <span class="text-xs text-fite-text-secondary">Salah kirim? Unggah ulang; pihak lain melihat kiriman terbaru.</span>
                     </div>
                 @else
+                    @if ($drafBa)
+                        @include('modul2-assessment::livewire.partials.draf-unggahan', ['draf' => $drafBa, 'jenis' => 'minutes'])
+                    @endif
                     <div class="mt-3 flex min-h-[116px] flex-col items-center justify-center rounded-lg border border-dashed border-[#9AA3AF] bg-[#FAFBFD] px-3 py-4 text-center">
                         <p class="text-sm font-medium text-fite-text">Unggah berita acara yang sudah diisi</p>
                         <p class="text-xs text-fite-text-secondary">
@@ -184,9 +185,6 @@
                                 <img src="{{ $ikon('unggah') }}" alt="" class="size-5 brightness-0 invert">Pilih berkas
                                 <input type="file" wire:model="berkasBa" accept=".pdf,.jpg,.jpeg,.png" class="sr-only">
                             </label>
-                            @if ($demo)
-                                <button type="button" wire:click="gunakanBaContoh" class="{{ $tautan }}">Gunakan berkas contoh (demo)</button>
-                            @endif
                         </div>
                     </div>
                 @endif
@@ -247,9 +245,7 @@
         </table>
 
         <div class="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" wire:click="pratinjau({{ $minutes['record']->fileId }})" class="{{ $tombolGaris }} h-11 px-4 text-sm">
-                <img src="{{ $ikon('berkas') }}" alt="" class="size-5">Lihat berita acara
-            </button>
+            <livewire:modul1-files::file-link :file-id="$minutes['record']->fileId" :preview="true" label="Lihat berita acara" :wire:key="'lihat-ba-'.$minutes['record']->fileId" />
             @if (! $isKetua && ! $konfirmasiSaya && ! $room['closed'])
                 <button type="button" wire:click="konfirmasiBeritaAcara" wire:loading.attr="disabled" wire:target="konfirmasiBeritaAcara" class="{{ $tombolUtama }}">
                     <img src="{{ $ikon('centang') }}" alt="" class="size-5 brightness-0 invert">Konfirmasi berita acara

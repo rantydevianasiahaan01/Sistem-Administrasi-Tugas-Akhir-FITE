@@ -207,6 +207,31 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
             ->assertSee('Menunggu Koordinator');
     });
 
+    it('Tandai semua pratinjau menandai seluruh berkas tersedia dan mencatat audit trail seperti pratinjau biasa', function (): void {
+        $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
+        $pembimbing2 = akunUjiRuangBerkas(S::D2);
+
+        app(ExaminerAssignmentService::class)->assign(1, S::D3, S::D4, S::K1);
+        PengujiDitetapkan::selama(fn () => app(SubmissionService::class)->submit(1, S::STAGE_SEMPRO, $mhs, null));
+
+        $total = count(kunciBerkasSidang(S::D2));
+
+        $lw = Livewire::actingAs($pembimbing2)
+            ->test(ExamRoomPage::class, ['groupId' => 1])
+            ->set('simulasi', 'berkas')
+            ->assertSee('Tandai semua pratinjau')
+            ->call('bukaPratinjauBerkasSidang', kunciBerkasSidang(S::D2)[0])
+            ->call('tutupPratinjauBerkasSidang')
+            ->assertSee("1/{$total} dipratinjau")
+            ->call('tandaiSemuaPratinjau')
+            ->assertSee("{$total}/{$total} dipratinjau")
+            ->assertDontSee('Tandai semua pratinjau')
+            ->assertViewHas('status', fn (array $status): bool => ($status['berkas'] ?? null) === 'selesai');
+
+        // Satu entri per berkas (yang pertama tidak dicatat ulang).
+        expect(app(SubmissionStore::class)->examPreviewAuditLogs(1, S::STAGE_SEMPRO))->toHaveCount($total);
+    });
+
     it('menampilkan berkas yang diunggah mahasiswa saat pengajuan di samping dokumen Modul 1', function (): void {
         $mhs = akunUjiRuangBerkas(S::M1, AccountType::Student);
         $pembimbing2 = akunUjiRuangBerkas(S::D2);
