@@ -3,7 +3,7 @@
 Dokumen ini untuk anggota tim yang mengubah **tampilan** Modul 1 (dan memakai komponen bersama dari Modul 2).
 Pasangannya: [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) (warna, tipografi, pola tata letak),
 [COMPONENTS.md](COMPONENTS.md) (komponen siap pakai), [PAGES.md](PAGES.md) (peta halaman per peran),
-dan [ARCHITECTURE.md](ARCHITECTURE.md) (struktur modul dan batas fitur).
+dan [ARCHITECTURE.md](ARCHITECTURE.md) (struktur modul dan batas fitur). Sisi server: [BACKEND.md](BACKEND.md) dan [API.md](API.md).
 
 ## 1. Stack
 

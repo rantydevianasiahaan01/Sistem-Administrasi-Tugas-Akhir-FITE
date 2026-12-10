@@ -1,6 +1,6 @@
 # Arsitektur
 
-Ringkasan arsitektur repo untuk pengembang. Rancangan lengkap ada di [architect.md](architect.md); kontrak publik di [ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md](ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md); keputusan di [adr/](adr/).
+Ringkasan arsitektur repo untuk pengembang. Panduan kerja sehari-hari ada di [BACKEND.md](BACKEND.md) dan [FRONTEND.md](FRONTEND.md). Rancangan lengkap ada di [architect.md](architect.md); kontrak publik di [ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md](ref/Spesifikasi_Kontrak_Publik_Modul1_v1.0_30Nov.md); keputusan di [adr/](adr/).
 
 ## Bentuk sistem
 
@@ -67,7 +67,7 @@ Fitur di lapis lebih tinggi boleh memakai kontrak fitur lapis lebih rendah, tida
 
 ### Kepemilikan tabel
 
-Satu tabel satu pemilik (R10; Keputusan Struktur Repo §3.3, `architect.md` §5.2). Hanya fitur pemilik yang punya model Eloquent untuk tabelnya; fitur lain membaca lewat kontrak. Dicocokkan dengan model di `Features/*/Models` pada 7 Desember 2026.
+Satu tabel satu pemilik (R10; Keputusan Struktur Repo §3.3, `architect.md` §5.2). Hanya fitur pemilik yang punya model Eloquent untuk tabelnya; fitur lain membaca lewat kontrak. Dicocokkan dengan model di `Features/*/Models` pada 10 Desember 2026.
 
 | Fitur | Tabel | Status |
 |---|---|---|
@@ -81,10 +81,10 @@ Satu tabel satu pemilik (R10; Keputusan Struktur Repo §3.3, `architect.md` §5.
 | Grading | assessment_components, component_assessor_shares, grade_scales, result_classifications | Model ada |
 | Configuration | program_configurations, stages, stage_approval_steps, required_documents, form_templates | Model ada |
 | Registration | eligibility_requirements, ta_registrations, registration_requirement_items | Model ada |
-| Grouping | ta_groups, group_members, group_lecturers, group_change_requests | Model ada kecuali group_change_requests (M03-09, Should) |
-| Titles | title_proposals, title_change_requests, topics | Model title_proposals; dua lainnya Should (M03-08, M03-01) |
-| Guidance | guidance_schedules, minutes_of_meetings, mom_attendances, action_items, guidance_forms, google_calendar_tokens | Belum dibangun |
-| WeeklyReports | weekly_activity_reports, la_feedbacks | Belum dibangun |
+| Grouping | ta_groups, group_members, group_lecturers, group_change_requests, examiner_drafts | Model ada |
+| Titles | title_proposals, title_change_requests, topics | Model ada |
+| Guidance | guidance_schedules, minutes_of_meetings, mom_attendances, action_items, guidance_forms, google_calendar_tokens | Model ada kecuali google_calendar_tokens (sinkronisasi Google Calendar M04-11, Should, belum dibangun) |
+| WeeklyReports | weekly_activity_reports, la_feedbacks | Model ada |
 | Documents | document_submissions, document_reviews, similarity_checks | Model ada |
 | Readiness, Monitoring, Workspace, Dashboard | — (komposisi) | — |
 | `App\Shared` | cache, cache_locks, jobs, job_batches, failed_jobs | Infrastruktur |

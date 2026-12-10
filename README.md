@@ -67,6 +67,9 @@ Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_
 
 | Dokumen | Isi |
 |---|---|
+| [docs/BACKEND.md](docs/BACKEND.md) | Panduan backend: alur permintaan, aturan menulis Service, daftar fitur, `.env`, tes |
+| [docs/API.md](docs/API.md) | REST API `/api/v1`: autentikasi, format respons dan kesalahan, daftar endpoint |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | Panduan frontend; turunannya DESIGN-SYSTEM.md, COMPONENTS.md, PAGES.md |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur fitur, lapisan, aturan R1–R13, Livewire |
 | [docs/SCHEMA.md](docs/SCHEMA.md) | Database, konvensi, migrasi, indeks unik parsial |
 | [docs/adr/](docs/adr/) | Keputusan arsitektur |
