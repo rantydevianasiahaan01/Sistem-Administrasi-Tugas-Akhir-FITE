@@ -14,6 +14,10 @@
 @auth
     {{-- Lama sesi idle (menit) untuk peringatan sebelum sesi berakhir (NFR-08, resources/js/sesi.js). --}}
     <meta name="fite-sesi-menit" content="{{ (int) config('session.lifetime') }}">
+    {{-- Sumber angka lencana sidebar terbaru (resources/js/lencana-menu.js). --}}
+    @if (Route::has('m1.menu.badges'))
+        <meta name="menu-lencana-url" content="{{ route('m1.menu.badges') }}">
+    @endif
 @endauth
 
 @include('partials.tema')
