@@ -3,7 +3,7 @@
 
     $subTabs = [
         ['key' => 'siap', 'label' => 'Layak / Siap Maju'.($siapQueueCount > 0 ? " ({$siapQueueCount})" : '')],
-        ['key' => 'revisi', 'label' => 'Revisi'],
+        ['key' => 'revisi', 'label' => 'Revisi'.($revisiQueueCount > 0 ? " ({$revisiQueueCount})" : '')],
         ['key' => 'artefak', 'label' => 'Artefak Akhir'.($artifactQueueCount > 0 ? " ({$artifactQueueCount})" : '')],
     ];
 
@@ -112,6 +112,79 @@
     @if ($isArtifactView)
         {{-- Sub-tab Artefak Akhir pada tab Sidang TA-II (F11.2): antrean, riwayat, dan pemeriksaan berkas --}}
         @include('modul2-graduation::livewire.partials.supervisor-artifact-review')
+    @elseif ($activeTab === 'revisi')
+        {{-- Temuan demo 26: kelompok yang mengirim berkas revisi; Pratinjau membuka tab Revisi di Ruang Ujian kelompok itu. --}}
+        @php
+            $kartuRevisi = 'rounded-xl border border-fite-border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_2px_8px_rgba(16,24,40,0.04)] sm:p-6';
+            $statusRevisi = fn ($revisi) => match ($revisi->status->value) {
+                'completed' => ['Selesai', 'bg-[#F0FDF4] text-[#166534]'],
+                'returned' => ['Dikembalikan', 'bg-[#FEF2F2] text-[#991B1B]'],
+                default => ['Menunggu dosen lain', 'bg-[#F1F5F9] text-[#334155]'],
+            };
+            $tombolPratinjau = 'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-fite-primary bg-white px-3.5 text-xs font-semibold text-fite-primary transition-colors hover:bg-[#E6F0FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary';
+        @endphp
+
+        @foreach ([['Menunggu persetujuan', $queueSubtitle, $revisiMenunggu, 'Tidak ada revisi yang menunggu persetujuan Anda.'], ['Riwayat', 'Revisi kelompok pada kegiatan ini yang sudah Anda putuskan atau masih menunggu kiriman mahasiswa.', $revisiRiwayat, 'Belum ada riwayat.']] as [$judulKartu, $subjudul, $baris, $kosong])
+            <section class="{{ $kartuRevisi }}" wire:key="kartu-revisi-{{ $loop->index }}">
+                <h2 class="text-base font-semibold leading-6 text-fite-text">{{ $judulKartu }} · {{ $selectedStage->name }}</h2>
+                <p class="mt-0.5 text-xs leading-4 text-fite-text-secondary">{{ $subjudul }}</p>
+
+                <div class="mt-4 overflow-x-auto">
+                    <table class="w-full min-w-[680px] border-collapse text-left">
+                        <thead>
+                            <tr class="bg-[#F8FAFC]">
+                                <th class="px-4 py-3 text-xs font-medium text-fite-text-secondary">Kelompok</th>
+                                <th class="px-4 py-3 text-xs font-medium text-fite-text-secondary">Judul &amp; anggota</th>
+                                <th class="px-4 py-3 text-xs font-medium text-fite-text-secondary">Kegiatan</th>
+                                <th class="px-4 py-3 text-xs font-medium text-fite-text-secondary">Dikirim</th>
+                                <th class="px-4 py-3 text-right text-xs font-medium text-fite-text-secondary"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($baris as $row)
+                                <tr wire:key="revisi-{{ $loop->parent->index }}-{{ $row['revision']->id }}" class="border-t border-fite-border align-top">
+                                    <td class="px-4 py-4 text-sm font-semibold whitespace-nowrap text-fite-text">{{ $row['group']->officialCode }}</td>
+                                    <td class="px-4 py-4 text-sm text-fite-text">
+                                        <p class="leading-5">{{ $row['group']->currentTitle ?? 'Judul belum ditetapkan' }}</p>
+                                        <p class="mt-0.5 text-xs leading-4 text-fite-text-secondary">{{ collect($row['group']->members)->pluck('name')->implode(', ') }}</p>
+                                    </td>
+                                    <td class="px-4 py-4 text-sm text-fite-text">
+                                        Revisi
+                                        @unless ($row['menunggu'])
+                                            @php
+                                                [$labelStatus, $nadaStatus] = $statusRevisi($row['revision']);
+                                            @endphp
+                                            <span class="mt-1 flex"><span class="inline-flex h-6 items-center whitespace-nowrap rounded-xl px-2.5 text-xs font-medium {{ $nadaStatus }}">{{ $labelStatus }}</span></span>
+                                        @endunless
+                                    </td>
+                                    <td class="px-4 py-4 text-sm text-fite-text">
+                                        @if ($row['latest'])
+                                            {{ TanggalWib::tanggalWaktu($row['latest']->submittedAt) }}
+                                            <span class="block text-xs text-fite-text-secondary">Kiriman ke-{{ $row['latest']->version }}</span>
+                                        @else
+                                            <span class="text-fite-text-secondary">Belum ada kiriman</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-4 text-right whitespace-nowrap">
+                                        <a href="{{ route('m2.exam-room.show', ['schedule' => $row['scheduleId'], 'tab' => 'revisi']) }}" wire:navigate class="{{ $tombolPratinjau }}">
+                                            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Pratinjau</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr class="border-t border-fite-border">
+                                    <td colspan="5" class="px-4 py-8 text-center text-sm text-fite-text-secondary">{{ $kosong }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endforeach
     @elseif ($detailGroupId === null)
         @if ($activeTab === 'artefak')
             <div class="rounded-lg border border-[#C9DDF5] bg-[#E8F1FC] px-4 py-3 text-[13px] leading-5 text-[#004C99]">

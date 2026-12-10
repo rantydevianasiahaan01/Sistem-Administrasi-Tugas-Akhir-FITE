@@ -125,11 +125,11 @@ final class MenuBadgeCounter implements MenuBadgeSource
 
     /**
      * Sama dengan lencana tab halaman Persetujuan Kelompok 5: SubmissionService::supervisorPendingCount (PR #69)
-     * ditambah antrean artefak akhir Pembimbing 1 (F11.2).
+     * ditambah antrean artefak akhir Pembimbing 1 (F11.2) dan revisi yang menunggu keputusan dosen (temuan demo 26).
      */
     private function persetujuan(User $user): int
     {
-        $count = 0;
+        $count = $this->revisiDosen($user);
         foreach ([SubmissionService::class => 'supervisorPendingCount', SupervisorArtifactReview::class => 'pendingCountFor'] as $svc => $method) {
             try {
                 $count += class_exists($svc) ? (int) app($svc)->{$method}($user) : 0;
