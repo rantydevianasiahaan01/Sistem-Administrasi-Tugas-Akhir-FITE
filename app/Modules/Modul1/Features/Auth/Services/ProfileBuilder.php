@@ -18,13 +18,10 @@ use App\Shared\Navigation\Menu;
  *
  * Data lintas fitur hanya lewat kontrak publik (R2): prodi dari PeriodReader,
  * kelompok dari GroupAccessGate (implementasi asli fitur Grouping).
- * Menu "Anak Penguji" hanya muncul bila dosen punya penugasan penguji aktif.
+ * Menu "Anak Penguji" tampil untuk semua dosen (temuan demo M06); dosen tanpa penugasan melihat keadaan kosong.
  */
 final class ProfileBuilder
 {
-    // Menu sidebar mengarah ke halaman Anak Penguji Modul 2 (Figma M06 › Penguji 2).
-    private const EXAMINED_GROUPS_ROUTE = 'm2.examination.index';
-
     public function __construct(
         private readonly PeriodReader $periods,
         private readonly GroupAccessGate $groups,
@@ -50,7 +47,7 @@ final class ProfileBuilder
             'is_active' => (bool) $user->is_active,
             'must_change_password' => (bool) $user->must_change_password,
             'group' => $user->account_type === AccountType::Student ? $this->memberGroup($user->id, $summaries) : null,
-            'menus' => $this->menus($role, $this->isExaminer($user->id, $summaries)),
+            'menus' => $this->menus($role),
         ];
     }
 
@@ -92,20 +89,8 @@ final class ProfileBuilder
         return null;
     }
 
-    /** @param list<GroupSummary> $summaries */
-    private function isExaminer(int $userId, array $summaries): bool
-    {
-        foreach ($summaries as $g) {
-            if ($this->groups->isExaminer($g->id, $userId)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /** @return list<array{label: string, icon: string, route: string, available: bool}> */
-    private function menus(?string $role, bool $isExaminer): array
+    private function menus(?string $role): array
     {
         if ($role === null) {
             return [];
@@ -113,9 +98,6 @@ final class ProfileBuilder
 
         $menus = [];
         foreach (Menu::flatConfig($role) as $item) {
-            if ($item['route'] === self::EXAMINED_GROUPS_ROUTE && ! $isExaminer) {
-                continue;
-            }
             $menus[] = [
                 'label' => $item['label'],
                 'icon' => $item['icon'],

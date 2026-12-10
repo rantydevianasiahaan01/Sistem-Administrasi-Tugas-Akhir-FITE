@@ -205,9 +205,10 @@ describe('Anak penguji (FR-M03-13, baca saja)', function () {
         $this->deleteJson('/api/v1/lecturer/examined-groups')->assertStatus(405);
     });
 
-    it('menu Anak penguji hanya tampil bila ada penugasan aktif (sidebar dan GET /me)', function () {
+    it('menu Anak penguji tampil untuk semua dosen; isinya hanya kelompok dengan penugasan aktif (sidebar dan GET /me)', function () {
         $this->actingAs($this->d['Citra']);
-        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->not->toContain('m2.examination.index')->toContain('m1.lecturer.supervised');
+        // Temuan demo M06: menu tetap tampil walau belum menguji; halamannya menampilkan keadaan kosong.
+        expect(Menu::for('dosen')->flatMap(fn ($i) => [$i['route'] ?? null, ...collect($i['children'] ?? [])->pluck('route')]))->toContain('m2.examination.index')->toContain('m1.lecturer.supervised');
         $this->get('/anak-penguji')->assertOk()->assertSee('Belum ada kelompok yang diuji');
 
         $this->examiners->assign($this->g1, $this->d['Citra']->id, $this->d['Dewi']->id, $this->koor->id);
