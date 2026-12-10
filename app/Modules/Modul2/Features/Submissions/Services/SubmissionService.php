@@ -54,6 +54,7 @@ use App\Modules\Modul2\Features\Submissions\Data\SupervisorReviewFileRow;
 use App\Shared\Navigation\Menu;
 use DateTimeImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -1358,6 +1359,11 @@ final class SubmissionService
             return $override;
         }
 
+        $progress = $this->activeStageFromAssessments($group->id, $snapshot);
+        if ($progress !== null) {
+            return $progress;
+        }
+
         // Penguji ditetapkan sebelum Seminar Proposal, jadi adanya penguji saja tidak memajukan tahap.
         // Hanya kelompok yang di SampleData memang sudah di Sidang TA-II (TAIF-4) yang dimajukan.
         $hasExaminers = false;
@@ -1373,6 +1379,54 @@ final class SubmissionService
         }
 
         return $snapshot->stages[0]->id ?? SampleData::STAGE_SEMPRO;
+    }
+
+    /**
+     * Temuan demo 27: tahap aktif maju setelah tahap sebelumnya tuntas, yaitu hasil sidang Lulus Tanpa Perbaikan,
+     * atau Lulus Dengan Perbaikan dan revisinya sudah disetujui seluruh dosen. Tidak Lulus (ulang) dan revisi yang
+     * belum selesai menahan kelompok di tahap itu. Null bila belum ada tahap yang tuntas (pakai aturan bawaan).
+     */
+    private function activeStageFromAssessments(int $groupId, GroupConfigSnapshot $snapshot): ?int
+    {
+        if (config('modul1.contracts') === 'fake') {
+            return null;
+        }
+
+        $stages = $snapshot->stages;
+        usort($stages, static fn ($a, $b): int => $a->order <=> $b->order);
+        $stages = array_values(array_filter($stages, static fn ($s): bool => $s->isActive
+            && mb_strtolower(trim($s->name)) !== 'artefak akhir'));
+
+        $clearedAny = false;
+
+        try {
+            foreach ($stages as $stage) {
+                $result = DB::table('assessment_results as ar')
+                    ->join('assessment_schedules as sc', 'sc.id', '=', 'ar.assessment_schedule_id')
+                    ->join('assessment_submissions as su', 'su.id', '=', 'sc.assessment_submission_id')
+                    ->where('su.ta_group_id', $groupId)->where('su.stage_id', $stage->id)
+                    ->orderByDesc('ar.id')
+                    ->first(['ar.id', 'ar.outcome']);
+
+                $cleared = $result !== null && match ((string) $result->outcome) {
+                    'passed_without_revision' => true,
+                    'passed_with_revision' => DB::table('revisions')
+                        ->where('assessment_result_id', $result->id)->where('status', 'completed')->exists(),
+                    default => false,
+                };
+
+                if (! $cleared) {
+                    return $clearedAny ? $stage->id : null;
+                }
+
+                $clearedAny = true;
+            }
+        } catch (Throwable) {
+            return null;
+        }
+
+        // Semua tahap asesmen tuntas: tetap di tahap terakhir.
+        return $clearedAny ? ($stages[count($stages) - 1]->id ?? null) : null;
     }
 
     private function hasStageId(GroupConfigSnapshot $snapshot, int $stageId): bool

@@ -136,7 +136,7 @@
             <x-ui.empty-state
                 icon="clock"
                 :title="$selectedStage->name.' belum dibuka'"
-                description="Kegiatan berikutnya terbuka setelah kegiatan sebelumnya selesai. Saat ini hanya tahap aktif kelompok Anda yang dapat diajukan."
+                description="Kegiatan berikutnya terbuka setelah kegiatan sebelumnya selesai: hasil Lulus Tanpa Perbaikan, atau revisi yang sudah disetujui seluruh dosen. Saat ini hanya tahap aktif kelompok Anda yang dapat diajukan."
             >
                 <x-ui.button variant="secondary" wire:click="selectStage({{ $activeStage->id }})">
                     Buka Tahap Aktif ({{ $activeStage->name }})
