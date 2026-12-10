@@ -44,9 +44,7 @@
                 >
                     <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
                     <span x-show="!ciut" class="min-w-0 flex-1 truncate text-start">{{ $item['label'] }}</span>
-                    @if (($item['count'] ?? 0) > 0)
-                        <span x-show="!ciut" class="{{ $lencana }}" aria-label="{{ $item['count'] }} perlu tindakan">{{ $item['count'] }}</span>
-                    @endif
+                    <span x-show="!ciut" data-lencana="{{ \App\Shared\Navigation\Menu::lencanaKey($item) }}" @class([$lencana, 'hidden!' => ($item['count'] ?? 0) <= 0]) aria-label="{{ $item['count'] ?? 0 }} perlu tindakan">{{ $item['count'] ?? 0 }}</span>
                     <flux:icon.chevron-down x-show="!ciut" variant="micro" class="size-4 shrink-0 transition-transform" ::class="buka && 'rotate-180'" />
                 </button>
 
@@ -65,8 +63,8 @@
                         >
                             {{-- Label submenu boleh dua baris agar tidak terpotong (mis. "Pengajuan Seminar/Sidang" + lencana). --}}
                             <span class="min-w-0 flex-1 break-words">{{ $child['label'] }}</span>
-                            @if ($child['ready'] && ($child['count'] ?? 0) > 0)
-                                <span class="{{ $lencana }}" aria-label="{{ $child['count'] }} perlu tindakan">{{ $child['count'] }}</span>
+                            @if ($child['ready'])
+                                <span data-lencana="{{ \App\Shared\Navigation\Menu::lencanaKey($child) }}" @class([$lencana, 'hidden!' => ($child['count'] ?? 0) <= 0]) aria-label="{{ $child['count'] ?? 0 }} perlu tindakan">{{ $child['count'] ?? 0 }}</span>
                             @endif
                             @unless ($child['ready'])
                                 <flux:icon.lock-closed variant="micro" class="size-4 shrink-0" />
@@ -91,8 +89,8 @@
             >
                 <flux:icon :name="$item['icon']" variant="outline" class="size-5 shrink-0" />
                 <span x-show="!ciut" class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
-                @if ($item['ready'] && ($item['count'] ?? 0) > 0)
-                    <span x-show="!ciut" class="{{ $lencana }}" aria-label="{{ $item['count'] }} perlu tindakan">{{ $item['count'] }}</span>
+                @if ($item['ready'])
+                    <span x-show="!ciut" data-lencana="{{ \App\Shared\Navigation\Menu::lencanaKey($item) }}" @class([$lencana, 'hidden!' => ($item['count'] ?? 0) <= 0]) aria-label="{{ $item['count'] ?? 0 }} perlu tindakan">{{ $item['count'] ?? 0 }}</span>
                 @endif
                 @unless ($item['ready'])
                     <flux:icon.lock-closed x-show="!ciut" variant="micro" class="size-4 shrink-0" />

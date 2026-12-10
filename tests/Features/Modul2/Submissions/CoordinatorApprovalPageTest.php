@@ -20,6 +20,7 @@ use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Features\Modul2\Support\PengujiDitetapkan;
 use Tests\TestCase;
@@ -338,4 +339,37 @@ it('menu Seminar & Sidang dosen berurutan Ringkasan Asesmen, Persetujuan, Anak P
 
     expect(array_column($anak, 'label'))->toBe(['Ringkasan Asesmen', 'Persetujuan', 'Anak Penguji', 'Anak Bimbingan', 'Jadwal'])
         ->and(array_column($anak, 'route'))->not->toContain('m2.revisions.approvals');
+});
+
+describe('lencana sidebar langsung segar setelah aksi (temuan demo M06–M07)', function () {
+    it('endpoint /menu/lencana mengembalikan angka terbaru tanpa memuat ulang halaman', function () {
+        $this->withoutVite();
+        $koordinator = buatAkunUjiKoordinator(S::K1);
+        $this->withoutMiddleware(RoleMiddleware::class);
+
+        cache()->flush();
+        $awal = $this->actingAs($koordinator)->getJson(route('m1.menu.badges'))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        expect($awal->json())->toHaveKey('m2.submissions.queue', 0)->toHaveKey('m2.schedules.index');
+
+        // Pembimbing 1 menyetujui: lencana Approval Pengajuan langsung bertambah pada permintaan berikutnya.
+        ajukanSampaiKoordinator();
+        cache()->flush();
+        app()->forgetInstance(RequestMemo::class);
+        $sesudah = $this->actingAs($koordinator)->getJson(route('m1.menu.badges'))->assertOk()->json();
+        expect($sesudah)->toHaveKey('m2.submissions.queue', 1)
+            ->and($sesudah['grup:Seminar & Sidang'])->toBeGreaterThanOrEqual(1);
+    });
+
+    it('sidebar memasang penanda data-lencana dengan kunci yang sama dengan endpoint', function () {
+        $this->withoutVite();
+        $html = $this->actingAs(buatAkunUjiKoordinator(S::K1))->get(route('m2.submissions.queue'))->assertOk()->getContent();
+
+        expect($html)->toContain('data-lencana="m2.submissions.queue"')
+            ->toContain('data-lencana="grup:Seminar &amp; Sidang"')
+            ->toContain('name="menu-lencana-url"');
+    });
+
+    it('menolak tamu membuka /menu/lencana', function () {
+        $this->get(route('m1.menu.badges'))->assertRedirect('/login');
+    });
 });

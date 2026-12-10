@@ -77,6 +77,30 @@ final class Menu
             ->values();
     }
 
+    /** Kunci lencana di sidebar: rute untuk item biasa dan anak grup, "grup:<label>" untuk item grup. */
+    public static function lencanaKey(array $item): string
+    {
+        return ! empty($item['children']) ? 'grup:'.$item['label'] : (string) ($item['route'] ?? $item['label']);
+    }
+
+    /**
+     * Angka lencana terbaru per kunci (lihat lencanaKey), untuk menyegarkan sidebar tanpa memuat ulang halaman.
+     *
+     * @return array<string, int>
+     */
+    public static function lencana(string $role): array
+    {
+        $peta = [];
+        foreach (self::for($role) as $item) {
+            $peta[self::lencanaKey($item)] = (int) ($item['count'] ?? 0);
+            foreach ($item['children'] as $child) {
+                $peta[self::lencanaKey($child)] = $child['ready'] ? (int) ($child['count'] ?? 0) : 0;
+            }
+        }
+
+        return $peta;
+    }
+
     /** @return array<string, int> angka lencana menu peran ini (MenuBadgeSource), sekali per request */
     private static function badges(string $role): array
     {

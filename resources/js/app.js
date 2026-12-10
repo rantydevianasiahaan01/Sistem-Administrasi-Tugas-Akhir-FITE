@@ -5,3 +5,4 @@ import './pratinjau-docx';
 import './realtime';
 import './sesi';
 import './navigasi';
+import './lencana-menu';
