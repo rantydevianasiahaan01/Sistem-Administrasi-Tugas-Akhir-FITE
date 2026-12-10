@@ -57,13 +57,14 @@
                             @if ($child['ready']) wire:navigate @else aria-disabled="true" tabindex="-1" @endif
                             @if ($child['current']) aria-current="page" @endif
                             @class([
-                                'flex h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
+                                'flex min-h-9 items-center gap-2 rounded-lg px-3 py-2 text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
                                 $rowActive => $child['current'],
                                 $rowIdle => ! $child['current'] && $child['ready'],
                                 'pointer-events-none '.$rowLocked => ! $child['ready'],
                             ])
                         >
-                            <span class="min-w-0 flex-1 truncate">{{ $child['label'] }}</span>
+                            {{-- Label submenu boleh dua baris agar tidak terpotong (mis. "Pengajuan Seminar/Sidang" + lencana). --}}
+                            <span class="min-w-0 flex-1 break-words">{{ $child['label'] }}</span>
                             @if ($child['ready'] && ($child['count'] ?? 0) > 0)
                                 <span class="{{ $lencana }}" aria-label="{{ $child['count'] }} perlu tindakan">{{ $child['count'] }}</span>
                             @endif

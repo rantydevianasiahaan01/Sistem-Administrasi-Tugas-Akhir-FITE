@@ -7,6 +7,7 @@ use App\Contracts\Modul1\Fakes\SampleData as S;
 use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\Dashboard\Services\MenuBadgeCounter;
 use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
 use App\Modules\Modul2\Features\Submissions\Livewire\CoordinatorApprovalPage;
@@ -15,6 +16,7 @@ use App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionStore;
 use App\Shared\Providers\Modul1ContractFallbackProvider;
+use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -311,4 +313,29 @@ describe('daftar antrean, detail 7 berkas, setujui, tolak bercatatan, & riwayat'
             ->assertSee('Tidak ada pengajuan yang menunggu approval.')
             ->assertSee('Belum ada riwayat.');
     });
+});
+
+describe('lencana menu Approval Pengajuan (temuan demo M06, 10 Des 2026)', function () {
+    it('menampilkan jumlah pengajuan yang menunggu approval Koordinator TA', function () {
+        $koordinator = buatAkunUjiKoordinator(S::K1);
+        $hitung = fn (): ?int => app(MenuBadgeCounter::class)->counts($koordinator, 'koordinator')['approval'] ?? null;
+
+        expect(collect(config('modul1.menu.koordinator'))->firstWhere('label', 'Seminar & Sidang')['children'])
+            ->toContain(['label' => 'Approval Pengajuan', 'route' => 'm2.submissions.queue', 'badge' => 'approval']);
+
+        cache()->flush();
+        expect($hitung())->toBe(0);
+
+        ajukanSampaiKoordinator();
+        cache()->flush();
+        app()->forgetInstance(RequestMemo::class);
+        expect($hitung())->toBe(1);
+    });
+});
+
+it('menu Seminar & Sidang dosen berurutan Ringkasan Asesmen, Persetujuan, Anak Penguji, Anak Bimbingan, Jadwal', function () {
+    $anak = collect(config('modul1.menu.dosen'))->firstWhere('label', 'Seminar & Sidang')['children'];
+
+    expect(array_column($anak, 'label'))->toBe(['Ringkasan Asesmen', 'Persetujuan', 'Anak Penguji', 'Anak Bimbingan', 'Jadwal'])
+        ->and(array_column($anak, 'route'))->not->toContain('m2.revisions.approvals');
 });

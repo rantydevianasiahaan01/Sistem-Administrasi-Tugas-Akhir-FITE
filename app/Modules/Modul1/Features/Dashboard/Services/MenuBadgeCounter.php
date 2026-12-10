@@ -19,6 +19,7 @@ use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
 use App\Modules\Modul2\Features\Scheduling\Services\BaafScheduleService;
 use App\Modules\Modul2\Features\Scheduling\Services\CoordinatorScheduleService;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService;
 use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use App\Shared\Navigation\MenuBadgeSource;
 use App\Shared\Support\DataVersion;
@@ -83,7 +84,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
     {
         try {
             return match ($role) {
-                'koordinator' => $this->coordinator($user) + ['penjadwalan' => $this->penjadwalan($user)],
+                'koordinator' => $this->coordinator($user) + ['approval' => $this->approval($user), 'penjadwalan' => $this->penjadwalan($user)],
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
@@ -141,6 +142,17 @@ final class MenuBadgeCounter implements MenuBadgeSource
     }
 
     /** Sama dengan tab halaman Penjadwalan Kelompok 5 (M07): total antrean "Perlu dijadwalkan". */
+    /** Pengajuan seminar/sidang yang menunggu approval Koordinator TA (menu Approval Pengajuan, Kelompok 5 F06). */
+    private function approval(User $user): int
+    {
+        $svc = CoordinatorApprovalService::class;
+        try {
+            return class_exists($svc) ? count(app($svc)->pendingItems($user)) : 0;
+        } catch (Throwable) {
+            return 0;
+        }
+    }
+
     private function penjadwalan(User $user): int
     {
         $svc = CoordinatorScheduleService::class;
