@@ -170,12 +170,19 @@ final class Menu
     /** Pengguna masuk ke minimal satu kelompok TA (kontrak publik Groups). Dihitung sekali per request. */
     public static function sudahBerkelompok(): bool
     {
-        static $cache = [];
         $id = (int) auth()->id();
         if ($id === 0) {
             return false;
         }
 
-        return $cache[$id] ??= app(GroupAccessGate::class)->summariesFor($id) !== [];
+        // Disimpan pada atribut request (bukan variabel static) agar tidak terbawa ke request lain
+        // dalam proses yang sama (mis. antar-tes ketika id pengguna dipakai ulang setelah rollback).
+        $attributes = request()->attributes;
+        $key = "menu.sudah_berkelompok.{$id}";
+        if (! $attributes->has($key)) {
+            $attributes->set($key, app(GroupAccessGate::class)->summariesFor($id) !== []);
+        }
+
+        return (bool) $attributes->get($key);
     }
 }
