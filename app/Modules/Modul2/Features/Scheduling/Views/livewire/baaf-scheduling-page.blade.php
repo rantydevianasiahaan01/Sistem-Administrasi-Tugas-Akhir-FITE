@@ -297,11 +297,63 @@
                         <x-ui.button icon="arrow-path" wire:click="bukaModalPerbarui" wire:loading.attr="disabled" wire:target="bukaModalPerbarui">Perbarui ruang &amp; tautan</x-ui.button>
                         <p class="mt-2 text-xs text-fite-text-secondary">Peserta menerima notifikasi perubahan.</p>
                     @else
-                        <x-ui.button icon="paper-airplane" wire:click="publikasikan" wire:loading.attr="disabled" wire:target="publikasikan">Simpan &amp; publikasikan jadwal</x-ui.button>
+                        <x-ui.button icon="paper-airplane" wire:click="bukaModalPublikasi" wire:loading.attr="disabled" wire:target="bukaModalPublikasi">Simpan &amp; publikasikan jadwal</x-ui.button>
                         <p class="mt-2 text-xs text-fite-text-secondary">Undangan dikirim ke mahasiswa, pembimbing, dan penguji saat jadwal dipublikasikan.</p>
                     @endif
                 </div>
             </section>
+
+            {{-- Modal konfirmasi "Publikasikan jadwal?" --}}
+            @if (! $isUpdate && $modalPublikasi)
+                <div
+                    class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+                    x-data
+                    x-on:keydown.escape.window="$wire.tutupModalPublikasi()"
+                    wire:click.self="tutupModalPublikasi"
+                >
+                    <div role="dialog" aria-modal="true" aria-labelledby="judul-modal-publikasi" class="max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-xl bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+                        <h3 id="judul-modal-publikasi" class="text-lg font-semibold leading-7 text-fite-text">Publikasikan jadwal?</h3>
+                        <p class="mt-1 text-sm text-fite-text-secondary">Periksa kembali jadwal sebelum undangan dikirim.</p>
+
+                        <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Kelompok TA</dt>
+                                <dd class="mt-0.5 text-sm leading-5 text-fite-text"><strong class="font-semibold">{{ $detail->groupCode }}</strong> · {{ $detail->title }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Kegiatan</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $detail->stageName }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-fite-text-secondary">Tanggal</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $detail->examDateLabel() }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-fite-text-secondary">Jam</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $detail->timeLabel() }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Ruang</dt>
+                                <dd class="mt-0.5 text-sm font-medium text-fite-text">{{ $selectedRoomName ?? '—' }}</dd>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <dt class="text-xs text-fite-text-secondary">Tautan Zoom</dt>
+                                <dd class="mt-0.5 break-all text-sm font-medium text-fite-text">{{ trim($tautanZoom) }}</dd>
+                            </div>
+                        </dl>
+
+                        <p class="mt-4 text-xs text-fite-text-secondary">Undangan dikirim ke mahasiswa, pembimbing, dan penguji.</p>
+
+                        <div class="mt-5 flex flex-col-reverse gap-2.5 border-t border-fite-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
+                            <x-ui.button variant="outline" class="w-full sm:w-auto" wire:click="tutupModalPublikasi">Batal</x-ui.button>
+                            <x-ui.button class="w-full sm:w-auto" wire:click="publikasikan" wire:loading.attr="disabled" wire:target="publikasikan">
+                                <span wire:loading.remove wire:target="publikasikan">Ya, publikasikan</span>
+                                <span wire:loading wire:target="publikasikan">Menyimpan...</span>
+                            </x-ui.button>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             {{-- Modal konfirmasi "Perbarui ruang & tautan?" --}}
             @if ($isUpdate && $modalPerbarui)

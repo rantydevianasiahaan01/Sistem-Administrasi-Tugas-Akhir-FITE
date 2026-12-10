@@ -47,6 +47,8 @@ final class CoordinatorSchedulingPage extends Component
 
     public bool $modalUbah = false;
 
+    public bool $modalTetapkan = false;
+
     public ?string $pesanSukses = null;
 
     public ?string $pesanGalat = null;
@@ -137,7 +139,23 @@ final class CoordinatorSchedulingPage extends Component
         }
     }
 
-    /** Mode penetapan awal: simpan jadwal lalu teruskan ke BAAF. */
+    /** Mode penetapan awal: periksa slot lalu buka modal konfirmasi "Tetapkan jadwal?". */
+    public function bukaModalTetapkan(): void
+    {
+        $this->resetErrorBag();
+        $this->pesanGalat = null;
+
+        if ($this->detailId !== null && $this->validSlot()) {
+            $this->modalTetapkan = true;
+        }
+    }
+
+    public function tutupModalTetapkan(): void
+    {
+        $this->modalTetapkan = false;
+    }
+
+    /** Mode penetapan awal (dari modal konfirmasi): simpan jadwal lalu teruskan ke BAAF. */
     public function tetapkanJadwal(CoordinatorScheduleService $service): void
     {
         if ($this->detailId === null) {
@@ -146,6 +164,7 @@ final class CoordinatorSchedulingPage extends Component
 
         $this->resetErrorBag();
         $this->pesanGalat = null;
+        $this->modalTetapkan = false;
 
         if ($this->isSimulation()) {
             if ($this->validSlot()) {
@@ -363,6 +382,7 @@ final class CoordinatorSchedulingPage extends Component
     private function resetDetailState(): void
     {
         $this->modalUbah = false;
+        $this->modalTetapkan = false;
         $this->alasan = '';
         $this->pesanGalat = null;
         $this->tanggal = '';

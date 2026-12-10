@@ -98,10 +98,6 @@ final class SchedulingStatusPresenter
 
         return [
             ...$entries,
-            new SubmissionHistoryEntry(1, 'Sistem', '', 'Dosen penguji dari Modul 1', 'info', $at($s['approved']), self::examinerNote(
-                StudentScheduleService::SAMPLE_EXAMINER_1,
-                StudentScheduleService::SAMPLE_EXAMINER_2,
-            )),
             new SubmissionHistoryEntry(1, 'Koordinator', '', 'Approval akhir', 'success', $at($s['approved'])),
             new SubmissionHistoryEntry(1, 'Pembimbing', '', 'Menyetujui Layak/Siap Maju', 'success', $at($s['supervisor']), 'Proposal layak maju sesuai hasil bimbingan.'),
             new SubmissionHistoryEntry(1, 'Mahasiswa', '', 'Mengajukan '.$s['name'], 'info', $at($s['submitted']), 'Berkas siap untuk diajukan'),
@@ -115,27 +111,14 @@ final class SchedulingStatusPresenter
     }
 
     /**
-     * Melengkapi riwayat asli dengan entri M07: penarikan dosen penguji dari Modul 1 (sesaat setelah
-     * approval akhir) dan penetapan jadwal oleh Koordinator TA. Terbaru di atas.
+     * Melengkapi riwayat asli dengan entri M07: penetapan jadwal oleh Koordinator TA. Terbaru di atas.
+     * Dosen penguji tidak dicatat sebagai riwayat: penugasan dilakukan di Modul 1, bukan langkah pengajuan.
      *
      * @param  list<SubmissionHistoryEntry>  $history
      * @return list<SubmissionHistoryEntry>
      */
     public function augmentHistory(array $history, AssessmentSubmissionRecord $submission, SchedulingProgress $progress, ?string $examiner1, ?string $examiner2): array
     {
-        $approvedAt = null;
-        foreach ($history as $entry) {
-            if ($entry->stepLabel === 'Koordinator TA' && ($approvedAt === null || $entry->occurredAt > $approvedAt)) {
-                $approvedAt = $entry->occurredAt;
-            }
-        }
-        $approvedAt ??= $history[0]->occurredAt ?? $submission->submittedAt;
-
-        if ($examiner1 !== null || $examiner2 !== null) {
-            // +1 detik agar urutan tampil di atas entri approval akhir pada menit yang sama.
-            $history[] = new SubmissionHistoryEntry($submission->cycle, 'Sistem', '', 'Dosen penguji dari Modul 1', 'info', $approvedAt->modify('+1 second'), self::examinerNote($examiner1, $examiner2));
-        }
-
         if ($progress->timeSetAt !== null) {
             $history[] = new SubmissionHistoryEntry($submission->cycle, 'Koordinator', 'Koordinator TA', 'Menetapkan jadwal', 'info', $progress->timeSetAt->toDateTimeImmutable(), $progress->scheduleLabel());
         }
@@ -143,23 +126,5 @@ final class SchedulingStatusPresenter
         usort($history, static fn (SubmissionHistoryEntry $a, SubmissionHistoryEntry $b): int => $b->occurredAt <=> $a->occurredAt);
 
         return $history;
-    }
-
-    /** "Penguji 1 (Ketua Penguji): Samuel Pardede · Penguji 2: Jaya Santoso · ditetapkan Koordinator di Modul 1" */
-    public static function examinerNote(?string $examiner1, ?string $examiner2): string
-    {
-        return 'Penguji 1 (Ketua Penguji): '.self::shortName($examiner1)
-            .' · Penguji 2: '.self::shortName($examiner2)
-            .' · ditetapkan Koordinator di Modul 1';
-    }
-
-    /** Nama tanpa gelar di belakang koma ("Samuel Pardede, S.T., M.Kom." → "Samuel Pardede"). */
-    private static function shortName(?string $name): string
-    {
-        if ($name === null || trim($name) === '') {
-            return '—';
-        }
-
-        return trim(explode(',', $name)[0]);
     }
 }

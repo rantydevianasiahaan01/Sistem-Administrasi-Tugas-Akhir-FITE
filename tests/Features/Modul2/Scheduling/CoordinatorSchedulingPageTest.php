@@ -349,6 +349,39 @@ describe('penetapan tanggal & jam awal', function () {
         expect(app(CoordinatorScheduleService::class)->pendingCount($k['coordinator']))->toBe(0);
     });
 
+    it('meminta konfirmasi dengan ringkasan jadwal sebelum diteruskan ke BAAF', function () {
+        $k = penjadwalanKoordinator(['TAIF-1' => ['stage' => 'sempro']]);
+        $submissionId = $k['submissions']['TAIF-1'];
+
+        $halaman = Livewire::actingAs($k['coordinator'])
+            ->test(CoordinatorSchedulingPage::class)
+            ->call('bukaDetail', $submissionId)
+            ->set('tanggal', '')
+            ->call('bukaModalTetapkan')
+            ->assertHasErrors(['tanggal'])
+            ->assertSet('modalTetapkan', false)
+            ->set('tanggal', '2027-01-11')
+            ->set('jamMulai', '10:00')
+            ->set('jamSelesai', '12:00')
+            ->call('bukaModalTetapkan')
+            ->assertHasNoErrors()
+            ->assertSet('modalTetapkan', true)
+            ->assertSee('Tetapkan jadwal?')
+            ->assertSee('Senin, 11 Januari 2027')
+            ->assertSee('10.00–12.00 WIB')
+            ->call('tutupModalTetapkan')
+            ->assertSet('modalTetapkan', false);
+
+        expect(DB::table('assessment_schedules')->where('assessment_submission_id', $submissionId)->exists())->toBeFalse();
+
+        $halaman->call('bukaModalTetapkan')
+            ->call('tetapkanJadwal')
+            ->assertSet('modalTetapkan', false)
+            ->assertSee('Jadwal TAIF-1 ditetapkan dan diteruskan ke BAAF untuk ruang dan tautan Zoom.');
+
+        expect(DB::table('assessment_schedules')->where('assessment_submission_id', $submissionId)->exists())->toBeTrue();
+    });
+
     it('memvalidasi tanggal wajib dan jam selesai setelah jam mulai', function () {
         $k = penjadwalanKoordinator(['TAIF-1' => ['stage' => 'sempro']]);
 
