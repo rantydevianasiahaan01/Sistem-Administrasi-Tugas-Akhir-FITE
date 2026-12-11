@@ -41,7 +41,7 @@ use Throwable;
  * - Kirim   : baris graduation_letters dibuat (surat terbit); sejak itu menu Kelulusan & Surat mahasiswa terbuka.
  *             STMS memakai assessment_result Sidang TA-II, SKL memakai final_grade TA-II mahasiswa (kontrak skema M11).
  * - Selesai : bila seluruh STMS dan SKL anggota terkirim, SKL kelompok ditandai is_yudisium_ready ("Siap yudisium")
- *             dan judul serta abstrak dicatat ke repository_entries (Arsip Digital).
+ *             dan judul serta abstrak dicatat ke repository_entries (Repositori TA, F11.5).
  *
  * graduation_letters tidak punya kolom status kirim, sehingga baris hanya dibuat saat Kirim; berkas yang belum
  * dikirim cukup tersimpan sebagai berkas kelompok. Nomor surat (mis. 112/STMS/FITE/VII/2027) diberikan berurutan
@@ -204,7 +204,7 @@ final class LetterIssuance
         $this->drafts = [];
     }
 
-    /** Siap yudisium: tandai SKL kelompok dan catat ke Arsip Digital (repository_entries). */
+    /** Siap yudisium: tandai SKL kelompok dan catat judul & abstrak ke repository_entries (F11.5). */
     private function finalize(LetterGroup $group): void
     {
         $summary = $this->gate->summary($group->groupId);

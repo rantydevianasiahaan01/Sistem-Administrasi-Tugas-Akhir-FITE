@@ -37,12 +37,12 @@ it('halaman 404 dan 403 memakai tampilan bermerek', function () {
         ->get('/nilai-akhir')->assertForbidden()->assertSee('Akses ditolak');
 });
 
-it('menu samping hanya menyorot satu anak: /kelulusan/arsip tidak ikut menyorot Verifikasi Artefak (9 Des 2026)', function () {
-    $html = $this->actingAs(Seed::user(AccountType::Baaf))->get('/kelulusan/arsip')->assertOk()->getContent();
+it('menu samping hanya menyorot satu anak: /kelulusan/surat tidak ikut menyorot Verifikasi Artefak (9 Des 2026)', function () {
+    $html = $this->actingAs(Seed::user(AccountType::Baaf))->get('/kelulusan/surat')->assertOk()->getContent();
 
     preg_match_all('/<a[^>]*aria-current="page"[^>]*>\s*(?:<[^>]+>\s*)*([^<]+)/', $html, $m);
     $aktif = array_map('trim', $m[1]);
-    expect($aktif)->toContain('Arsip Digital')->not->toContain('Verifikasi Artefak');
+    expect($aktif)->toContain('Penerbitan Surat')->not->toContain('Verifikasi Artefak');
 });
 
 it('menu akun punya pilihan warna bilah atas (Biru, Merah, Hitam, Hijau, Ungu) seperti CIS (9 Des 2026)', function () {
