@@ -1,6 +1,6 @@
 {{-- Ruangan (Figma "PERUBAHAN · HTML v6" B09): kolom Nama, kapasitas angka saja, tanpa kotak cari. --}}
 <div class="space-y-6">
-    <x-ui.page-header title="Ruangan" description="Ruangan untuk jadwal seminar dan sidang (dipakai Modul 2).">
+    <x-ui.page-header title="Ruangan" description="Daftar ruangan yang dapat dipilih saat menjadwalkan seminar dan sidang Tugas Akhir.">
         @unless ($showForm)
             <x-ui.button wire:loading.attr="disabled" wire:target="create" wire:click="create">+ Tambah ruangan</x-ui.button>
         @endunless
@@ -34,7 +34,7 @@
         :headers="['Nama', 'Lokasi', 'Kapasitas', 'Status', '']"
         :empty="$rooms->isEmpty()"
         empty-title="Belum ada ruangan"
-        empty-description="Tambahkan ruangan yang dipakai untuk seminar dan sidang."
+        empty-description="Tambahkan ruangan agar dapat dipilih saat menjadwalkan seminar dan sidang."
     >
         @foreach ($rooms as $room)
             <tr wire:key="room-{{ $room->id }}">
