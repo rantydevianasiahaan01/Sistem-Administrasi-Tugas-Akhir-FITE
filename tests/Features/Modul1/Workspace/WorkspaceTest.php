@@ -6,6 +6,9 @@ declare(strict_types=1);
 // dengan alasan, isi untuk penguji dibatasi (AC5), GET /me/group, halaman /kelompok/{group}.
 // Acuan: Route API v3 §4.1, §7.1, halaman web M03.
 
+use App\Contracts\Modul2\Assessment\AssessmentPhase;
+use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
+use App\Contracts\Modul2\Assessment\StageAssessmentStatus;
 use App\Models\AccountType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -239,4 +242,59 @@ describe('GET /me/group dan halaman web', function () {
 
         expect($menu['available'])->toBeTrue();
     });
+});
+
+it('mahasiswa (HTML v6): submenu Kelompok TA di sidebar, judul memuat tab aktif, Kesiapan maju menampilkan 4 kegiatan (12 Des 2026)', function () {
+    approveTitle($this);
+    $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+    // Sebelum pembimbing dipublikasikan: Ringkasan & Usulan Judul terbuka, tab tahap c tergembok di submenu.
+    expect($html)->toContain('href="'.route('m1.groups.title', ['group' => $this->group]).'"')
+        ->not->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"');
+
+    publishGroup($this);
+    $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+    expect($html)->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"')
+        ->toContain(' · Ringkasan</span>')
+        ->toContain('Fase aktif:')
+        ->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I')->toContain('Seminar Hasil')->toContain('Sidang TA-II')
+        ->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus');
+
+    // API /me tetap memuat satu tujuan "Kelompok TA" (rute m1.kelompok.index), bukan tab per kelompok.
+    Sanctum::actingAs($this->mhs[0], ['modul1:*']);
+    $routes = collect($this->getJson('/api/v1/me')->assertOk()->json('data.menus'))->pluck('route');
+    expect($routes)->toContain('m1.kelompok.index')->not->toContain('m1.groups.workspace');
+});
+
+it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di Modul 2, bukan sekadar siap maju; tab LA Mingguan dihapus (12 Des 2026)', function () {
+    // Snapshot konfigurasi diambil saat kelompok dibentuk: tambahkan Sidang TA-I dulu, lalu bentuk kelompok baru (mhs[2]).
+    Seed::stage($this->if, $this->period, 'Sidang TA-I', 2, 'ta_1');
+    Sanctum::actingAs($this->koor, ['modul1:*']);
+    $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$this->mhs[2]->id]])->assertCreated()->json('data.id');
+    $this->mhs[0] = $this->mhs[2]; // approveTitle() mengajukan judul atas nama mhs[0]
+    approveTitle($this);
+    publishGroup($this);
+
+    // Modul 2 belum melaporkan apa pun (fallback kosong): Seminar Proposal tetap aktif, Sidang TA-I tergembok.
+    $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+    expect($html)->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus')
+        ->not->toContain('Sidang TA-I · aktif')->not->toContain('LA Mingguan');
+
+    // Seminar Proposal selesai (lulus, revisi tuntas) → Sidang TA-I menjadi kegiatan aktif.
+    $selesai = new StageAssessmentStatus($this->group, $this->sempro, AssessmentPhase::Completed, null, 'Lulus');
+    app()->instance(AssessmentStatusProvider::class, new class($selesai) implements AssessmentStatusProvider
+    {
+        public function __construct(private $s) {}
+
+        public function forGroup(int $groupId): array
+        {
+            return [$this->s];
+        }
+
+        public function forGroups(array $groupIds): array
+        {
+            return [$this->s->groupId => [$this->s]];
+        }
+    });
+    $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+    expect($html)->toContain('Sidang TA-I · aktif')->toContain('Seminar Hasil terbuka setelah Sidang TA-I dinyatakan lulus');
 });

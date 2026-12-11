@@ -1,7 +1,7 @@
 {{--
     Kepala + tab Ruang Kelompok (HTML v6 PageRoom R-01..R-09): kode kelompok, tahap, peran, judul, anggota, pembimbing,
-    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Pengajuan Perubahan (v6: Kesiapan maju
-    tampil di Ringkasan dan Dokumen; LA Mingguan dipertahankan sebagai tab karena Pembimbing 1 menyetujui LA di sini). Dipakai SEMUA halaman ruang
+    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · Dokumen · Pengajuan Perubahan (v6: Kesiapan maju
+    tampil di Ringkasan dan Dokumen; tab LA Mingguan dihapus 12 Des 2026, halamannya tetap ada). Dipakai SEMUA halaman ruang
     kelompok agar kepala dan tab sama di mana pun (11 Des 2026). active="" bila halaman tidak punya tab sendiri.
     Tab yang route-nya belum terdaftar tidak ditampilkan; tab tahap c terkunci sebelum pembimbing dipublikasikan.
 
@@ -23,7 +23,6 @@
         'ringkasan' => ['Ringkasan', 'm1.groups.workspace', false, true],
         'usulan' => ['Usulan Judul', 'm1.groups.title', false, $canTitle],
         'bimbingan' => ['Bimbingan & MoM', 'm1.groups.sessions', true, true],
-        'la' => ['LA Mingguan', 'm1.groups.weekly-reports', true, true],
         'dokumen' => ['Dokumen', 'm1.groups.documents', true, true],
         'pengajuan' => ['Pengajuan Perubahan', 'm1.groups.changes', true, true],
     ], fn ($t) => $t[3] && Route::has($t[1]));
@@ -39,14 +38,23 @@
         $counts += array_filter([
             'bimbingan' => app()->bound(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)
                 ? app(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)->pendingFor($actor) : 0,
-            'la' => app()->bound(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)
-                ? app(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)->pendingFor($actor) : 0,
         ]);
     }
 @endphp
 
+@php
+    // HTML v6 (mahasiswa): di desktop tab sudah ada di submenu sidebar "Kelompok TA", jadi tab halaman disembunyikan dan
+    // nama tab aktif ditulis di judul ("Kelompok TA · TAIF-1 · Ringkasan"). Sidebar diciutkan / layar kecil → tab tampil lagi.
+    $lewatSidebar = $actor->ctx === 'student' && isset($tabs[$active]);
+@endphp
 <div class="space-y-5">
-    <x-ui.page-header :title="'Kelompok TA · '.$group->name" />
+    @if ($lewatSidebar)
+        <x-ui.page-header :title="'Kelompok TA · '.$group->name">
+            <x-slot:subjudul><span class="hidden font-normal text-fite-text-secondary lg:inline" x-bind:class="ciut && 'lg:hidden!'"> · {{ $tabs[$active][0] }}</span></x-slot:subjudul>
+        </x-ui.page-header>
+    @else
+        <x-ui.page-header :title="'Kelompok TA · '.$group->name" />
+    @endif
 
     <section class="flex flex-col justify-between gap-4 rounded-xl border border-fite-border bg-white p-5 shadow-fite-card md:flex-row md:items-start">
         <div class="min-w-0">
@@ -75,7 +83,8 @@
         </div>
     </section>
 
-    <nav class="flex gap-1 overflow-x-auto border-b border-fite-border" role="tablist" aria-label="Ruang kelompok">
+    <nav @class(['flex gap-1 overflow-x-auto border-b border-fite-border', 'lg:hidden' => $lewatSidebar]) @if ($lewatSidebar) x-bind:class="ciut && 'lg:flex!'" @endif
+         role="tablist" aria-label="Ruang kelompok">
         @foreach ($tabs as $key => [$label, $route, $stageC])
             @if ($stageC && ! $pub)
                 <span class="-mb-px flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm text-fite-muted"

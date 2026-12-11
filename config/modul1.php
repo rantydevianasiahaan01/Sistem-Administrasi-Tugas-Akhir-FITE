@@ -86,7 +86,16 @@ return [
         'mahasiswa' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Pendaftaran TA', 'icon' => 'document-text', 'route' => 'm1.registration.form', 'badge' => 'pendaftaran'],
-            ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'requires' => 'kelompok'],
+            // HTML v6: Kelompok TA punya submenu = tab ruang kelompok (x-modul1.ruang-kelompok). 'route' grup tetap
+            // m1.kelompok.index untuk API /me; 'ruang' = rute butuh {group} kelompok mahasiswa; 'tahap_c' = terkunci
+            // sampai pembimbing dipublikasikan. 'active' = grup tetap terbuka di halaman ruang kelompok lain.
+            ['label' => 'Kelompok TA', 'icon' => 'users', 'route' => 'm1.kelompok.index', 'active' => ['m1.kelompok.*', 'm1.groups.*'], 'children' => [
+                ['label' => 'Ringkasan', 'route' => 'm1.groups.workspace', 'requires' => 'kelompok', 'ruang' => true],
+                ['label' => 'Usulan Judul', 'route' => 'm1.groups.title', 'requires' => 'kelompok', 'ruang' => true],
+                ['label' => 'Bimbingan & MoM', 'route' => 'm1.groups.sessions', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
+                ['label' => 'Dokumen', 'route' => 'm1.groups.documents', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
+                ['label' => 'Pengajuan Perubahan', 'route' => 'm1.groups.changes', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
+            ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview', 'requires' => 'kelompok'],
                 // Halaman asli Kelompok 5 (PR #56, F06.1): /pengajuan-seminar-sidang.

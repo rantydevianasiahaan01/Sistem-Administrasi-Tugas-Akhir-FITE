@@ -6,11 +6,11 @@
         <x-ui.button icon="plus">Tambah akun</x-ui.button>
     </x-ui.page-header>
 --}}
-@props(['title', 'description' => null])
+@props(['title', 'description' => null, 'subjudul' => null])
 
 <div {{ $attributes->class('mb-6 flex flex-col gap-4 border-b border-fite-border pb-5 sm:flex-row sm:items-start sm:justify-between') }}>
     <div class="min-w-0 space-y-1.5">
-        <h1 class="text-[22px] font-semibold leading-[27px] tracking-[-0.22px] text-fite-text">{{ $title }}</h1>
+        <h1 class="text-[22px] font-semibold leading-[27px] tracking-[-0.22px] text-fite-text">{{ $title }}{{ $subjudul ?? '' }}</h1>
         @if ($description)
             <p class="text-[13px] leading-4 text-fite-text-secondary">{{ $description }}</p>
         @endif

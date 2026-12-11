@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Navigation;
 
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Models\AccountType;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -49,7 +50,10 @@ final class Menu
                         $children = array_map(fn ($c) => ['current' => $c['current'] && request()->routeIs($c['route'])] + $c, $children);
                     }
                     // Grup tetap aktif bila halaman anaknya sedang dibuka, walau anak itu tampil tergembok.
-                    $current = collect($children)->contains('current', true);
+                    // 'active' => pola rute: grup ikut terbuka di halaman lain miliknya yang tidak punya submenu sendiri
+                    // (mis. halaman ruang kelompok di luar tab).
+                    $current = collect($children)->contains('current', true)
+                        || (isset($item['active']) && $children[0]['ready'] && request()->routeIs(...(array) $item['active']));
                     // 'lock' => kunci lencana: anak tampil redup + gembok selama sumber lencana memberi angka > 0
                     // (mis. Kelulusan & Surat sebelum surat terbit). Rute tetap terdaftar dan menampilkan halaman terkuncinya.
                     $children = array_map(fn ($c) => isset($c['lock']) && $c['ready'] && ($badges[$c['lock']] ?? 0) > 0
@@ -134,7 +138,15 @@ final class Menu
         $flat = [];
         foreach (config("modul1.menu.$role", []) as $item) {
             if (! empty($item['children'])) {
+                // Grup yang punya rute sendiri (Kelompok TA mahasiswa) tetap satu tujuan; anak 'ruang' butuh {group}
+                // sehingga tidak dapat dijadikan tujuan datar.
+                if (isset($item['route'])) {
+                    $flat[] = ['label' => $item['label'], 'icon' => $item['icon'] ?? 'folder', 'route' => $item['route']];
+                }
                 foreach ($item['children'] as $child) {
+                    if (! empty($child['ruang'])) {
+                        continue;
+                    }
                     $flat[] = ['label' => $child['label'], 'icon' => $item['icon'] ?? 'folder', 'route' => $child['route']];
                 }
 
@@ -157,11 +169,25 @@ final class Menu
 
         $ready = Route::has($item['route']);
 
+        // Submenu Kelompok TA mahasiswa (HTML v6): tab ruang kelompoknya sendiri. 'tahap_c' terkunci sampai
+        // pembimbing dipublikasikan, sama seperti tab di halaman (x-modul1.ruang-kelompok).
+        if (! empty($item['ruang'])) {
+            $group = self::kelompokMahasiswa();
+            if (! $ready || $group === null || (! empty($item['tahap_c']) && ! $group->supervisorsPublished)) {
+                return $item + ['href' => '#', 'ready' => false, 'current' => false];
+            }
+
+            return $item + [
+                'href' => route($item['route'], ['group' => $group->id]),
+                'ready' => true,
+                'current' => request()->routeIs($item['route'], $item['route'].'.*'),
+            ];
+        }
+
         // "Kelompok TA" mahasiswa langsung ke ruang kelompoknya: tanpa redirect /kelompok-saya,
         // sehingga pindah halaman tetap lewat wire:navigate (tidak memuat ulang seluruh halaman).
         if ($ready && $item['route'] === 'm1.kelompok.index' && Route::has('m1.groups.workspace')) {
-            $groups = auth()->user()?->account_type === AccountType::Student ? app(GroupAccessGate::class)->summariesFor((int) auth()->id()) : [];
-            $group = collect($groups)->sortByDesc(fn ($g) => $g->periodId)->first();
+            $group = self::kelompokMahasiswa();
             if ($group !== null) {
                 return $item + [
                     'href' => route('m1.groups.workspace', ['group' => $group->id]),
@@ -179,6 +205,19 @@ final class Menu
                 str_replace('.index', '.*', $item['route']),
             ),
         ];
+    }
+
+    /** Kelompok TA terbaru mahasiswa yang login (null bila bukan mahasiswa / belum berkelompok). Dihitung sekali per request. */
+    private static function kelompokMahasiswa(): ?GroupSummary
+    {
+        $key = 'menu.kelompok.'.(int) auth()->id();
+        $attrs = request()->attributes;
+        if (! $attrs->has($key)) {
+            $groups = auth()->user()?->account_type === AccountType::Student ? app(GroupAccessGate::class)->summariesFor((int) auth()->id()) : [];
+            $attrs->set($key, collect($groups)->sortByDesc(fn ($g) => $g->periodId)->first());
+        }
+
+        return $attrs->get($key);
     }
 
     /** Inisial nama untuk avatar ("Nadia Siregar" → "NS"). */
