@@ -333,7 +333,7 @@ it('Beranda Pembimbing Utama menampilkan MoM yang menunggu persetujuannya; Pembi
     app(MeetingMinuteService::class)->submit(bimActor($this, $this->mhs1), bimMomData($this, bimSesi($this)), bimPdf());
 
     $this->actingAs($this->p1)->get('/dashboard')->assertOk()
-        ->assertSee('Perlu persetujuan Anda')->assertSee('Tinjau 1 MoM')->assertSee('1 dokumen menunggu');
+        ->assertSee('Perlu persetujuan Anda')->assertSee('Tinjau 1 MoM')->assertSee('1 MoM menunggu');
     $this->actingAs($this->p2)->get('/dashboard')->assertOk()
         ->assertDontSee('Perlu persetujuan Anda')->assertDontSee('Tinjau 1 MoM');
 });
