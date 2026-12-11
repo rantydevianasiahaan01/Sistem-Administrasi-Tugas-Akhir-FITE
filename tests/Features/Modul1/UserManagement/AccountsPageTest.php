@@ -94,7 +94,7 @@ it('satu akun Koordinator aktif per prodi', function () {
 it('tampilan sesuai Figma B02: judul Akun Pengguna, tanpa tab Pemegang akun Koordinator, ubah lewat modal', function () {
     $this->actingAs($this->baaf);
     $this->get('/kelola-akun')->assertOk()
-        ->assertSee('Akun Pengguna')->assertSee('Impor akun dari Excel')->assertSee('Akun dinonaktifkan, tidak dihapus.')
+        ->assertSee('Akun Pengguna')->assertSee('Impor Akun')->assertSee('Akun yang dinonaktifkan tidak dihapus')
         ->assertDontSee('Pemegang akun Koordinator');
 
     $mhs = Seed::user(AccountType::Student, $this->if);

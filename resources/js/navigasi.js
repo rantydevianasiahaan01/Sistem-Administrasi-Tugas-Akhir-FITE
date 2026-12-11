@@ -25,7 +25,7 @@ const bukanNavigasi = (a) => {
     if (url.pathname === location.pathname && url.hash) return true; // jangkar di halaman yang sama
     // Berkas, API, keluar, dan halaman tamu memuat ulang biasa.
     return /\/(api|berkas|files|storage|unduh|pratinjau|logout|login|keluar|livewire|prototipe)(\/|$)|\.(pdf|docx?|xlsx?|csv|zip|png|jpe?g)$/i.test(url.pathname)
-        || /\/(unduh|pratinjau|download|preview|ekspor|export|template)(\/|$|\?)/i.test(url.pathname);
+        || /\/(unduh|pratinjau|download|preview|ekspor|export|template[a-z-]*)(\/|$|\?)/i.test(url.pathname); // juga /template-impor
 };
 
 // ---------- 2. Indikator pindah halaman ----------

@@ -223,23 +223,50 @@ final class UserImportService
      */
     public function takeCredentials(UserImport $import): string
     {
-        return DB::transaction(function () use ($import): string {
+        return $this->consumeCredentials($import, fn (array $rows): string => $this->writer->write(
+            ['Username', 'Nama', 'Kata sandi awal'],
+            array_map(fn (array $r) => [$r['username'], $r['name'], $r['password']], $rows),
+            'Kata Sandi Awal',
+        ));
+    }
+
+    /**
+     * Kata sandi awal tiap akun hasil impor untuk ditampilkan SEKALI di layar setelah konfirmasi.
+     * Sama seperti unduhan (AC5): setelah dibaca, berkas terenkripsinya dihapus dan tidak dapat ditampilkan/diunduh lagi.
+     *
+     * @return list<array{username:string, name:string, password:string}>
+     *
+     * @throws GoneHttpException sudah pernah ditampilkan/diunduh
+     */
+    public function revealCredentials(UserImport $import): array
+    {
+        return $this->consumeCredentials($import, fn (array $rows): array => $rows);
+    }
+
+    /**
+     * Membuka daftar kata sandi terenkripsi tepat satu kali: $use dijalankan dulu, baru berkasnya dihapus
+     * dan impor ditandai, sehingga kegagalan $use tidak menghilangkan kata sandi.
+     *
+     * @template T
+     *
+     * @param  callable(list<array{username:string, name:string, password:string}>): T  $use
+     * @return T
+     */
+    private function consumeCredentials(UserImport $import, callable $use): mixed
+    {
+        return DB::transaction(function () use ($import, $use) {
             /** @var UserImport $locked */
             $locked = UserImport::query()->lockForUpdate()->findOrFail($import->id);
             $disk = Storage::disk('local');
             $path = $this->credentialsPath($locked);
 
             if ($locked->credentials_downloaded_at !== null || ! $disk->exists($path)) {
-                throw new GoneHttpException('Daftar kata sandi awal sudah diunduh dan tidak dapat ditampilkan ulang.');
+                throw new GoneHttpException('Daftar kata sandi awal sudah ditampilkan/diunduh dan tidak dapat ditampilkan ulang.');
             }
 
             /** @var list<array{username:string, name:string, password:string}> $rows */
             $rows = json_decode(Crypt::decryptString($disk->get($path)), true, 512, JSON_THROW_ON_ERROR);
-            $xlsx = $this->writer->write(
-                ['Username', 'Nama', 'Kata sandi awal'],
-                array_map(fn (array $r) => [$r['username'], $r['name'], $r['password']], $rows),
-                'Kata Sandi Awal',
-            );
+            $result = $use($rows);
 
             $disk->delete($path);
             $locked->forceFill([
@@ -247,7 +274,7 @@ final class UserImportService
                 'credentials_purged_at' => CarbonImmutable::now(),
             ])->save();
 
-            return $xlsx;
+            return $result;
         });
     }
 
@@ -256,7 +283,7 @@ final class UserImportService
      *
      * @param  list<array{row:int, values:array<string,string>}>  $rows
      * @return list<array{row:int, values:array<string,string>, username:string, name:string, role:?string, role_label:string,
-     *     program:string, class:string, status:string, reasons:list<string>, record:?array<string,mixed>}>
+     *     program:string, class:string, status:string, reasons:list<string>, fields:list<string>, record:?array<string,mixed>}>
      */
     private function preview(array $rows): array
     {
@@ -294,40 +321,55 @@ final class UserImportService
             $class = $pick($v, 'kelas');
             $role = AccountRole::fromText($roleText);
             $reasons = [];
+            $bad = []; // kolom yang perlu diperbaiki (disorot di draf)
             $status = 'ok';
 
             if ($username === '') {
-                $reasons[] = 'NIM/NIP wajib diisi.';
+                $reasons[] = 'NIM/NIP belum diisi.';
+                $bad[] = 'username';
             } elseif (! preg_match('/^[A-Za-z0-9._-]{3,30}$/', $username)) {
-                $reasons[] = 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.';
+                $reasons[] = "NIM/NIP \"{$username}\" tidak valid. Gunakan 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.";
+                $bad[] = 'username';
             } elseif (isset($existing[$username])) {
                 $status = 'exists';
-                $reasons[] = "Sudah terdaftar sebagai akun {$existing[$username]} — dilewati, tidak ditimpa.";
+                $reasons[] = "NIM/NIP sudah terdaftar sebagai akun {$existing[$username]}. Akun lama tidak diubah.";
             } elseif (isset($seen[mb_strtolower($username)])) {
                 $status = 'exists';
-                $reasons[] = "NIM/NIP ganda di berkas (sama dengan baris {$seen[mb_strtolower($username)]}) — dilewati.";
+                $reasons[] = "NIM/NIP sama dengan baris {$seen[mb_strtolower($username)]} di berkas ini. Hanya baris pertama yang dipakai.";
             }
             if ($name === '') {
-                $reasons[] = 'Nama wajib diisi.';
+                $reasons[] = 'Nama belum diisi.';
+                $bad[] = 'name';
             } elseif (mb_strlen($name) > 150) {
-                $reasons[] = 'Nama maksimal 150 karakter.';
+                $reasons[] = 'Nama terlalu panjang (maks. 150 karakter).';
+                $bad[] = 'name';
             }
             if ($role === null) {
-                $reasons[] = 'Peran harus Mahasiswa, Dosen, atau Koordinator TA.';
+                $reasons[] = $roleText === ''
+                    ? 'Peran belum diisi. Isi Mahasiswa, Dosen, atau Koordinator TA.'
+                    : "Peran \"{$roleText}\" tidak dikenal. Isi Mahasiswa, Dosen, atau Koordinator TA.";
+                $bad[] = 'role';
             } elseif (! in_array($role, AccountRole::IMPORTABLE, true)) {
-                $reasons[] = 'Akun BAAF tidak dibuat lewat impor.';
+                $reasons[] = 'Akun BAAF tidak dapat dibuat lewat impor. Isi Mahasiswa, Dosen, atau Koordinator TA.';
+                $bad[] = 'role';
             }
-            if ($code === '' || ! isset($programs[$code])) {
-                $reasons[] = 'Prodi tidak dikenal (contoh: S1IF, S1SI, S1TE).';
+            if ($code === '') {
+                $reasons[] = 'Prodi belum diisi. Isi kode prodi, mis. S1IF.';
+                $bad[] = 'program';
+            } elseif (! isset($programs[$code])) {
+                $reasons[] = "Prodi \"{$code}\" tidak dikenal. Isi kode prodi, mis. S1IF, S1SI, atau S1TE.";
+                $bad[] = 'program';
             } elseif ($role === 'koordinator') {
                 if (isset($coordinatorPrograms[$programs[$code]])) {
-                    $reasons[] = "Prodi {$code} sudah punya akun Koordinator TA aktif (satu per prodi).";
+                    $reasons[] = "Prodi {$code} sudah punya akun Koordinator TA aktif. Satu prodi hanya boleh satu.";
+                    $bad[] = 'program';
                 } elseif ($reasons === []) {
                     $coordinatorPrograms[$programs[$code]] = true;
                 }
             }
             if (mb_strlen($class) > 20) {
-                $reasons[] = 'Kelas maksimal 20 karakter.';
+                $reasons[] = 'Kelas terlalu panjang (maks. 20 karakter).';
+                $bad[] = 'class';
             }
             if ($username !== '' && ! isset($seen[mb_strtolower($username)])) {
                 $seen[mb_strtolower($username)] = $r['row']; // ganda di berkas: tanpa beda huruf besar/kecil
@@ -344,7 +386,7 @@ final class UserImportService
             $out[] = [
                 'row' => $r['row'], 'values' => $v, 'username' => $username, 'name' => $name, 'role' => $role,
                 'role_label' => $role !== null ? AccountRole::OPTIONS[$role]['label'] : ($roleText !== '' ? $roleText : '—'),
-                'program' => $code, 'class' => $class, 'status' => $status, 'reasons' => $reasons,
+                'program' => $code, 'class' => $class, 'status' => $status, 'reasons' => $reasons, 'fields' => $bad,
                 'record' => $status === 'ok' ? [
                     'username' => $username, 'name' => $name, 'role' => $role, 'type' => AccountRole::type($role),
                     'study_program_id' => $programs[$code],

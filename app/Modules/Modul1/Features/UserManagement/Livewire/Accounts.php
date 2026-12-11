@@ -11,6 +11,7 @@ use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Modules\Modul1\Features\UserManagement\Services\UserImportService;
+use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +22,13 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 
 /**
  * Akun Pengguna (BAAF, FR-M00-03; Figma B02 + modal B02_02).
  * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, reset kata sandi. Akun BAAF sendiri hanya bisa direset.
- * Tab Impor: unggah .xlsx/.csv → draf pratinjau → konfirmasi; riwayat impor beserta akun yang dibuat.
+ * Tab Impor Akun: unggah .xlsx/.csv → draf pratinjau → konfirmasi; riwayat impor beserta akun yang dibuat.
  */
 final class Accounts extends Component
 {
@@ -75,8 +78,16 @@ final class Accounts extends Component
 
     public ?int $historyOpen = null;
 
-    /** @var array{title: string, username: string, password: string}|null tampil sekali */
+    /** @var array{title: string, name: string, username: string, password: string}|null tampil sekali */
     public ?array $credential = null;
+
+    /**
+     * Kata sandi awal tiap akun hasil impor, tampil sekali setelah konfirmasi. Tidak ikut ditutup closePanels:
+     * hanya hilang lewat tombol "Sudah dicatat", karena tidak dapat ditampilkan ulang.
+     *
+     * @var list<array{username: string, name: string, password: string, role: string, program: string, class: string}>|null
+     */
+    public ?array $importCredentials = null;
 
     public ?string $notice = null;
 
@@ -94,6 +105,12 @@ final class Accounts extends Component
         if (in_array($field, ['search', 'role', 'program', 'status'], true)) {
             $this->resetPage();
         }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'role', 'program', 'status']);
+        $this->resetPage();
     }
 
     public function create(): void
@@ -154,8 +171,8 @@ final class Accounts extends Component
 
                 return;
             }
-            $this->credential = ['title' => 'Akun dibuat', 'username' => $created->user->username, 'password' => $created->plainPassword];
-            $this->notice = "Akun {$created->user->name} dibuat sebagai ".AccountRole::label($created->user).'. Serahkan kata sandi awal secara langsung; pengguna wajib menggantinya saat login pertama.';
+            $this->credential = ['title' => 'Akun dibuat', 'name' => $created->user->name, 'username' => $created->user->username, 'password' => $created->plainPassword];
+            $this->notice = "Akun {$created->user->name} dibuat sebagai ".AccountRole::label($created->user).'.';
         } else {
             $user = $this->target($this->editingId);
             $this->validate([
@@ -220,8 +237,8 @@ final class Accounts extends Component
         ], ['identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.']);
 
         $plain = $accounts->resetPassword($user, $this->actor(), $this->identityType);
-        $this->credential = ['title' => 'Kata sandi direset', 'username' => $user->username, 'password' => $plain];
-        $this->notice = "Kata sandi {$user->name} direset. Semua sesinya diakhiri; pengguna wajib menggantinya saat login.";
+        $this->credential = ['title' => 'Kata sandi direset', 'name' => $user->name, 'username' => $user->username, 'password' => $plain];
+        $this->notice = "Kata sandi {$user->name} direset dan semua sesi loginnya diakhiri.";
         $this->closePanels(keepCredential: true);
     }
 
@@ -248,8 +265,11 @@ final class Accounts extends Component
         }
         $this->importId = $draft->id;
         $this->importFile = null;
-        $ready = $draft->total_rows - $draft->failed_count;
-        $this->notice = "Draf impor disimpan: {$ready} akun siap dibuat dari {$draft->total_rows} baris. Periksa lalu konfirmasi.";
+        $rows = collect($draft->preview_rows ?? []);
+        $ready = $rows->where('status', 'ok')->count();
+        $this->notice = "Draf impor dibuat dari {$draft->total_rows} baris: {$ready} siap dibuat, "
+            .$rows->where('status', 'exists')->count().' dilewati, '.$rows->where('status', 'error')->count().' perlu diperbaiki. '
+            .($ready > 0 ? "Periksa draf, lalu tekan Buat {$ready} akun." : 'Perbaiki berkas Excel, lalu unggah ulang.');
     }
 
     /** Langkah 2 impor: buat akun dari baris yang siap. */
@@ -266,7 +286,55 @@ final class Accounts extends Component
             return;
         }
         $this->historyOpen = $import->id;
-        $this->notice = "Impor selesai: {$import->success_count} akun dibuat, {$import->failed_count} baris dilewati. Unduh kata sandi awal sekarang (hanya sekali).";
+        $this->importCredentials = null;
+        if ($import->success_count > 0) {
+            try {
+                // Lengkapi tiap kata sandi dengan peran, prodi, dan kelas dari baris draf agar hasil siap dibagikan.
+                $rows = collect($import->preview_rows ?? [])->where('status', 'ok')->keyBy('username');
+                $this->importCredentials = array_map(fn (array $c) => $c + [
+                    'role' => $rows[$c['username']]['role_label'] ?? '',
+                    'program' => $rows[$c['username']]['program'] ?? '',
+                    'class' => $rows[$c['username']]['class'] ?? '',
+                ], $imports->revealCredentials($import));
+            } catch (GoneHttpException) {
+                // Sudah ditampilkan/diunduh di tempat lain: tidak ada yang bisa ditampilkan lagi.
+            }
+        }
+        $this->notice = "Impor selesai: {$import->success_count} akun dibuat, {$import->failed_count} baris dilewati."
+            .($this->importCredentials ? ' Unduh hasil impor (.xlsx) berisi kata sandi awal tiap akun sebelum menutupnya: hanya tersedia sekali.' : '');
+    }
+
+    /**
+     * Hasil impor sebagai Excel: NIM/NIP, nama, peran, prodi, kelas, dan kata sandi awal tiap akun yang dibuat.
+     * Dibuat dari daftar yang sedang tampil (tidak disimpan di server); setelah "Sudah dicatat" tidak dapat diunduh lagi.
+     */
+    public function downloadImportResult(SpreadsheetWriter $writer): ?StreamedResponse
+    {
+        Gate::authorize('import', User::class);
+        if (! $this->importCredentials) {
+            $this->problem = 'Hasil impor sudah ditutup; kata sandi awal tidak dapat diunduh lagi. Gunakan Reset kata sandi bila perlu.';
+
+            return null;
+        }
+        $path = $writer->write(
+            ['NIM/NIP', 'Nama', 'Peran', 'Prodi', 'Kelas', 'Kata sandi awal', 'Keterangan'],
+            array_map(fn (array $c) => [$c['username'], $c['name'], $c['role'] ?? '', $c['program'] ?? '', $c['class'] ?? '', $c['password'],
+                'Wajib diganti saat login pertama'], $this->importCredentials),
+            'Hasil Impor Akun',
+        );
+        $content = (string) file_get_contents($path);
+        @unlink($path);
+
+        return response()->streamDownload(fn () => print ($content), 'hasil-impor-akun-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** Tutup daftar kata sandi awal impor; setelah ini tidak dapat ditampilkan lagi. */
+    public function dismissImportCredentials(): void
+    {
+        $this->importCredentials = null;
     }
 
     public function cancelImport(UserImportService $imports): void
@@ -357,7 +425,7 @@ final class Accounts extends Component
     protected function messages(): array
     {
         return [
-            'username.regex' => 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'username.regex' => ':Attribute harus 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
             'formProgram.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
         ];
     }
@@ -365,6 +433,9 @@ final class Accounts extends Component
     /** @return array<string, string> */
     private function attributesLabels(): array
     {
-        return ['name' => 'nama', 'username' => 'NIM/NIP', 'formRole' => 'peran', 'formProgram' => 'prodi', 'formClass' => 'kelas'];
+        // Sama dengan label kolom di form: NIM (mahasiswa), NIP (dosen), nama pengguna (Koordinator TA / BAAF).
+        $username = ['mahasiswa' => 'NIM', 'dosen' => 'NIP'][$this->formRole] ?? 'nama pengguna';
+
+        return ['name' => 'nama', 'username' => $username, 'formRole' => 'peran', 'formProgram' => 'prodi', 'formClass' => 'kelas'];
     }
 }

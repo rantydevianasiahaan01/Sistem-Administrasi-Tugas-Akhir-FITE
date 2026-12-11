@@ -10,8 +10,11 @@ use App\Models\User;
 use App\Modules\Modul1\Features\UserManagement\Livewire\Accounts;
 use App\Modules\Modul1\Features\UserManagement\Models\UserImport;
 use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
+use App\Shared\Spreadsheet\SpreadsheetReader;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
 
@@ -78,12 +81,33 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
         ['0309198812', 'Pak Joko', 'Dosen Penguji', 'S1IF', ''],    // siap sebagai Dosen (S1IF = IF)
         ['11s20002', 'Ganda file', 'Mahasiswa', 'IF', ''],          // ganda di berkas → dilewati
         ['baaf.x', 'BAAF', 'BAAF', 'IF', ''],                       // bermasalah: BAAF tidak lewat impor
-    ]))->call('startImport')->assertHasNoErrors()->assertSee('Draf impor')->assertSee('3 siap dibuat')->assertSee('Impor 3 akun');
+    ]))->call('startImport')->assertHasNoErrors()->assertSee('Draf impor')->assertSee('3 siap dibuat')->assertSee('Buat 3 akun');
 
     $draft = UserImport::query()->latest('id')->first();
     expect($draft->status)->toBe('draft')->and(User::query()->where('username', '11s20002')->exists())->toBeFalse();
 
-    $page->call('confirmImport')->assertSee('3 akun dibuat');
+    $page->call('confirmImport')->assertSee('3 akun dibuat')->assertSee('Kata sandi awal · 3 akun dibuat')->assertSee('••••••••••');
+    // Kata sandi tiap akun tampil sekali: cocok dengan hash, berkas terenkripsi langsung dihapus, tidak bisa diunduh lagi.
+    $sandi = collect($page->get('importCredentials'))->keyBy('username');
+    expect($sandi->keys()->all())->toBe(['11S20002', '0309198811', '0309198812'])
+        ->and(Hash::check($sandi['11S20002']['password'], User::query()->where('username', '11S20002')->value('password')))->toBeTrue()
+        ->and($draft->refresh()->credentials_downloaded_at)->not->toBeNull()
+        ->and(Storage::disk('local')->exists("user-imports/{$draft->id}/credentials.enc"))->toBeFalse();
+    // Hasil impor dapat diunduh sebagai .xlsx: tiap akun lengkap dengan peran, prodi, kelas, dan kata sandi awal.
+    $page->call('downloadImportResult')->assertFileDownloaded();
+    $xlsx = tempnam(sys_get_temp_dir(), 'hasil');
+    file_put_contents($xlsx, base64_decode($page->effects['download']['content']));
+    $hasil = collect((new SpreadsheetReader)->read($xlsx, 'xlsx'))->pluck('values')->keyBy('nim_nip');
+    @unlink($xlsx);
+    expect($hasil->keys()->all())->toBe(['11S20002', '0309198811', '0309198812'])
+        ->and($hasil['11S20002'])->toMatchArray(['nama' => 'Rachel', 'peran' => 'Mahasiswa', 'prodi' => 'IF', 'kelas' => '13IF1',
+            'kata_sandi_awal' => $sandi['11S20002']['password']])
+        ->and($hasil['0309198812']['peran'])->toBe('Dosen');
+
+    $page->assertSee($sandi['0309198811']['password'])->assertSee('Kata sandi diserahkan')
+        ->call('dismissImportCredentials')->assertDontSee($sandi['0309198811']['password'])
+        ->call('downloadImportResult')->assertSee('tidak dapat diunduh lagi');
+    $this->get(route('m1.akun.import-credentials', $draft->id))->assertStatus(410);
     expect($lama->refresh()->name)->toBe('Nama Asli')
         ->and(User::query()->where('username', '11s20001')->count())->toBe(1)
         ->and(User::query()->where('username', '0309198812')->sole()->account_type)->toBe(AccountType::Lecturer)
@@ -91,11 +115,11 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
 
     // Impor ulang berkas yang sama: semuanya sudah terdaftar, tidak ada akun ganda.
     Livewire::test(Accounts::class)->set('tab', 'impor')->set('importFile', berkasAkun([['11s20002', 'Lagi', 'Mahasiswa', 'IF', '']]))
-        ->call('startImport')->assertSee('0 siap dibuat')->assertSee('Sudah terdaftar sebagai akun 11S20002');
+        ->call('startImport')->assertSee('0 siap dibuat')->assertSee('NIM/NIP sudah terdaftar sebagai akun 11S20002');
     expect(User::query()->where('username', '11S20002')->count())->toBe(1);
 
-    Livewire::test(Accounts::class)->set('tab', 'impor')->assertSee('Riwayat impor')->assertSee('3 dibuat')
-        ->call('toggleHistory', $draft->id)->assertSee('11S20002 · Rachel');
+    Livewire::test(Accounts::class)->set('tab', 'impor')->assertSee('Riwayat impor')->assertSeeText('3 dibuat')
+        ->call('toggleHistory', $draft->id)->assertSee('Akun dibuat')->assertSee('Rachel')->assertSee('Baris 2');
 });
 
 it('draf dapat dibatalkan tanpa membuat akun; template .csv mengikuti kolom daftar akun', function () {
@@ -106,6 +130,12 @@ it('draf dapat dibatalkan tanpa membuat akun; template .csv mengikuti kolom daft
 
     $csv = $this->get(route('m1.akun.import-template', ['format' => 'csv']))->assertOk()->streamedContent();
     expect($csv)->toContain('NIM/NIP,Nama,Peran,Prodi,Kelas')->toContain('Dosen')->not->toContain('Dosen Penguji');
+
+    $this->get(route('m1.akun.import-template'))->assertOk()->assertDownload('template-impor-pengguna.xlsx');
+    // Tombol template berupa unduhan biasa, bukan pindah halaman Livewire.navigate (hasilnya berkas rusak/halaman kosong).
+    $html = Livewire::test(Accounts::class)->set('tab', 'impor')->html();
+    expect($html)->toMatch('/href="[^"]*template-impor"[^>]*\sdownload/')
+        ->toMatch('/href="[^"]*template-impor\?format=csv"[^>]*\sdownload/');
 });
 
 it('impor Koordinator TA: hanya satu aktif per prodi', function () {
@@ -115,7 +145,7 @@ it('impor Koordinator TA: hanya satu aktif per prodi', function () {
         ['koor.if2', 'Koor IF Kedua', 'Koordinator TA', 'IF', ''],   // IF sudah punya
         ['koor.te', 'Koor TE', 'Koordinator TA', 'TE', ''],          // siap
         ['koor.te2', 'Koor TE Ganda', 'Koordinator TA', 'TE', ''],   // ganda di berkas
-    ]))->call('startImport')->assertSee('1 siap dibuat')->assertSee('sudah punya akun Koordinator TA aktif');
+    ]))->call('startImport')->assertSee('1 siap dibuat')->assertSee('sudah punya akun Koordinator TA aktif. Satu prodi hanya boleh satu.');
 });
 
 it('NIM disimpan persis seperti diketik (11S24028) dan login harus sama persis (revisi 9 Des 2026)', function () {
@@ -159,4 +189,13 @@ it('Daftar akun menampilkan akun terbaru di urutan teratas (9 Des 2026)', functi
             expect($posisiBaru)->toBeLessThan($posisi);
         }
     }
+});
+
+it('Daftar Akun: Hapus filter, reset kata sandi lewat modal, kata sandi awal tersamar sampai dibuka', function () {
+    $m = Seed::user(AccountType::Student, $this->if, '11S24901');
+    Livewire::test(Accounts::class)->set('search', 'tidak-ada')->assertSee('0 akun cocok dengan filter.')->assertSee('Tidak ada akun yang cocok')
+        ->call('clearFilters')->assertSet('search', '')->assertDontSee('akun cocok dengan filter.')
+        ->call('startReset', $m->id)->assertSee('aria-labelledby="judul-reset"', false)->assertSee($m->name.' · 11S24901')
+        ->set('identityVerified', true)->call('confirmReset')->assertHasNoErrors()
+        ->assertSet('credential.name', $m->name)->assertSee('Kata sandi direset · kata sandi awal hanya tampil sekali')->assertSee('••••••••••');
 });

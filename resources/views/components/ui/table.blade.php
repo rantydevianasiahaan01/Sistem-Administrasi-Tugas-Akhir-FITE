@@ -8,7 +8,8 @@
         </tr>
     </x-ui.table>
     Bila tidak ada baris, kirim :empty="true" agar tampil state kosong.
-    Kolom "No" ditambahkan otomatis (CSS .fite-konten di app.css); tabel berhalaman kirim :start="$p->firstItem()".
+    Kolom "No" ditambahkan otomatis (CSS .fite-konten di app.css); tabel berhalaman kirim :start="$p->firstItem()",
+    tabel dengan nomor sendiri kirim :nomor="false".
 --}}
 @props([
     'headers' => [],
@@ -16,6 +17,7 @@
     'emptyTitle' => 'Belum ada data',
     'emptyDescription' => null,
     'start' => 1, // nomor baris pertama (tabel berhalaman: $paginator->firstItem())
+    'nomor' => true, // false: tanpa kolom "No" otomatis (tabel yang sudah punya nomor sendiri, mis. baris Excel)
 ])
 
 {{-- Figma "figma-proyek" > tabel B02: kartu radius 12, kepala #F8FAFC 12/500 #4B5563, baris garis #E0E6ED --}}
@@ -24,7 +26,7 @@
         <x-ui.empty-state :title="$emptyTitle" :description="$emptyDescription" class="border-0" />
     @else
         <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
-            <table class="min-w-full text-sm text-fite-text">
+            <table class="min-w-full text-sm text-fite-text" @if (! $nomor) data-no-number @endif>
                 <thead class="bg-fite-subtle">
                     <tr>
                         @foreach ($headers as $header)

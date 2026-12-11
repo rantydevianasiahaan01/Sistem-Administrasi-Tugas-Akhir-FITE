@@ -56,7 +56,7 @@ it('baris valid tersimpan, baris salah ditolak dengan nomor dan alasan (AC2)', f
         ->and($summary['success_count'])->toBe(2)
         ->and($summary['failed_count'])->toBe(4)
         ->and(array_column($summary['failed_rows'], 'row'))->toBe([4, 5, 6, 7])
-        ->and(implode(' ', $summary['failed_rows'][0]['reasons']))->toContain('Sudah terdaftar sebagai akun sudahada')
+        ->and(implode(' ', $summary['failed_rows'][0]['reasons']))->toContain('sudah terdaftar sebagai akun sudahada')
         ->and(User::query()->where('username', '11S20001')->first()?->hasRole('mahasiswa'))->toBeTrue() // disimpan persis seperti di berkas (revisi 9 Des 2026)
         ->and(User::query()->where('username', '0309198801')->first()?->account_type)->toBe(AccountType::Lecturer);
 });
