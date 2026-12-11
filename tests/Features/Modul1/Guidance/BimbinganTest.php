@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Guidance\Livewire\GuidanceRoom;
+use App\Modules\Modul1\Features\Guidance\Livewire\MomValidationQueue;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Modules\Modul1\Features\Guidance\Services\GuidanceFileAccess;
@@ -344,7 +345,7 @@ it('halaman Validasi MoM & LA (Koordinator): MoM menunggu validasi tampil dan da
 
     $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()
         ->assertSee('MoM menunggu validasi')->assertSee('LA MoM per kegiatan')->assertSee('MoM '.$mom->code());
-    Livewire::actingAs($this->koor)->test(\App\Modules\Modul1\Features\Guidance\Livewire\MomValidationQueue::class)
+    Livewire::actingAs($this->koor)->test(MomValidationQueue::class)
         ->assertSee('Menunggu validasi (1)')
         ->call('buka', $mom->id, 'q-validasi-mom')->call('validasi')->assertHasNoErrors()->assertSee('divalidasi.')
         ->assertSee('Menunggu validasi (0)')->assertSee('Tervalidasi');

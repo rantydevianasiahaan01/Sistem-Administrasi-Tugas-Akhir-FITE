@@ -6,15 +6,20 @@ declare(strict_types=1);
 // berkas), FR-M05-03 (review pembimbing + riwayat), FR-M05-04 (Turnitin & GenAI + validasi Koordinator),
 // kontrak publik DocumentReader. Acuan: Route API v3 §9; Spesifikasi Kontrak §3.10.
 
+use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Documents\DocumentReader;
 use App\Contracts\Modul1\Documents\SubmissionStatus;
 use App\Contracts\Modul1\Files\FileAccessService;
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Documents\Livewire\GroupDocuments;
+use App\Modules\Modul1\Features\Documents\Livewire\LaMomValidationQueue;
 use App\Modules\Modul1\Features\Documents\Livewire\SimilarityChecks;
 use App\Modules\Modul1\Features\Documents\Livewire\SubmissionShow;
+use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DatabaseDocumentReader;
+use App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -361,16 +366,16 @@ describe('prototipe v6: draf dan validasi Koordinator untuk LA MoM per kegiatan'
     it('dokumen bertanda: disetujui pembimbing → menunggu Koordinator → divalidasi; kontrak publik tetap 4 status', function () {
         DB::table('required_documents')->where('id', $this->proposal)->update(['requires_coordinator_validation' => true]);
         $id = uploadProposal($this);
-        $sub = \App\Modules\Modul1\Features\Documents\Models\DocumentSubmission::query()->findOrFail($id);
-        $svc = app(\App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService::class);
+        $sub = DocumentSubmission::query()->findOrFail($id);
+        $svc = app(DocumentSubmissionService::class);
 
         $svc->review($sub, $this->p1, 'approved', null);
         expect($sub->fresh()->status)->toBe('pending_coordinator');
         $reader = fn () => collect(app(DatabaseDocumentReader::class)->forStage($this->group, $this->sempro))->firstWhere('id', $id);
         expect($reader()->status)->toBe(SubmissionStatus::PendingReview)
-            ->and(fn () => $svc->coordinatorDecide($sub->fresh(), $this->p1, true, null))->toThrow(\App\Contracts\Modul1\Common\NotAuthorizedException::class);
+            ->and(fn () => $svc->coordinatorDecide($sub->fresh(), $this->p1, true, null))->toThrow(NotAuthorizedException::class);
 
-        Livewire::actingAs($this->koor)->test(\App\Modules\Modul1\Features\Documents\Livewire\LaMomValidationQueue::class)
+        Livewire::actingAs($this->koor)->test(LaMomValidationQueue::class)
             ->assertSee('Menunggu validasi (1)')->assertSee('Proposal TA')
             ->call('buka', $id)->call('kembalikan')->assertHasErrors('catatan')
             ->call('validasi', $id)->assertSee('Dokumen divalidasi.')->assertSee('Tervalidasi');
@@ -378,8 +383,8 @@ describe('prototipe v6: draf dan validasi Koordinator untuk LA MoM per kegiatan'
     });
 
     it('draf tidak terlihat dari luar (DocumentReader: belum diunggah, tanpa berkas) dan dapat ditarik kembali setelah dikirim', function () {
-        $svc = app(\App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService::class);
-        $gate = app(\App\Contracts\Modul1\Groups\GroupAccessGate::class);
+        $svc = app(DocumentSubmissionService::class);
+        $gate = app(GroupAccessGate::class);
         $row = $svc->upload($gate->summary($this->group), $this->sempro, $this->proposal, docPdf('draf.pdf'), $this->mhs[0], draft: true);
         $reader = fn () => collect(app(DatabaseDocumentReader::class)->forStage($this->group, $this->sempro))->firstWhere('id', $row->id);
         expect($row->status)->toBe('draft')->and($reader()->status)->toBe(SubmissionStatus::NotUploaded)->and($reader()->fileId)->toBeNull();
