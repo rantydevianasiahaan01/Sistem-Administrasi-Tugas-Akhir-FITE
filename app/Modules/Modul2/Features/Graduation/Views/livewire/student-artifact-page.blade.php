@@ -9,11 +9,6 @@
             <h1 class="text-2xl font-semibold text-fite-text">Artefak Akhir</h1>
             <p class="mt-1 text-sm text-fite-text-secondary">Unggah artefak sesuai checklist prodi. Pembimbing menyetujui, lalu BAAF memverifikasi per item.</p>
         </div>
-        @if ($demo && $canEdit && $rows !== [])
-            <button type="button" wire:click="isiSemuaContoh" wire:loading.attr="disabled" class="shrink-0 rounded-lg px-1 py-1 text-sm font-semibold text-fite-primary hover:underline">
-                Isi semua contoh (demo)
-            </button>
-        @endif
     </div>
 
     {{-- Stepper 4 tahap --}}
@@ -83,6 +78,16 @@
                                 </td>
                                 <td class="px-4 py-4 text-xs text-fite-text">
                                     <span class="break-all">{{ $row->content ?? '—' }}</span>
+                                    {{-- Temuan demo 39: berkas/tautan yang sudah diunggah dapat ditinjau sebelum dikirim. --}}
+                                    @if ($row->fileId)
+                                        <div class="mt-1">
+                                            <livewire:modul1-files::file-link :file-id="$row->fileId" variant="tautan-pratinjau" label-pratinjau="Lihat" :wire:key="'artefak-berkas-'.$row->fileId" />
+                                        </div>
+                                    @elseif ($row->item->isLink() && $row->content && preg_match('#^https?://#i', $row->content))
+                                        <a href="{{ $row->content }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium text-fite-primary hover:bg-fite-tint">
+                                            <flux:icon.arrow-top-right-on-square variant="outline" class="size-4" /> Buka tautan
+                                        </a>
+                                    @endif
                                     @if ($row->note)
                                         <p class="mt-1 text-xs text-[#9F0712]">Catatan: {{ $row->note }}</p>
                                     @endif
@@ -103,9 +108,6 @@
                                                         <span wire:loading wire:target="berkas.{{ $row->item->id }}">Mengunggah…</span>
                                                         <input type="file" class="sr-only" accept="{{ $row->item->accept() }}" wire:model="berkas.{{ $row->item->id }}" aria-label="{{ $label }} {{ $row->item->name }}">
                                                     </label>
-                                                @endif
-                                                @if ($demo && $row->status === ArtifactStatus::NotUploaded)
-                                                    <button type="button" wire:click="isiContoh({{ $row->item->id }})" class="text-sm font-semibold text-fite-primary hover:underline">Contoh</button>
                                                 @endif
                                             </div>
                                             @error('berkas.'.$row->item->id)

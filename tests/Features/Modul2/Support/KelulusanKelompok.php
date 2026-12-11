@@ -6,8 +6,11 @@ namespace Tests\Features\Modul2\Support;
 
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul2\Features\Graduation\Services\ArtifactChecklistReader;
 use Database\Seeders\Modul2GraduationDemoSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportTesting\Testable;
 use Tests\Features\Modul1\Support\Seed;
 
 /**
@@ -43,6 +46,30 @@ final class KelulusanKelompok
         self::anggota($k['groupId'], $student, $k['periodId']);
 
         return $student;
+    }
+
+    /**
+     * Isi seluruh butir checklist lewat halaman Artefak Akhir seperti mahasiswa sungguhan (pengganti tombol "Isi semua
+     * contoh (demo)" yang dihapus, temuan demo 39): berkas sesuai format butir, atau tautan untuk butir bertipe URL.
+     */
+    public static function isiSemuaArtefak(Testable $page): Testable
+    {
+        $grup = DB::table('ta_groups')->join('group_members as m', 'm.ta_group_id', '=', 'ta_groups.id')
+            ->where('m.student_id', auth()->id())->first(['ta_groups.study_program_id', 'ta_groups.academic_period_id']);
+
+        foreach (app(ArtifactChecklistReader::class)->items((int) $grup->study_program_id, (int) $grup->academic_period_id) as $item) {
+            if ($item->isLink()) {
+                $page->call('bukaTautan', $item->id)->set('tautan', 'https://youtu.be/demo-'.$item->id)->call('simpanTautan');
+
+                continue;
+            }
+
+            $ext = $item->fileFormats()[0] ?? 'pdf';
+            $isi = $ext === 'pdf' ? "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n" : "PK\x03\x04".str_repeat("\0", 26);
+            $page->set("berkas.{$item->id}", UploadedFile::fake()->createWithContent("artefak-{$item->id}.{$ext}", $isi));
+        }
+
+        return $page;
     }
 
     /** id butir checklist menurut nama tampilannya (sebelum " · "). */
