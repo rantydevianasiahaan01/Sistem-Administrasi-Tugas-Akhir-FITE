@@ -46,6 +46,8 @@ beforeEach(function () {
         ->assertCreated()->json('data.id');
     $this->group2 = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$this->mhs[2]->id]])
         ->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->group}/publish")->assertOk();
+    $this->postJson("/api/v1/groups/{$this->group2}/publish")->assertOk();
 });
 
 function proposalBody(array $override = []): array

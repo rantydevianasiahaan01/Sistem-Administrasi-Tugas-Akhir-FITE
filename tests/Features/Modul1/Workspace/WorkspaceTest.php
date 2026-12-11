@@ -40,6 +40,7 @@ beforeEach(function () {
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$this->mhs[0]->id, $this->mhs[1]->id]])
         ->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->group}/publish")->assertOk();
 });
 
 function workspaceAs($test, $user)
@@ -270,6 +271,7 @@ it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di 
     Seed::stage($this->if, $this->period, 'Sidang TA-I', 2, 'ta_1');
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$this->mhs[2]->id]])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->group}/publish")->assertOk();
     $this->mhs[0] = $this->mhs[2]; // approveTitle() mengajukan judul atas nama mhs[0]
     approveTitle($this);
     publishGroup($this);

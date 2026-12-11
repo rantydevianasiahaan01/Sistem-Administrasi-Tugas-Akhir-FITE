@@ -30,5 +30,6 @@ Route::controller(GroupController::class)->prefix('groups')->name('groups.')->gr
     Route::post('/', 'store')->name('store');
     Route::get('{group}', 'show')->whereNumber('group')->name('show');
     Route::put('{group}', 'update')->whereNumber('group')->name('update');
+    Route::post('{group}/publish', 'publish')->whereNumber('group')->name('publish'); // Draf → dipublikasikan ke anggota
     Route::delete('{group}', 'destroy')->whereNumber('group')->name('destroy');
 });

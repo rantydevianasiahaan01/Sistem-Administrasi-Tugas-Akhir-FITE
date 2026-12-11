@@ -257,6 +257,7 @@ it('alur nyata: publikasi pembimbing mengirim notifikasi ke anggota (Grouping â†
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$this->mhs->id, $this->mhs2->id]])
         ->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/$group/publish")->assertOk();
     $this->putJson("/api/v1/groups/$group/supervisors", ['primary_id' => $this->d1->id])->assertOk();
     $this->postJson("/api/v1/groups/$group/supervisors/publish")->assertOk();
 

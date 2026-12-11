@@ -1,7 +1,7 @@
 {{--
     Figma K03 "Pemetaan Kelompok" (HTML v6 K-13): "Daftar kelompok (n)" (kotak alur 5 langkah dihapus, revisi 9 Des 2026) dengan anggota,
     status, usulan judul, aksi Pratinjau/Buka ruang · Ubah · Hapus; modal K03_01 Buat / K03_03 Ubah / K03_02 Pratinjau.
-    Kelompok langsung terlihat oleh anggotanya setelah dibentuk (status "Dipublikasikan").
+    Kelompok baru berstatus Draf (belum terlihat anggota) sampai Koordinator TA menekan Publikasikan (12 Des 2026).
 --}}
 @php
     $usulan = [
@@ -60,6 +60,7 @@
                         @php
                             $terkunci = $p !== null && in_array($p->status, ['selected', 'approved'], true);
                             $siapPublikasi = $p?->status === 'approved' && ! $g->supervisorsPublished;
+                            $draf = isset($drafts[$g->id]);
                         @endphp
                         <tr wire:key="group-{{ $g->id }}" class="border-t border-fite-divider align-top">
                             <td class="p-4">
@@ -72,7 +73,14 @@
                                 @endforeach
                                 <p class="mt-1 text-xs text-fite-text-secondary">{{ count($g->members) }}{{ $max ? '/'.$max : '' }} anggota</p>
                             </td>
-                            <td class="p-4"><x-ui.badge-status status="dipublikasikan" dot /></td>
+                            <td class="p-4">
+                                @if ($draf)
+                                    <x-ui.badge-status tone="neutral" dot>Draf</x-ui.badge-status>
+                                    <p class="mt-1 text-xs text-fite-text-secondary">Belum terlihat oleh anggota</p>
+                                @else
+                                    <x-ui.badge-status status="dipublikasikan" dot />
+                                @endif
+                            </td>
                             <td class="p-4">
                                 @if ($p)
                                     <x-ui.badge-status :tone="$usulan[$p->status][0] ?? 'neutral'" dot>{{ $usulan[$p->status][1] ?? $p->statusLabel }}</x-ui.badge-status>
@@ -87,6 +95,9 @@
                             </td>
                             <td class="whitespace-nowrap p-4 text-right">
                                 <div class="inline-flex items-center gap-1">
+                                    @if ($canCreate && $draf)
+                                        <x-ui.button size="sm" x-on:click="$dispatch('buka-modal', 'publikasi-kelompok-{{ $g->id }}')">Publikasikan</x-ui.button>
+                                    @endif
                                     @if ($canCreate && $siapPublikasi)
                                         <x-ui.button size="sm" x-on:click="$dispatch('buka-modal', 'publikasi-{{ $g->id }}')">Publikasikan pembimbing</x-ui.button>
                                     @endif
@@ -114,6 +125,21 @@
                                                 <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'hapus-{{ $g->id }}')">Hapus</x-ui.button>
                                             </x-slot:footer>
                                         </x-ui.modal>
+                                        @if ($draf)
+                                            <x-ui.modal :name="'publikasi-kelompok-'.$g->id" :title="'Publikasikan kelompok '.$g->name.'?'">
+                                                <p>Setelah dipublikasikan, anggota menerima notifikasi, menu Kelompok TA terbuka, dan kelompok dapat mengajukan usulan judul.</p>
+                                                <ul class="mt-3 divide-y divide-fite-divider rounded-lg border border-fite-border text-[13px]">
+                                                    <li class="px-3 py-2"><b>{{ $g->name }}</b> · {{ $g->officialCode }}</li>
+                                                    @foreach ($g->members as $m)
+                                                        <li class="px-3 py-2">{{ $m->name }} <span class="text-fite-text-secondary">{{ $m->username }}</span></li>
+                                                    @endforeach
+                                                </ul>
+                                                <x-slot:footer>
+                                                    <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'publikasi-kelompok-{{ $g->id }}')">Batal</x-ui.button>
+                                                    <x-ui.button wire:loading.attr="disabled" wire:target="publishGroup" wire:click="publishGroup({{ $g->id }})" x-on:click="$dispatch('tutup-modal', 'publikasi-kelompok-{{ $g->id }}')">Publikasikan</x-ui.button>
+                                                </x-slot:footer>
+                                            </x-ui.modal>
+                                        @endif
                                         @if ($siapPublikasi)
                                             <x-ui.modal :name="'publikasi-'.$g->id" :title="'Publikasikan pembimbing '.$g->name.'?'">
                                                 <p>Setelah dipublikasikan, pembimbing dan anggota menerima notifikasi, ruang kelompok tahap C terbuka, dan bimbingan dapat dimulai.</p>

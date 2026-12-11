@@ -73,6 +73,22 @@ final class Groups extends Component
         }
     }
 
+    /** Publikasi kelompok ke anggotanya (HTML v6 langkah 4, 12 Des 2026): kelompok Draf menjadi terlihat oleh mahasiswa. */
+    public function publishGroup(int $id, GroupService $groups): void
+    {
+        $this->notice = null;
+        $this->problems = [];
+        $group = Group::query()->findOrFail($id);
+        Gate::authorize('update', $group);
+
+        try {
+            $groups->publish($group);
+            $this->notice = "Kelompok {$group->name} dipublikasikan. Anggota sudah dapat membuka menu Kelompok TA dan mengajukan usulan judul.";
+        } catch (RuleViolationException $e) {
+            $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
+        }
+    }
+
     /** Publikasi pembimbing (FR-M03-04 AC4). */
     public function publish(int $id, SupervisorService $supervisors): void
     {
@@ -131,6 +147,8 @@ final class Groups extends Component
         return view('modul1-grouping::livewire.groups', [
             'rows' => $rows->values(),
             'flow' => $flow,
+            // Kelompok berstatus Draf (belum dipublikasikan ke anggota).
+            'drafts' => array_flip(Group::query()->whereIn('id', $ids->all())->whereNull('group_published_at')->pluck('id')->all()),
             // Pembimbing yang sudah ditetapkan tapi belum dipublikasikan (ringkasan kelompok baru memuatnya setelah publikasi).
             'assigned' => app(SupervisorService::class)->assignedSupervisors(
                 $rows->filter(fn ($r) => $r['p']?->status === 'approved' && ! $r['g']->supervisorsPublished)->map(fn ($r) => $r['g']->id)->values()->all()),

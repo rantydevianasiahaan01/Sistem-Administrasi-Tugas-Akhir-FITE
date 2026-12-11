@@ -33,6 +33,8 @@ beforeEach(function () {
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $this->g = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$mhs->id]])->assertCreated()->json('data.id');
     $this->gBelum = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$mhs2->id]])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->g}/publish")->assertOk();
+    $this->postJson("/api/v1/groups/{$this->gBelum}/publish")->assertOk();
     Sanctum::actingAs($mhs, ['modul1:*']);
     $p = (int) $this->postJson("/api/v1/groups/{$this->g}/title-proposals", [
         'title' => 'Deteksi Hama Daun Kopi', 'description' => 'Deskripsi rencana pengerjaan yang cukup panjang.', 'field' => 'Sistem Cerdas', 'proposal' => proposalPdf(),

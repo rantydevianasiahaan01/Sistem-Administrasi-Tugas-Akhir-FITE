@@ -106,6 +106,16 @@ final class GroupController
         return new GroupResource($this->gate->summary($group->id));
     }
 
+    /** POST /groups/{group}/publish: kelompok Draf dipublikasikan ke anggotanya (HTML v6 langkah 4). */
+    public function publish(Group $group): GroupResource
+    {
+        Gate::authorize('update', $group);
+
+        $this->groups->publish($group);
+
+        return new GroupResource($this->gate->summary($group->id));
+    }
+
     public function destroy(Group $group): Response
     {
         Gate::authorize('delete', $group);

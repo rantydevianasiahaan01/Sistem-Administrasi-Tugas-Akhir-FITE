@@ -105,7 +105,7 @@ final class CreateGroup extends Component
             } else {
                 Gate::authorize('create', Group::class);
                 $group = $groups->create($user, (int) $user->study_program_id, $data['name'], array_map('intval', $data['memberIds']));
-                $pesan = "Kelompok {$group->name} ({$group->official_code}) dibentuk.";
+                $pesan = "Kelompok {$group->name} ({$group->official_code}) disimpan sebagai Draf. Tekan Publikasikan agar anggota dapat melihatnya.";
             }
         } catch (RuleViolationException $e) {
             $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];

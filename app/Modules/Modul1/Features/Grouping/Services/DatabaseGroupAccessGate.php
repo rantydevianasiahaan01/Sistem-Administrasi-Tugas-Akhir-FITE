@@ -19,7 +19,7 @@ use App\Shared\Support\RequestMemo;
 /**
  * Implementasi asli kontrak publik GroupAccessGate (Spesifikasi Kontrak §3.2).
  *
- * - Anggota: group_members aktif.
+ * - Anggota: group_members aktif DAN kelompok sudah dipublikasikan ke anggota (ta_groups.group_published_at).
  * - Pembimbing/penguji: group_lecturers aktif DAN kelompok sudah dipublikasikan (ta_groups.is_published).
  * - Koordinator: akun Koordinator aktif dengan study_program_id = prodi kelompok (ERD v1.8, R1).
  * - BAAF: akun BAAF aktif (lintas prodi).
@@ -61,9 +61,12 @@ final class DatabaseGroupAccessGate implements GroupAccessGate
         return $roles;
     }
 
+    /** Kelompok berstatus Draf (belum dipublikasikan Koordinator TA) belum memberi akses ke anggotanya. */
     public function isMember(int $groupId, int $userId): bool
     {
-        return (bool) $this->group($groupId)?->activeMembers->contains('student_id', $userId);
+        $group = $this->group($groupId);
+
+        return $group !== null && ! $group->isDraft() && $group->activeMembers->contains('student_id', $userId);
     }
 
     public function isPrimarySupervisor(int $groupId, int $userId): bool
@@ -102,7 +105,7 @@ final class DatabaseGroupAccessGate implements GroupAccessGate
 
             return Group::query()
                 ->with(['activeMembers.student:id,name,username', 'activeLecturers.lecturer:id,name'])
-                ->where(fn ($q) => $q->whereIn('id', $memberOf)
+                ->where(fn ($q) => $q->where(fn ($m) => $m->whereIn('id', $memberOf)->whereNotNull('group_published_at'))
                     ->orWhere(fn ($w) => $w->where('is_published', true)->whereIn('id', $lecturerOf)))
                 ->when($periodId !== null, fn ($q) => $q->where('academic_period_id', $periodId))
                 ->orderBy('id')

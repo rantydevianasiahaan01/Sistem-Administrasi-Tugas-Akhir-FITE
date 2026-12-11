@@ -23,7 +23,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $config_version
  * @property array<string, mixed> $config_snapshot
  * @property bool $is_published
- * @property CarbonImmutable|null $published_at
+ * @property CarbonImmutable|null $published_at publikasi PEMBIMBING (langkah 7)
+ * @property CarbonImmutable|null $group_published_at publikasi KELOMPOK ke anggota (langkah 4); NULL = draf
  * @property int $created_by
  */
 final class Group extends Model
@@ -32,7 +33,7 @@ final class Group extends Model
 
     protected $fillable = [
         'study_program_id', 'academic_period_id', 'name', 'sequence_number', 'official_code',
-        'current_title', 'room_stage', 'config_version', 'config_snapshot', 'created_by',
+        'current_title', 'room_stage', 'config_version', 'config_snapshot', 'created_by', 'group_published_at',
     ];
 
     protected $attributes = ['room_stage' => 'a', 'is_published' => false];
@@ -47,8 +48,15 @@ final class Group extends Model
             'config_snapshot' => 'array',
             'is_published' => 'boolean',
             'published_at' => 'immutable_datetime',
+            'group_published_at' => 'immutable_datetime',
             'created_by' => 'integer',
         ];
+    }
+
+    /** Kelompok belum dipublikasikan Koordinator TA: belum terlihat oleh anggotanya (12 Des 2026). */
+    public function isDraft(): bool
+    {
+        return $this->group_published_at === null;
     }
 
     /** @return HasMany<GroupMember, $this> */

@@ -6,8 +6,11 @@ namespace App\Modules\Modul1\Features\Grouping\Services;
 
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Groups\GroupRole;
 use App\Contracts\Modul1\MasterData\PeriodData;
 use App\Contracts\Modul1\MasterData\PeriodReader;
+use App\Contracts\Modul1\Notifications\NotificationData;
+use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\Registration\EligibilityStatusReader;
@@ -44,6 +47,7 @@ final class GroupService
         private readonly EligibilityStatusReader $eligibility,
         private readonly ConfigurationSnapshotBuilder $snapshots,
         private readonly GroupNaming $naming,
+        private readonly NotificationService $notifications,
     ) {}
 
     /** @throws RuleViolationException prodi belum punya periode aktif */
@@ -127,12 +131,49 @@ final class GroupService
                 'config_version' => $payload->version,
                 'config_snapshot' => $payload->snapshot,
                 'created_by' => $actor->id,
+                'group_published_at' => null, // Draf: belum terlihat anggota sampai dipublikasikan
             ]);
 
             $this->syncMembers($group, $registrations);
 
             return $group->refresh();
         });
+    }
+
+    /**
+     * Publikasikan kelompok ke anggotanya (HTML v6 langkah 4, 12 Des 2026): ruang kelompok dan menu Kelompok TA
+     * terbuka bagi anggota, lalu anggota diberi notifikasi. Kelompok yang sudah dipublikasikan tidak diubah.
+     */
+    public function publish(Group $group): Group
+    {
+        $published = DB::transaction(function () use ($group) {
+            $locked = Group::query()->lockForUpdate()->findOrFail($group->id);
+            if (! $locked->isDraft()) {
+                return false;
+            }
+            if (! GroupMember::query()->where('ta_group_id', $locked->id)->where('is_active', true)->exists()) {
+                throw new RuleViolationException("Kelompok {$locked->name} belum punya anggota.", [
+                    new Reason('group_without_members', 'Tambahkan anggota sebelum mempublikasikan kelompok.'),
+                ]);
+            }
+            $locked->forceFill(['group_published_at' => now()])->save();
+
+            return true;
+        });
+
+        if ($published) {
+            $this->notifications->notifyGroup($group->id, [GroupRole::Member], new NotificationData(
+                type: 'group_published',
+                title: 'Anda sudah masuk kelompok TA',
+                body: "Koordinator TA memublikasikan kelompok {$group->name}. Ajukan usulan judul atas nama kelompok di menu Kelompok TA.",
+                routeName: 'm1.groups.title',
+                routeParams: ['group' => $group->id],
+                groupId: $group->id,
+                dedupeKey: "group_published:{$group->id}",
+            ));
+        }
+
+        return $group->refresh();
     }
 
     /** @param list<int> $memberIds */

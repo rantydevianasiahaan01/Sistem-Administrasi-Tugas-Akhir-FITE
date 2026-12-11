@@ -259,8 +259,9 @@ Sumber: `Prototipe_Interaktif_Terintegrasi_Modul_1_dan_2_SistemAdministrasiTA_FI
 - **Pemetaan Kelompok (K03):** alur 5 langkah, "Daftar kelompok (n)", anggota + n/maks, status, usulan judul,
   aksi Pratinjau/Buka ruang · Ubah · Hapus (modal konfirmasi), "Publikasikan pembimbing" bila judul disetujui.
   **Buat/Ubah kelompok** sekarang modal K03_01/K03_03 (nomor TAIF-n, kode resmi otomatis, anggota n/maks, cari).
-  Catatan: kelompok langsung terlihat anggotanya saat dibentuk (belum ada status Draf di skema), jadi langkah 2
-  "Publikasikan kelompok" terjadi otomatis.
+  Kelompok baru berstatus **Draf** (`ta_groups.group_published_at` NULL, migrasi 029, 12 Des 2026) dan belum terlihat
+  anggotanya; tombol **Publikasikan** (modal konfirmasi, `POST /groups/{group}/publish`) membuka menu Kelompok TA
+  dan mengirim notifikasi `group_published` ke anggota.
 - **Kunci fitur mahasiswa:** halaman Seminar & Sidang serta Nilai & Kelulusan memakai middleware
   `EnsureStudentGrouped` → halaman "Menu terkunci" (403) sampai Layak **dan** dipetakan ke kelompok. Beranda mahasiswa
   menampilkan kartu sesuai status pendaftaran (Langkah pertama / Menunggu Verifikasi / Perlu Perbaikan / Layak – menunggu

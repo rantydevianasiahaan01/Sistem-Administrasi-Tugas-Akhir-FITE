@@ -55,7 +55,10 @@ function createGroupAs($test, array $ids, string $name = 'TAIF-1'): int
 {
     Sanctum::actingAs($test->koor, ['modul1:*']);
 
-    return (int) $test->postJson('/api/v1/groups', groupBody($ids, $name))->assertCreated()->json('data.id');
+    $id = (int) $test->postJson('/api/v1/groups', groupBody($ids, $name))->assertCreated()->json('data.id');
+    $test->postJson("/api/v1/groups/$id/publish")->assertOk(); // kelompok baru Draf sampai dipublikasikan
+
+    return $id;
 }
 
 function publishWithSupervisors(int $groupId, int $primary, int $secondary, int $by): void
@@ -353,7 +356,7 @@ describe('halaman Livewire', function () {
             ->set('memberIds', [(string) $this->mhs[0]->id, (string) $this->mhs[1]->id])
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSet('notice', 'Kelompok TAIF-1 (TAIF-2026/2027-01) dibentuk.')
+            ->assertSet('notice', 'Kelompok TAIF-1 (TAIF-2026/2027-01) disimpan sebagai Draf. Tekan Publikasikan agar anggota dapat melihatnya.')
             ->assertSet('name', 'TAIF-2')
             ->assertSet('memberIds', [])
             ->set('memberIds', [(string) $this->mhs[2]->id])
@@ -380,5 +383,46 @@ describe('halaman Livewire', function () {
 
         $this->actingAs($this->koorTe);
         Livewire::test(Groups::class)->assertDontSee('TAIF-1')->call('delete', $id)->assertForbidden();
+    });
+});
+
+// HTML v6 langkah 4 (12 Des 2026): kelompok baru berstatus Draf sampai Koordinator TA menekan Publikasikan.
+describe('draf lalu publikasikan', function () {
+    it('kelompok baru Draf: belum terlihat anggota; Publikasikan membuka akses dan memberi notifikasi', function () {
+        Sanctum::actingAs($this->koor, ['modul1:*']);
+        $id = (int) $this->postJson('/api/v1/groups', groupBody([$this->mhs[0]->id]))->assertCreated()->json('data.id');
+        $gate = app(GroupAccessGate::class);
+
+        expect(Group::query()->findOrFail($id)->isDraft())->toBeTrue()
+            ->and($gate->isMember($id, $this->mhs[0]->id))->toBeFalse()
+            ->and($gate->summariesFor($this->mhs[0]->id))->toBe([]);
+
+        $this->actingAs($this->koor);
+        Livewire::test(Groups::class)
+            ->assertSee('Draf')->assertSee('Belum terlihat oleh anggota')->assertSee('Publikasikan kelompok TAIF-1?')
+            ->call('publishGroup', $id)
+            ->assertSet('notice', 'Kelompok TAIF-1 dipublikasikan. Anggota sudah dapat membuka menu Kelompok TA dan mengajukan usulan judul.')
+            ->assertDontSee('Belum terlihat oleh anggota');
+
+        $gate = app(GroupAccessGate::class);
+        expect($gate->isMember($id, $this->mhs[0]->id))->toBeTrue()
+            ->and(array_map(fn ($g) => $g->id, $gate->summariesFor($this->mhs[0]->id)))->toBe([$id])
+            ->and(DB::table('notifications')->where('notifiable_id', $this->mhs[0]->id)->where('type', 'like', '%group_published%')->count())->toBe(1);
+
+        // Publikasi ulang tidak mengubah apa pun (tanpa notifikasi ganda).
+        Sanctum::actingAs($this->koor, ['modul1:*']);
+        $this->postJson("/api/v1/groups/$id/publish")->assertOk();
+        expect(DB::table('notifications')->where('notifiable_id', $this->mhs[0]->id)->where('type', 'like', '%group_published%')->count())->toBe(1);
+    });
+
+    it('hanya Koordinator TA prodi kelompok yang dapat mempublikasikan', function () {
+        Sanctum::actingAs($this->koor, ['modul1:*']);
+        $id = (int) $this->postJson('/api/v1/groups', groupBody([$this->mhs[0]->id]))->assertCreated()->json('data.id');
+
+        foreach ([$this->koorTe, $this->mhs[0]] as $u) {
+            Sanctum::actingAs($u, ['modul1:*']);
+            $this->postJson("/api/v1/groups/$id/publish")->assertForbidden();
+        }
+        expect(Group::query()->findOrFail($id)->isDraft())->toBeTrue();
     });
 });

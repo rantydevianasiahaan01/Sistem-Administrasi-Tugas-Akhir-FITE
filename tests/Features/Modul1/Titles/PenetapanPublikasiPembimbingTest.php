@@ -31,6 +31,8 @@ beforeEach(function () {
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $this->g1 = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$mhs[0]->id]])->assertCreated()->json('data.id');
     $this->g2 = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$mhs[1]->id]])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->g1}/publish")->assertOk();
+    $this->postJson("/api/v1/groups/{$this->g2}/publish")->assertOk();
 
     $this->usul = function (int $group, $student, string $title, $lecturer): int {
         Sanctum::actingAs($student, ['modul1:*']);
