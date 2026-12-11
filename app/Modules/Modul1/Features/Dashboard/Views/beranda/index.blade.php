@@ -1,7 +1,7 @@
 {{--
     Beranda per jenis akun (FR-M00-14). Data dari DashboardBuilder (sama dengan GET /api/v1/dashboard).
     Figma "figma-proyek": M01 Mahasiswa · Beranda, D01 Dosen, K01 Koordinator TA, B01 BAAF.
-    Urutan: pengingat kata sandi → judul halaman → bagian khusus peran → pengumuman → timeline.
+    Urutan: pengingat kata sandi → judul halaman → bagian khusus peran → pengumuman (bukan mahasiswa) → timeline.
 --}}
 @php
     $periode = $data['period'] && $data['period']['name']
@@ -68,8 +68,10 @@
         @endif
     @endif
 
-    {{-- Sama untuk semua peran --}}
-    @include('modul1-dashboard::beranda.partials.pengumuman', ['pengumuman' => $data['announcements'], 'tersedia' => $data['announcements_available']])
+    {{-- Pengumuman tidak tampil di Beranda mahasiswa (12 Des 2026): mahasiswa membukanya lewat menu Pengumuman. --}}
+    @if ($data['role'] !== 'mahasiswa')
+        @include('modul1-dashboard::beranda.partials.pengumuman', ['pengumuman' => $data['announcements'], 'tersedia' => $data['announcements_available']])
+    @endif
     @if ($data['period'])
         @include('modul1-dashboard::beranda.partials.timeline', ['data' => $data])
     @endif

@@ -1,6 +1,6 @@
 {{--
     Pendaftaran TA mahasiswa (Figma GABUNGAN M-01a–M-01h):
-    - Belum mendaftar / draf / perlu perbaikan: formulir (data hanya-baca, kartu syarat 2 kolom, unggah bukti, pernyataan).
+    - Belum mendaftar / draf / perlu perbaikan: formulir (data hanya-baca, kartu syarat 2 kolom seperti HTML v6, unggah bukti, pernyataan).
     - Menunggu verifikasi / layak / tidak layak: "Status & Riwayat Kelayakan" (hasil cek per syarat + riwayat keputusan).
     Logika (simpan, kirim, unggah, hapus bukti) tetap dari RegistrationForm; draf dibuat otomatis saat pertama disimpan.
 --}}
@@ -144,9 +144,11 @@
 
             <x-ui.card class="p-6">
                 <h2 class="{{ $judulKartu }}">Persyaratan kelayakan</h2>
+                <p class="mt-1 text-[13px] text-fite-text-secondary">Isi nilai sesuai dokumen resmi, lalu unggah buktinya. Kartu berubah menjadi <span class="font-medium text-[#016630]">Lengkap</span> setelah nilai dan bukti terisi.</p>
                 @if ($kartu === [])
                     <p class="mt-3 text-sm text-fite-text-secondary">Koordinator TA belum menetapkan syarat kelayakan.</p>
                 @else
+                    {{-- HTML v6 #/mhs/pendaftaran: kartu syarat 2 kolom; kartu terakhir yang ganjil memakai lebar penuh (12 Des 2026). --}}
                     <div class="mt-4 grid gap-4 lg:grid-cols-2">
                         @foreach ($kartu as $k)
                             @php
@@ -154,9 +156,11 @@
                                 $boleh = $bisaUbah && ($status !== 'needs_fix' || $k['needs_fix']);
                                 $terkunci = $status === 'needs_fix' && ! $k['needs_fix'];
                                 $ok = $lengkap($k);
+                                $adaNilai = ! empty($k['alternatives']) || $k['value_type'] !== 'file_only';
                             @endphp
                             <section id="syarat-{{ $rid }}" wire:key="kartu-{{ $k['id'] }}" @class([
-                                'flex scroll-mt-24 flex-col rounded-xl border p-6',
+                                'flex scroll-mt-24 flex-col rounded-xl border p-5',
+                                'lg:col-span-2' => $loop->last && $loop->count % 2 === 1,
                                 'border-[#FDA4AF]' => $k['needs_fix'],
                                 'border-fite-border' => ! $k['needs_fix'],
                             ])>
@@ -180,6 +184,7 @@
                                 @endif
 
                                 {{-- Nilai --}}
+                                @if ($adaNilai)
                                 <div class="mt-4">
                                     @if (! empty($k['alternatives']))
                                         <div class="grid grid-cols-2 gap-3">
@@ -220,6 +225,7 @@
                                         <p @class(['mt-1.5 text-xs', 'text-[#15803D]' => $p[0], 'text-fite-danger' => ! $p[0], 'text-end' => ! empty($k['alternatives'])])>{{ $p[1] }}</p>
                                     @endif
                                 </div>
+                                @endif
 
                                 {{-- Bukti --}}
                                 {{-- Pemeriksaan jenis & ukuran di peramban sebelum diunggah (resources/js/unggah-berkas.js). --}}
@@ -267,16 +273,17 @@
                                                x-on:dragover.prevent="di = true" x-on:dragleave.prevent="di = false"
                                                x-on:drop.prevent="di = false; $refs.f.files = $event.dataTransfer.files; $refs.f.dispatchEvent(new Event('change', { bubbles: true }))"
                                                :class="di ? 'border-fite-primary bg-fite-tint' : 'border-fite-input bg-fite-subtle/60'"
-                                               class="flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center">
+                                               class="flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-5 text-center">
+                                            {{-- Kotak unggah HTML v6: ikon, teks, tombol Pilih berkas di tengah. --}}
                                             <flux:icon.arrow-up-tray variant="outline" class="size-5 text-fite-primary" />
                                             <span class="text-sm font-medium text-fite-text">Tarik &amp; lepaskan dokumen</span>
-                                            <span class="text-xs text-fite-text-secondary">atau pilih berkas dari perangkat</span>
-                                            <span class="mt-3 inline-flex h-10 w-[240px] max-w-full items-center justify-center rounded-lg border border-fite-input bg-white text-sm font-semibold text-fite-text">Pilih berkas</span>
-                                            <input x-ref="f" type="file" class="sr-only" wire:model="uploads.{{ $rid }}" accept=".pdf,.jpg,.jpeg,.png" aria-label="Unggah bukti {{ $k['name'] }}">
+                                            <span class="text-xs text-fite-text-secondary" wire:loading.remove wire:target="uploads.{{ $rid }}">atau pilih berkas dari perangkat</span>
                                             <span wire:loading wire:target="uploads.{{ $rid }}" class="text-xs text-fite-primary">Mengunggah…</span>
+                                            <span class="mt-2 inline-flex h-9 w-[200px] max-w-full items-center justify-center rounded-lg border border-fite-input bg-white text-sm font-semibold text-fite-text">Pilih berkas</span>
+                                            <input x-ref="f" type="file" class="sr-only" wire:model="uploads.{{ $rid }}" accept=".pdf,.jpg,.jpeg,.png" aria-label="Unggah bukti {{ $k['name'] }}">
                                         </label>
                                     @else
-                                        <div class="flex flex-1 items-center justify-center rounded-lg border border-dashed border-fite-input bg-fite-disabled px-4 py-5 text-xs text-fite-text-secondary">Belum ada berkas</div>
+                                        <div class="flex items-center justify-center rounded-lg border border-dashed border-fite-input bg-fite-disabled px-4 py-3 text-xs text-fite-text-secondary">Belum ada berkas</div>
                                     @endif
                                     <p x-show="status === 'galat'" x-cloak class="mt-1 text-xs text-fite-danger" role="alert"><span x-text="nama ? nama + ': ' : ''"></span><span x-text="pesan"></span></p>
                                     @error('uploads.'.$rid) <p class="mt-1 text-xs text-fite-danger" x-show="status !== 'galat'">{{ $message }}</p> @enderror
@@ -302,47 +309,63 @@
                 @endphp
                 @if ($status === 'needs_fix' && $belumDiganti !== [])
                     <p class="mt-4 rounded-lg bg-[#FFF1F2] px-4 py-3 text-sm leading-[22px] text-[#BE123C]">Item ditandai yang belum diganti: {!! $tautan($belumDiganti) !!}.</p>
-                @elseif ($status !== 'needs_fix' && $belumLengkap !== [])
-                    <p class="mt-4 rounded-lg bg-[#FFFBEB] px-4 py-3 text-sm leading-[22px] text-[#973C00]">
-                        <strong>Lengkapi pengajuan.</strong> Item belum lengkap: {!! $tautan($belumLengkap) !!}. Centang pernyataan untuk mengaktifkan tombol Kirim.
-                    </p>
+                @elseif ($status !== 'needs_fix' && $kartu !== [])
+                    {{-- Ringkasan netral (12 Des 2026): progres syarat, bukan peringatan sejak halaman dibuka. --}}
+                    @php
+                        $jumlahLengkap = count($kartu) - count($belumLengkap);
+                    @endphp
+                    <div class="mt-4 rounded-lg bg-fite-subtle px-4 py-3 text-sm leading-[22px] text-fite-text">
+                        <p><span class="font-semibold">{{ $jumlahLengkap }} dari {{ count($kartu) }} syarat lengkap.</span>
+                            {{ $belumLengkap === [] ? 'Centang pernyataan lalu kirim pendaftaran.' : 'Kirim Pendaftaran aktif setelah semua syarat lengkap dan pernyataan dicentang.' }}</p>
+                        @if ($belumLengkap !== [])
+                            <p class="mt-1 text-fite-text-secondary">Belum lengkap: {!! $tautan($belumLengkap) !!}.</p>
+                        @endif
+                    </div>
                 @endif
 
                 @if (! $jendelaBuka)
                     <p class="mt-3 text-xs text-fite-text-secondary">Tombol Ajukan nonaktif · jendela pendaftaran sedang ditutup.</p>
                 @endif
 
-                <div class="mt-5 flex flex-wrap items-center gap-3">
-                    @php
-                $siap = $bisaUbah && $jendelaBuka && ($status === 'needs_fix' ? $belumDiganti === [] : $belumLengkap === []);
-            @endphp
-                    <x-ui.button class="w-[280px] max-w-full" wire:click="submit" wire:loading.attr="disabled" x-bind:disabled="{{ $siap ? '! setuju' : 'true' }}"
+                {{-- Tombol (12 Des 2026): rata kanan, urutan Batal · Simpan Draf · Kirim; penuh lebar di ponsel. --}}
+                @php
+                    $siap = $bisaUbah && $jendelaBuka && ($status === 'needs_fix' ? $belumDiganti === [] : $belumLengkap === []);
+                @endphp
+                <div class="mt-5 flex flex-col-reverse gap-3 border-t border-fite-border pt-5 sm:flex-row sm:items-center sm:justify-end">
+                    <x-ui.button class="text-fite-text" variant="ghost" :href="route('m1.dashboard')" wire:navigate>Batal</x-ui.button>
+                    @if ($status !== 'needs_fix')
+                        <x-ui.button variant="secondary" wire:click="save" wire:loading.attr="disabled" :disabled="! $bisaUbah">Simpan Draf</x-ui.button>
+                    @endif
+                    <x-ui.button wire:click="submit" wire:loading.attr="disabled" x-bind:disabled="{{ $siap ? '! setuju' : 'true' }}"
                         wire:confirm="{{ $status === 'needs_fix' ? 'Ajukan ulang pendaftaran?' : 'Kirim pendaftaran? Isian tidak dapat diubah sampai diputuskan Koordinator TA.' }}">
                         {{ $status === 'needs_fix' ? 'Ajukan Ulang' : 'Kirim Pendaftaran' }}
                     </x-ui.button>
-                    @if ($status !== 'needs_fix')
-                        <x-ui.button class="w-[200px] max-w-full" variant="secondary" wire:click="save" wire:loading.attr="disabled" :disabled="! $bisaUbah">Simpan Draf</x-ui.button>
-                    @endif
-                    <x-ui.button class="w-[160px] max-w-full text-fite-text" variant="ghost" :href="route('m1.dashboard')" wire:navigate>Batal</x-ui.button>
                 </div>
             </x-ui.card>
         @else
             {{-- ============ Status & riwayat (Figma M02 · HTML v6 #/mhs/pendaftaran) ============ --}}
-            <div class="grid gap-4 sm:grid-cols-2">
-                @foreach ([
-                    ['Status', $registration['status_label']],
-                    ['Diajukan', $registration['submitted_at'] ? TanggalWib::singkat($registration['submitted_at']) : '—'],
-                    ['Diputuskan oleh', $registration['decided_by']['name'] ?? '—'],
-                    ['Tanggal keputusan', $registration['decided_at'] ? TanggalWib::singkat($registration['decided_at']) : '—'],
-                ] as [$label, $nilai])
-                    <div class="rounded-xl border border-fite-border bg-white px-4 py-4 shadow-fite-card">
-                        <p class="text-[13px] text-fite-text-secondary">{{ $label }}</p>
-                        <p class="mt-1.5 font-medium text-fite-text">{{ $nilai }}</p>
-                    </div>
-                @endforeach
-            </div>
+            {{-- 12 Des 2026: satu kartu ringkas; status cukup di lencana kepala, data keputusan tampil setelah diputuskan. --}}
+            @php
+                $ringkas = [['Diajukan', $registration['submitted_at'] ? TanggalWib::singkat($registration['submitted_at']) : '—']];
+                if ($registration['decided_at']) {
+                    $ringkas[] = ['Diputuskan oleh', $registration['decided_by']['name'] ?? '—'];
+                    $ringkas[] = ['Tanggal keputusan', TanggalWib::singkat($registration['decided_at'])];
+                }
+            @endphp
+            @if ($registration['decided_at'])
+            <x-ui.card class="p-0">
+                <dl class="grid divide-y divide-fite-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                    @foreach ($ringkas as [$label, $nilai])
+                        <div class="px-5 py-4">
+                            <dt class="text-[13px] text-fite-text-secondary">{{ $label }}</dt>
+                            <dd class="mt-1 font-medium text-fite-text">{{ $nilai }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </x-ui.card>
+            @endif
             @if ($status === 'pending')
-                <x-ui.alert variant="warning" icon="clock" heading="Sedang diverifikasi">Hasil cek per item tampil setelah Koordinator TA menetapkan keputusan.</x-ui.alert>
+                <x-ui.alert variant="warning" icon="clock" heading="Sedang diverifikasi">Diajukan {{ $registration['submitted_at'] ? TanggalWib::singkat($registration['submitted_at']) : '—' }}. Hasil cek per syarat tampil setelah Koordinator TA menetapkan keputusan.</x-ui.alert>
             @elseif ($status === 'eligible' && \App\Shared\Navigation\Menu::sudahBerkelompok())
                 <x-ui.alert variant="success" icon="check" heading="Layak – sudah dipetakan ke kelompok">Ruang kelompok sudah terbuka di menu <a href="{{ route('m1.kelompok.index') }}" wire:navigate>Kelompok TA</a>.</x-ui.alert>
             @elseif ($status === 'eligible')

@@ -1,10 +1,10 @@
 {{--
     Kartu "Kelompok TA Saya" (Mahasiswa, Figma M01). $kelompok null = kartu status pendaftaran.
     Sudah berkelompok (revisi 9 Des 2026): kepala kartu + tombol Buka Ruang Kelompok, judul, lalu dua kolom
-    Anggota dan Pembimbing & Penguji; kemajuan seminar/sidang (Modul 2) dalam tabel.
+    Anggota dan Pembimbing & Penguji; kemajuan seminar/sidang (Modul 2) dalam kartu daftar (12 Des 2026).
 --}}
 @if (! $kelompok)
-<x-ui.card class="p-6 sm:p-8">
+<x-ui.card class="p-6">
         {{-- HTML v6 M01: kartu mengikuti status pendaftaran sampai mahasiswa dipetakan ke kelompok. --}}
         @php
             $reg = $registration ?? null;
@@ -19,33 +19,33 @@
             <p class="mt-2 text-sm text-fite-text-secondary">Hanya mahasiswa berstatus Layak yang dapat dipetakan ke kelompok oleh Koordinator TA.</p>
             <p class="mt-3 text-[13px] font-medium text-fite-text">Daftar → Verifikasi → Layak → Dipetakan</p>
             <div class="mt-6 flex flex-wrap gap-3">
-                <x-ui.button class="w-full sm:w-[280px]" :href="$daftar" wire:navigate>{{ $st === 'draft' ? 'Lanjutkan Pendaftaran TA' : 'Mulai Pendaftaran TA' }}</x-ui.button>
-                <x-ui.button class="w-full sm:w-[220px]" variant="secondary" :href="$daftar" wire:navigate>Lihat Syarat Kelayakan</x-ui.button>
+                <x-ui.button class="w-full sm:w-auto" :href="$daftar" wire:navigate>{{ $st === 'draft' ? 'Lanjutkan Pendaftaran TA' : 'Mulai Pendaftaran TA' }}</x-ui.button>
+                <x-ui.button class="w-full sm:w-auto" variant="secondary" :href="$daftar" wire:navigate>Lihat Syarat Kelayakan</x-ui.button>
             </div>
         @elseif ($st === 'pending')
             <x-ui.badge-status status="pending" dot />
             <h2 class="mt-4 text-[17px] font-semibold leading-[21px] text-fite-text">Pendaftaran sedang diverifikasi</h2>
             <p class="mt-2 text-sm text-fite-text-secondary">Diajukan {{ $tgl($reg['submitted_at']) }}. Selama menunggu, isian tidak dapat diubah.</p>
             <div class="mt-6 flex flex-wrap gap-3">
-                <x-ui.button class="w-full sm:w-[280px]" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
-                @if ($riwayat)<x-ui.button class="w-full sm:w-[200px]" variant="ghost" :href="$riwayat" wire:navigate>Riwayat Pengajuan</x-ui.button>@endif
+                <x-ui.button class="w-full sm:w-auto" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
+                @if ($riwayat)<x-ui.button class="w-full sm:w-auto" variant="ghost" :href="$riwayat" wire:navigate>Riwayat Pengajuan</x-ui.button>@endif
             </div>
         @elseif ($st === 'needs_fix')
             <x-ui.badge-status status="needs_fix" dot />
             <h2 class="mt-4 text-[17px] font-semibold leading-[21px] text-fite-text">Pendaftaran perlu diperbaiki</h2>
             <p class="mt-2 text-sm text-fite-text-secondary">{{ $reg['reason'] ?: 'Koordinator TA menandai item yang harus diganti.' }}</p>
-            <x-ui.button class="mt-6 w-full sm:w-[280px]" :href="$daftar" wire:navigate>Perbaiki &amp; Ajukan Ulang</x-ui.button>
+            <x-ui.button class="mt-6 w-full sm:w-auto" :href="$daftar" wire:navigate>Perbaiki &amp; Ajukan Ulang</x-ui.button>
         @elseif ($st === 'eligible')
             <x-ui.badge-status status="eligible" dot />
             <h2 class="mt-4 text-[17px] font-semibold leading-[21px] text-fite-text">Menunggu pemetaan kelompok</h2>
-            <p class="mt-2 text-sm text-fite-text-secondary">Layak sejak {{ $tgl($reg['decided_at']) }}.</p>
+            <p class="mt-2 text-sm text-fite-text-secondary">{{ ! empty($reg['decided_at']) ? 'Dinyatakan Layak '.$tgl($reg['decided_at']).'. ' : '' }}Koordinator TA akan memetakan Anda ke kelompok TA.</p>
             <p class="mt-3 flex items-center gap-2 text-xs text-fite-text-secondary"><flux:icon.lock-closed variant="micro" class="size-3.5" /> Kartu Kelompok TA Saya muncul setelah Anda dipetakan.</p>
-            <x-ui.button class="mt-6 w-full sm:w-[440px]" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
+            <x-ui.button class="mt-6 w-full sm:w-auto" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
         @else
             <x-ui.badge-status status="ineligible" dot />
             <h2 class="mt-4 text-[17px] font-semibold leading-[21px] text-fite-text">Pendaftaran dinyatakan Tidak Layak</h2>
             <p class="mt-2 text-sm text-fite-text-secondary">{{ $reg['reason'] ?: 'Hubungi Koordinator TA untuk informasi lebih lanjut.' }}</p>
-            <x-ui.button class="mt-6 w-full sm:w-[280px]" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
+            <x-ui.button class="mt-6 w-full sm:w-auto" variant="secondary" :href="$daftar" wire:navigate>Lihat Status Kelayakan</x-ui.button>
         @endif
 </x-ui.card>
 @else
@@ -63,7 +63,7 @@
         </div>
         <div class="px-6 py-4">
             <p class="text-[13px] text-fite-text-secondary">Judul</p>
-            <p class="mt-1 text-[15px] font-medium text-fite-text">{{ $kelompok['current_title'] ?? 'Judul belum disetujui' }}</p>
+            <p @class(['mt-1 text-[15px]', 'font-medium text-fite-text' => $kelompok['current_title'], 'text-fite-text-secondary' => ! $kelompok['current_title']])>{{ $kelompok['current_title'] ?? 'Judul belum disetujui' }}</p>
         </div>
         <div class="grid border-t border-fite-border md:grid-cols-2">
             <div class="px-6 py-4">
@@ -91,29 +91,40 @@
 @if ($kelompok && $assessments !== [])
     @php
         $fase = ['not_started' => 'Belum dimulai', 'submitted' => 'Diajukan', 'scheduled' => 'Terjadwal', 'held' => 'Sudah dilaksanakan', 'revision' => 'Revisi', 'completed' => 'Selesai'];
+        $nada = ['not_started' => 'muted', 'submitted' => 'warning', 'scheduled' => 'info', 'held' => 'info', 'revision' => 'warning', 'completed' => 'success'];
+        $asesmen = Route::has('m2.overview') ? route('m2.overview') : null;
     @endphp
-    <section class="space-y-3">
-        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Seminar &amp; Sidang · kemajuan</h2>
-        <x-ui.table :headers="['Kegiatan', 'Status']">
+    {{-- Kemajuan seminar/sidang (Modul 2) dalam satu kartu, seragam dengan kartu Kelompok TA Saya (12 Des 2026). --}}
+    <x-ui.card class="p-0">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-fite-border px-6 py-4">
+            <div>
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Seminar &amp; Sidang</h2>
+                <p class="mt-1 text-[13px] text-fite-text-secondary">Kemajuan kegiatan asesmen kelompok Anda.</p>
+            </div>
+            @if ($asesmen)
+                <x-ui.button variant="secondary" size="sm" :href="$asesmen" wire:navigate>Lihat Ringkasan Asesmen</x-ui.button>
+            @endif
+        </div>
+        <ul class="divide-y divide-fite-border">
             @foreach ($assessments as $s)
-                <tr>
-                    <td class="font-medium">{{ $s['name'] }}</td>
-                    <td @class(['text-fite-text-secondary' => $s['phase'] === 'not_started', 'font-medium text-fite-primary' => $s['phase'] !== 'not_started'])>{{ $fase[$s['phase']] ?? str_replace('_', ' ', $s['phase']) }}</td>
-                </tr>
+                <li class="flex items-center justify-between gap-3 px-6 py-3 text-sm">
+                    <span class="font-medium text-fite-text">{{ $s['name'] }}</span>
+                    <x-ui.badge-status :tone="$nada[$s['phase']] ?? 'muted'">{{ $fase[$s['phase']] ?? str_replace('_', ' ', $s['phase']) }}</x-ui.badge-status>
+                </li>
             @endforeach
-        </x-ui.table>
-    </section>
+        </ul>
+    </x-ui.card>
 @endif
 
 @if (! $kelompok)
     {{-- HTML v6 M01: fitur kelompok masih terkunci sampai dipetakan Koordinator. --}}
-    <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+    <x-ui.card class="p-6">
         <div class="flex flex-wrap items-center gap-3">
-            <flux:icon.paper-airplane variant="outline" class="size-5 text-fite-text" />
+            <flux:icon.paper-airplane variant="outline" class="size-5 text-fite-text-secondary" />
             <h2 class="text-[17px] font-semibold text-fite-text">Seminar &amp; Sidang</h2>
             <x-ui.badge-status tone="muted">Terkunci</x-ui.badge-status>
         </div>
         <p class="mt-3 text-sm text-fite-text-secondary">Pengajuan seminar dan sidang terbuka setelah pembimbing kelompok dipublikasikan dan syarat siap maju terpenuhi.</p>
-    </section>
-    <p class="flex items-center gap-2 text-[13px] text-fite-text"><flux:icon.lock-closed variant="micro" class="size-4" /> Tersedia setelah status Layak dan dipetakan ke kelompok</p>
+        <p class="mt-4 flex items-center gap-2 border-t border-fite-border pt-4 text-[13px] text-fite-text-secondary"><flux:icon.lock-closed variant="micro" class="size-4" /> Tersedia setelah status Layak dan dipetakan ke kelompok</p>
+    </x-ui.card>
 @endif

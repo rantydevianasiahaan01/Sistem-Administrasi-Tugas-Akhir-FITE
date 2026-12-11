@@ -1,12 +1,13 @@
 {{--
     Kepala Beranda (revisi 8 Des 2026): sapaan sesuai waktu WIB, identitas/periode, dan tahap timeline yang sedang
-    berjalan beserta sisa harinya. Dipakai semua peran; menggantikan judul polos "Beranda".
+    berjalan beserta sisa harinya (tahap berjalan tidak tampil untuk mahasiswa, 12 Des 2026). Dipakai mahasiswa dan dosen.
     Variabel: $judul, $keterangan, $data (DashboardBuilder).
 --}}
 @php
     $jam = (int) now('Asia/Jakarta')->format('G');
     $sapaan = match (true) { $jam < 11 => 'Selamat pagi', $jam < 15 => 'Selamat siang', $jam < 18 => 'Selamat sore', default => 'Selamat malam' };
-    $tahap = collect($data['timeline'] ?? [])->firstWhere('status', 'ongoing');
+    // Mahasiswa: lencana "Tahap berjalan" dihapus (12 Des 2026); tetap tampil untuk dosen.
+    $tahap = ($data['role'] ?? null) === 'mahasiswa' ? null : collect($data['timeline'] ?? [])->firstWhere('status', 'ongoing');
     $sisa = null;
     if ($tahap && $tahap['ends_at']) {
         $sisa = (int) now('Asia/Jakarta')->startOfDay()->diffInDays(\Carbon\CarbonImmutable::parse($tahap['ends_at'])->setTimezone('Asia/Jakarta')->startOfDay(), false);

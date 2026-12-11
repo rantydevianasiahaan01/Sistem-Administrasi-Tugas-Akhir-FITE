@@ -220,7 +220,8 @@ describe('tampil (FR-M00-13)', function () {
             ->assertJsonPath('data.announcements.0.title', 'Khusus IF')
             ->assertJsonPath('data.announcements.0.category_label', 'Koordinator TA');
 
-        $this->actingAs($this->mhs)->get('/dashboard')->assertOk()->assertSee('Khusus IF')->assertSee('Untuk semua');
+        // 12 Des 2026: Beranda mahasiswa tidak lagi memuat pengumuman; mahasiswa membacanya di menu Pengumuman.
+        $this->actingAs($this->mhs)->get('/pengumuman')->assertOk()->assertSee('Khusus IF')->assertSee('Untuk semua');
     });
 });
 
