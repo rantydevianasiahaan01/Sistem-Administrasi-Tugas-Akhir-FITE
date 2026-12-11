@@ -329,7 +329,7 @@ final class DashboardBuilder
     /** @return array<string, mixed> */
     private function groupCard(GroupSummary $g): array
     {
-        $stageLabels = ['a' => 'Ruang a · Kelompok dibentuk', 'b' => 'Ruang b · Judul disetujui', 'c' => 'Ruang c · Pembimbing aktif'];
+        $stageLabels = ['a' => 'Tahap A · Kelompok dibentuk', 'b' => 'Tahap B · Judul disetujui', 'c' => 'Tahap C · Pembimbing aktif'];
 
         return [
             'id' => $g->id,

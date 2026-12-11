@@ -219,7 +219,7 @@ describe('GET /me/group dan halaman web', function () {
         expect($html)->toContain('Ringkasan')->toContain('Usulan Judul')->toContain('Bimbingan &amp; MoM')
             ->toContain('Dokumen')->toContain('Pengajuan Perubahan')
             ->toContain('aria-disabled="true"')
-            ->toContain('Tahap b · Judul diajukan')
+            ->toContain('Tahap B · Judul disetujui')
             ->toContain('Anggota (');
     });
 

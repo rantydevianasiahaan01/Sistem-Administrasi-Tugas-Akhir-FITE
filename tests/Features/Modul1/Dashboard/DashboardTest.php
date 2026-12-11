@@ -190,7 +190,7 @@ describe('halaman web', function () {
 
         $this->actingAs($this->mhs[0])->get('/dashboard')->assertOk()
             ->assertSee('Kelompok TA Saya · TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
-            ->assertSee('Ruang c · Pembimbing aktif')->assertSee('Lihat timeline lengkap')
+            ->assertSee('Tahap C · Pembimbing aktif')->assertSee('Lihat timeline lengkap')
             // 12 Des 2026: lencana "Tahap berjalan" dan bagian Pengumuman dihapus dari Beranda mahasiswa.
             ->assertDontSee('Tahap berjalan')->assertDontSee('Pengumuman dari Koordinator TA, BAAF, dan fakultas akan muncul di sini.');
         // HTML v6 M01: belum berkelompok → kartu status pendaftaran + Seminar & Sidang terkunci.

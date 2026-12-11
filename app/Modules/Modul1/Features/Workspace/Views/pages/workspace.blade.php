@@ -2,18 +2,13 @@
     /kelompok/{group} · tab Ringkasan (FR-M03-11; HTML v6 RTabRingkasan). Kepala kelompok dan tab memakai
     x-modul1.ruang-kelompok seperti semua halaman ruang kelompok. Data dari WorkspaceBuilder (sama dengan
     GET /api/v1/groups/{group}/workspace), progres bimbingan dan sesi berikutnya dari kontrak Guidance.
-    - Tahap c: progres bimbingan valid · sesi berikutnya · kesiapan maju fase aktif · dosen penguji (bila dipublikasikan).
-    - Tahap a/b: tahap ruang · langkah berikutnya (mahasiswa) · anggota.
+    - Tahap C: progres bimbingan valid · sesi berikutnya · kesiapan maju fase aktif · dosen penguji (bila dipublikasikan).
+    - Tahap A/B: tahap ruang · langkah berikutnya (mahasiswa) · anggota.
 --}}
 @php
     use App\Shared\Support\TanggalWib;
 
     $penguji = array_values(array_filter($ws['lecturers'], fn ($l) => in_array($l['role'], ['examiner_1', 'examiner_2'], true)));
-    $langkah = [
-        'a' => 'Ajukan usulan judul',
-        'b' => 'Menunggu dosen & Koordinator TA',
-        'c' => 'Fitur bimbingan terbuka',
-    ];
 @endphp
 <x-layouts::app :title="$ws['group']['name']">
     <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="ringkasan">
@@ -101,38 +96,78 @@
                     </section>
                 @endif
             @else
-                {{-- Sebelum pembimbing dipublikasikan: tahap ruang a → b → c. --}}
-                <ol class="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
-                    @foreach ($ws['room_stage']['steps'] as $step)
-                        <li @class([
-                            'rounded-xl border p-4 text-[13px]',
-                            'border-fite-primary bg-fite-nav-active' => $step['current'],
-                            'border-fite-border bg-white' => ! $step['current'],
-                        ]) @if ($step['current']) aria-current="step" @endif>
-                            <p @class(['font-semibold', 'text-fite-primary-dark' => $step['current'], 'text-fite-text' => ! $step['current']])>
-                                Tahap {{ $step['code'] }} · {{ $step['label'] }}
-                                @if ($step['reached'] && ! $step['current'])<span class="text-[#166534]" aria-label="sudah tercapai"> ✓</span>@endif
-                            </p>
-                            <p class="mt-0.5 text-xs text-fite-text-secondary">{{ $langkah[$step['code']] ?? '' }}</p>
-                        </li>
-                    @endforeach
-                </ol>
-                <p class="text-sm text-fite-text-secondary">{{ $ws['room_stage']['description'] }}</p>
+                {{-- Sebelum pembimbing dipublikasikan: Tahap A → B → C (huruf besar, 12 Des 2026). --}}
+                <section class="rounded-xl border border-fite-border bg-white p-5 shadow-fite-card sm:p-6">
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Tahap ruang kelompok</h2>
+                    <ol class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
+                        @foreach ($ws['room_stage']['steps'] as $step)
+                            @php
+                                $huruf = strtoupper($step['code']);
+                                $selesai = $step['reached'] && ! $step['current'];
+                            @endphp
+                            <li @class([
+                                'flex items-start gap-3 rounded-lg border p-4',
+                                'border-fite-primary bg-fite-nav-active' => $step['current'],
+                                'border-fite-border' => ! $step['current'],
+                            ]) @if ($step['current']) aria-current="step" @endif>
+                                <span @class([
+                                    'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                                    'bg-fite-primary text-white' => $step['current'],
+                                    'bg-[#DCFCE7] text-[#166534]' => $selesai,
+                                    'border border-fite-border bg-fite-bg text-fite-text-secondary' => ! $step['reached'],
+                                ]) aria-hidden="true">
+                                    @if ($selesai)
+                                        <flux:icon.check variant="micro" class="size-4" />
+                                    @else
+                                        {{ $huruf }}
+                                    @endif
+                                </span>
+                                <div class="min-w-0">
+                                    <p @class(['text-xs font-medium', 'text-fite-primary-dark' => $step['current'], 'text-fite-text-secondary' => ! $step['current']])>
+                                        Tahap {{ $huruf }}@if ($step['current']) · Saat ini @elseif ($selesai) · Selesai @endif
+                                    </p>
+                                    <p @class(['mt-0.5 text-sm font-semibold', 'text-fite-text' => $step['reached'], 'text-fite-text-secondary' => ! $step['reached']])>{{ $step['label'] }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </section>
 
-                @if ($actor->isStudent())
-                    <section class="flex flex-col justify-between gap-3 rounded-xl border border-fite-border bg-white p-5 shadow-fite-card md:flex-row md:items-center">
-                        <div>
-                            <p class="font-semibold text-fite-text">{{ $ws['title_proposal'] ? 'Status usulan judul' : 'Langkah berikutnya: ajukan usulan judul' }}</p>
-                            @if ($ws['title_proposal'])
-                                <p class="mt-1 text-[13px] text-fite-text-secondary">
-                                    {{ $ws['title_proposal']['status_label'] }}{{ $ws['title_proposal']['selected_by'] ? ' · diambil '.$ws['title_proposal']['selected_by'] : '' }}
-                                </p>
+                {{-- Usulan judul: status yang mudah dibaca + langkah berikutnya (12 Des 2026). --}}
+                @php
+                    $usulan = $ws['title_proposal'];
+                    $statusUsulan = $usulan['status'] ?? null;
+                    $dosen = $usulan['selected_by'] ?? null;
+                    [$nadaUsulan, $isiUsulan] = match ($statusUsulan) {
+                        null => [null, 'Pilih topik dosen atau usulkan judul sendiri.'],
+                        'pending_lecturer' => ['warning', 'Usulan sudah dikirim dan menunggu tanggapan dosen.'],
+                        'selected' => ['info', 'Disetujui '.($dosen ?? 'dosen').'. Menunggu validasi Koordinator TA.'],
+                        'approved' => ['success', 'Calon Pembimbing Utama: '.($dosen ?? '—').'. Menunggu publikasi Koordinator TA.'],
+                        'rejected' => ['danger', 'Usulan ditolak. Ajukan usulan judul baru.'],
+                        default => ['neutral', ''],
+                    };
+                    $ajukan = $statusUsulan === null || $statusUsulan === 'rejected';
+                @endphp
+                @if ($usulan || $actor->isStudent())
+                <section class="flex flex-col justify-between gap-4 rounded-xl border border-fite-border bg-white p-5 shadow-fite-card sm:p-6 md:flex-row md:items-center">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-[15px] font-semibold text-fite-heading">{{ $usulan ? 'Usulan judul' : 'Ajukan usulan judul' }}</h2>
+                            @if ($nadaUsulan)
+                                <x-ui.badge-status status="x" :tone="$nadaUsulan">{{ $usulan['status_label'] }}</x-ui.badge-status>
                             @endif
                         </div>
-                        <x-ui.button :variant="$ws['title_proposal'] ? 'secondary' : 'primary'" class="shrink-0" :href="route('m1.groups.title', ['group' => $group->id])" wire:navigate>
-                            {{ $ws['title_proposal'] ? 'Lihat usulan' : 'Ajukan usulan judul' }}
+                        @if ($usulan && $statusUsulan !== 'rejected')
+                            <p class="mt-1.5 truncate text-sm font-medium text-fite-text">{{ $usulan['title'] }}</p>
+                        @endif
+                        <p class="mt-1 text-[13px] text-fite-text-secondary">{{ $isiUsulan }}</p>
+                    </div>
+                    @if ($actor->isStudent())
+                        <x-ui.button :variant="$ajukan ? 'primary' : 'secondary'" class="w-full shrink-0 sm:w-auto" :href="route('m1.groups.title', ['group' => $group->id])" wire:navigate>
+                            {{ $ajukan ? 'Ajukan usulan judul' : 'Lihat usulan' }}
                         </x-ui.button>
-                    </section>
+                    @endif
+                </section>
                 @endif
 
                 <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">

@@ -17,7 +17,7 @@
     $p1 = $lect->first(fn ($l) => $l->role->value === 'primary_supervisor');
     $p2 = $lect->first(fn ($l) => $l->role->value === 'secondary_supervisor');
     $stage = $pub ? 'c' : ($group->currentTitle || $group->roomStage === 'b' ? 'b' : 'a');
-    $stageLabel = ['a' => 'Tahap a · Terbentuk', 'b' => 'Tahap b · Judul diajukan', 'c' => 'Tahap c · Bimbingan aktif'][$stage];
+    $stageLabel = ['a' => 'Tahap A · Kelompok dibentuk', 'b' => 'Tahap B · Judul disetujui', 'c' => 'Tahap C · Pembimbing aktif'][$stage];
     $canTitle = in_array($actor->ctx, ['student', 'coordinator', 'p1', 'p2'], true); // pembimbing memutuskan ganti judul (M03-08)
     $tabs = array_filter([
         'ringkasan' => ['Ringkasan', 'm1.groups.workspace', false, true],
@@ -75,7 +75,11 @@
         </div>
         <div class="shrink-0 text-[13px] md:text-right">
             <p class="text-xs text-fite-text-secondary">Pembimbing Utama</p>
-            <p class="font-medium text-fite-text">{{ $pub && $p1 ? $p1->name : '—' }}</p>
+            @if ($pub && $p1)
+                <p class="font-medium text-fite-text">{{ $p1->name }}</p>
+            @else
+                <p class="text-fite-muted">Belum dipublikasikan</p>
+            @endif
             @if ($pub && $p2)
                 <p class="mt-2 text-xs text-fite-text-secondary">Pembimbing Pendamping</p>
                 <p class="font-medium text-fite-text">{{ $p2->name }}</p>
