@@ -6,6 +6,7 @@ namespace App\Modules\Modul1\Features\WeeklyReports\Services;
 
 use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
 use App\Shared\Support\RequestMemo;
 use Carbon\CarbonImmutable;
@@ -17,6 +18,11 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
         private readonly WeeklyReportService $reports,
         private readonly RequestMemo $memo,
     ) {}
+
+    public function pendingFor(RoomActor $actor): int
+    {
+        return $this->reports->pendingFor($actor);
+    }
 
     public function currentWeek(GroupSummary $group): int
     {

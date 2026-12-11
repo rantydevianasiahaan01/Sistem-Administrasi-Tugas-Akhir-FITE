@@ -1,6 +1,7 @@
 {{--
     Kepala + tab Ruang Kelompok (HTML v6 PageRoom R-01..R-09): kode kelompok, tahap, peran, judul, anggota, pembimbing,
-    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Kesiapan.
+    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Kesiapan. Dipakai SEMUA halaman ruang
+    kelompok agar kepala dan tab sama di mana pun (11 Des 2026). active="" bila halaman tidak punya tab sendiri.
     Tab yang route-nya belum terdaftar tidak ditampilkan; tab tahap c terkunci sebelum pembimbing dipublikasikan.
 
     <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="bimbingan" :counts="['bimbingan' => 2]">isi</x-modul1.ruang-kelompok>
@@ -25,6 +26,22 @@
         'dokumen' => ['Dokumen', 'm1.groups.documents', true, true],
         'kesiapan' => ['Kesiapan', 'm1.groups.readiness', true, true],
     ], fn ($t) => $t[3] && Route::has($t[1]));
+
+    // Penguji (baca saja) dan BAAF hanya diberi tab yang memang boleh mereka buka.
+    if (! $actor->canView()) {
+        $tabs = array_intersect_key($tabs, array_flip($actor->ctx === 'examiner' ? ['ringkasan', 'dokumen'] : ['dokumen']));
+    }
+
+    // Lencana merah "perlu tindakan" tampil di semua halaman ruang kelompok, bukan hanya di tab yang sedang dibuka.
+    // Nilai yang dikirim halaman (mis. dari komponen Livewire) didahulukan.
+    if ($pub && $actor->ctx !== null) {
+        $counts += array_filter([
+            'bimbingan' => app()->bound(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)
+                ? app(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)->pendingFor($actor) : 0,
+            'la' => app()->bound(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)
+                ? app(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)->pendingFor($actor) : 0,
+        ]);
+    }
 @endphp
 
 <div class="space-y-5">

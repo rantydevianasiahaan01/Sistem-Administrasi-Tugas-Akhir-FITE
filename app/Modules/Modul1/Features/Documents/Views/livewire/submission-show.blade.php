@@ -1,9 +1,12 @@
 <div class="space-y-6">
     <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-        <flux:icon.arrow-left variant="micro" class="size-4" /> Dokumen kelompok
+        <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
     </a>
 
-    <x-ui.page-header :title="$d['name']" :description="($d['student'] ? $d['student']['name'].' · ' : '').$d['status_label']" />
+    <div>
+        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $d['name'] }}</h2>
+        <p class="mt-1 text-[13px] text-fite-text-secondary">{{ ($d['student'] ? $d['student']['name'].' · ' : '').$d['status_label'] }}</p>
+    </div>
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>

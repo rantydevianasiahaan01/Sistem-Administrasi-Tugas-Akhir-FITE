@@ -8,6 +8,9 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Workspace\Services\WorkspaceBuilder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +27,8 @@ final class WorkspaceController
     public function __construct(
         private readonly WorkspaceBuilder $workspace,
         private readonly GroupAccessGate $gate,
+        private readonly GuidanceProgressReader $guidance,
+        private readonly WeeklyReportReader $reports,
     ) {}
 
     /** GET /api/v1/groups/{group}/workspace */
@@ -48,8 +53,18 @@ final class WorkspaceController
     public function page(Request $request, GroupSummary $group): View
     {
         $this->authorizeView($group, $request->user());
+        $actor = RoomActor::of($this->gate, $group, $request->user());
+        $open = $group->supervisorsPublished && $actor->canView();
 
-        return view('modul1-workspace::pages.workspace', ['ws' => $this->workspace->build($group, $request->user())]);
+        // Tab Ringkasan (HTML v6 PageRoom tab "ringkasan"): progres bimbingan valid, sesi berikutnya, hal yang perlu tindakan.
+        return view('modul1-workspace::pages.workspace', [
+            'ws' => $this->workspace->build($group, $request->user()),
+            'group' => $group,
+            'actor' => $actor,
+            'progres' => $open ? $this->guidance->groupProgress($group) : [],
+            'sesiBerikutnya' => $open ? $this->guidance->nextSession($group->id) : null,
+            'perluTindakan' => $open ? $this->guidance->pendingFor($actor) + $this->reports->pendingFor($actor) : 0,
+        ]);
     }
 
     /** Halaman /kelompok-saya (menu Mahasiswa "Kelompok Saya"): ke ruang kelompok, atau keadaan kosong. */

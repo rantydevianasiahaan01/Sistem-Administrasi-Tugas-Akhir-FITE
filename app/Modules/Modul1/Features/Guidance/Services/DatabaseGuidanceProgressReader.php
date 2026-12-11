@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Guidance\Services;
 
+use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
+use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Shared\Support\RequestMemo;
 use DateTimeImmutable;
@@ -16,7 +19,32 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
         private readonly GuidanceProgressService $progress,
         private readonly GuidanceFormService $forms,
         private readonly RequestMemo $memo,
+        private readonly ScheduleService $schedules,
+        private readonly MeetingMinuteService $moms,
     ) {}
+
+    public function groupProgress(GroupSummary $group): array
+    {
+        return $this->progress->forGroup($group);
+    }
+
+    public function nextSession(int $groupId): ?array
+    {
+        $s = GuidanceSchedule::query()->where('ta_group_id', $groupId)->where('status', 'confirmed')
+            ->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->first();
+
+        return $s === null ? null : [
+            'scheduled_at' => $s->scheduled_at,
+            'mode' => $s->mode === 'online' ? 'Daring' : 'Luring',
+            'location' => (string) $s->location_or_link,
+            'agenda' => (string) $s->agenda,
+        ];
+    }
+
+    public function pendingFor(RoomActor $actor): int
+    {
+        return $this->schedules->pendingFor($actor) + $this->moms->pendingFor($actor);
+    }
 
     public function validCount(int $groupId, int $studentId): int
     {

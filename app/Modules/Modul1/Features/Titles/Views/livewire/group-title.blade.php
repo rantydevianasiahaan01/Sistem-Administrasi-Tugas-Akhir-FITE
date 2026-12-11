@@ -1,5 +1,9 @@
 <div class="space-y-6">
-    <x-ui.page-header :title="'Judul '.$group->name" :description="$group->currentTitle ? 'Judul aktif: '.$group->currentTitle : 'Kelompok belum punya judul yang disetujui.'" />
+    {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (halaman pages/group-title). --}}
+    <div>
+        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Usulan judul</h2>
+        <p class="mt-1 text-[13px] text-fite-text-secondary">{{ $group->currentTitle ? 'Judul aktif: '.$group->currentTitle : 'Kelompok belum punya judul yang disetujui.' }}</p>
+    </div>
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>

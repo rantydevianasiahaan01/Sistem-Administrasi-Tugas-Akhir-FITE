@@ -1,15 +1,14 @@
 <div class="space-y-6">
-    @if (Route::has('m1.groups.workspace'))
-        <a href="{{ route('m1.groups.workspace', $group->id) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-            <flux:icon.arrow-left variant="micro" class="size-4" /> Ruang kelompok {{ $group->name }}
-        </a>
-    @endif
-
-    <x-ui.page-header title="Dokumen" description="Dokumen wajib per tahap. Dokumen per kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah tiap anggota.">
+    {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (pages/index). Kegiatan dipilih lewat tab seperti HTML v6. --}}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Dokumen per kegiatan asesmen</h2>
+            <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Dokumen wajib disusun per kegiatan. Dokumen per kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah tiap anggota.</p>
+        </div>
         @if (Route::has('m1.groups.similarity'))
-            <x-ui.button variant="secondary" href="{{ route('m1.groups.similarity', $group->id) }}">Similarity (Turnitin & GenAI)</x-ui.button>
+            <x-ui.button size="sm" variant="secondary" icon="shield-check" href="{{ route('m1.groups.similarity', $group->id) }}" wire:navigate>Similarity (Turnitin & GenAI)</x-ui.button>
         @endif
-    </x-ui.page-header>
+    </div>
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
@@ -21,12 +20,16 @@
     @if ($stages === [])
         <x-ui.empty-state title="Belum ada tahap" description="Konfigurasi tahap kelompok ini belum tersedia." />
     @else
-        <div class="w-64">
-            <flux:select wire:model.live="stageId" label="Tahap">
-                @foreach ($stages as $s)
-                    <flux:select.option value="{{ $s->id }}">{{ $s->order }}. {{ $s->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
+        <div class="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
+            @foreach ($stages as $s)
+                <button type="button" role="tab" wire:key="tahap-{{ $s->id }}" wire:click="$set('stageId', {{ $s->id }})"
+                        aria-selected="{{ $stageId === $s->id ? 'true' : 'false' }}"
+                        @class(['rounded-md px-3.5 py-2 text-sm transition-colors',
+                            'bg-fite-nav-active font-semibold text-fite-primary' => $stageId === $s->id,
+                            'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text' => $stageId !== $s->id])>
+                    {{ $s->name }}
+                </button>
+            @endforeach
         </div>
 
         @if ($window)

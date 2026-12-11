@@ -1,31 +1,14 @@
-{{-- /kelompok/{group} (FR-M03-11). Data dari WorkspaceBuilder, sama dengan GET /api/v1/groups/{group}/workspace. --}}
+{{--
+    /kelompok/{group} · tab Ringkasan (FR-M03-11; HTML v6 PageRoom tab "ringkasan"). Kepala kelompok dan tab memakai
+    x-modul1.ruang-kelompok seperti semua halaman ruang kelompok. Data dari WorkspaceBuilder (sama dengan
+    GET /api/v1/groups/{group}/workspace), ditambah progres bimbingan dan sesi berikutnya dari kontrak Guidance.
+--}}
+@php
+    use App\Shared\Support\TanggalWib;
+@endphp
 <x-layouts::app :title="$ws['group']['name']">
+    <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="ringkasan">
     <div class="space-y-6">
-        <x-ui.page-header :title="'Ruang '.$ws['group']['name']" :description="$ws['group']['official_code']" />
-
-        {{-- Judul dan tahap ruang --}}
-        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-            <p class="text-sm text-fite-text-secondary">Judul TA</p>
-            <p class="mt-1 text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $ws['group']['current_title'] ?? 'Belum ada judul yang disetujui' }}</p>
-
-            <ol class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
-                @foreach ($ws['room_stage']['steps'] as $step)
-                    <li @class([
-                        'rounded-lg border p-3 text-sm',
-                        'border-fite-primary bg-fite-nav-active font-medium text-fite-primary-dark' => $step['current'],
-                        'border-fite-border' => ! $step['current'],
-                    ]) @if ($step['current']) aria-current="step" @endif>
-                        <span class="font-semibold">{{ strtoupper($step['code']) }}.</span>
-                        {{ $step['label'] }}
-                        @if ($step['reached'])
-                            <span class="sr-only">(sudah tercapai)</span>
-                        @endif
-                    </li>
-                @endforeach
-            </ol>
-            <p class="mt-3 text-sm text-fite-text-secondary">{{ $ws['room_stage']['description'] }}</p>
-        </section>
-
         @if ($ws['title_proposal'])
             @php
                 $p = $ws['title_proposal'];
@@ -35,28 +18,78 @@
             </x-ui.alert>
         @endif
 
-        <div class="grid gap-6 md:grid-cols-2">
-            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Anggota</h2>
-                <ul class="mt-3 space-y-1 text-sm">
-                    @foreach ($ws['members'] as $m)
-                        <li>{{ $m['name'] }} <span class="text-fite-text-secondary">({{ $m['username'] }})</span></li>
-                    @endforeach
-                </ul>
-            </section>
-            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card p-6">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Pembimbing dan penguji</h2>
-                @if ($ws['lecturers'] === [])
-                    <p class="mt-3 text-sm text-fite-text-secondary">Belum dipublikasikan.</p>
-                @else
-                    <ul class="mt-3 space-y-1 text-sm">
-                        @foreach ($ws['lecturers'] as $l)
-                            <li><span class="text-fite-text-secondary">{{ $l['role_label'] }}:</span> {{ $l['name'] }}</li>
+        @if ($progres !== [])
+            <div class="grid gap-6 lg:grid-cols-3">
+                {{-- Progres bimbingan valid (FR-M04-05) --}}
+                <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card lg:col-span-2">
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Progres bimbingan valid</h2>
+                    <p class="mt-1 text-xs text-fite-text-secondary">Valid = MoM disetujui Pembimbing Utama (tidak dibatalkan Koordinator TA) dan anggota tercatat hadir.</p>
+                    <ul class="mt-5 space-y-4">
+                        @foreach ($progres as $m)
+                            @php
+                                $cukup = $m['valid_count'] >= $m['minimum'];
+                            @endphp
+                            <li>
+                                <div class="flex justify-between gap-3 text-[13px]">
+                                    <span class="font-medium text-fite-text">{{ $m['name'] }}</span>
+                                    <span @class(['tabular-nums', 'font-medium text-[#166534]' => $cukup, 'text-fite-text' => ! $cukup])>{{ $m['valid_count'] }} dari {{ $m['minimum'] }}</span>
+                                </div>
+                                <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]" role="progressbar" aria-label="Bimbingan valid {{ $m['name'] }}"
+                                     aria-valuenow="{{ $m['valid_count'] }}" aria-valuemin="0" aria-valuemax="{{ $m['minimum'] }}">
+                                    <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $cukup, 'bg-fite-primary' => ! $cukup])
+                                         style="width: {{ min(100, $m['minimum'] > 0 ? $m['valid_count'] / $m['minimum'] * 100 : 100) }}%"></div>
+                                </div>
+                            </li>
                         @endforeach
                     </ul>
-                @endif
+                </section>
+
+                {{-- Sesi berikutnya + hal yang perlu tindakan --}}
+                <section class="flex flex-col rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Sesi berikutnya</h2>
+                    @if ($sesiBerikutnya)
+                        <p class="mt-3 text-sm font-semibold text-fite-text">{{ TanggalWib::singkat($sesiBerikutnya['scheduled_at']) }}</p>
+                        <p class="mt-0.5 break-all text-xs text-fite-text-secondary">{{ $sesiBerikutnya['mode'] }}{{ $sesiBerikutnya['location'] !== '' ? ' · '.$sesiBerikutnya['location'] : '' }}</p>
+                        <p class="mt-3 text-sm text-fite-text">{{ $sesiBerikutnya['agenda'] }}</p>
+                    @else
+                        <p class="mt-3 text-sm text-fite-text-secondary">Belum ada jadwal bimbingan terkonfirmasi.</p>
+                    @endif
+
+                    @if ($perluTindakan > 0)
+                        <p class="mt-4 rounded-lg bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#991B1B]">
+                            <span class="font-semibold">{{ $perluTindakan }} hal perlu tindakan Anda</span> · lihat tab bertanda merah.
+                        </p>
+                    @endif
+
+                    <div class="mt-auto pt-5">
+                        <x-ui.button variant="secondary" icon="arrow-down-tray" class="w-full justify-center" :href="route('m1.groups.templates', ['group' => $group->id])" wire:navigate>
+                            Unduh template form
+                        </x-ui.button>
+                    </div>
+                </section>
+            </div>
+        @else
+            {{-- Sebelum pembimbing dipublikasikan: tahap ruang a → b → c dan apa yang dapat dikerjakan sekarang. --}}
+            <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Tahap ruang kelompok</h2>
+                <ol class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
+                    @foreach ($ws['room_stage']['steps'] as $step)
+                        <li @class([
+                            'rounded-lg border p-3 text-sm',
+                            'border-fite-primary bg-fite-nav-active font-medium text-fite-primary-dark' => $step['current'],
+                            'border-fite-border' => ! $step['current'],
+                        ]) @if ($step['current']) aria-current="step" @endif>
+                            <span class="font-semibold">{{ strtoupper($step['code']) }}.</span>
+                            {{ $step['label'] }}
+                            @if ($step['reached'])
+                                <span class="sr-only">(sudah tercapai)</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+                <p class="mt-3 text-sm text-fite-text-secondary">{{ $ws['room_stage']['description'] }}</p>
             </section>
-        </div>
+        @endif
 
         {{--
             Fitur ruang kelompok & pengajuan perubahan kelompok sebagai panel lipat (revisi 9 Des 2026): tekan judul
@@ -133,4 +166,5 @@
             </section>
         @endif
     </div>
+    </x-modul1.ruang-kelompok>
 </x-layouts::app>

@@ -8,6 +8,7 @@ use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\Groups\GroupRole;
 use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Contracts\Modul1\MasterData\PeriodReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Configuration\Services\ConfigurationScope;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -61,7 +62,10 @@ final class ConfigurationPageController
         $allowed = [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor, GroupRole::Coordinator];
         abort_if(array_intersect(array_map(fn ($r) => $r->value, $roles), array_map(fn ($r) => $r->value, $allowed)) === [], 403);
 
-        return view('modul1-configuration::pages.group-templates', ['group' => $group]);
+        return view('modul1-configuration::pages.group-templates', [
+            'group' => $group,
+            'actor' => RoomActor::of($this->gate, $group, $request->user()),
+        ]);
     }
 
     private function toActive(Request $request, string $route): RedirectResponse

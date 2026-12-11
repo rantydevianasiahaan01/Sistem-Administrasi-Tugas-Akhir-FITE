@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Contracts\Guidance;
 
+use App\Contracts\Modul1\Groups\GroupSummary;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
+
 /**
- * Kontrak internal Modul 1 (disediakan Guidance, dipakai Readiness dan Monitoring): bimbingan valid per mahasiswa
- * (FR-M04-05) dan status formulir bimbingan per fase (FR-M04-07).
+ * Kontrak internal Modul 1 (disediakan Guidance, dipakai Readiness, Monitoring, dan Workspace): bimbingan valid per
+ * mahasiswa (FR-M04-05), status formulir bimbingan per fase (FR-M04-07), dan ringkasan untuk tab Ringkasan ruang kelompok.
  */
 interface GuidanceProgressReader
 {
@@ -29,4 +32,21 @@ interface GuidanceProgressReader
 
     /** Tanggal MoM disetujui terakhir kelompok (untuk pemantauan kelompok tidak aktif). */
     public function lastApprovedMeeting(int $groupId): ?\DateTimeImmutable;
+
+    /**
+     * Progres bimbingan valid tiap anggota terhadap batas minimum kelompok (tab Ringkasan ruang kelompok).
+     *
+     * @return list<array{student_id:int, name:string, username:string, valid_count:int, minimum:int}>
+     */
+    public function groupProgress(GroupSummary $group): array;
+
+    /**
+     * Jadwal bimbingan terkonfirmasi berikutnya (paling dekat dari sekarang), atau null.
+     *
+     * @return array{scheduled_at:\DateTimeImmutable, mode:string, location:string, agenda:string}|null
+     */
+    public function nextSession(int $groupId): ?array;
+
+    /** Jumlah jadwal dan MoM yang menunggu tindakan aktor (lencana tab Bimbingan & MoM). */
+    public function pendingFor(RoomActor $actor): int;
 }

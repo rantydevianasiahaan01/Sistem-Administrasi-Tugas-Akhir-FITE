@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Contracts\WeeklyReports;
 
 use App\Contracts\Modul1\Groups\GroupSummary;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 
-/** Kontrak internal Modul 1 (disediakan WeeklyReports, dipakai Monitoring): ringkasan LA mingguan per kelompok. */
+/** Kontrak internal Modul 1 (disediakan WeeklyReports, dipakai Monitoring dan ruang kelompok): ringkasan LA mingguan per kelompok. */
 interface WeeklyReportReader
 {
     /** Minggu berjalan periode kelompok (minggu ke-1 = minggu mulai periode). */
@@ -29,4 +30,7 @@ interface WeeklyReportReader
      * @return array<int, array{pending:int, without_feedback:int, late:int}>
      */
     public function coordinatorQueue(array $groupIds): array;
+
+    /** Jumlah LA yang menunggu tindakan aktor (lencana tab LA Mingguan di ruang kelompok). */
+    public function pendingFor(RoomActor $actor): int;
 }
