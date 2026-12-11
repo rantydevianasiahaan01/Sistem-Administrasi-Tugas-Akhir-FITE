@@ -178,18 +178,38 @@ it('mengirim dan mengunci nilai serta fakta semua mahasiswa', function (): void 
         ->and(ScoreItem::query()->where('evidence', 'Bukti pengamatan.')->count())->toBe(8);
 });
 
-it('menolak kiriman bila ada nilai kosong, di luar rentang, atau fakta kosong', function (): void {
+it('menolak kiriman bila ada nilai di luar rentang', function (): void {
     $ruang = ruangRubrik();
     [$a] = $ruang['items'];
     $mhs = $ruang['students'][0];
 
     isiNilai(halamanNilai($ruang), $ruang)
         ->set("nilai.{$mhs}.{$a}", 120)
-        ->set("fakta.{$mhs}.{$ruang['items'][1]}", '   ')
         ->call('kirimNilai')
-        ->assertHasErrors(["nilai.{$mhs}.{$a}", "fakta.{$mhs}.{$ruang['items'][1]}"]);
+        ->assertHasErrors(["nilai.{$mhs}.{$a}"]);
 
     expect(ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->count())->toBe(0);
+});
+
+it('temuan demo 29-30: form rubrik tanpa kolom Fakta dan tanpa Isi contoh, kiriman tanpa fakta diterima', function (): void {
+    $ruang = ruangRubrik();
+
+    halamanNilai($ruang)
+        ->assertDontSeeHtml('placeholder="Fakta"')
+        ->assertDontSeeHtml('wire:model.blur="fakta.')
+        ->assertDontSee('Isi contoh (demo)');
+
+    $halaman = halamanNilai($ruang);
+    foreach ($ruang['students'] as $mahasiswa) {
+        foreach ($ruang['items'] as $butir) {
+            $halaman->set("nilai.{$mahasiswa}.{$butir}", 75);
+        }
+    }
+    $halaman->call('kirimNilai')->assertHasNoErrors();
+
+    $lembar = ScoreSheet::query()->where('assessment_schedule_id', $ruang['r']['scheduleId'])->pluck('id');
+    expect($lembar)->toHaveCount(2)
+        ->and(ScoreItem::query()->whereIn('score_sheet_id', $lembar)->whereNotNull('evidence')->count())->toBe(0);
 });
 
 it('tidak mengubah nilai yang sudah terkunci dan menolak kirim ulang', function (): void {

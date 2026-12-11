@@ -185,7 +185,7 @@ final class ExamScoreWorkspace
 
     /**
      * Kirim dan kunci seluruh lembar nilai penilai (satu per mahasiswa per bagian rubrik) dalam satu transaksi.
-     * Setiap butir wajib bernilai 0–100 dan berisi fakta; lembar yang sudah terkunci ditolak.
+     * Setiap butir wajib bernilai 0–100 (fakta opsional, temuan demo 30); lembar yang sudah terkunci ditolak.
      *
      * @param  array{scheduleId: int, closed: bool}  $room
      * @param  list<array{type: string, items: list<array{id: int, name: string, weight: float, description: ?string}>}>  $sections
@@ -193,7 +193,7 @@ final class ExamScoreWorkspace
      * @param  array<int|string, array<int|string, mixed>>  $scores  [mahasiswa][butir] => nilai
      * @param  array<int|string, array<int|string, mixed>>  $evidence  [mahasiswa][butir] => fakta
      *
-     * @throws ValidationException 422 bila nilai di luar 0–100 atau fakta kosong
+     * @throws ValidationException 422 bila nilai di luar 0–100
      * @throws RuleViolationException 409 bila sidang sudah ditutup, rubrik kosong, atau lembar sudah terkunci
      */
     public function submit(array $room, array $sections, string $role, int $assessorId, array $students, array $scores, array $evidence): void
@@ -219,11 +219,8 @@ final class ExamScoreWorkspace
                     if (! is_numeric($score) || (float) $score < 0 || (float) $score > 100) {
                         $errors[$key] = "Nilai {$item['name']} untuk {$student['name']} harus berupa angka 0–100.";
                     }
-                    if ($fact === '') {
-                        $errors["fakta.{$student['id']}.{$item['id']}"] = "Fakta {$item['name']} untuk {$student['name']} wajib diisi.";
-                    }
                     if (! isset($errors[$key])) {
-                        $payload[$student['id']][$item['id']] = ['score' => round((float) $score, 2), 'evidence' => $fact];
+                        $payload[$student['id']][$item['id']] = ['score' => round((float) $score, 2), 'evidence' => $fact === '' ? null : $fact];
                     }
                 }
             }
