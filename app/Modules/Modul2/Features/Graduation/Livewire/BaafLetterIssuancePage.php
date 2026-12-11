@@ -227,7 +227,8 @@ final class BaafLetterIssuancePage extends Component
         $viewUrls = [];
 
         foreach ([...($detail?->stms ?? []), ...($detail?->skl ?? [])] as $row) {
-            if ($row->state === LetterRow::SENT && $row->fileId !== null) {
+            // Draf (Siap dikirim) juga dapat ditinjau BAAF sebelum dikirim (temuan demo 40).
+            if (in_array($row->state, [LetterRow::SENT, LetterRow::DRAFT], true) && $row->fileId !== null) {
                 $viewUrls[$row->key()] = $service->viewUrl($row->fileId, $user);
             }
         }

@@ -103,9 +103,9 @@ it('menampilkan SKL terbit, siap yudisium, serta arsip dan repositori', function
     Livewire::test(StudentGraduationPage::class)
         ->assertSee('Siap yudisium')
         ->assertDontSee('Belum siap yudisium')
-        ->assertSee('Terbit · pindaian BAAF')
+        ->assertSee('Terbit · tanda tangan Prodi')
         ->assertSee('087/SKL/S1IF/VIII/2027')
-        ->assertSee('Tanggal terbit')
+        ->assertSee('SITA-SKL-') // kode verifikasi SKL, sesuai desain (temuan demo 40)
         ->assertDontSee('Belum terbit')
         ->assertSee('Diarsipkan ·')
         ->assertSee('Terpublikasi di repositori');
