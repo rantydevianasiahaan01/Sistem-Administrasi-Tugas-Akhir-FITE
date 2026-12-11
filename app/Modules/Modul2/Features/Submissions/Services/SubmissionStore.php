@@ -81,8 +81,27 @@ final class SubmissionStore
     public function find(int $groupId, int $stageId): ?AssessmentSubmissionRecord
     {
         $records = $this->readRecords();
+        $cached = $records[$this->key($groupId, $stageId)] ?? null;
 
-        return $records[$this->key($groupId, $stageId)] ?? null;
+        // Temuan demo 41: database adalah sumber kebenaran. Bila cache kosong, pakai baris database;
+        // bila database sudah menyetujui/menjadwalkan sedangkan cache tertinggal, status database yang dipakai.
+        $stored = app(SubmissionDatabaseMirror::class)->recordFromDatabase($groupId, $stageId);
+        if ($stored === null) {
+            return $cached;
+        }
+        if ($cached === null) {
+            return $stored;
+        }
+        if ($stored->status === SubmissionStatus::Approved && $cached->status !== SubmissionStatus::Approved) {
+            return new AssessmentSubmissionRecord(
+                id: $cached->id, groupId: $cached->groupId, stageId: $cached->stageId, attemptNo: $cached->attemptNo,
+                cycle: $cached->cycle, status: SubmissionStatus::Approved, approvalChain: $cached->approvalChain,
+                submittedBy: $cached->submittedBy, submittedByName: $cached->submittedByName, submittedAt: $cached->submittedAt,
+                note: $cached->note, files: $cached->files, gateChecks: $cached->gateChecks, history: $cached->history,
+            );
+        }
+
+        return $cached;
     }
 
     /**

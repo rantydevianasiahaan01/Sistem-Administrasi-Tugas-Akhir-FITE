@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul2\Features\Submissions\Services;
 
+use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
 use App\Modules\Modul2\Features\Submissions\Data\AssessmentSubmissionRecord;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionHistoryEntry;
 use App\Modules\Modul2\Features\Submissions\Data\SubmissionStatus;
+use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -32,6 +34,53 @@ final class SubmissionDatabaseMirror
             SubmissionStatus::Approved => 'ready_to_schedule',
             SubmissionStatus::Rejected => 'rejected',
         };
+    }
+
+    /**
+     * Temuan demo 41: status pengajuan dari tabel assessment_submissions (sumber kebenaran untuk M07/M08).
+     * Dipakai SubmissionStore bila cache tidak berisi pengajuan atau tertinggal dari database (mis. cache dibersihkan).
+     * Percobaan yang harus diulang (retake_required) tidak dikembalikan agar mahasiswa dapat mengajukan lagi.
+     */
+    public function recordFromDatabase(int $groupId, int $stageId): ?AssessmentSubmissionRecord
+    {
+        if (! config('modul2.mirror_submissions', true)) {
+            return null;
+        }
+
+        try {
+            $row = DB::table('assessment_submissions as s')
+                ->leftJoin('users as u', 'u.id', '=', 's.submitted_by')
+                ->where('s.ta_group_id', $groupId)->where('s.stage_id', $stageId)
+                ->orderByDesc('s.attempt_no')
+                ->first(['s.id', 's.attempt_no', 's.cycle', 's.status', 's.submitted_by', 's.submitted_at', 'u.name']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        $status = match ($row?->status) {
+            'gate_passed' => SubmissionStatus::PendingSupervisor,
+            'supervisor_approved' => SubmissionStatus::PendingCoordinator,
+            'ready_to_schedule', 'scheduled', 'completed' => SubmissionStatus::Approved,
+            'rejected' => SubmissionStatus::Rejected,
+            default => null,
+        };
+
+        if ($row === null || $status === null) {
+            return null;
+        }
+
+        return new AssessmentSubmissionRecord(
+            id: (int) $row->id,
+            groupId: $groupId,
+            stageId: $stageId,
+            attemptNo: (int) $row->attempt_no,
+            cycle: max(1, (int) $row->cycle),
+            status: $status,
+            approvalChain: ApprovalStep::defaultChain(),
+            submittedBy: (int) $row->submitted_by,
+            submittedByName: (string) ($row->name ?? 'Mahasiswa'),
+            submittedAt: new DateTimeImmutable((string) ($row->submitted_at ?? 'now')),
+        );
     }
 
     /** Cerminkan satu pengajuan; galat dicatat tetapi tidak menggagalkan alur pengguna. */
