@@ -80,13 +80,16 @@ final class SubmissionWorkflow
     }
 
     /**
-     * Ajukan ulang pengajuan yang ditolak; kembali ke langkah pertama rantai.
+     * Ajukan ulang pengajuan yang ditolak. Temuan demo 28: pengajuan kembali langsung ke langkah yang menolak
+     * (Pembimbing, BAAF, atau Koordinator) tanpa mengulang langkah yang sudah menyetujui. Bila langkah penolak
+     * tidak diketahui atau tidak ada pada rantai, kembali ke langkah pertama.
      *
      * @param  list<ApprovalStep>|null  $chain  rantai dari snapshot konfigurasi; null = rantai bawaan
+     * @param  ApprovalStep|null  $rejectedStep  langkah yang menolak pengajuan
      *
      * @throws RuleViolationException 409 bila pengajuan tidak berstatus ditolak
      */
-    public function resubmit(SubmissionStatus $status, ?array $chain = null, ?string $note = null): SubmissionTransition
+    public function resubmit(SubmissionStatus $status, ?array $chain = null, ?string $note = null, ?ApprovalStep $rejectedStep = null): SubmissionTransition
     {
         if ($status !== SubmissionStatus::Rejected) {
             throw RuleViolationException::because([
@@ -96,6 +99,10 @@ final class SubmissionWorkflow
 
         $chain ??= ApprovalStep::defaultChain();
         $first = $chain[0] ?? throw new \InvalidArgumentException('Rantai approval tidak boleh kosong.');
+
+        if ($rejectedStep !== null && in_array($rejectedStep, $chain, true)) {
+            $first = $rejectedStep;
+        }
 
         $note = $note !== null ? trim($note) : null;
 
