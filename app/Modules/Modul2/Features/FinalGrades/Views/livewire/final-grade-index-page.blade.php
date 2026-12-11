@@ -35,13 +35,16 @@
             <p class="mt-5 text-sm text-fite-text-secondary">Belum ada kelompok TA pada periode aktif prodi ini.</p>
         @else
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full min-w-[900px] text-left">
+                {{-- Temuan demo 34: lebar kolom tetap (kolom No disisipkan otomatis oleh CSS) agar Kemajuan asesmen satu baris
+                     dan tombol Pratinjau tidak terpotong. --}}
+                <table class="w-full min-w-[980px] table-fixed text-left">
+                    <colgroup><col class="w-12"><col class="w-[88px]"><col><col class="w-[300px]"><col class="w-[104px]"><col class="w-[168px]"><col class="w-[128px]"></colgroup>
                     <thead>
                         <tr class="bg-fite-subtle text-xs text-fite-text-secondary">
                             <th scope="col" class="px-4 py-5 font-medium">Kelompok</th>
-                            <th scope="col" class="w-[21%] px-4 py-5 font-medium">Judul &amp; anggota</th>
+                            <th scope="col" class="px-4 py-5 font-medium">Judul &amp; anggota</th>
                             <th scope="col" class="px-4 py-5 font-medium">Kemajuan asesmen</th>
-                            <th scope="col" class="px-4 py-5 font-medium">{{ $finalStage }}</th>
+                            <th scope="col" class="whitespace-nowrap px-4 py-5 font-medium">{{ $finalStage }}</th>
                             <th scope="col" class="px-4 py-5 font-medium">Status nilai</th>
                             <th scope="col" class="px-4 py-5"><span class="sr-only">Aksi</span></th>
                         </tr>
@@ -58,10 +61,10 @@
                                     <p class="mt-1 text-xs text-fite-text-secondary">{{ collect($g['students'])->pluck('name')->implode(', ') ?: 'Belum ada anggota aktif' }}</p>
                                 </td>
                                 <td class="px-4 py-3.5">
-                                    <ul class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fite-text-secondary">
+                                    <ul class="flex flex-nowrap items-center gap-x-3 whitespace-nowrap text-xs text-fite-text-secondary">
                                         @foreach ($g['stages'] as $tahap)
-                                            <li class="flex items-center gap-1">
-                                                <span aria-hidden="true" class="flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-white {{ $titik[$tahap['state']] }}">@if ($tahap['state'] === 'done')✓@endif</span>
+                                            <li class="flex shrink-0 items-center gap-1">
+                                                <span aria-hidden="true" class="flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white {{ $titik[$tahap['state']] }}">@if ($tahap['state'] === 'done')✓@endif</span>
                                                 {{ $tahap['short'] }}<span class="sr-only">: {{ $arti[$tahap['state']] }}</span>
                                             </li>
                                         @endforeach

@@ -172,7 +172,7 @@ it('mengunci halaman Nilai mahasiswa sampai nilai dipublikasikan (AC-F10.4-02)',
         ->assertSee('85')
         ->assertSee('Grade A')
         ->assertSee('Lulus')
-        ->assertSee('batas lulus tiap fase: C (≥ 56)')
+        ->assertDontSee('batas lulus tiap fase') // temuan demo 38
         ->assertSee('Nilai terkunci saat finalisasi')
         ->assertDontSee('Nilai Sidang')   // rincian komponen hanya untuk Koordinator dan penilai
         ->assertDontSee('84,3')

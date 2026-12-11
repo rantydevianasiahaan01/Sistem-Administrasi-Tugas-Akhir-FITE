@@ -116,19 +116,24 @@
                     <p class="mt-2 text-sm text-fite-text-secondary">Belum ada mahasiswa aktif pada kelompok ini.</p>
                 @elseif ($mode === 'tersimpan')
                     <div class="mt-3 overflow-x-auto">
+                        {{-- Temuan demo 35: kolom No otomatis + Mahasiswa (nama, NIM di bawahnya), tanpa kolom NIM terpisah. --}}
                         <table class="w-full min-w-[640px] table-fixed text-left">
+                            <colgroup><col class="w-12"><col class="w-[34%]"><col class="w-[22%]"><col></colgroup>
                             <caption class="sr-only">Nilai administrasi {{ $label }} yang tersimpan</caption>
                             <thead>
                                 <tr class="{{ $kepala }}">
-                                    <th scope="col" class="w-[26%] px-4 py-3 font-medium">Mahasiswa</th>
-                                    <th scope="col" class="w-[28%] px-4 py-3 text-right font-medium">Nilai administrasi</th>
+                                    <th scope="col" class="px-4 py-3 font-medium">Mahasiswa</th>
+                                    <th scope="col" class="px-4 py-3 text-right font-medium">Nilai administrasi</th>
                                     <th scope="col" class="px-4 py-3 font-medium">Catatan</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($group['students'] as $m)
                                     <tr wire:key="tersimpan-{{ $kodeFase }}-{{ $m['id'] }}" class="border-t border-fite-border text-sm text-fite-text">
-                                        <th scope="row" class="px-4 py-3.5 font-normal">{{ $m['name'] }}</th>
+                                        <th scope="row" class="px-4 py-3.5 font-normal">
+                                            <span class="block">{{ $m['name'] }}</span>
+                                            <span class="block text-xs text-fite-text-secondary">{{ $m['username'] }}</span>
+                                        </th>
                                         <td class="px-4 py-3.5 text-right font-bold">{{ $angka($fase['scores'][$m['id']]['score'] ?? null) }}</td>
                                         <td class="px-4 py-3.5">{{ $fase['scores'][$m['id']]['note'] ?? '—' }}</td>
                                     </tr>
@@ -136,30 +141,38 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fite-text-secondary">
+                    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fite-text-secondary">
                         <span>Tersimpan {{ $waktu($fase['savedAt']) }}</span>
                         @if ($fase['finalized'])
                             <span>Nilai akhir sudah difinalisasi; nilai administrasi tidak dapat diubah.</span>
                         @else
-                            <button type="button" wire:click="ubah('{{ $kodeFase }}')" class="{{ $tautan }} text-xs!">Ubah nilai administrasi {{ $label }}</button>
+                            {{-- Temuan demo 37: tombol bergaris yang jelas, bukan teks tautan. --}}
+                            <button type="button" wire:click="ubah('{{ $kodeFase }}')"
+                                class="inline-flex h-9 items-center gap-2 rounded-lg border border-fite-primary bg-white px-3.5 text-sm font-semibold text-fite-primary hover:bg-fite-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                                <flux:icon.pencil-square variant="outline" class="size-4" />Ubah nilai administrasi {{ $label }}
+                            </button>
                         @endif
                     </div>
                 @else
-                    <form wire:submit="simpan('{{ $kodeFase }}')" novalidate>
+                    <form wire:submit="mintaSimpan('{{ $kodeFase }}')" novalidate>
                         <div class="mt-3 overflow-x-auto">
                             <table class="w-full min-w-[760px] table-fixed text-left">
+                                <colgroup><col class="w-12"><col class="w-[30%]"><col class="w-[22%]"><col></colgroup>
                                 <caption class="sr-only">Skor administrasi dan catatan alasan {{ $label }} untuk setiap mahasiswa</caption>
                                 <thead>
                                     <tr class="{{ $kepala }}">
-                                        <th scope="col" class="w-[26%] px-4 py-3 font-medium">Mahasiswa</th>
-                                        <th scope="col" class="w-[28%] px-4 py-3 text-right font-medium">Skor administrasi (0–100)</th>
+                                        <th scope="col" class="px-4 py-3 font-medium">Mahasiswa</th>
+                                        <th scope="col" class="px-4 py-3 text-right font-medium">Skor administrasi (0–100)</th>
                                         <th scope="col" class="px-4 py-3 font-medium">Catatan alasan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @foreach ($group['students'] as $m)
                                         <tr wire:key="form-{{ $kodeFase }}-{{ $m['id'] }}" class="border-t border-fite-border align-top text-sm text-fite-text">
-                                            <th scope="row" class="px-4 py-3.5 font-normal">{{ $m['name'] }}</th>
+                                            <th scope="row" class="px-4 py-3.5 font-normal">
+                                                <span class="block">{{ $m['name'] }}</span>
+                                                <span class="block text-xs text-fite-text-secondary">{{ $m['username'] }}</span>
+                                            </th>
                                             <td class="px-4 py-3.5 text-right">
                                                 <input type="number" min="0" max="100" step="0.01" inputmode="decimal"
                                                     wire:model="skor.{{ $kodeFase }}.{{ $m['id'] }}"
@@ -185,14 +198,12 @@
                             </table>
                         </div>
                         <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-                            <button type="submit" wire:loading.attr="disabled" wire:target="simpan('{{ $kodeFase }}')"
+                            <button type="submit" wire:loading.attr="disabled" wire:target="mintaSimpan('{{ $kodeFase }}')"
                                 class="inline-flex h-11 items-center gap-2 rounded-lg bg-fite-primary px-5 text-sm font-semibold text-white hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary disabled:opacity-60">
                                 Simpan nilai administrasi {{ $label }}
                             </button>
                             @if ($mengubah[$kodeFase] ?? false)
                                 <button type="button" wire:click="batalUbah('{{ $kodeFase }}')" class="{{ $tautan }}">Batal</button>
-                            @elseif ($demo)
-                                <button type="button" wire:click="isiContoh('{{ $kodeFase }}')" class="{{ $tautan }}">Isi contoh (demo)</button>
                             @endif
                         </div>
                         <p class="mt-2 text-xs text-fite-text-secondary">Nilai administrasi dapat diubah selama nilai akhir belum difinalisasi.</p>
@@ -200,6 +211,33 @@
                 @endif
             </section>
         @endforeach
+
+        {{-- Temuan demo 36: konfirmasi sebelum menyimpan nilai administrasi. --}}
+        @if ($konfirmasiSimpan !== null && isset($group['phases'][$konfirmasiSimpan]))
+            @php $faseKonfirmasi = $group['phases'][$konfirmasiSimpan]['phase']->label(); @endphp
+            <div class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-[10vh]" x-data
+                x-on:keydown.escape.window="$wire.batalSimpan()" wire:click.self="batalSimpan">
+                <div role="dialog" aria-modal="true" aria-labelledby="judul-konfirmasi-simpan" class="w-full max-w-[560px] rounded-xl bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
+                    <h3 id="judul-konfirmasi-simpan" class="text-lg font-semibold leading-7 text-fite-text">Simpan nilai administrasi {{ $faseKonfirmasi }}?</h3>
+                    <p class="mt-1.5 text-sm text-fite-text-secondary">Periksa kembali skor setiap mahasiswa. Rekap dan nilai huruf {{ $faseKonfirmasi }} diperbarui setelah disimpan.</p>
+                    <ul class="mt-4 divide-y divide-fite-border rounded-lg border border-fite-border">
+                        @foreach ($group['students'] as $m)
+                            <li wire:key="konfirmasi-{{ $m['id'] }}" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                                <span class="min-w-0">
+                                    <span class="block text-fite-text">{{ $m['name'] }}</span>
+                                    <span class="block text-xs text-fite-text-secondary">{{ $m['username'] }}</span>
+                                </span>
+                                <span class="font-semibold tabular-nums text-fite-text">{{ $skor[$konfirmasiSimpan][$m['id']] ?? '—' }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <div class="mt-5 flex flex-col-reverse gap-2.5 border-t border-fite-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
+                        <x-ui.button variant="secondary" class="w-full sm:w-auto" wire:click="batalSimpan">Batal</x-ui.button>
+                        <x-ui.button class="w-full sm:w-auto" wire:click="simpan('{{ $konfirmasiSimpan }}')" wire:loading.attr="disabled" wire:target="simpan">Ya, simpan</x-ui.button>
+                    </div>
+                </div>
+            </div>
+        @endif
     </x-ui.card>
 
     @foreach ($group['recaps'] as $rekap)

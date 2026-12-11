@@ -209,7 +209,7 @@ final class FinalGradeWorkspace
      * F10.4: nilai akhir terbit milik seorang mahasiswa untuk halaman "Nilai" (hanya total dan huruf per fase).
      * Kosong bila belum ada nilai yang dipublikasikan.
      *
-     * @return list<array{phase: PhaseCode, stages: string, score: int, letter: string, passed: ?bool, scale: string, publishedAt: CarbonImmutable, finalizedAt: ?CarbonImmutable}>
+     * @return list<array{phase: PhaseCode, stages: string, score: int, letter: string, passed: ?bool, publishedAt: CarbonImmutable, finalizedAt: ?CarbonImmutable}>
      */
     public function publishedFor(int $studentId): array
     {
@@ -220,7 +220,6 @@ final class FinalGradeWorkspace
             $scale = $group === null ? [] : $this->gradeScale((int) $group->study_program_id, (int) $group->academic_period_id);
             $minPass = collect($scale)->first(fn (GradeBand $band): bool => $band->isMinPass);
             $band = collect($scale)->first(fn (GradeBand $b): bool => $b->letter === $grade->letter);
-            $program = $group === null ? null : $this->periods->studyProgram((int) $group->study_program_id)->code;
 
             $cards[] = [
                 'phase' => $grade->phase,
@@ -229,9 +228,6 @@ final class FinalGradeWorkspace
                 'score' => $this->converter->displayScore((float) $grade->final_score),
                 'letter' => (string) $grade->letter,
                 'passed' => $band === null || $minPass === null ? null : $band->minScore >= $minPass->minScore,
-                'scale' => $minPass === null
-                    ? "Skala grade {$program}"
-                    : "Skala grade {$program} · batas lulus tiap fase: {$minPass->letter} (≥ ".rtrim(rtrim(number_format($minPass->minScore, 2, ',', ''), '0'), ',').')',
                 'publishedAt' => CarbonImmutable::instance($grade->published_at),
                 'finalizedAt' => $grade->finalized_at === null ? null : CarbonImmutable::instance($grade->finalized_at),
             ];
