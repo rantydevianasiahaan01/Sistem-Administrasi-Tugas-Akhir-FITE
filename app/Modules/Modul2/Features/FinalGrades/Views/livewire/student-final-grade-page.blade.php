@@ -29,10 +29,10 @@
                         <span class="text-[28px] font-semibold leading-9 text-fite-text">{{ $kartu['score'] }}</span>
                         <span class="inline-flex h-7 items-center rounded-full bg-fite-tint px-3.5 text-base font-medium text-fite-primary-dark">Grade {{ $kartu['letter'] }}</span>
                         @if ($kartu['passed'] !== null)
-                            <span class="text-xs text-fite-text-secondary">{{ $kartu['passed'] ? 'Lulus' : 'Tidak lulus' }}</span>
+                            {{-- Temuan demo 38: kartu hanya berisi nilai, grade, dan keterangan lulus. --}}
+                            <span @class(['inline-flex h-7 items-center rounded-full px-3 text-sm font-medium', 'bg-[#F0FDF4] text-[#166534]' => $kartu['passed'], 'bg-[#FEF2F2] text-[#991B1B]' => ! $kartu['passed']])>{{ $kartu['passed'] ? 'Lulus' : 'Tidak lulus' }}</span>
                         @endif
                     </p>
-                    <p class="mt-3 text-xs text-fite-text-secondary">{{ $kartu['scale'] }}</p>
                 </x-ui.card>
             @endforeach
         </div>

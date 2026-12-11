@@ -41,6 +41,9 @@ final class FinalGradeGroupPage extends Component
     /** Dialog konfirmasi yang sedang terbuka: "finalisasi" atau "publikasi". */
     public ?string $dialog = null;
 
+    /** Fase yang menunggu konfirmasi simpan nilai administrasi (temuan demo 36). */
+    public ?string $konfirmasiSimpan = null;
+
     public ?string $berhasil = null;
 
     public ?string $galat = null;
@@ -55,11 +58,50 @@ final class FinalGradeGroupPage extends Component
         }
     }
 
+    /** Temuan demo 36: periksa isian lalu buka dialog konfirmasi sebelum nilai administrasi disimpan. */
+    public function mintaSimpan(string $fase, FinalGradeWorkspace $workspace, AdministrationScoreService $rules): void
+    {
+        $this->koordinator();
+        $phase = PhaseCode::tryFrom($fase) ?? abort(404);
+
+        if ($this->siapkan($phase, $this->kelompok($workspace), $rules) !== null) {
+            $this->konfirmasiSimpan = $phase->value;
+        }
+    }
+
+    public function batalSimpan(): void
+    {
+        $this->konfirmasiSimpan = null;
+    }
+
+    /** Dari dialog konfirmasi: simpan nilai administrasi satu fase. */
     public function simpan(string $fase, FinalGradeWorkspace $workspace, AdministrationScoreService $rules): void
     {
         $user = $this->koordinator();
         $phase = PhaseCode::tryFrom($fase) ?? abort(404);
         $group = $this->kelompok($workspace);
+        $data = $group['phases'][$phase->value];
+        $this->konfirmasiSimpan = null;
+
+        $entries = $this->siapkan($phase, $group, $rules);
+        if ($entries === null) {
+            return;
+        }
+
+        $workspace->saveAdministrationScores($group['id'], $phase, (int) $data['componentId'], $entries, $user->id);
+        $workspace->syncDraftGrades($this->kelompok($workspace)); // F10.2/F10.3: rekap dan nilai huruf ikut diperbarui
+
+        $this->mengubah[$phase->value] = false;
+        $this->berhasil = "Nilai administrasi {$phase->label()} tersimpan.";
+    }
+
+    /**
+     * Validasi isian satu fase lewat AdministrationScoreService; null (dengan pesan galat) bila tidak sah.
+     *
+     * @param  array<string, mixed>  $group
+     */
+    private function siapkan(PhaseCode $phase, array $group, AdministrationScoreService $rules): ?array
+    {
         $data = $group['phases'][$phase->value];
 
         $this->reset('berhasil', 'galat');
@@ -80,18 +122,14 @@ final class FinalGradeGroupPage extends Component
                 $this->addError(($jenis === 'scores' ? 'skor' : 'catatan').".{$phase->value}.{$mahasiswa}", $messages[0]);
             }
 
-            return;
+            return null;
         } catch (RuleViolationException $e) {
             $this->galat = collect($e->reasons)->map(fn ($reason): string => $reason->message)->implode(' ');
 
-            return;
+            return null;
         }
 
-        $workspace->saveAdministrationScores($group['id'], $phase, (int) $data['componentId'], $entries, $user->id);
-        $workspace->syncDraftGrades($this->kelompok($workspace)); // F10.2/F10.3: rekap dan nilai huruf ikut diperbarui
-
-        $this->mengubah[$phase->value] = false;
-        $this->berhasil = "Nilai administrasi {$phase->label()} tersimpan.";
+        return $entries;
     }
 
     public function ubah(string $fase, FinalGradeWorkspace $workspace): void
@@ -185,23 +223,10 @@ final class FinalGradeGroupPage extends Component
         $this->telusur = $this->telusur === $mahasiswa ? null : $mahasiswa;
     }
 
-    /** Demo lokal: isi skor dan catatan contoh untuk satu fase. */
-    public function isiContoh(string $fase, FinalGradeWorkspace $workspace): void
-    {
-        abort_unless($this->demoAllowed(), 403);
-        $phase = PhaseCode::tryFrom($fase) ?? abort(404);
-        $contoh = [[85, 'Berkas lengkap dan tepat waktu.'], [82, 'Satu berkas terlambat satu hari.'], [88, 'Berkas lengkap dan rapi.']];
-
-        foreach (array_values($this->kelompok($workspace)['students']) as $i => $mahasiswa) {
-            [$this->skor[$phase->value][$mahasiswa['id']], $this->catatan[$phase->value][$mahasiswa['id']]] = $contoh[$i % count($contoh)];
-        }
-    }
-
     public function render(FinalGradeWorkspace $workspace): View
     {
         return view('modul2-final-grades::livewire.final-grade-group-page', [
             'group' => $this->kelompok($workspace),
-            'demo' => $this->demoAllowed(),
         ]);
     }
 
@@ -231,10 +256,5 @@ final class FinalGradeGroupPage extends Component
         abort_unless($user instanceof User && $user->isCoordinator() && $user->is_active && $user->study_program_id !== null, 403, 'Halaman ini untuk Koordinator TA.');
 
         return $user;
-    }
-
-    private function demoAllowed(): bool
-    {
-        return app()->environment('local', 'testing');
     }
 }

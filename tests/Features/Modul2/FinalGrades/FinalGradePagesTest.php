@@ -286,11 +286,59 @@ it('menyiapkan dan membatalkan data contoh lewat seeder', function (): void {
         ->and((float) DB::table('assessment_components')->where('study_program_id', $k['grup']->study_program_id)->where('phase', 'ta_1')->whereNull('parent_id')->sum('weight'))->toBe(100.0)
         ->and(DB::table('assessment_results')->where('assessment_schedule_id', $k['ruang']['r']['scheduleId'])->value('outcome'))->toBe('passed_without_revision');
 
-    halamanKelompok($k)->call('isiContoh', 'ta_1')->call('simpan', 'ta_1')->assertHasNoErrors()->assertSee('Berkas lengkap dan tepat waktu.');
+    [$a, $b] = $k['mahasiswa'];
+    halamanKelompok($k)->set('skor.ta_1', [$a => '85', $b => '82'])->set('catatan.ta_1', [$a => 'Berkas lengkap dan tepat waktu.'])
+        ->call('simpan', 'ta_1')->assertHasNoErrors()->assertSee('Berkas lengkap dan tepat waktu.');
 
     (new Modul2FinalGradeDemoResetSeeder)->run((int) $k['grup']->id);
 
     expect(DB::table('assessment_results')->where('assessment_schedule_id', $k['ruang']['r']['scheduleId'])->exists())->toBeFalse()
         ->and(AdministrationScore::query()->where('ta_group_id', $k['grup']->id)->count())->toBe(0)
         ->and(DB::table('assessment_submissions')->where('ta_group_id', $k['grup']->id)->value('status'))->toBe('scheduled');
+});
+
+it('daftar kelompok: Kemajuan asesmen satu baris dan kolom berlebar tetap (temuan demo 34)', function (): void {
+    $k = kelompokNilaiAkhir();
+    $this->actingAs($k['koordinator']);
+
+    $html = Livewire::test(FinalGradeIndexPage::class)->html();
+
+    expect($html)->toContain('table-fixed')
+        ->and($html)->toContain('flex-nowrap items-center gap-x-3 whitespace-nowrap')
+        ->and($html)->not->toContain('flex flex-wrap items-center gap-x-3 gap-y-1');
+});
+
+it('nilai administrasi: nama + NIM, tanpa Isi contoh, konfirmasi sebelum simpan, tombol Ubah jelas (temuan demo 35-37)', function (): void {
+    $k = kelompokNilaiAkhir();
+    [$a, $b] = $k['mahasiswa'];
+    $nim = User::query()->findOrFail($a)->username;
+
+    $halaman = halamanKelompok($k)
+        ->assertSee($nim)
+        ->assertDontSee('Isi contoh (demo)')
+        ->set('skor.ta_1', [$a => '80', $b => '75'])
+        ->call('mintaSimpan', 'ta_1')
+        ->assertHasNoErrors()
+        ->assertSet('konfirmasiSimpan', 'ta_1')
+        ->assertSee('Simpan nilai administrasi TA-I?')
+        ->call('batalSimpan')
+        ->assertSet('konfirmasiSimpan', null);
+
+    expect(AdministrationScore::query()->where('ta_group_id', $k['grup']->id)->count())->toBe(0);
+
+    // Isian tidak sah tidak membuka dialog.
+    $halaman->set('skor.ta_1', [$a => '150', $b => '75'])->call('mintaSimpan', 'ta_1')
+        ->assertHasErrors()->assertSet('konfirmasiSimpan', null);
+
+    $html = $halaman->set('skor.ta_1', [$a => '80', $b => '75'])->call('mintaSimpan', 'ta_1')->call('simpan', 'ta_1')
+        ->assertSet('konfirmasiSimpan', null)
+        ->assertSee('Nilai administrasi TA-I tersimpan.')
+        ->assertSee('Ubah nilai administrasi TA-I')
+        ->html();
+
+    // Tombol bergaris yang jelas, bukan teks tautan.
+    expect(preg_match('/<button[^>]*wire:click="ubah\(\'ta_1\'\)"[^>]*>/', $html, $m))->toBe(1)
+        ->and($m[0])->toContain('rounded-lg border border-fite-primary');
+
+    expect(AdministrationScore::query()->where('ta_group_id', $k['grup']->id)->where('phase', 'ta_1')->count())->toBe(2);
 });
