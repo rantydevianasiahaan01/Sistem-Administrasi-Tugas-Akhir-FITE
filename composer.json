@@ -54,6 +54,10 @@
             "Composer\\Config::disableProcessTimeout",
             "@php scripts/serve.php"
         ],
+        "serve:demo": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/serve.php --demo"
+        ],
         "cek-laptop": [
             "@php scripts/cek-laptop.php"
         ],

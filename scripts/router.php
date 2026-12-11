@@ -6,8 +6,50 @@
 $publicPath = getcwd();
 $uri = urldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '');
 
+// CSS dan JavaScript dikirim terkompresi gzip, seperti server produksi (app.css ±290 KB menjadi ±43 KB, livewire.js
+// ±600 KB menjadi ±130 KB). php -S sendiri tidak pernah mengompresi, sehingga Lighthouse menilai CSS memblokir
+// tampilan lebih dari satu detik. Peramban tetap memeriksa ulang setiap kali (no-cache + ETag), jadi setelah
+// npm run build atau composer update berkas baru langsung dipakai. Mengembalikan false bila tidak bisa dikompresi.
+$kirimGzip = static function (string $berkas, string $jenis): bool {
+    if (! is_file($berkas) || ! function_exists('gzencode') || ! str_contains((string) ($_SERVER['HTTP_ACCEPT_ENCODING'] ?? ''), 'gzip')) {
+        return false;
+    }
+    $etag = '"'.md5($berkas.filemtime($berkas).filesize($berkas)).'-gz"';
+    header('Content-Type: '.$jenis);
+    header('Cache-Control: no-cache');
+    header('ETag: '.$etag);
+    header('Vary: Accept-Encoding');
+    if (trim((string) ($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) {
+        http_response_code(304);
+
+        return true;
+    }
+    $isi = gzencode((string) file_get_contents($berkas), 6);
+    header('Content-Encoding: gzip');
+    header('Content-Length: '.strlen($isi));
+    echo $isi;
+
+    return true;
+};
+$jenisTeks = ['css' => 'text/css; charset=UTF-8', 'js' => 'text/javascript; charset=UTF-8'];
+
 if ($uri !== '/' && file_exists($publicPath.$uri)) {
-    return false; // berkas statis (CSS/JS/gambar) dilayani langsung oleh php -S
+    $jenis = $jenisTeks[strtolower(pathinfo($uri, PATHINFO_EXTENSION))] ?? null;
+    if ($jenis !== null && str_starts_with($uri, '/build/') && $kirimGzip($publicPath.$uri, $jenis)) {
+        return true;
+    }
+
+    return false; // berkas statis lain (gambar, font) dilayani langsung oleh php -S
+}
+
+// Skrip Livewire dan Flux biasanya dikirim route Laravel tanpa kompresi; di sini dikirim langsung dari vendor.
+// Flux Pro tidak disentuh (berkasnya berbeda), begitu pula URL lain.
+$vendor = dirname($publicPath).'/vendor/livewire';
+if (preg_match('#^/livewire-[^/]+/(livewire(?:\.min)?\.js)$#', $uri, $m) === 1 && $kirimGzip("$vendor/livewire/dist/{$m[1]}", $jenisTeks['js'])) {
+    return true;
+}
+if (preg_match('#^/flux/flux(\.min)?\.js$#', $uri) === 1 && ! is_dir("$vendor/flux-pro") && $kirimGzip("$vendor/flux/dist/flux-lite.min.js", $jenisTeks['js'])) {
+    return true;
 }
 
 // Pengaturan server lokal dari scripts/serve.php (lihat langkah terakhir di sana). Dibaca di proses php -S ini sendiri

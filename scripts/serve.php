@@ -12,6 +12,8 @@
  * Opsi:  --port=8000  --host=127.0.0.1  --vite (biarkan Vite dev server / public/hot dipakai)
  *        --pantau   perubahan kode langsung terlihat tanpa menjalankan ulang server (sedikit lebih lambat)
  *        --env-asli SESSION_DRIVER/CACHE_STORE/QUEUE_CONNECTION dari .env dipakai apa adanya
+ *        --demo     untuk presentasi dan uji Lighthouse: APP_DEBUG=false, sehingga Livewire dan Flux memakai berkas JS
+ *                   versi kecil (minified) dan pesan error rinci tidak ditampilkan
  */
 
 declare(strict_types=1);
@@ -20,7 +22,7 @@ use App\Shared\Support\ServerLokal;
 $root = dirname(__DIR__);
 chdir($root);
 
-$opt = getopt('', ['port::', 'host::', 'vite', 'pantau', 'env-asli']);
+$opt = getopt('', ['port::', 'host::', 'vite', 'pantau', 'env-asli', 'demo']);
 $host = (string) ($opt['host'] ?? '127.0.0.1');
 $port = (string) ($opt['port'] ?? '8000');
 $pakaiVite = isset($opt['vite']);
@@ -103,6 +105,14 @@ if (! isset($opt['env-asli'])) {
     if ($diganti !== []) {
         $tulis('- Server lokal memakai '.http_build_query($diganti, '', ', ').' (lebih ringan dari tabel database; .env tidak diubah).');
     }
+}
+
+// 3c. Mode demo (--demo): APP_DEBUG=false tanpa mengubah .env. Livewire dan Flux lalu memakai livewire.min.js dan
+//     flux.min.js (±4x lebih kecil dari versi debug), sehingga halaman lebih ringan saat presentasi dan uji Lighthouse.
+//     Pesan error rinci tidak tampil; jalankan tanpa --demo saat mengembangkan.
+if (isset($opt['demo'])) {
+    $diganti['APP_DEBUG'] = 'false';
+    $tulis('- Mode demo: APP_DEBUG=false (JS Livewire dan Flux versi kecil, pesan error rinci disembunyikan).');
 }
 
 // 4. Bersihkan cache lama (termasuk peta fitur Modul 1 dari Modul1ServiceProvider) lalu siapkan cache tampilan.

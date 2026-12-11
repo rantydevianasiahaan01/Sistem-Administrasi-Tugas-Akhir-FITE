@@ -37,6 +37,20 @@ Server cepat (`scripts/serve.php`):
   otomatis memakai `file` / `file` / `sync` (tanpa mengubah `.env`), sehingga tidak ada lagi tulisan ke tabel
   `sessions` dan `cache` di setiap klik. Pakai `-- --env-asli` untuk mematikannya.
 - `FITE_LOG_KUERI=1` sebelum `composer run serve` mencetak setiap kueri di bawah baris waktu (mencari kueri lambat).
+- CSS dan JavaScript dikirim terkompresi gzip oleh server lokal (sejak 11 Des 2026), seperti server produksi:
+  `app.css` ±290 KB menjadi ±43 KB, `livewire.js` ±600 KB menjadi ±130 KB. Total unduhan satu halaman turun dari
+  ±1,3 MB menjadi ±0,4 MB dan CSS tidak lagi memblokir tampilan (Lighthouse *render-blocking* ±1,3 detik → ±0,1 detik).
+
+**Mode demo (presentasi dan uji Lighthouse).** `composer run serve:demo` sama dengan `composer run serve`, ditambah
+`APP_DEBUG=false` tanpa mengubah `.env`. Livewire dan Flux lalu memakai berkas JS versi kecil (`livewire.min.js`
+±260 KB, bukan `livewire.js` ±600 KB), dan pesan error rinci tidak ditampilkan. Pakai saat seminar dan saat mengukur
+Lighthouse; saat mengembangkan tetap `composer run serve` agar pesan error terlihat.
+
+**Mengukur dengan Lighthouse.** Skor Performance sangat dipengaruhi CPU laptop dan ekstensi peramban. Agar hasilnya
+bisa dibandingkan: jalankan `composer run serve:demo`, buka halaman di jendela Incognito (tanpa ekstensi), tutup tab
+lain, pilih mode *Desktop* untuk aplikasi kantor seperti ini, lalu ukur dua sampai tiga kali dan ambil nilai tengahnya.
+Sisa waktu yang terukur sebagian besar adalah Livewire menyalakan halaman di peramban (*Total Blocking Time*), yang di
+server produksi sama besarnya.
 
 `php artisan serve` (dan `composer run dev`) kini memakai pengaturan OPcache yang sama
 (`App\Shared\Console\ServeCommand`), jadi tidak perlu lagi mengubah `php.ini`.
