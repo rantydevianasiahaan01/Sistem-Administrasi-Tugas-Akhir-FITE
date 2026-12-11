@@ -43,8 +43,15 @@ it('menampilkan nilai terkunci per penilai kepada Koordinator prodi', function (
 
     $this->actingAs(koordinatorProdi($ruang));
 
+    // Temuan demo 31: tampilan awal daftar kelompok, lalu Pratinjau.
     Livewire::test(ScoreLockPage::class)
         ->assertSee('Kunci Nilai')
+        ->assertSee('Daftar kelompok TA')
+        ->assertSee('2 terkunci')
+        ->assertSee('Pratinjau')
+        ->assertDontSee('Penguji 1 (Ketua Penguji)')
+        ->call('pratinjau', $ruang['r']['groupId'])
+        ->assertSee('Kembali ke daftar')
         ->assertSee('Sidang TA-I')
         ->assertSee('Penguji 1 (Ketua Penguji)')
         ->assertSee('Pembimbing 1 (Ketua Sidang)')
@@ -59,6 +66,7 @@ it('mewajibkan alasan untuk membuka kunci', function (): void {
     $this->actingAs(koordinatorProdi($ruang));
 
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_1'])
         ->set('alasan', '   ')
         ->call('bukaKunci')
@@ -76,6 +84,7 @@ it('membuka kunci semua lembar penilai dengan jejak audit dan memberi tahu penil
     $this->actingAs($koordinator);
 
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_1'])
         ->assertSee('Buka kunci nilai Penguji 1 (Ketua Penguji)?')
         ->set('alasan', 'Koreksi salah input komponen presentasi.')
@@ -99,6 +108,7 @@ it('mengisi kembali nilai lama sehingga penilai dapat memperbaiki dan mengirim u
     RuangRubrik::kirimNilai($ruang, 'examiner_1', 80);
     $this->actingAs(koordinatorProdi($ruang));
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_1'])
         ->set('alasan', 'Salah input.')->call('bukaKunci');
 
@@ -129,6 +139,7 @@ it('menahan berita acara selama nilai penilai masih dibuka kuncinya', function (
     }
     $this->actingAs(koordinatorProdi($ruang));
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_2'])
         ->set('alasan', 'Koreksi.')->call('bukaKunci');
 
@@ -145,6 +156,7 @@ it('menolak dosen dan Koordinator prodi lain', function (): void {
     $lain = User::query()->findOrFail(Seed::user(AccountType::Coordinator, Seed::program('LN'.random_int(100, 999)))->id);
     $this->actingAs($lain);
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_1'])
         ->set('alasan', 'Coba.')->call('bukaKunci')
         ->assertSet('galat', fn ($galat): bool => str_contains((string) $galat, 'Hanya Koordinator TA prodi ini'));
@@ -171,10 +183,31 @@ it('tidak membuka kunci setelah sidang ditutup oleh keputusan', function (): voi
 
     $this->actingAs(koordinatorProdi($ruang));
     Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
         ->assertSee('Sidang ditutup')
         ->call('bukaDialog', $ruang['r']['scheduleId'], $ruang['r']['lecturers']['examiner_1'])
         ->set('alasan', 'Terlambat.')->call('bukaKunci')
         ->assertSee('Sidang sudah ditutup');
 
     expect(ScoreSheet::query()->where('status', 'unlocked')->count())->toBe(0);
+});
+
+it('Kembali ke daftar menutup pratinjau, dan kelompok prodi lain tidak dapat dipratinjau (temuan demo 31)', function (): void {
+    $ruang = RuangRubrik::buat();
+    RuangRubrik::kirimNilai($ruang, 'examiner_1', 80);
+    $this->actingAs(koordinatorProdi($ruang));
+
+    Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
+        ->assertSet('kelompok', $ruang['r']['groupId'])
+        ->call('kembali')
+        ->assertSet('kelompok', null)
+        ->assertSee('Daftar kelompok TA');
+
+    $lain = User::query()->findOrFail(Seed::user(AccountType::Coordinator, Seed::program('LN'.random_int(100, 999)))->id);
+    $this->actingAs($lain);
+    Livewire::test(ScoreLockPage::class)
+        ->call('pratinjau', $ruang['r']['groupId'])
+        ->assertSet('kelompok', null)
+        ->assertDontSee('Penguji 1 (Ketua Penguji)');
 });

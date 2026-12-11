@@ -30,7 +30,7 @@ final class ScoreUnlockWorkspace
      * Nilai yang sudah dikirim penilai pada prodi tertentu, satu baris per penilai per jadwal (semua lembar mahasiswa digabung).
      * Baris berstatus "locked" bila ada lembar yang masih terkunci; "unlocked" bila seluruhnya sudah dibuka kembali.
      *
-     * @return list<array{scheduleId: int, assessorId: int, groupCode: string, stageName: string, role: string, assessorName: string, status: ScoreLockStatus, lockedAt: string, closed: bool}>
+     * @return list<array{scheduleId: int, assessorId: int, groupId: int, groupCode: string, groupTitle: ?string, stageName: string, role: string, assessorName: string, status: ScoreLockStatus, lockedAt: string, closed: bool}>
      */
     public function rows(int $studyProgramId): array
     {
@@ -42,7 +42,7 @@ final class ScoreUnlockWorkspace
             ->join('users as u', 'u.id', '=', 's.assessor_id')
             ->where('g.study_program_id', $studyProgramId)->whereIn('s.status', ['locked', 'unlocked'])
             ->orderBy('sch.exam_date')->orderBy('s.assessment_schedule_id')->orderBy('s.assessor_role')
-            ->get(['s.assessment_schedule_id', 's.assessor_id', 's.assessor_role', 's.status', 's.submitted_at', 'g.official_code', 't.name as stage_name', 'u.name as assessor_name']);
+            ->get(['s.assessment_schedule_id', 's.assessor_id', 's.assessor_role', 's.status', 's.submitted_at', 'g.id as group_id', 'g.official_code', 'g.current_title', 't.name as stage_name', 'u.name as assessor_name']);
 
         $closed = DB::table('assessment_results')->whereIn('assessment_schedule_id', $sheets->pluck('assessment_schedule_id')->unique())
             ->pluck('assessment_schedule_id')->flip();
@@ -57,7 +57,9 @@ final class ScoreUnlockWorkspace
                 $rows[$key] = [
                     'scheduleId' => (int) $sheet->assessment_schedule_id,
                     'assessorId' => (int) $sheet->assessor_id,
+                    'groupId' => (int) $sheet->group_id,
                     'groupCode' => (string) $sheet->official_code,
+                    'groupTitle' => $sheet->current_title === null ? null : (string) $sheet->current_title,
                     'stageName' => (string) $sheet->stage_name,
                     'role' => (string) $sheet->assessor_role,
                     'assessorName' => (string) $sheet->assessor_name,
@@ -74,6 +76,39 @@ final class ScoreUnlockWorkspace
         }
 
         return array_values($rows);
+    }
+
+    /**
+     * Temuan demo 31: ringkasan per kelompok untuk daftar awal Kunci Nilai (kelompok yang punya nilai terkirim).
+     *
+     * @param  list<array<string, mixed>>  $rows  hasil rows()
+     * @return list<array{groupId: int, code: string, title: ?string, members: list<string>, stages: list<string>, locked: int, unlocked: int, lastLockedAt: string}>
+     */
+    public function groups(array $rows): array
+    {
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $g = &$groups[$row['groupId']];
+            $g ??= ['groupId' => $row['groupId'], 'code' => $row['groupCode'], 'title' => $row['groupTitle'], 'members' => [], 'stages' => [], 'locked' => 0, 'unlocked' => 0, 'lastLockedAt' => ''];
+            $g['stages'][$row['stageName']] = $row['stageName'];
+            $row['status']->isLocked() ? $g['locked']++ : $g['unlocked']++;
+            $g['lastLockedAt'] = max($g['lastLockedAt'], $row['lockedAt']);
+            unset($g);
+        }
+
+        $members = DB::table('group_members as m')->join('users as u', 'u.id', '=', 'm.student_id')
+            ->whereIn('m.ta_group_id', array_keys($groups))->where('m.is_active', true)->orderBy('u.name')
+            ->get(['m.ta_group_id', 'u.name'])->groupBy('ta_group_id');
+
+        foreach ($groups as $id => $g) {
+            $groups[$id]['stages'] = array_values($g['stages']);
+            $groups[$id]['members'] = collect($members->get($id, []))->pluck('name')->all();
+        }
+
+        uasort($groups, static fn (array $a, array $b): int => strnatcmp($a['code'], $b['code']));
+
+        return array_values($groups);
     }
 
     /**
