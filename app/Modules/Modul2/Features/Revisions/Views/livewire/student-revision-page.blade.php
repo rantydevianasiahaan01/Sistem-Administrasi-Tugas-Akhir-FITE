@@ -202,9 +202,8 @@
                 <p class="truncate text-sm font-medium text-fite-text">{{ $minutes['fileName'] }}</p>
                 <p class="text-xs text-fite-text-secondary">Berita acara · kiriman terbaru</p>
             </div>
-            <button type="button" wire:click="bukaLembar(0)" class="{{ $tautan }} px-3 py-2">
-                <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Lihat
-            </button>
+            {{-- Temuan demo 32: pratinjau dokumen sungguhan (PDF/DOCX) di jendela dalam halaman. --}}
+            <livewire:modul1-files::file-link :file-id="$minutes['fileId']" variant="tautan-pratinjau" label-pratinjau="Lihat" :wire:key="'ba-'.$minutes['fileId']" />
         </div>
     </section>
 
@@ -244,9 +243,9 @@
                                 <p class="text-xs text-fite-text-secondary">{{ $dosen['name'] }}</p>
                             </td>
                             <td class="px-3 py-3">
-                                <button type="button" wire:click="bukaLembar({{ $dosen['id'] }})" class="{{ $tautan }} px-3 py-1.5">
-                                    <img src="{{ $ikon('lihat') }}" alt="" class="size-5">Lihat lembar
-                                </button>
+                                @if ($dosen['sheet']->feedbackFileId)
+                                    <livewire:modul1-files::file-link :file-id="$dosen['sheet']->feedbackFileId" variant="tautan-pratinjau" label-pratinjau="Lihat lembar" :wire:key="'lembar-berkas-'.$dosen['sheet']->feedbackFileId" />
+                                @endif
                                 <p class="mt-1 break-all text-xs text-fite-text-secondary">{{ $dosen['file'] }}</p>
                                 <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $dosen['sheet']->version }} · {{ $waktu($dosen['submittedAt']) }}</p>
                             </td>
@@ -276,7 +275,11 @@
             <p class="mt-0.5 text-xs text-fite-text-secondary">PDF maks. 10 MB · satu berkas revisi untuk kelompok</p>
 
             @if ($canUpload)
-                <div @class([
+                {{-- Temuan demo 33: berkas yang dipilih dapat ditinjau sebelum dikirim. Dibuka langsung dari berkas di
+                     perangkat mahasiswa (URL objek peramban), tanpa disimpan ke server lebih dulu. --}}
+                <div x-data="{ pratinjau: null }"
+                    x-on:change="if ($event.target.type === 'file') { if (pratinjau) URL.revokeObjectURL(pratinjau); pratinjau = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null }"
+                    @class([
                     'mt-4 flex min-h-[116px] flex-col items-center justify-center rounded-lg border border-dashed px-3 py-3 text-center',
                     'border-[#86EFAC] bg-[#F0FDF4]' => $namaBerkas,
                     'border-[#9AA3AF]' => ! $namaBerkas,
@@ -288,9 +291,13 @@
                     </p>
                     <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
                         <label class="inline-flex h-[34px] cursor-pointer items-center rounded-lg border border-[#0066CC] bg-white px-3 text-[13px] font-semibold text-[#0066CC] focus-within:outline-2 focus-within:outline-fite-primary hover:bg-fite-tint">
-                            Pilih berkas
+                            {{ $namaBerkas ? 'Ganti berkas' : 'Pilih berkas' }}
                             <input type="file" wire:model="berkas" accept="application/pdf,.pdf" class="sr-only">
                         </label>
+                        @if ($namaBerkas)
+                            <a x-show="pratinjau" x-cloak x-bind:href="pratinjau" target="_blank" rel="noopener"
+                                class="{{ $tautan }} h-[34px] px-3"><img src="{{ $ikon('lihat') }}" alt="" class="size-5">Lihat berkas</a>
+                        @endif
                     </div>
                 </div>
                 @error('berkas')
@@ -312,6 +319,9 @@
                         <p class="truncate text-sm font-medium text-fite-text">{{ $kiriman['fileName'] }}</p>
                         <p class="text-xs text-fite-text-secondary">Kiriman ke-{{ $kiriman['record']->version }} · {{ $waktu($kiriman['record']->submittedAt) }}</p>
                     </div>
+                    <span class="ml-auto shrink-0">
+                        <livewire:modul1-files::file-link :file-id="$kiriman['record']->fileId" variant="tautan-pratinjau" label-pratinjau="Lihat" :wire:key="'kiriman-berkas-'.$kiriman['record']->fileId" />
+                    </span>
                 </div>
             @empty
                 <p class="mt-2.5 text-xs text-fite-text-secondary">Belum ada kiriman.</p>
@@ -370,19 +380,5 @@
         </div>
     @endif
 
-    @if ($lembarTerbuka !== null)
-        @php($dibuka = collect($lecturers)->firstWhere('id', $lembarTerbuka))
-        <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" wire:keydown.escape.window="tutupLembar">
-            <div role="dialog" aria-modal="true" aria-labelledby="judul-lembar" class="w-full max-w-[520px] rounded-xl bg-white p-6 shadow-xl">
-                <h2 id="judul-lembar" class="{{ $judulKartu }}">{{ $dibuka ? 'Lembar feedback '.$dibuka['title'] : 'Berita acara '.$namaTahap }}</h2>
-                <p class="mt-1 break-all text-xs text-fite-text-secondary">{{ $dibuka['file'] ?? $minutes['fileName'] }}</p>
-                <p class="mt-3 text-sm text-fite-text">{{ $dibuka ? $dibuka['sheet']->content : $minutes['content'].' Hasil: '.$minutes['outcome'].'.' }}</p>
-                <p class="mt-3 text-xs text-fite-text-secondary">Pratinjau isi; pembukaan berkas PDF menunggu akses berkas (K5-A8).</p>
-                <div class="mt-5 flex justify-end">
-                    <x-ui.button variant="secondary" wire:click="tutupLembar">Tutup</x-ui.button>
-                </div>
-            </div>
-        </div>
-    @endif
 </div>
 @endif

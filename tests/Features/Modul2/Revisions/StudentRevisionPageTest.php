@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Modul1\Files\FileAccessService;
 use App\Models\User;
+use App\Modules\Modul1\Features\Files\Livewire\FileLink;
 use App\Modules\Modul2\Features\Revisions\Data\RevisionStatus;
 use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -200,6 +202,39 @@ it('tahap yang tidak ada di konfigurasi prodi tidak mengunci Sidang TA-II (konfi
         ->call('pilihTahap', -103)
         ->assertSee('tidak termasuk tahapan asesmen pada konfigurasi program studi Anda')
         ->assertDontSee('belum bisa dilakukan');
+});
+
+it('lembar feedback dan berita acara dibuka sebagai pratinjau dokumen sungguhan (temuan demo 32)', function (): void {
+    $k = RevisiKelompok::buat();
+    $this->actingAs($k['student']);
+
+    Livewire::test(StudentRevisionPage::class)
+        ->assertSee('Lihat lembar')
+        ->assertDontSee('menunggu akses berkas')
+        ->assertSeeLivewire(FileLink::class);
+
+    // Mahasiswa anggota kelompok berhak membuka setiap lembar feedback dosen dan berita acara.
+    $akses = app(FileAccessService::class);
+    $lembar = DB::table('feedback_sheets')->where('ta_group_id', $k['groupId'])->whereNotNull('feedback_file_id')->pluck('feedback_file_id');
+    expect($lembar)->not->toBeEmpty();
+    foreach ($lembar as $fileId) {
+        expect($akses->canView((int) $fileId, $k['student']->id))->toBeTrue();
+    }
+});
+
+it('berkas revisi yang dipilih dapat ditinjau sebelum dikirim, dan kiriman dapat dibuka lagi (temuan demo 33)', function (): void {
+    $k = RevisiKelompok::buat();
+    $this->actingAs($k['student']);
+
+    Livewire::test(StudentRevisionPage::class)
+        ->assertDontSee('Lihat berkas')
+        ->set('berkas', pdfRevisi())
+        ->assertSee('revisi.pdf')
+        ->assertSee('Lihat berkas')
+        ->assertSee('Ganti berkas')
+        ->set('tanggapan', RevisiKelompok::tanggapan($k))
+        ->call('mintaKonfirmasi')->call('kirim')
+        ->assertSeeHtml('kiriman-berkas-');
 });
 
 it('tidak menampilkan tombol contoh demo dan tabel feedback memiliki kolom lebar tetap (temuan demo 24, 25)', function (): void {

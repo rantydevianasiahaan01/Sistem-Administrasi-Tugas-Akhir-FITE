@@ -48,9 +48,6 @@ final class StudentRevisionPage extends Component
 
     public bool $tampilkanKonfirmasi = false;
 
-    /** 0 = berita acara, selain itu lecturerId lembar yang dibuka */
-    public ?int $lembarTerbuka = null;
-
     public ?string $galat = null;
 
     public function mount(RevisionWorkspace $workspace): void
@@ -93,7 +90,7 @@ final class StudentRevisionPage extends Component
         }
 
         $this->tahap = $stageId;
-        $this->reset('berkas', 'catatan', 'tanggapan', 'tampilkanKonfirmasi', 'lembarTerbuka', 'galat');
+        $this->reset('berkas', 'catatan', 'tanggapan', 'tampilkanKonfirmasi', 'galat');
         $this->resetValidation();
 
         $revision = $this->selectedRevision($workspace);
@@ -105,16 +102,6 @@ final class StudentRevisionPage extends Component
     public function updatedBerkas(): void
     {
         $this->validateOnly('berkas');
-    }
-
-    public function bukaLembar(int $lecturerId): void
-    {
-        $this->lembarTerbuka = $lecturerId;
-    }
-
-    public function tutupLembar(): void
-    {
-        $this->lembarTerbuka = null;
     }
 
     public function mintaKonfirmasi(RevisionWorkspace $workspace, RevisionSubmissionService $service): void

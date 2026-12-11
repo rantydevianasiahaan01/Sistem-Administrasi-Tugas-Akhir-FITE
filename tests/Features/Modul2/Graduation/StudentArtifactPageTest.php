@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Features\Files\Livewire\FileLink;
 use App\Modules\Modul2\Features\Graduation\Livewire\StudentArtifactPage;
 use App\Modules\Modul2\Features\Graduation\Models\FinalArtifact;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
@@ -31,11 +33,11 @@ function pdfArtefak(string $name): UploadedFile
     return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n".$name);
 }
 
-/** Semua butir checklist kelompok terisi contoh lalu dikirim ke pembimbing; kembalikan artefaknya. */
+/** Semua butir checklist kelompok terisi (berkas/tautan nyata) lalu dikirim ke pembimbing; kembalikan artefaknya. */
 function kirimSemuaArtefak(array $k): array
 {
     test()->actingAs($k['student']);
-    Livewire::test(StudentArtifactPage::class)->call('isiSemuaContoh')->call('mintaKirim')->call('kirim');
+    KelulusanKelompok::isiSemuaArtefak(Livewire::test(StudentArtifactPage::class))->call('mintaKirim')->call('kirim');
 
     return FinalArtifact::query()->where('ta_group_id', $k['groupId'])->orderBy('id')->get()->all();
 }
@@ -143,12 +145,26 @@ it('menolak berkas yang formatnya tidak sesuai konfigurasi', function (): void {
     expect(FinalArtifact::query()->count())->toBe(0);
 });
 
+it('tanpa fitur contoh; berkas dan tautan yang diunggah dapat ditinjau sebelum dikirim (temuan demo 39)', function (): void {
+    $k = KelulusanKelompok::buat();
+    $this->actingAs($k['student']);
+
+    KelulusanKelompok::isiSemuaArtefak(Livewire::test(StudentArtifactPage::class)->assertDontSee('Isi semua contoh (demo)')->assertDontSeeHtml('>Contoh<'))
+        ->assertSee('6/6 diunggah')
+        ->assertSeeHtml('artefak-berkas-')
+        ->assertSee('Buka tautan')
+        ->assertSeeLivewire(FileLink::class);
+
+    $berkas = FinalArtifact::query()->where('ta_group_id', $k['groupId'])->whereNotNull('file_id')->value('file_id');
+    expect(app(FileAccessService::class)->canView((int) $berkas, $k['student']->id))->toBeTrue();
+});
+
 it('memblokir kirim ke pembimbing selama masih ada butir yang belum diunggah', function (): void {
     $k = KelulusanKelompok::buat();
     $this->actingAs($k['student']);
 
     Livewire::test(StudentArtifactPage::class)
-        ->call('isiContoh', KelulusanKelompok::butir($k, 'Laporan TA final'))
+        ->set('berkas.'.KelulusanKelompok::butir($k, 'Laporan TA final'), pdfArtefak('Laporan_final.pdf'))
         ->assertSee('Lengkapi 5 item lagi.')
         ->call('mintaKirim')
         ->assertSet('konfirmasi', false)
@@ -164,8 +180,7 @@ it('mengirim artefak lengkap ke Pembimbing 1 lewat modal konfirmasi', function (
     $k = KelulusanKelompok::buat();
     $this->actingAs($k['student']);
 
-    $page = Livewire::test(StudentArtifactPage::class)
-        ->call('isiSemuaContoh')
+    $page = KelulusanKelompok::isiSemuaArtefak(Livewire::test(StudentArtifactPage::class))
         ->assertSee('6/6 diunggah')
         ->assertSee('Semua item lengkap.')
         ->call('mintaKirim')
@@ -188,7 +203,7 @@ it('mengirim artefak lengkap ke Pembimbing 1 lewat modal konfirmasi', function (
     expect(FinalArtifact::query()->where('ta_group_id', $k['groupId'])->get()->every(fn (FinalArtifact $a) => $a->lastAction() === FinalArtifact::ACTION_SUBMIT))->toBeTrue();
 
     // Unggah ulang setelah dikirim ditolak.
-    $page->call('isiContoh', KelulusanKelompok::butir($k, 'Poster TA'))->assertForbidden();
+    $page->set('berkas.'.KelulusanKelompok::butir($k, 'Poster TA'), pdfArtefak('Poster_baru.pdf'))->assertForbidden();
 });
 
 it('menampilkan Menunggu verifikasi BAAF lalu Diterima BAAF dengan stepper selesai', function (): void {
@@ -250,7 +265,7 @@ it('memisahkan artefak antar kelompok dan berbagi butir kelompok antar anggota',
     Livewire::test(StudentArtifactPage::class)->assertDontSee('Laporan_Kelompok_A.pdf')->assertSee('0/6 diunggah');
 
     // Butir milik checklist kelompok A tidak dapat diubah dari kelompok B.
-    Livewire::test(StudentArtifactPage::class)->call('isiContoh', $laporanA)->assertNotFound();
+    Livewire::test(StudentArtifactPage::class)->set("berkas.$laporanA", pdfArtefak('Laporan_B.pdf'))->assertNotFound();
 
     // Anggota lain kelompok A melihat butir per kelompok yang sama.
     $this->actingAs(KelulusanKelompok::anggotaBaru($a));
@@ -283,7 +298,7 @@ it('menyediakan mode simulasi tanpa menulis ke basis data', function (string $si
 
     expect(FinalArtifact::query()->count())->toBe(0);
 })->with([
-    'belum' => ['belum', ['0/6 diunggah', 'Belum diunggah', 'Lengkapi 6 item lagi.', 'Isi semua contoh (demo)', 'Contoh'], ['Diperiksa pembimbing']],
+    'belum' => ['belum', ['0/6 diunggah', 'Belum diunggah', 'Lengkapi 6 item lagi.'], ['Diperiksa pembimbing', 'Isi semua contoh (demo)', '>Contoh<']],
     'siap-kirim' => ['siap-kirim', ['6/6 diunggah', 'Laporan_TA_TAIF-1_final.pdf', 'https://youtu.be/sita-taif1-demo', 'Ganti', 'Semua item lengkap.'], ['Belum diunggah']],
     'diperiksa-pembimbing' => ['diperiksa-pembimbing', ['Diperiksa pembimbing', '6/6 diunggah', 'Source_TAIF-1.zip'], ['Kirim ke pembimbing', 'Ganti']],
     'diterima-baaf' => ['diterima-baaf', ['Diterima BAAF', 'Abstrak_TAIF-1.pdf'], ['Kirim ke pembimbing', 'Diperiksa pembimbing']],
@@ -293,8 +308,7 @@ it('menjalankan alur simulasi siap-kirim sampai diperiksa pembimbing tanpa basis
     $k = KelulusanKelompok::buat(checklist: false);
     $this->actingAs($k['student']);
 
-    Livewire::withQueryParams(['simulasi' => 'belum'])->test(StudentArtifactPage::class)
-        ->call('isiSemuaContoh')
+    Livewire::withQueryParams(['simulasi' => 'siap-kirim'])->test(StudentArtifactPage::class)
         ->assertSee('6/6 diunggah')
         ->call('mintaKirim')
         ->assertSee('Kirim artefak ke pembimbing?')

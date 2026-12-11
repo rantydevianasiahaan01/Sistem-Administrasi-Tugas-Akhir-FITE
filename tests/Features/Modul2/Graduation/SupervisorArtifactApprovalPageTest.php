@@ -54,7 +54,7 @@ function kelompokArtefakMenunggu(): array
     terbitkanKelompokArtefak($k);
 
     test()->actingAs($k['student']);
-    Livewire::test(StudentArtifactPage::class)->call('isiSemuaContoh')->call('mintaKirim')->call('kirim');
+    KelulusanKelompok::isiSemuaArtefak(Livewire::test(StudentArtifactPage::class))->call('mintaKirim')->call('kirim');
 
     return $k + [
         'p1' => User::query()->findOrFail($k['lecturers']['supervisor_1']),
@@ -175,12 +175,13 @@ describe('tampilan sub-tab Artefak Akhir', function (): void {
             ->assertSee('Berkas artefak akhir')
             ->assertSee('Buka setiap berkas, lalu tandai Setuju atau Tidak setuju.')
             ->assertSee('Laporan TA final')
-            ->assertSee('Laporan_TA_TAIF-1_final.pdf · PDF · maks 10 MB')
+            ->assertSee('.pdf · PDF · maks 10 MB') // berkas unggahan nyata (fitur contoh dihapus, temuan demo 39)
             ->assertSee('Artikel ilmiah')
             ->assertSee('Kode sumber & panduan instalasi')
             ->assertSee('Poster TA')
             ->assertSee('Video demo sistem')
-            ->assertSee('https://youtu.be/sita-taif1-demo · Tautan · maks 5 menit')
+            ->assertSee('https://youtu.be/demo-')
+            ->assertSee(' · Tautan · maks 5 menit')
             ->assertSee('Abstrak Bahasa Indonesia & Inggris')
             ->assertSee('Lihat')
             ->assertSee('Setujui artefak')

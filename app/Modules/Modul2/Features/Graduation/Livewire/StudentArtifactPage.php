@@ -28,7 +28,7 @@ use Livewire\WithFileUploads;
 
 /**
  * F11.1: Artefak Akhir mahasiswa. Figma M11 (Artefak Akhir): stepper Unggah → Pembimbing → BAAF → Diterima, checklist
- * prodi dengan kolom Artefak · Berkas · Status · aksi (Unggah/Contoh/Ganti), dan "Kirim ke pembimbing" dengan modal konfirmasi.
+ * prodi dengan kolom Artefak · Berkas · Status · aksi (Unggah/Ganti; berkas dapat ditinjau), dan "Kirim ke pembimbing" dengan modal konfirmasi.
  *
  * ?simulasi=belum|siap-kirim|diperiksa-pembimbing|diterima-baaf (hanya local/testing) menampilkan keadaan contoh
  * tanpa menulis ke basis data; aksi pada mode ini hanya mengubah tampilan.
@@ -115,28 +115,6 @@ final class StudentArtifactPage extends Component
         $this->tutupTautan();
     }
 
-    /** Demo lokal: isi satu butir dengan berkas/tautan contoh. */
-    public function isiContoh(int $itemId): void
-    {
-        abort_unless(ArtifactSamples::allowed(), 403);
-        $item = $this->editableItem($itemId);
-        $this->resetFeedback();
-        $this->fillSample($item);
-    }
-
-    /** Demo lokal: isi semua butir yang masih bisa diunggah dengan contoh. */
-    public function isiSemuaContoh(): void
-    {
-        abort_unless(ArtifactSamples::allowed(), 403);
-        $this->resetFeedback();
-
-        foreach ($this->currentRows() as $row) {
-            if ($row->status->editable() && $row->status !== ArtifactStatus::Uploaded) {
-                $this->fillSample($row->item);
-            }
-        }
-    }
-
     public function mintaKirim(): void
     {
         $this->resetFeedback();
@@ -204,7 +182,6 @@ final class StudentArtifactPage extends Component
             'uploaded' => ArtifactWorkspace::uploadedCount($rows),
             'missing' => ArtifactWorkspace::missingCount($rows),
             'canEdit' => $stage === ArtifactStage::Upload,
-            'demo' => ArtifactSamples::allowed(),
             'linkItem' => $this->butirTautan === null ? null : $this->findItem($this->butirTautan),
         ]);
     }
@@ -270,12 +247,6 @@ final class StudentArtifactPage extends Component
         } catch (RuleViolationException $e) {
             $this->galat = $e->reasons[0]->message ?? $e->getMessage();
         }
-    }
-
-    private function fillSample(ChecklistItem $item): void
-    {
-        $content = ArtifactSamples::content($item, $this->group()->officialCode);
-        $this->store($item, ($item->isLink() || $this->simulating()) ? $content : ArtifactSamples::file($content));
     }
 
     /** Butir checklist yang masih boleh diubah mahasiswa; 403 bila sudah dikirim, 404 bila tidak ada. */

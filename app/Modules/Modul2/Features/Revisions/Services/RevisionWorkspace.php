@@ -235,6 +235,7 @@ final class RevisionWorkspace
         return [
             'number' => $minutes->minutes_number,
             'outcome' => self::OUTCOME_LABELS[$outcome] ?? $outcome,
+            'fileId' => (int) $minutes->file_id,
             'fileName' => $this->fileNames([$minutes->file_id])[$minutes->file_id] ?? 'Berita acara.pdf',
             'uploadedBy' => (string) User::query()->whereKey($minutes->submitted_by)->value('name'),
             'submittedAt' => CarbonImmutable::instance($minutes->submitted_at),
