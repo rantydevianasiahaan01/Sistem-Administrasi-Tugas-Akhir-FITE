@@ -74,3 +74,24 @@ it('hanya mengizinkan pengajuan ulang dari status ditolak (409)', function (Subm
 it('menolak rantai approval kosong', function () {
     (new SubmissionWorkflow)->resubmit(SubmissionStatus::Rejected, []);
 })->throws(InvalidArgumentException::class);
+
+it('temuan demo 28: pengajuan ulang kembali langsung ke langkah yang menolak', function (ApprovalStep $penolak, SubmissionStatus $tujuan) {
+    $t = (new SubmissionWorkflow)->resubmit(
+        SubmissionStatus::Rejected,
+        [ApprovalStep::Supervisor, ApprovalStep::Baaf, ApprovalStep::Coordinator],
+        null,
+        $penolak,
+    );
+
+    expect($t->to)->toBe($tujuan)->and($t->step)->toBe($penolak);
+})->with([
+    'pembimbing' => [ApprovalStep::Supervisor, SubmissionStatus::PendingSupervisor],
+    'BAAF' => [ApprovalStep::Baaf, SubmissionStatus::PendingBaaf],
+    'koordinator' => [ApprovalStep::Coordinator, SubmissionStatus::PendingCoordinator],
+]);
+
+it('temuan demo 28: langkah penolak di luar rantai kembali ke langkah pertama', function () {
+    $t = (new SubmissionWorkflow)->resubmit(SubmissionStatus::Rejected, null, null, ApprovalStep::Baaf);
+
+    expect($t->to)->toBe(SubmissionStatus::PendingSupervisor);
+});

@@ -613,7 +613,7 @@ final class SubmissionService
 
         // 6. Transisi status & pencatatan riwayat (baru vs ajukan ulang via SubmissionWorkflow).
         if ($isResubmit && $existing !== null) {
-            $transition = $this->workflow->resubmit($existing->status, $chain, $cleanNote);
+            $transition = $this->workflow->resubmit($existing->status, $chain, $cleanNote, $existing->rejectedStep);
             $nextStatus = $transition->to;
 
             $newHistory = [
@@ -631,7 +631,11 @@ final class SubmissionService
                     cycle: $cycle,
                     actorName: 'Sistem (Gate Otomatis)',
                     stepLabel: 'Gate Kelayakan',
-                    action: 'Lolos Gate Otomatis (pengajuan ulang) · Diteruskan ke Dosen Pembimbing',
+                    action: 'Lolos Gate Otomatis (pengajuan ulang) · Diteruskan ke '.match ($transition->step) {
+                        ApprovalStep::Supervisor => 'Dosen Pembimbing',
+                        ApprovalStep::Baaf => 'BAAF',
+                        ApprovalStep::Coordinator => 'Koordinator TA',
+                    },
                     tone: 'success',
                     occurredAt: $now,
                     note: 'Dokumen lengkap, similarity lolos, dan bimbingan cukup.',
@@ -1335,6 +1339,29 @@ final class SubmissionService
     ): void {
         try {
             $prefix = $isResubmit ? 'Pengajuan ulang' : 'Pengajuan baru';
+
+            // Temuan demo 28: pengajuan ulang yang kembali ke Koordinator TA diberitahukan ke Koordinator.
+            if ($record->status === SubmissionStatus::PendingCoordinator) {
+                $this->notifications->notifyGroup(
+                    $group->id,
+                    [GroupRole::Coordinator],
+                    new NotificationData(
+                        type: 'm2.submission.pending_coordinator',
+                        title: "{$prefix} {$stage->name} · {$group->officialCode}",
+                        body: "Kelompok {$group->officialCode} telah memperbaiki pengajuan {$stage->name} dan menunggu approval Anda.",
+                        routeName: 'm2.submissions.group',
+                        routeParams: ['group' => $group->id],
+                        dedupeKey: "m2-sub-koor-{$record->id}-c{$record->cycle}",
+                    ),
+                );
+
+                return;
+            }
+
+            if ($record->status !== SubmissionStatus::PendingSupervisor) {
+                return;
+            }
+
             $this->notifications->notifyGroup(
                 $group->id,
                 [GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],

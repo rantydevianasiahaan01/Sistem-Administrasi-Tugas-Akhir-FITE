@@ -373,3 +373,20 @@ describe('lencana sidebar langsung segar setelah aksi (temuan demo M06–M07)', 
         $this->get(route('m1.menu.badges'))->assertRedirect('/login');
     });
 });
+
+it('temuan demo 28: pengajuan ulang setelah ditolak Koordinator kembali langsung ke Koordinator', function () {
+    ajukanSampaiKoordinator();
+    $service = app(SubmissionService::class);
+    $service->reject(1, S::STAGE_SEMPRO, S::userName(S::K1), 'Unggah laporan similarity lengkap.');
+
+    $ulang = $service->submit(1, S::STAGE_SEMPRO, buatAkunUjiKoordinator(S::M1, AccountType::Student), null, 'Sudah diperbaiki.');
+
+    expect($ulang->status)->toBe(SubmissionStatus::PendingCoordinator)
+        ->and($ulang->cycle)->toBe(2)
+        ->and(collect($ulang->history)->last()->action)->toContain('Diteruskan ke Koordinator TA');
+
+    Livewire::actingAs(buatAkunUjiKoordinator(S::K1))
+        ->test(CoordinatorApprovalPage::class)
+        ->call('bukaDetail', 1, S::STAGE_SEMPRO)
+        ->assertSet('detailGroupId', 1);
+});
