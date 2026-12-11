@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
-/** Dosen · Topik TA (FR-M03-01): tawarkan, ubah (verifikasi ulang), tutup topik. */
+/** Dosen · Topik TA (FR-M03-01): usulkan, ubah (verifikasi ulang), tutup topik. */
 final class LecturerTopics extends Component
 {
     public ?int $editId = null;
@@ -26,6 +26,9 @@ final class LecturerTopics extends Component
     public string $description = '';
 
     public string $notice = '';
+
+    /** Saringan status: semua | pending | verified | rejected | closed. */
+    public string $filter = 'semua';
 
     public function baru(): void
     {
@@ -70,7 +73,15 @@ final class LecturerTopics extends Component
     {
         abort_unless($this->user()->account_type === AccountType::Lecturer, 403);
 
-        return view('modul1-titles::livewire.lecturer-topics', ['topics' => $svc->forLecturer($this->user()->id)]);
+        $semua = $svc->forLecturer($this->user()->id);
+        if ($this->filter !== 'semua' && ! array_key_exists($this->filter, Topic::STATUS)) {
+            $this->filter = 'semua';
+        }
+
+        return view('modul1-titles::livewire.lecturer-topics', [
+            'semua' => $semua,
+            'topics' => $this->filter === 'semua' ? $semua : collect($semua)->where('status', $this->filter)->values(),
+        ]);
     }
 
     private function mine(int $id): Topic

@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Topik yang ditawarkan dosen (topics, FR-M03-01). Tampil ke mahasiswa setelah diverifikasi Koordinator. */
+/** Topik yang diusulkan dosen (topics, FR-M03-01). Tampil ke mahasiswa setelah diverifikasi Koordinator. */
 final class Topic extends Model
 {
     public const STATUS = ['pending' => ['warning', 'Menunggu verifikasi'], 'verified' => ['success', 'Terverifikasi'],

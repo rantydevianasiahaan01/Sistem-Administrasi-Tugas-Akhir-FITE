@@ -24,10 +24,18 @@
             <p class="mt-1 text-sm text-fite-text-secondary">Topik terverifikasi Koordinator TA. Bila mengambil topik, usulan dan proposal kelompok hanya dikirim ke dosen pemilik topik.</p>
             <div class="mt-4 grid gap-3 md:grid-cols-2">
                 @foreach ($topics as $t)
+                    {{-- 12 Des 2026: nama dosen pengusul ditampilkan jelas agar mahasiswa tahu topik ini milik siapa. --}}
                     <div class="flex flex-col rounded-lg border border-fite-border p-4" wire:key="open-topic-{{ $t->id }}">
-                        <p class="font-medium text-fite-text">{{ $t->title }}</p>
-                        <p class="mt-1 text-xs text-fite-text-secondary">{{ $t->lecturer?->name }} · {{ $t->field }}</p>
-                        <p class="mt-2 flex-1 text-[13px] text-fite-text-secondary">{{ $t->description }}</p>
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <p class="font-medium text-fite-text">{{ $t->title }}</p>
+                            <x-ui.badge-status tone="info">{{ $t->field }}</x-ui.badge-status>
+                        </div>
+                        <p class="mt-2 flex items-center gap-1.5 text-[13px] text-fite-text">
+                            <flux:icon.user-circle variant="outline" class="size-4 shrink-0 text-fite-primary" />
+                            <span class="text-fite-text-secondary">Diusulkan oleh</span>
+                            <span class="font-semibold">{{ $t->lecturer?->name ?? 'Dosen prodi' }}</span>
+                        </p>
+                        <p class="mt-2 flex-1 text-[13px] leading-5 text-fite-text-secondary">{{ $t->description }}</p>
                         <div class="mt-3">
                             <x-ui.button size="sm" variant="secondary" wire:click="useTopic({{ $t->id }})" wire:loading.attr="disabled">Ambil topik ini</x-ui.button>
                         </div>
@@ -50,7 +58,7 @@
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wide text-fite-primary">Topik diambil</p>
                         <p class="font-medium text-fite-text">{{ $chosenTopic->title }}</p>
-                        <p class="text-xs text-fite-text-secondary">Dosen pemilik topik: {{ $chosenTopic->lecturer?->name }}</p>
+                        <p class="text-xs text-fite-text-secondary">Diusulkan oleh <span class="font-semibold text-fite-text">{{ $chosenTopic->lecturer?->name }}</span> · usulan hanya dikirim ke dosen ini</p>
                     </div>
                     <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="clearTopic" wire:click="clearTopic">Batal ambil topik</x-ui.button>
                 </div>

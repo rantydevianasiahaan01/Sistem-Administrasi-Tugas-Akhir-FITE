@@ -1,7 +1,7 @@
 {{-- Koordinator TA · Verifikasi Topik Dosen (Figma K04; FR-M03-01). --}}
 @php use App\Modules\Modul1\Features\Titles\Models\Topic; @endphp
 <div>
-    <x-ui.page-header title="Verifikasi Topik Dosen" description="Topik yang ditawarkan dosen tampil ke mahasiswa setelah diverifikasi." />
+    <x-ui.page-header title="Verifikasi Topik Dosen" description="Topik yang diusulkan dosen tampil ke mahasiswa setelah diverifikasi." />
     @if ($notice !== '')<x-ui.alert variant="success" class="mb-4">{{ $notice }}</x-ui.alert>@endif
     @error('aksi')<x-ui.alert variant="danger" class="mb-4">{{ $message }}</x-ui.alert>@enderror
     <div class="mb-4 flex flex-wrap gap-2">
