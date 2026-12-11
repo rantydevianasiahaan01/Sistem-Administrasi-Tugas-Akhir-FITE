@@ -42,6 +42,7 @@ beforeEach(function () {
     Sanctum::actingAs($this->koor, ['modul1:*']);
     $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-1', 'member_ids' => [$this->mhs[0]->id, $this->mhs[1]->id]])
         ->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->group}/publish")->assertOk();
 });
 
 function dashboardAs($test, $user)
@@ -195,8 +196,8 @@ describe('halaman web', function () {
         // HTML v6 M01: belum berkelompok → kartu status pendaftaran + Seminar & Sidang terkunci.
         $this->actingAs($this->mhs[3])->get('/dashboard')->assertOk()->assertSee('Tersedia setelah status Layak dan dipetakan ke kelompok')->assertDontSee('Kelompok TA Saya ·');
         // Beranda Dosen (9 Des 2026): pita ringkasan + kartu kelompok berisi minggu, anggota, dan bimbingan terakhir.
-        $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('Kelompok bimbingan')->assertSee('Persetujuan menunggu')
-            ->assertSee('Kelompok Anda')->assertSee('Bimbingan terakhir')->assertSee('Buka ruang');
+        $this->actingAs($this->d1)->get('/dashboard')->assertOk()->assertSee('Kelompok bimbingan')->assertSee('MoM menunggu persetujuan')
+            ->assertSee('Kelompok Anda')->assertSee('Bimbingan terakhir')->assertSee('Buka ruang')->assertDontSee('Tahap berjalan');
         $this->actingAs($this->koor)->get('/dashboard')->assertOk()->assertSee('Perlu tindakan Anda')->assertSee('Verifikasi kelayakan pendaftaran')->assertSee('Buka Verifikasi');
         $this->actingAs($this->baaf)->get('/dashboard')->assertOk()->assertSee('Beranda · BAAF')->assertSee('Biro Administrasi Akademik FITE')->assertSee('Pendaftaran masuk (FITE)')
             ->assertSee('Program studi')->assertSee('Seminar, Sidang &amp; Kelulusan · perlu tindakan', false)->assertDontSee('Ringkasan prodi');

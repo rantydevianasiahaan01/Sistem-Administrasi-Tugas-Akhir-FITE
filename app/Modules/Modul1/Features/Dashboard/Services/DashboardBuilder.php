@@ -143,7 +143,6 @@ final class DashboardBuilder
         $summaries = $this->gate->summariesFor($user->id);
         $ids = array_map(fn (GroupSummary $g) => $g->id, $summaries);
         $moms = $ids === [] ? [] : $this->guidance->coordinatorQueue($ids);
-        $las = $ids === [] ? [] : $this->reports->coordinatorQueue($ids);
         foreach ($summaries as $g) {
             $roles = $this->gate->rolesIn($g->id, $user->id);
             $isPrimary = in_array(GroupRole::PrimarySupervisor, $roles, true);
@@ -168,9 +167,7 @@ final class DashboardBuilder
                 'week' => $isSupervisor && $g->supervisorsPublished ? $this->reports->currentWeek($g) : null,
                 'last_meeting' => $last ? Carbon::instance($last)->timezone(config('app.timezone'))->locale('id')->translatedFormat('j M Y') : null,
                 'moms_pending' => $isPrimary ? ($moms[$g->id]['moms_pending'] ?? 0) : 0,
-                'las_pending' => $isPrimary ? ($las[$g->id]['pending'] ?? 0) : 0,
                 'moms_url' => $this->url('m1.groups.moms', ['group' => $g->id]),
-                'las_url' => $this->url('m1.groups.weekly-reports', ['group' => $g->id]),
             ];
         }
 
@@ -222,10 +219,8 @@ final class DashboardBuilder
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
         $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
         $momQueue = $this->guidance->coordinatorQueue($publishedIds);
-        $laQueue = $this->reports->coordinatorQueue($publishedIds);
         $formsPending = array_sum(array_column($momQueue, 'forms_pending'));
         $momWaiting = array_sum(array_column($momQueue, 'moms_waiting'));
-        $laWaiting = array_sum(array_column($laQueue, 'waiting'));
         $docWaiting = array_sum($this->documentQueue->waitingCounts($publishedIds));
         $noExaminers = count(array_filter($published, fn (GroupSummary $g) => ! in_array(GroupRole::Examiner1, array_map(fn ($l) => $l->role, $g->lecturers), true)));
 
@@ -252,9 +247,9 @@ final class DashboardBuilder
             $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir/rekap bimbingan menunggu keputusan Anda." : 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
             $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
-            $act('Validasi MoM, LA & LA MoM', $momWaiting + $laWaiting + $docWaiting, $momWaiting + $laWaiting + $docWaiting > 0
-                ? "$momWaiting MoM, $laWaiting LA mingguan, dan $docWaiting LA MoM sudah disetujui pembimbing dan menunggu validasi Anda."
-                : 'MoM dan LA yang disetujui Pembimbing 1 menunggu validasi Anda di sini. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+            $act('Validasi MoM & LA MoM', $momWaiting + $docWaiting, $momWaiting + $docWaiting > 0
+                ? "$momWaiting MoM dan $docWaiting LA MoM sudah disetujui pembimbing dan menunggu validasi Anda."
+                : 'MoM dan LA MoM yang disetujui Pembimbing 1 menunggu validasi Anda di sini. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
         ];
 
         // Ringkasan formal Beranda Koordinator (revisi 9 Des 2026): angka periode dan status bimbingan kelompok.

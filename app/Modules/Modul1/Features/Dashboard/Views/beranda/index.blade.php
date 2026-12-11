@@ -22,7 +22,7 @@
         </div>
     @endif
 
-    {{-- Kepala Beranda: sapaan + identitas + tahap berjalan (revisi 8 Des 2026) --}}
+    {{-- Kepala Beranda: sapaan + identitas (revisi 8 Des 2026; lencana tahap berjalan dihapus 12 Des 2026) --}}
     @if ($data['role'] === 'koordinator' && isset($data['actions']))
         @php
             $pk = \App\Shared\Navigation\CurrentRole::periodeKoordinator(auth()->user());

@@ -7,11 +7,17 @@
 <section aria-label="Ringkasan akun dan pendaftaran" class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card">
     <dl class="grid grid-cols-2 lg:grid-cols-4">
         @foreach ($stats as $i => $s)
-            <div @class(['px-6 py-5', 'border-l border-fite-border' => $i % 2 === 1, 'lg:border-l' => $i > 0, 'border-t border-fite-border lg:border-t-0' => $i > 1])>
-                <dt class="text-[13px] text-fite-text-secondary">{{ $s['label'] }}</dt>
-                <dd class="mt-1 text-2xl font-semibold tabular-nums text-fite-heading">{{ number_format($s['value'], 0, ',', '.') }}</dd>
+            <div @class(['group relative px-6 py-5 transition', 'hover:bg-fite-bg' => $s['url'] ?? null, 'border-l border-fite-border' => $i % 2 === 1, 'lg:border-l' => $i > 0, 'border-t border-fite-border lg:border-t-0' => $i > 1])>
+                <div class="flex items-start justify-between gap-2">
+                    <dt class="text-[13px] font-medium text-fite-text-secondary">{{ $s['label'] }}</dt>
+                    @if ($s['url'] ?? null)
+                        <flux:icon.arrow-up-right variant="micro" class="size-4 shrink-0 text-fite-muted transition group-hover:text-fite-primary" aria-hidden="true" />
+                    @endif
+                </div>
+                <dd class="mt-2 text-[28px] font-semibold leading-none tabular-nums text-fite-heading">{{ number_format($s['value'], 0, ',', '.') }}</dd>
+                <dd class="mt-2 text-xs text-fite-text-secondary">{{ $s['note'] }}</dd>
                 @if ($s['url'] ?? null)
-                    <a href="{{ $s['url'] }}" wire:navigate class="mt-1 inline-block text-xs text-fite-primary hover:underline">{{ $s['note'] }}</a>
+                    <a href="{{ $s['url'] }}" wire:navigate class="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-fite-primary"><span class="sr-only">Buka {{ $s['label'] }}</span></a>
                 @endif
             </div>
         @endforeach
