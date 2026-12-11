@@ -32,6 +32,7 @@ use Throwable;
  * fitur yang belum dibangun tidak diberi lencana (bukan angka palsu).
  *
  * - koordinator.pendaftaran : pendaftaran Menunggu Verifikasi periode aktif
+ * - koordinator.topik       : topik usulan dosen prodi yang menunggu verifikasi Koordinator TA
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
@@ -84,7 +85,8 @@ final class MenuBadgeCounter implements MenuBadgeSource
     {
         try {
             return match ($role) {
-                'koordinator' => $this->coordinator($user) + ['approval' => $this->approval($user), 'penjadwalan' => $this->penjadwalan($user)],
+                'koordinator' => $this->coordinator($user) + ($user->study_program_id === null ? [] : ['topik' => $this->titles->countPendingTopics($user->study_program_id)])
+                + ['approval' => $this->approval($user), 'penjadwalan' => $this->penjadwalan($user)],
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
                 ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],

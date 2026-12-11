@@ -31,4 +31,7 @@ interface TitleProposalReader
      * @param  list<int>  $groupIds
      */
     public function countPendingForLecturer(array $groupIds, int $lecturerId): int;
+
+    /** Jumlah topik usulan dosen di prodi ini yang masih menunggu verifikasi Koordinator TA (lencana menu Topik Dosen). */
+    public function countPendingTopics(int $studyProgramId): int;
 }

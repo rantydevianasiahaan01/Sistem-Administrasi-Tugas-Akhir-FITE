@@ -68,4 +68,9 @@ final class DatabaseTitleProposalReader implements TitleProposalReader
             note: $p->rejection_reason ?? $p->validation_note,
         );
     }
+
+    public function countPendingTopics(int $studyProgramId): int
+    {
+        return Topic::query()->where('study_program_id', $studyProgramId)->where('status', 'pending')->count();
+    }
 }

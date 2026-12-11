@@ -111,3 +111,14 @@ it('ganti judul lewat halaman Judul: anggota mengajukan, Pembimbing Utama menola
     expect(DB::table('title_change_requests')->where('id', $id)->value('status'))->toBe('rejected');
     $this->actingAs($this->luar)->get(route('m1.groups.title', ['group' => $this->group]))->assertForbidden();
 });
+
+it('menu Topik Dosen Koordinator memberi lencana jumlah topik yang menunggu verifikasi (12 Des 2026)', function () {
+    $svc = app(TopicService::class);
+    $a = $svc->save($this->p1, ['title' => 'Chatbot Perpustakaan', 'field' => 'NLP', 'description' => 'RAG koleksi']);
+    $svc->save($this->p2, ['title' => 'Deteksi Hoaks', 'field' => 'NLP', 'description' => 'Bahasa Batak']);
+
+    expect($this->actingAs($this->koor)->getJson(route('m1.menu.badges'))->assertOk()->json())->toMatchArray(['m1.topik-dosen.index' => 2, 'grup:Kelompok' => 2]);
+
+    $svc->verify($this->koor, $a);
+    expect($this->actingAs($this->koor)->getJson(route('m1.menu.badges'))->assertOk()->json())->toMatchArray(['m1.topik-dosen.index' => 1]);
+});

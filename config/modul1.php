@@ -143,7 +143,7 @@ return [
             ['label' => 'Pendaftaran', 'icon' => 'check', 'route' => 'm1.registrations.queue', 'badge' => 'pendaftaran'],
             ['label' => 'Kelompok', 'icon' => 'users', 'children' => [
                 ['label' => 'Pemetaan Kelompok', 'route' => 'm1.groups.index'],
-                ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index'],
+                ['label' => 'Topik Dosen', 'route' => 'm1.topik-dosen.index', 'badge' => 'topik'],
                 ['label' => 'Pembimbing', 'route' => 'm1.supervisors.validation', 'badge' => 'pembimbing'],
                 ['label' => 'Penguji', 'route' => 'm1.examiners.index'],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.perubahan.index'],
