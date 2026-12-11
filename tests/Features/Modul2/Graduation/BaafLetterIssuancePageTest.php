@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Contracts\Modul1\Files\FileAccessService;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Dashboard\Services\MenuBadgeCounter;
@@ -135,6 +136,45 @@ it('memvalidasi berkas PDF maksimal 5 MB pada modal unggah', function (): void {
         ->assertSee('Hapus')
         ->call('hapusBerkas')
         ->assertSet('berkasSurat', null);
+});
+
+it('tombol Unggah tidak lagi dinonaktifkan ulang oleh wire:loading.attr saat berkas diunggah (temuan demo 40)', function (): void {
+    $k = KelulusanBaaf::siapSurat();
+    $this->actingAs($k['baaf']);
+
+    $html = Livewire::test(BaafLetterIssuancePage::class)
+        ->call('bukaDetail', $k['groupId'])
+        ->call('bukaUnggah', 'stms', $k['student']->id)
+        ->set('berkasSurat', KelulusanBaaf::pdf('STMS_final.pdf'))
+        ->html();
+
+    // Livewire memulihkan atribut "disabled" yang tercatat saat unggahan dimulai; target berkasSurat tidak boleh
+    // lagi memakai wire:loading.attr pada tombol Unggah. Status unggah ditangani Alpine (livewire-upload-*).
+    expect($html)->not->toContain('wire:target="berkasSurat,unggah"')
+        ->and($html)->toContain('x-on:livewire-upload-finish="mengunggah = false"')
+        ->and(preg_match('/<button[^>]*wire:click="unggah"[^>]*>/', $html, $m))->toBe(1)
+        ->and($m[0])->not->toContain('disabled="disabled"');
+});
+
+it('draf surat (Siap dikirim) dapat ditinjau BAAF lewat Lihat di baris dan di dialog Kirim (temuan demo 40)', function (): void {
+    $k = KelulusanBaaf::siapSurat();
+    $this->actingAs($k['baaf']);
+
+    Livewire::test(BaafLetterIssuancePage::class)
+        ->call('bukaDetail', $k['groupId'])
+        ->call('bukaUnggah', 'stms', $k['student']->id)
+        ->set('berkasSurat', KelulusanBaaf::pdf('STMS_cek.pdf'))
+        ->call('unggah')
+        ->assertSee('Siap dikirim')
+        ->assertSeeHtml('draf STMS')
+        ->call('bukaKirim', 'stms', $k['student']->id)
+        ->assertSee('Lihat berkas');
+
+    // Draf hanya untuk BAAF; mahasiswa baru dapat membukanya setelah dikirim.
+    $fileId = (int) baris($k, 'stms', $k['student'])->fileId;
+    $akses = app(FileAccessService::class);
+    expect($akses->canView($fileId, $k['baaf']->id))->toBeTrue()
+        ->and($akses->canView($fileId, $k['student']->id))->toBeFalse();
 });
 
 it('mengunggah, mengganti, lalu mengirim STMS sehingga menu mahasiswa terbuka', function (): void {

@@ -288,6 +288,12 @@
                                                         class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-fite-primary px-3.5 text-sm font-semibold text-white transition-colors hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary disabled:cursor-not-allowed disabled:bg-fite-disabled disabled:text-fite-text-secondary">
                                                         {!! $ikonKirim !!}<span>Kirim<span class="sr-only"> {{ strtoupper($type) }} {{ $row->name }}</span></span>
                                                     </button>
+                                                    @if ($url = $viewUrls[$row->key()] ?? null)
+                                                        <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                                                            class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-fite-primary hover:bg-[#E6F0FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                                                            {!! $ikonMata !!}<span>Lihat<span class="sr-only"> draf {{ strtoupper($type) }} {{ $row->name }}</span></span>
+                                                        </a>
+                                                    @endif
                                                     <button type="button" wire:click="bukaUnggah('{{ $type }}', {{ $row->studentId }})"
                                                         class="inline-flex h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-fite-primary hover:bg-[#E6F0FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">Ganti</button>
                                                 </div>
@@ -328,7 +334,13 @@
                     $berkasNama = $berkasSurat ? $berkasSurat->getClientOriginalName() : $berkasContoh;
                     $berkasUkuran = $berkasSurat ? max(1, (int) round($berkasSurat->getSize() / 1024)).' KB' : ($berkasContoh ? '214 KB' : null);
                 @endphp
-                <div class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-[10vh]" x-data
+                {{-- Penanda "sedang mengunggah" lewat Alpine, bukan wire:loading.attr: Livewire memulihkan atribut disabled yang
+                     tercatat saat unggahan dimulai (masih nonaktif karena belum ada berkas), sehingga tombol Unggah tetap
+                     nonaktif walau server sudah mengaktifkannya (temuan demo 40). --}}
+                <div class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-[10vh]"
+                    x-data="{ mengunggah: false }"
+                    x-on:livewire-upload-start="mengunggah = true" x-on:livewire-upload-finish="mengunggah = false"
+                    x-on:livewire-upload-error="mengunggah = false" x-on:livewire-upload-cancel="mengunggah = false"
                     x-on:keydown.escape.window="$wire.tutupUnggah()" wire:click.self="tutupUnggah">
                     <div role="dialog" aria-modal="true" aria-labelledby="judul-modal-unggah" class="w-full max-w-[600px] rounded-xl bg-white p-6 shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
                         <h3 id="judul-modal-unggah" class="text-lg font-semibold leading-7 text-fite-text">Unggah {{ $jenis }} · {{ $unggahRow->name }}</h3>
@@ -378,7 +390,8 @@
 
                         <div class="mt-5 flex flex-col-reverse gap-2.5 border-t border-fite-border pt-4 sm:flex-row sm:justify-end sm:gap-3">
                             <x-ui.button variant="secondary" class="w-full sm:w-auto" wire:click="tutupUnggah">Batal</x-ui.button>
-                            <button type="button" wire:click="unggah" wire:loading.attr="disabled" wire:target="berkasSurat,unggah" @disabled(! $berkasNama)
+                            <button type="button" wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah" @disabled(! $berkasNama)
+                                x-bind:class="mengunggah && 'pointer-events-none opacity-60'" x-bind:aria-busy="mengunggah"
                                 class="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-fite-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-fite-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
                                 {!! $ikonUnggah !!}<span>Unggah</span>
                             </button>
@@ -409,6 +422,12 @@
                                 <p class="text-fite-text-secondary">{{ $jenis === 'STMS' ? 'Nomor '.$kirimRow->number : 'Surat Keterangan Lulus TA' }}</p>
                                 <p class="text-fite-text-secondary">{{ $kirimRow->name }} · {{ $kirimRow->nim }}</p>
                             </div>
+                            @if ($url = $viewUrls[$kirimRow->key()] ?? null)
+                                <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                                    class="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-fite-primary hover:bg-[#E6F0FB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary">
+                                    {!! $ikonMata !!}<span>Lihat berkas</span>
+                                </a>
+                            @endif
                         </div>
 
                         <div class="mt-5 flex flex-col-reverse gap-2.5 border-t border-fite-border pt-4 sm:flex-row sm:justify-end sm:gap-3">

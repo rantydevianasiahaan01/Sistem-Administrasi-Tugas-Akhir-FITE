@@ -87,7 +87,7 @@
                             <p class="mt-1 text-xs text-fite-text-secondary">Diterbitkan Prodi · tanda tangan basah atau resmi · tanpa angka nilai.</p>
                         </div>
                         @if ($skl)
-                            <span class="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#F0FDF4] px-2.5 text-xs font-medium text-[#016630]">Terbit · pindaian BAAF</span>
+                            <span class="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#F0FDF4] px-2.5 text-xs font-medium text-[#016630]">Terbit · tanda tangan Prodi</span>
                         @else
                             <span class="inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[#F1F5F9] px-2.5 text-xs font-medium text-[#1E2939]">Belum terbit</span>
                         @endif
@@ -100,8 +100,8 @@
                                 <dd class="mt-1 text-sm text-fite-text">{{ $skl['number'] }}</dd>
                             </div>
                             <div>
-                                <dt class="text-xs text-fite-text-secondary">Tanggal terbit</dt>
-                                <dd class="mt-1 text-sm text-fite-text">{{ $tanggal($skl['issuedOn']) }}</dd>
+                                <dt class="text-xs text-fite-text-secondary">Kode verifikasi</dt>
+                                <dd class="mt-1 font-mono text-sm text-fite-text">{{ $skl['code'] }}</dd>
                             </div>
                         </dl>
                         <x-ui.button variant="outline" class="mt-4 h-11! px-5" wire:click="lihatPdf('skl')">Lihat PDF</x-ui.button>
