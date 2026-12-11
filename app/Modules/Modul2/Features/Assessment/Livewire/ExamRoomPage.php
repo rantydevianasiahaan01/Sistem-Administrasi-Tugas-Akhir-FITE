@@ -607,7 +607,7 @@ final class ExamRoomPage extends Component
         }
 
         $this->resetValidation();
-        $this->berhasil = 'Nilai dan fakta terkirim dan terkunci.';
+        $this->berhasil = 'Nilai terkirim dan terkunci.';
     }
 
     /** Simpan isian rubrik sebagai draf tanpa mengirim dan mengunci (AC-F08.4-04). */
@@ -630,24 +630,6 @@ final class ExamRoomPage extends Component
 
         $this->resetValidation();
         $this->berhasil = 'Draf tersimpan. Nilai belum dikirim dan belum terkunci.';
-    }
-
-    /** Isi contoh nilai dan fakta (hanya demo lokal). */
-    public function isiContohNilai(ExamRoomWorkspace $workspace, ExamScoreWorkspace $scores): void
-    {
-        abort_unless($this->demoAllowed(), 403);
-        $room = $this->room($workspace);
-        $bagian = $scores->sections($room, (string) $this->role($workspace));
-        abort_if($bagian === [], 403);
-
-        foreach ($scores->students($room['groupId']) as $i => $student) {
-            foreach ($bagian as $section) {
-                foreach ($section['items'] as $j => $butir) {
-                    $this->nilai[$student['id']][$butir['id']] = 86 - ($i * 4) - ($j % 2 === 0 ? 0 : 2);
-                    $this->fakta[$student['id']][$butir['id']] = 'Sesuai pengamatan: '.$butir['name'].'.';
-                }
-            }
-        }
     }
 
     public function render(

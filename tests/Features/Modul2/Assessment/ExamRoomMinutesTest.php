@@ -315,3 +315,12 @@ it('berita acara: draf menyimpan berkas dan hasil yang dipilih, dipulihkan saat 
     expect(DB::table('assessment_upload_drafts')->where('assessment_schedule_id', $r['scheduleId'])->where('kind', 'minutes')->count())->toBe(0)
         ->and(MinutesSubmission::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(1);
 });
+
+it('temuan demo 29: tombol Konfirmasi berita acara meminta konfirmasi lebih dulu', function (): void {
+    $r = RuangUjian::buat();
+    siapkanBeritaAcara($r);
+    kirimBeritaAcara($r);
+
+    $this->actingAs(dosenBa($r, 'examiner_1'));
+    ruangBa($r)->assertSeeHtml('wire:click="konfirmasiBeritaAcara" wire:confirm="Berita acara sudah sesuai? Konfirmasi Anda akan tercatat."');
+});

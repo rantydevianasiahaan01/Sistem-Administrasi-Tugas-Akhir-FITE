@@ -247,7 +247,7 @@
         <div class="mt-4 flex flex-wrap items-center gap-3">
             <livewire:modul1-files::file-link :file-id="$minutes['record']->fileId" :preview="true" label="Lihat berita acara" :wire:key="'lihat-ba-'.$minutes['record']->fileId" />
             @if (! $isKetua && ! $konfirmasiSaya && ! $room['closed'])
-                <button type="button" wire:click="konfirmasiBeritaAcara" wire:loading.attr="disabled" wire:target="konfirmasiBeritaAcara" class="{{ $tombolUtama }}">
+                <button type="button" wire:click="konfirmasiBeritaAcara" wire:confirm="Berita acara sudah sesuai? Konfirmasi Anda akan tercatat." wire:loading.attr="disabled" wire:target="konfirmasiBeritaAcara" class="{{ $tombolUtama }}">
                     <img src="{{ $ikon('centang') }}" alt="" class="size-5 brightness-0 invert">Konfirmasi berita acara
                 </button>
             @endif
