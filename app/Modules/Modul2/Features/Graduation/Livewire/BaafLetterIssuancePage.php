@@ -216,7 +216,7 @@ final class BaafLetterIssuancePage extends Component
 
         $this->tutupKirim();
         $this->pesanSukses = $complete
-            ? 'Semua STMS dan SKL sudah terkirim. Kelompok ditandai siap yudisium dan tercatat di Arsip Digital.'
+            ? 'Semua STMS dan SKL sudah terkirim. Kelompok ditandai siap yudisium.'
             : $this->label($row->type)." terkirim ke {$row->name}.";
     }
 

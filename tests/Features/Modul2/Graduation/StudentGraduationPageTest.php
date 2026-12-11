@@ -67,8 +67,8 @@ it('menampilkan STMS terbit beserta nomor, kode verifikasi, dan SKL yang belum t
         ->assertSee('Surat Keterangan Lulus Tugas Akhir')
         ->assertSee('Diterbitkan Prodi · tanda tangan basah atau resmi · tanpa angka nilai.')
         ->assertSee('Belum terbit')
-        ->assertSee('Arsip digital')->assertSee('Belum diarsipkan')
-        ->assertSee('Setelah arsip');
+        // Temuan demo 42: kartu Arsip & repositori tidak ditampilkan (F11.6 dihapus PRD v2, F11.5 disembunyikan).
+        ->assertDontSee('Arsip digital')->assertDontSee('Repositori judul');
 
     expect(app(GraduationOverview::class)->hasLetter($k['student']->id))->toBeTrue();
 });
@@ -90,7 +90,7 @@ it('membuka PDF STMS lewat URL bertanda tangan Modul 1 dan membatasi aksesnya', 
     expect($page->effects['redirect'] ?? $page->get('pesan'))->not->toBeNull();
 });
 
-it('menampilkan SKL terbit, siap yudisium, serta arsip dan repositori', function (): void {
+it('menampilkan SKL terbit, siap yudisium, tanpa kartu arsip dan repositori', function (): void {
     $k = KelulusanKelompok::buat();
     KelulusanKelompok::stms($k);
     KelulusanKelompok::skl($k);
@@ -107,8 +107,8 @@ it('menampilkan SKL terbit, siap yudisium, serta arsip dan repositori', function
         ->assertSee('087/SKL/S1IF/VIII/2027')
         ->assertSee('SITA-SKL-') // kode verifikasi SKL, sesuai desain (temuan demo 40)
         ->assertDontSee('Belum terbit')
-        ->assertSee('Diarsipkan ·')
-        ->assertSee('Terpublikasi di repositori');
+        ->assertDontSee('Diarsipkan ·')
+        ->assertDontSee('Terpublikasi di repositori');
 });
 
 it('tetap belum siap yudisium bila SKL belum ditandai siap', function (): void {
@@ -143,8 +143,8 @@ it('menyediakan mode simulasi Kelulusan & Surat', function (string $simulasi, ar
     }
 })->with([
     'terkunci' => ['terkunci', ['Menu terkunci', 'Tersedia setelah surat diterbitkan BAAF.', 'Kembali ke Dashboard'], ['Surat Tanda Telah Menyelesaikan Sidang']],
-    'stms-terbit' => ['stms-terbit', ['Belum siap yudisium', '112/STMS/FITE/VII/2027', 'SITA-STMS-91654E', 'Belum terbit', 'Belum diarsipkan', 'Setelah arsip'], ['Menu terkunci']],
-    'lulus-lengkap' => ['lulus-lengkap', ['Siap yudisium', '112/STMS/FITE/VII/2027', '087/SKL/S1IF/VIII/2027', 'Terpublikasi di repositori'], ['Belum terbit', 'Belum siap yudisium']],
+    'stms-terbit' => ['stms-terbit', ['Belum siap yudisium', '112/STMS/FITE/VII/2027', 'SITA-STMS-91654E', 'Belum terbit'], ['Menu terkunci', 'Belum diarsipkan']],
+    'lulus-lengkap' => ['lulus-lengkap', ['Siap yudisium', '112/STMS/FITE/VII/2027', '087/SKL/S1IF/VIII/2027'], ['Belum terbit', 'Belum siap yudisium', 'Terpublikasi di repositori']],
 ]);
 
 it('menjawab Lihat PDF pada mode simulasi tanpa membuka berkas', function (): void {

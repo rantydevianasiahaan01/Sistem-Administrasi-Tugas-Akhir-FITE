@@ -18,6 +18,6 @@ Route::middleware(['auth', 'role:baaf'])->group(function (): void {
     // Verifikasi artefak akhir setelah disetujui Pembimbing 1. ?simulasi= hanya local/testing.
     Route::view('kelulusan', 'modul2-graduation::pages.baaf-artifacts')->name('graduation.index');
 
-    // Penerbitan STMS & SKL per mahasiswa, siap yudisium, dan pencatatan Arsip Digital. ?simulasi= hanya local/testing.
+    // Penerbitan STMS & SKL per mahasiswa, dan siap yudisium. ?simulasi= hanya local/testing.
     Route::view('kelulusan/surat', 'modul2-graduation::pages.baaf-letters')->name('graduation.letters');
 });

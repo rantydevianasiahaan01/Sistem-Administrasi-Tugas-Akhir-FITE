@@ -1,4 +1,4 @@
-{{-- F11.3–F11.5: Kelulusan & Surat mahasiswa. Figma M11: menu terkunci sebelum surat terbit; STMS, SKL, arsip & repositori. --}}
+{{-- F11.3–F11.5: Kelulusan & Surat mahasiswa. Figma M11: menu terkunci sebelum surat terbit; STMS dan SKL. --}}
 @php
     $tanggal = fn ($nilai) => \App\Shared\Support\TanggalWib::tanggal($nilai);
 @endphp
@@ -110,29 +110,6 @@
             </div>
         </x-ui.card>
 
-        {{-- Arsip & repositori --}}
-        <x-ui.card class="p-6">
-            <h2 class="text-lg font-semibold text-fite-text">Arsip &amp; repositori</h2>
-            <dl class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                    <dt class="text-xs text-fite-text-secondary">Arsip digital</dt>
-                    <dd class="mt-1 text-sm font-medium text-fite-text">
-                        {{ $archive['archivedAt'] ? 'Diarsipkan · '.$tanggal($archive['archivedAt']) : 'Belum diarsipkan' }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-fite-text-secondary">Repositori judul &amp; abstrak</dt>
-                    <dd class="mt-1 text-sm font-medium text-fite-text">
-                        @if ($archive['published'])
-                            Terpublikasi di repositori
-                        @elseif ($archive['archivedAt'])
-                            Menunggu publikasi
-                        @else
-                            Setelah arsip
-                        @endif
-                    </dd>
-                </div>
-            </dl>
-        </x-ui.card>
+        {{-- Arsip digital (F11.6 lama) dihapus PRD v2; Repositori TA (F11.5) disembunyikan sampai halamannya dibuat (temuan demo 42). --}}
     @endif
 </div>

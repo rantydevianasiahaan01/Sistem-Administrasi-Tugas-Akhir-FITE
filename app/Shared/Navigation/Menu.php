@@ -42,7 +42,7 @@ final class Menu
                         return null; // semua anak disembunyikan Gate
                     }
                     // Satu anak saja yang aktif: bila halaman yang dibuka cocok persis dengan rute salah satu anak
-                    // (mis. /kelulusan/arsip = m2.graduation.archive), anak lain yang hanya cocok lewat pola
+                    // (mis. /kelulusan/surat = m2.graduation.letters), anak lain yang hanya cocok lewat pola
                     // "*.index → *.*" (Verifikasi Artefak = m2.graduation.index) tidak ikut disorot.
                     $persis = collect($children)->contains(fn ($c) => $c['ready'] && request()->routeIs($c['route']));
                     if ($persis) {

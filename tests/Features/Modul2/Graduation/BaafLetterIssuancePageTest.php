@@ -22,7 +22,7 @@ use Tests\Features\Modul1\Support\Seed;
 use Tests\Features\Modul2\Support\KelulusanBaaf;
 use Tests\TestCase;
 
-// Kelulusan › Penerbitan Surat (BAAF) pada PostgreSQL asli: syarat, unggah/ganti/kirim STMS & SKL, siap yudisium, arsip.
+// Kelulusan › Penerbitan Surat (BAAF) pada PostgreSQL asli: syarat, unggah/ganti/kirim STMS & SKL, siap yudisium, repositori.
 uses(TestCase::class, DatabaseTransactions::class);
 
 beforeEach(function (): void {
@@ -84,7 +84,7 @@ it('menampilkan antrean dan rincian kelompok dengan syarat terpenuhi', function 
         ->assertSee('Surat Keterangan Lulus TA (SKL)')
         ->assertSee('0/2 terkirim')
         ->assertSee('Unggah berkas')
-        ->assertSee('Kirim STMS dan SKL ke setiap mahasiswa. Setelah semua surat terkirim, kelompok ditandai siap yudisium dan tercatat di Arsip Digital.');
+        ->assertSee('Kirim STMS dan SKL ke setiap mahasiswa. Setelah semua surat terkirim, kelompok ditandai siap yudisium.');
 
     $detail = app(LetterIssuance::class)->detail($k['baaf'], $k['groupId']);
     expect($detail->resultOk)->toBeTrue()->and($detail->artifactsOk)->toBeTrue()->and($detail->gradesOk)->toBeTrue();
@@ -234,7 +234,7 @@ it('mengunggah, mengganti, lalu mengirim STMS sehingga menu mahasiswa terbuka', 
     Livewire::test(StudentGraduationPage::class)->assertSee('Menu terkunci');
 });
 
-it('menandai siap yudisium dan mencatat Arsip Digital setelah seluruh STMS dan SKL terkirim', function (): void {
+it('menandai siap yudisium dan mencatat repositori setelah seluruh STMS dan SKL terkirim', function (): void {
     $k = KelulusanBaaf::siapSurat();
     $service = app(LetterIssuance::class);
     $badgeSebelum = $service->pendingCount();
@@ -264,10 +264,10 @@ it('menandai siap yudisium dan mencatat Arsip Digital setelah seluruh STMS dan S
         ->assertSee('Siap yudisium')
         ->assertDontSee('Proses penerbitan')
         ->assertSee('2/2 terkirim')
-        ->assertSee('Semua STMS dan SKL sudah terkirim ke mahasiswa. Kelompok ditandai siap yudisium dan tercatat di Arsip Digital.');
+        ->assertSee('Semua STMS dan SKL sudah terkirim ke mahasiswa. Kelompok ditandai siap yudisium.');
 
     $this->actingAs($k['student2']);
-    Livewire::test(StudentGraduationPage::class)->assertSee('Siap yudisium')->assertDontSee('Belum siap yudisium')->assertSee('Diarsipkan ·');
+    Livewire::test(StudentGraduationPage::class)->assertSee('Siap yudisium')->assertDontSee('Belum siap yudisium')->assertDontSee('Diarsipkan ·');
 });
 
 it('tidak menampilkan kelompok yang belum menyelesaikan Sidang TA-II', function (): void {

@@ -62,7 +62,6 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['koordinator', '/laporan', 'Monitoring & Statistik'],
     ['koordinator', '/ekspor', 'Ekspor Rekap & Nilai'],
     ['mhs_kelompok', '/nilai-saya', 'Nilai & Kelulusan'],
-    ['mahasiswa', '/repositori', 'Repositori TA'],
     // BAAF (Figma "PERUBAHAN · HTML v6" B04–B11, B16–B21)
     ['baaf', '/ringkasan-asesmen', 'Dashboard BAAF'],
     ['baaf', '/jadwal-sidang', 'Ruang & Tautan Zoom'],
@@ -72,7 +71,6 @@ it('setiap halaman prototipe tampil untuk perannya tanpa label "Prototipe tampil
     ['baaf', '/kelulusan', 'Verifikasi Artefak Akhir'],
     ['baaf', '/kelulusan?tab=seminar-proposal', 'Menunggu verifikasi artefak · Seminar Proposal'],
     ['baaf', '/kelulusan/surat', 'Menunggu penerbitan surat'],
-    ['baaf', '/kelulusan/arsip', 'TA-FITE / 2026/2027 / S1IF / TAIF-1'],
     ['baaf', '/ekspor', 'Ekspor Rekap'],
 ]);
 
@@ -104,7 +102,7 @@ it('mahasiswa belum berkelompok: Kelompok TA, Seminar & Sidang, Nilai & Kelulusa
 
 it('menu BAAF mengikuti revisi Figma: Akun Pengguna, tanpa Master Data, submenu Kelulusan', function () {
     $html = $this->actingAs($this->users['baaf'])->get('/dashboard')->assertOk()->getContent();
-    expect($html)->toContain('Akun Pengguna')->toContain('Ringkasan Asesmen')->toContain('Arsip Digital')
+    expect($html)->toContain('Akun Pengguna')->toContain('Ringkasan Asesmen')->toContain('Penerbitan Surat')->not->toContain('Arsip Digital')->not->toContain('Repositori TA')
         ->toContain('Ekspor Rekap &amp; Jadwal')->not->toContain('Master Data')->not->toContain('Kelola Akun');
 });
 

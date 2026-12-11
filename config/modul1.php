@@ -102,7 +102,7 @@ return [
                 // F11.3/F11.4: tampil redup + gembok ('lock') sampai BAAF menerbitkan surat; URL tetap menampilkan "Menu terkunci".
                 ['label' => 'Kelulusan & Surat', 'route' => 'm2.graduation.mine', 'requires' => 'kelompok', 'lock' => 'kelulusan_terkunci'],
             ]],
-            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
+            // Repositori TA (F11.5, Should) disembunyikan sampai halaman aslinya dibuat (temuan demo 42, 11 Des 2026).
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
@@ -124,7 +124,7 @@ return [
                 ['label' => 'Jadwal', 'route' => 'm2.schedules.index'],
             ]],
             ['label' => 'Topik TA', 'icon' => 'light-bulb', 'route' => 'm1.topik.index'],
-            ['label' => 'Repositori TA', 'icon' => 'magnifying-glass', 'route' => 'm2.repository'],
+            // Repositori TA (F11.5, Should) disembunyikan sampai halaman aslinya dibuat (temuan demo 42, 11 Des 2026).
             ['label' => 'Pengumuman', 'icon' => 'megaphone', 'route' => 'm1.announcements.index'],
         ],
 
@@ -182,7 +182,7 @@ return [
             ['label' => 'Kelulusan', 'icon' => 'academic-cap', 'children' => [
                 ['label' => 'Verifikasi Artefak', 'route' => 'm2.graduation.index', 'badge' => 'verifikasi_artefak'],
                 ['label' => 'Penerbitan Surat', 'route' => 'm2.graduation.letters', 'badge' => 'penerbitan_surat'],
-                ['label' => 'Arsip Digital', 'route' => 'm2.graduation.archive'],
+                // Arsip Digital (F11.6 lama) dihapus PRD/ERD Modul 2 v2.0: Perpustakaan di luar sistem (temuan demo 42).
             ]],
             ['label' => 'Ruangan', 'icon' => 'building-office', 'route' => 'm1.master.rooms'],
             ['label' => 'Ekspor', 'icon' => 'arrow-down-tray', 'children' => [

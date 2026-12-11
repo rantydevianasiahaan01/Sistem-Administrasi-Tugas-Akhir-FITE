@@ -66,8 +66,7 @@ app()->booted(function () {
         'final-grades.mine' => ['nilai-saya', 'm2-nilai-saya', 'mahasiswa'],
         'graduation.index' => ['kelulusan', ['baaf' => 'm2-baaf-artefak', '*' => 'm2-kelulusan'], 'koordinator|baaf'],
         'graduation.letters' => ['kelulusan/surat', 'm2-baaf-surat', 'baaf'], // usulan
-        'graduation.archive' => ['kelulusan/arsip', 'm2-baaf-arsip', 'baaf'], // usulan
-        'repository' => ['repositori', 'm2-repositori', $semua],
+        // graduation.archive (F11.6 lama, dihapus PRD v2) dan repository (F11.5, disembunyikan) dilepas (temuan demo 42).
         'reports' => ['laporan', 'm2-laporan', 'koordinator|baaf'],
         'exports.index' => ['ekspor', ['koordinator' => 'm2-koor-ekspor', 'baaf' => 'm2-ekspor'], 'koordinator|baaf'], // usulan
     ];

@@ -318,9 +318,9 @@
                     @if ($type === GraduationLetter::TYPE_SKL)
                         <div class="mt-5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-[13px] leading-5 text-[#1C398E]">
                             @if ($detail->complete())
-                                Semua STMS dan SKL sudah terkirim ke mahasiswa. Kelompok ditandai siap yudisium dan tercatat di Arsip Digital.
+                                Semua STMS dan SKL sudah terkirim ke mahasiswa. Kelompok ditandai siap yudisium.
                             @else
-                                Kirim STMS dan SKL ke setiap mahasiswa. Setelah semua surat terkirim, kelompok ditandai siap yudisium dan tercatat di Arsip Digital.
+                                Kirim STMS dan SKL ke setiap mahasiswa. Setelah semua surat terkirim, kelompok ditandai siap yudisium.
                             @endif
                         </div>
                     @endif
