@@ -46,7 +46,7 @@
             @foreach ([
                 'Kelompok mahasiswa' => [['p.max_group_members', 'Maksimum anggota per kelompok', '1–10 (pedoman SI/TE: maks. 3).', 'number']],
                 'Kuota dosen pembimbing' => [['p.co_supervisor_count', 'Jumlah pembimbing pendamping', '0–1 (0 = hanya Pembimbing Utama).', 'number']],
-                'Minimum bimbingan valid' => [['p.min_guidance.count', 'Jumlah sesi minimum', 'Syarat kesiapan maju. 1–50 sesi.', 'number']],
+                'Minimum bimbingan valid' => [['p.min_guidance.count', 'Jumlah sesi minimum', 'Syarat kesiapan maju. 1–50 sesi.', 'number'], ['p.min_guidance.semester', 'Per semester', 'Batas minimal sesi sah dalam satu semester (ditampilkan di Ringkasan). 1–40 sesi.', 'number']],
                 'Pemantauan tidak aktif' => [['p.inactive_weeks_n', 'N minggu tidak aktif', '1–22 minggu tanpa MoM disetujui atau LA.', 'number']],
                 'LA mingguan & kode kelompok' => [['p.la_deadline.time', 'Jam tenggat LA', 'Format 24 jam, mis. 23:59.', 'text'], ['p.group_code_format', 'Format kode kelompok', 'Wajib memuat {seq} atau {seq:02}. Hasil mis. TAIF-2026/2027-01.', 'text']],
             ] as $judul => $fields)

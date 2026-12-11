@@ -60,13 +60,14 @@ final class Settings extends Component
         $config = $period ? $profiles->find($user->study_program_id, $period->id) : null;
         $this->p = $config?->parameters ?? [
             'max_group_members' => 3, 'co_supervisor_count' => 1,
-            'min_guidance' => ['count' => 8, 'per' => 'phase'], 'lecturer_quota' => ['count' => 6, 'per' => 'group'],
+            'min_guidance' => ['count' => 8, 'per' => 'phase', 'semester' => 10], 'lecturer_quota' => ['count' => 6, 'per' => 'group'],
             'inactive_weeks_n' => 2, 'la_frequency' => 'weekly', 'la_deadline' => ['day' => 'fri', 'time' => '23:59'],
             'timeline_weeks' => ['first' => 1, 'last' => 22], 'extra_window_label' => 'Tambahan',
             'group_code_format' => 'TA{code}-{period}-{seq:02}',
         ];
         $this->useQuota = ! empty($this->p['lecturer_quota']);
         $this->p['lecturer_quota'] ??= ['count' => 6, 'per' => 'group'];
+        $this->p['min_guidance']['semester'] ??= 10;
     }
 
     public function saveProfile(ProfileService $profiles): void

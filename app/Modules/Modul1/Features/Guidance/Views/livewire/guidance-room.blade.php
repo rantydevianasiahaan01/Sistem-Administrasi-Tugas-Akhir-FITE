@@ -43,15 +43,24 @@
                         <p class="mt-1 text-xs text-fite-text-secondary">Jadwal bimbingan dari kelompok yang menunggu konfirmasi Anda sebagai {{ $actor->isPrimary() ? 'Pembimbing 1' : 'Pembimbing 2' }}.</p>
                         <div class="mt-4 space-y-3">
                             @forelse ($masuk as $s)
-                                <div class="flex flex-col justify-between gap-3 rounded-lg border border-fite-border p-4 md:flex-row md:items-center" wire:key="masuk-{{ $s->id }}">
-                                    <div class="text-[13px]">
-                                        <p class="font-semibold text-fite-text">{{ TanggalWib::singkat($s->scheduled_at) }} · {{ $s->agenda }}</p>
-                                        <p class="mt-0.5 break-all text-xs text-fite-text-secondary">{{ $s->mode === 'online' ? 'Daring' : 'Luring' }} · {{ $s->location_or_link }} · diajukan {{ $label($s->requested_by) }}</p>
+                                <div class="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-5" wire:key="masuk-{{ $s->id }}">
+                                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                                        <span class="rounded-md bg-[#EEF5FD] px-2 py-0.5 font-semibold text-fite-primary">{{ $group->name }}</span>
+                                        @include('modul1-guidance::partials.status', ['s' => 'sched_pending'])
+                                        <span class="text-fite-text-secondary">ditujukan kepada Anda sebagai {{ $actor->isPrimary() ? 'Pembimbing 1' : 'Pembimbing 2' }}</span>
                                     </div>
-                                    <div class="flex shrink-0 flex-wrap gap-2">
-                                        <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="konfirmasi" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
-                                        <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
-                                        <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
+                                    <p class="mt-3 font-semibold text-fite-text">{{ $s->agenda }}</p>
+                                    @if ($group->currentTitle)<p class="mt-0.5 text-xs text-fite-text-secondary">{{ $group->currentTitle }}</p>@endif
+                                    <dl class="mt-4 grid gap-x-6 gap-y-3 text-[13px] md:grid-cols-2">
+                                        <div><dt class="text-xs text-fite-text-secondary">Waktu</dt><dd class="mt-0.5 text-fite-text">{{ TanggalWib::singkat($s->scheduled_at) }}</dd></div>
+                                        <div><dt class="text-xs text-fite-text-secondary">Mode &amp; tempat</dt><dd class="mt-0.5 break-all text-fite-text">{{ $s->mode === 'online' ? 'Daring' : 'Luring' }} · {{ $s->location_or_link }}</dd></div>
+                                        <div><dt class="text-xs text-fite-text-secondary">Diajukan oleh</dt><dd class="mt-0.5 text-fite-text">{{ $label($s->requested_by) }}</dd></div>
+                                        <div><dt class="text-xs text-fite-text-secondary">Anggota kelompok</dt><dd class="mt-0.5 text-fite-text">{{ collect($group->members)->pluck('name')->join(', ') }}</dd></div>
+                                    </dl>
+                                    <div class="mt-4 flex flex-wrap gap-2">
+                                        <x-ui.button size="sm" icon="check" wire:loading.attr="disabled" wire:target="konfirmasi" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
+                                        <x-ui.button size="sm" variant="secondary" icon="clock" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
+                                        <x-ui.button size="sm" variant="ghost-danger" icon="x-mark" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
                                     </div>
                                 </div>
                             @empty
@@ -124,7 +133,16 @@
             {{-- ===== MoM (FR-M04-02..04) ===== --}}
             <section class="mt-10 border-t border-fite-border pt-8">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">MoM (notulen sesi)</h2>
+                    <div>
+                        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">MoM (notulen sesi)</h2>
+                        @if ($isMhs)
+                            <p class="text-[13px] text-fite-text-secondary">MoM disetujui Pembimbing 1, lalu divalidasi Koordinator TA. Bimbingan valid bertambah setelah divalidasi.</p>
+                        @elseif ($isKoor)
+                            <p class="text-[13px] text-fite-text-secondary">Validasi MoM yang sudah disetujui Pembimbing 1 dan beri feedback bila perlu. Antrean seluruh kelompok ada di <a class="text-fite-primary underline" href="{{ route('m1.validasi-mom.index') }}" wire:navigate>Validasi MoM &amp; LA</a>.</p>
+                        @elseif ($actor->isSupervisor())
+                            <p class="text-[13px] text-fite-text-secondary">MoM yang disetujui Pembimbing 1 diteruskan ke Koordinator TA untuk divalidasi.</p>
+                        @endif
+                    </div>
                     @if ($isMhs)
                         <x-ui.button wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom" icon="arrow-up-tray" :disabled="count($sesiTanpaMom) === 0"
                             title="{{ count($sesiTanpaMom) === 0 ? 'Belum ada sesi terkonfirmasi tanpa MoM' : '' }}">Unggah MoM</x-ui.button>
@@ -156,10 +174,15 @@
                                     <p class="mt-0.5 text-xs text-fite-text-secondary">{{ TanggalWib::pendek($m->meeting_date) }} · {{ str_replace(':', '.', substr((string) $m->start_time, 0, 5)) }}–{{ str_replace(':', '.', substr((string) $m->end_time, 0, 5)) }} · {{ ['offline' => 'Luring', 'online' => 'Daring'][$m->place_mode] ?? $m->place_mode }} · diunggah {{ $label($m->submitted_by) }}</p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    @include('modul1-guidance::partials.status', ['s' => $m->status])
+                                    @include('modul1-guidance::partials.status', ['s' => $m->status === 'approved' ? 'validated' : $m->status])
                                     @if ($m->status === 'approved')<x-ui.badge-status status="x" tone="muted">Terkunci</x-ui.badge-status>@endif
                                 </div>
                             </div>
+                            @if ($m->status !== 'cancelled')
+                                <x-modul1.alur-validasi :status="$m->status" pembimbing="Persetujuan Pembimbing 1"
+                                    :disetujui="$m->approved_at ? TanggalWib::singkat($m->approved_at) : null"
+                                    :divalidasi="$m->validated_at ? TanggalWib::singkat($m->validated_at) : null" />
+                            @endif
                             <div class="mt-3 grid gap-3 text-[13px] md:grid-cols-3">
                                 <div>
                                     <p class="text-xs text-fite-text-secondary">Kehadiran anggota</p>
@@ -180,23 +203,34 @@
                                 <p class="mt-3 text-[13px]"><span class="text-xs text-fite-text-secondary">Rencana tindak lanjut:</span>
                                     {{ $m->actionItems->map(fn ($a) => ($a->status === 'done' ? '✓ ' : '○ ').$a->description)->join(' · ') }}</p>
                             @endif
-                            @if ($m->status === 'approved' && $m->approved_at)
+                            @if (in_array($m->status, ['pending_coordinator', 'approved'], true) && $m->approved_at)
                                 <p class="mt-3 text-xs text-[#166534]">Disetujui {{ $label($m->approved_by) }} · {{ TanggalWib::singkat($m->approved_at) }} (pengganti tanda tangan “Menyetujui”)</p>
                             @endif
+                            @foreach ($m->feedbacks as $fb)
+                                <div class="mt-3 rounded-lg bg-[#ECFEFF] px-3 py-2 text-[13px]" wire:key="mom-fb-{{ $fb->id }}">
+                                    <span class="mr-2 rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-[#155E75]">Feedback · {{ \App\Modules\Modul1\Features\Guidance\Models\MomFeedback::TYPES[$fb->type] ?? $fb->type }}</span>{{ $fb->content }}
+                                    <p class="mt-1 text-xs text-fite-text-secondary">Koordinator TA · {{ TanggalWib::singkat($fb->created_at) }}</p>
+                                </div>
+                            @endforeach
                             @if ($m->return_note)
-                                <div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan Pembimbing Utama:</b> {{ $m->return_note }}</div>
+                                <div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan {{ $m->returned_by_coordinator ? 'Koordinator TA' : 'Pembimbing Utama' }}:</b> {{ $m->return_note }}</div>
                             @endif
                             @if ($m->cancel_reason)
                                 <div class="mt-3 rounded-lg bg-[#F1F5F9] px-3 py-2 text-[13px]"><b>Dibatalkan Koordinator:</b> {{ $m->cancel_reason }} – tidak dihitung bimbingan valid.</div>
                             @endif
-                            @if (($isP1 && $m->status === 'pending') || ($isKoor && $m->status === 'approved') || ($isMhs && $m->status === 'returned'))
+                            @if (($isP1 && $m->status === 'pending') || ($isKoor && in_array($m->status, ['pending_coordinator', 'approved'], true)) || ($isMhs && $m->status === 'returned'))
                                 <div class="mt-4 flex flex-wrap gap-3">
                                     @if ($isP1 && $m->status === 'pending')
                                         <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'setujui-mom')">Setujui</x-ui.button>
                                         <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'kembalikan-mom')">Kembalikan</x-ui.button>
                                     @endif
+                                    @if ($isKoor && $m->status === 'pending_coordinator')
+                                        <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'validasi-mom')">Validasi</x-ui.button>
+                                        <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'kembalikan-mom-koor')">Kembalikan</x-ui.button>
+                                    @endif
                                     @if ($isKoor && $m->status === 'approved')
-                                        <x-ui.button variant="danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'batal-mom')">Batalkan MoM</x-ui.button>
+                                        <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'feedback-mom')">Beri feedback</x-ui.button>
+                                        <x-ui.button variant="ghost-danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $m->id }}, 'batal-mom')">Batalkan MoM</x-ui.button>
                                     @endif
                                     @if ($isMhs && $m->status === 'returned')
                                         <x-ui.button wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom(null, {{ $m->id }})">Unggah ulang MoM</x-ui.button>
@@ -205,6 +239,8 @@
                             @endif
                             @if ($actor->ctx === 'p2' && $m->status === 'pending')
                                 <p class="mt-3 text-xs text-fite-text-secondary">Menunggu persetujuan Pembimbing 1. Anda hanya melihat.</p>
+                            @elseif (! $isKoor && $m->status === 'pending_coordinator')
+                                <p class="mt-3 text-xs text-fite-text-secondary">Menunggu validasi Koordinator TA.</p>
                             @endif
                         </article>
                     @empty
@@ -256,10 +292,36 @@
     </x-ui.modal>
 
     <x-ui.modal name="setujui-mom" title="Setujui MoM?">
-        <p>MoM terkunci, nama dan waktu Anda tercatat sebagai pengganti tanda tangan, dan anggota yang hadir mendapat +1 bimbingan valid.</p>
+        <p>Nama dan waktu Anda tercatat sebagai pengganti tanda tangan. MoM diteruskan ke Koordinator TA untuk divalidasi; anggota yang hadir mendapat +1 bimbingan valid setelah divalidasi.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-mom')">Batal</x-ui.button>
-            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujuiMom" wire:click="setujuiMom">Setujui</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujuiMom" wire:click="setujuiMom">Setujui &amp; teruskan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="validasi-mom" title="Validasi MoM">
+        <p class="text-fite-text-secondary">MoM sudah disetujui Pembimbing 1. Setelah divalidasi, MoM terkunci dan anggota yang hadir mendapat +1 bimbingan valid.</p>
+        @include('modul1-guidance::partials.feedback-fields', ['wajib' => false])
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'validasi-mom')">Batal</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="validasiMom" wire:click="validasiMom">Validasi</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="kembalikan-mom-koor" title="Kembalikan MoM">
+        <p class="mb-3 text-fite-text-secondary">Kelompok memperbaiki dan mengunggah ulang; MoM kembali disetujui Pembimbing 1 sebelum divalidasi.</p>
+        <flux:textarea wire:model="alasan" label="Catatan" rows="3" />
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-mom-koor')">Batal</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="kembalikanMomKoor" wire:click="kembalikanMomKoor">Kembalikan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+
+    <x-ui.modal name="feedback-mom" title="Beri feedback MoM">
+        @include('modul1-guidance::partials.feedback-fields', ['wajib' => true])
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'feedback-mom')">Batal</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="kirimFeedbackMom" wire:click="kirimFeedbackMom">Kirim feedback</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 
@@ -272,7 +334,7 @@
         </x-slot:footer>
     </x-ui.modal>
 
-    <x-ui.modal name="batal-mom" title="Batalkan MoM yang sudah disetujui?">
+    <x-ui.modal name="batal-mom" title="Batalkan MoM yang sudah divalidasi?">
         <p class="mb-3 text-fite-text-secondary">MoM berstatus Dibatalkan dan tidak dihitung bimbingan valid. Anggota dan pembimbing diberi notifikasi.</p>
         <flux:textarea wire:model="alasan" label="Alasan" rows="3" />
         <x-slot:footer>

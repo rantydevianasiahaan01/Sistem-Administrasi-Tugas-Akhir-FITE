@@ -21,6 +21,7 @@ final class EncryptedText implements CastsAttributes
     /** Kolom yang memakai cast ini (dipakai perintah migrasi data). */
     public const COLUMNS = [
         'la_feedbacks' => ['content'],
+        'mom_feedbacks' => ['content'],
         'weekly_activity_reports' => ['return_note', 'cancel_reason'],
         'minutes_of_meetings' => ['return_note', 'cancel_reason'],
         'guidance_forms' => ['revision_note'],

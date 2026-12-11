@@ -24,7 +24,8 @@ use Livewire\WithFileUploads;
 /**
  * Tab "Bimbingan & MoM" ruang kelompok (HTML v6 Stack Jadwal + MoM; FR-M04-01..04).
  * Tombol muncul sesuai peran: anggota (ajukan, terima usulan, batal, unggah MoM), Pembimbing tujuan (konfirmasi,
- * usulkan waktu lain, tolak), Pembimbing Utama (setujui / kembalikan MoM), Koordinator (batalkan MoM disetujui).
+ * usulkan waktu lain, tolak), Pembimbing Utama (setujui / kembalikan MoM), Koordinator (validasi + feedback / kembalikan MoM
+ * yang disetujui Pembimbing 1, beri feedback, batalkan MoM tervalidasi).
  */
 final class GuidanceRoom extends Component
 {
@@ -51,6 +52,11 @@ final class GuidanceRoom extends Component
     public string $alasan = '';
 
     public string $usulanWaktu = '';
+
+    // Feedback Koordinator TA (MoM)
+    public string $fbTipe = '';
+
+    public string $fbIsi = '';
 
     // Unggah MoM
     public ?int $momJadwal = null;
@@ -99,7 +105,7 @@ final class GuidanceRoom extends Component
     public function bukaTanggapan(int $id, string $modal): void
     {
         $this->targetId = $id;
-        $this->reset(['alasan', 'usulanWaktu']);
+        $this->reset(['alasan', 'usulanWaktu', 'fbTipe', 'fbIsi']);
         $this->resetValidation();
         $this->dispatch('buka-modal', $modal);
     }
@@ -201,7 +207,7 @@ final class GuidanceRoom extends Component
     {
         $this->run(function () use ($svc) {
             $svc->approve($this->actor(), $this->mom((int) $this->targetId));
-            $this->tutup('setujui-mom', 'MoM disetujui dan terkunci.');
+            $this->tutup('setujui-mom', 'MoM disetujui dan diteruskan ke Koordinator TA untuk divalidasi.');
         });
     }
 
@@ -211,6 +217,30 @@ final class GuidanceRoom extends Component
             $svc->return($this->actor(), $this->mom((int) $this->targetId), $this->alasan);
             $this->tutup('kembalikan-mom', 'MoM dikembalikan ke kelompok.');
         }, ['note' => 'alasan']);
+    }
+
+    public function validasiMom(MeetingMinuteService $svc): void
+    {
+        $this->run(function () use ($svc) {
+            $svc->validate($this->actor(), $this->mom((int) $this->targetId), $this->fbTipe, $this->fbIsi);
+            $this->tutup('validasi-mom', $this->fbTipe !== '' ? 'MoM divalidasi dan feedback dikirim.' : 'MoM divalidasi.');
+        }, ['fbType' => 'fbTipe', 'fbContent' => 'fbIsi']);
+    }
+
+    public function kembalikanMomKoor(MeetingMinuteService $svc): void
+    {
+        $this->run(function () use ($svc) {
+            $svc->returnByCoordinator($this->actor(), $this->mom((int) $this->targetId), $this->alasan);
+            $this->tutup('kembalikan-mom-koor', 'MoM dikembalikan ke kelompok.');
+        }, ['note' => 'alasan']);
+    }
+
+    public function kirimFeedbackMom(MeetingMinuteService $svc): void
+    {
+        $this->run(function () use ($svc) {
+            $svc->feedback($this->actor(), $this->mom((int) $this->targetId), $this->fbTipe, $this->fbIsi);
+            $this->tutup('feedback-mom', 'Feedback dikirim ke kelompok dan pembimbing.');
+        }, ['fbType' => 'fbTipe', 'fbContent' => 'fbIsi']);
     }
 
     public function batalkanMom(MeetingMinuteService $svc): void

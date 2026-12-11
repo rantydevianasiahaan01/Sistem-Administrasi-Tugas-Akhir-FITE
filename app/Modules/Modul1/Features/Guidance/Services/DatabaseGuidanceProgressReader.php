@@ -60,7 +60,7 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
     {
         $forms = GuidanceForm::query()->whereIn('ta_group_id', $groupIds)->where('status', 'pending')
             ->selectRaw('ta_group_id, count(*) as n')->groupBy('ta_group_id')->pluck('n', 'ta_group_id');
-        $moms = MeetingMinute::query()->whereIn('ta_group_id', $groupIds)->whereIn('status', ['approved', 'pending'])
+        $moms = MeetingMinute::query()->whereIn('ta_group_id', $groupIds)->whereIn('status', ['approved', 'pending', 'pending_coordinator'])
             ->selectRaw('ta_group_id, status, count(*) as n')->groupBy('ta_group_id', 'status')->get()
             ->groupBy('ta_group_id');
         $out = [];
@@ -70,6 +70,7 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
                 'forms_pending' => (int) ($forms[$id] ?? 0),
                 'moms_approved' => (int) ($perStatus['approved'] ?? 0),
                 'moms_pending' => (int) ($perStatus['pending'] ?? 0),
+                'moms_waiting' => (int) ($perStatus['pending_coordinator'] ?? 0),
             ];
         }
 

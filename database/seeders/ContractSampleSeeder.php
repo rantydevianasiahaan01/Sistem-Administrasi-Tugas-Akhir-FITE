@@ -326,6 +326,8 @@ class ContractSampleSeeder extends Seeder
                     'sequence_number' => $n, 'meeting_date' => $date->format('Y-m-d'), 'start_time' => '10:00', 'end_time' => '11:00',
                     'place_mode' => 'Luring · GD 511', 'file_id' => $fileId, 'status' => 'approved', 'submitted_by' => $g['members'][0],
                     'approved_by' => $g['primary'], 'approved_at' => $date->format('Y-m-d').' 15:00:00',
+                    // Validasi berjenjang (prototipe v6): MoM contoh sudah divalidasi Koordinator TA sehari kemudian.
+                    'validated_by' => S::K1, 'validated_at' => $date->modify('+1 day')->format('Y-m-d').' 10:00:00',
                 ]]);
                 // Kehadiran: semua anggota hadir + Pembimbing Utama sebagai narasumber (bimbingan valid per mahasiswa, FR-M04-05).
                 $this->insert('mom_attendances', [

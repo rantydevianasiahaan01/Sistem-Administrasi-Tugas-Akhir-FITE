@@ -158,7 +158,7 @@ final class WeeklyReportService
         $la->forceFill([
             'period_start' => $from->toDateString(), 'period_end' => $to->toDateString(), 'file_id' => $meta->id, 'status' => 'pending',
             'is_late' => $late, 'submitted_by' => $actor->userId, 'submitted_at' => now(), 'approved_by' => null, 'approved_at' => null,
-            'return_note' => null, 'cancelled_by' => null, 'cancel_reason' => null,
+            'validated_by' => null, 'validated_at' => null, 'returned_by_coordinator' => false, 'return_note' => null, 'cancelled_by' => null, 'cancel_reason' => null,
         ])->save();
         $this->notifications->notifyGroup($group->id, [GroupRole::PrimarySupervisor], $this->note($actor, 'la_submitted',
             "LA minggu ke-$week {$group->name} menunggu persetujuan", $late ? 'Diunggah setelah tenggat (Terlambat).' : 'Diunggah sebelum tenggat.'));
@@ -166,12 +166,37 @@ final class WeeklyReportService
         return $la;
     }
 
+    /** Pembimbing Utama menyetujui LA; LA diteruskan ke Koordinator TA untuk divalidasi (prototipe v6). */
     public function approve(RoomActor $actor, WeeklyReport $la): void
     {
         $this->assertPrimaryPending($actor, $la);
-        $la->forceFill(['status' => 'approved', 'approved_by' => $actor->userId, 'approved_at' => now(), 'return_note' => null])->save();
+        $la->forceFill(['status' => 'pending_coordinator', 'approved_by' => $actor->userId, 'approved_at' => now(), 'return_note' => null,
+            'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_approved',
-            "LA minggu ke-{$la->week_number} disetujui", 'LA terkunci.'));
+            "LA minggu ke-{$la->week_number} disetujui Pembimbing 1", 'Menunggu validasi Koordinator TA.'));
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Coordinator], $this->note($actor, 'la_pending_validation',
+            "LA minggu ke-{$la->week_number} {$actor->group->name} menunggu validasi", 'Sudah disetujui Pembimbing 1.'));
+    }
+
+    /** Koordinator TA memvalidasi LA yang sudah disetujui Pembimbing 1 (→ approved, terkunci). Tanpa feedback. */
+    public function validate(RoomActor $actor, WeeklyReport $la): void
+    {
+        $this->assertCoordinatorPending($actor, $la);
+        $la->forceFill(['status' => 'approved', 'validated_by' => $actor->userId, 'validated_at' => now()])->save();
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_validated',
+            "LA minggu ke-{$la->week_number} divalidasi Koordinator TA", 'LA terkunci.'));
+    }
+
+    /** Koordinator TA mengembalikan LA yang menunggu validasi; kelompok mengunggah ulang dan LA kembali ke Pembimbing 1. */
+    public function returnByCoordinator(RoomActor $actor, WeeklyReport $la, string $note): void
+    {
+        if (trim($note) === '') {
+            throw ValidationException::withMessages(['note' => 'Catatan wajib diisi.']);
+        }
+        $this->assertCoordinatorPending($actor, $la);
+        $la->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => true])->save();
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor], $this->note($actor, 'la_returned',
+            "LA minggu ke-{$la->week_number} dikembalikan Koordinator TA", trim($note)));
     }
 
     public function return(RoomActor $actor, WeeklyReport $la, string $note): void
@@ -180,7 +205,7 @@ final class WeeklyReportService
             throw ValidationException::withMessages(['note' => 'Catatan wajib diisi.']);
         }
         $this->assertPrimaryPending($actor, $la);
-        $la->forceFill(['status' => 'returned', 'return_note' => trim($note)])->save();
+        $la->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_returned',
             "LA minggu ke-{$la->week_number} dikembalikan", trim($note)));
     }
@@ -194,7 +219,7 @@ final class WeeklyReportService
         if (! $actor->isCoordinator()) {
             throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA yang dapat membatalkan LA.')]);
         }
-        if (! in_array($la->status, ['pending', 'approved'], true)) {
+        if (! in_array($la->status, ['pending', 'pending_coordinator', 'approved'], true)) {
             throw RuleViolationException::because([new Reason('not_cancellable', 'LA ini tidak dapat dibatalkan.')]);
         }
         $la->forceFill(['status' => 'cancelled', 'cancelled_by' => $actor->userId, 'cancel_reason' => trim($reason)])->save();
@@ -233,7 +258,8 @@ final class WeeklyReportService
         return match (true) {
             $actor->isStudent() => (clone $q)->whereIn('status', ['returned', 'cancelled'])->count(),
             $actor->isPrimary() => (clone $q)->where('status', 'pending')->count(),
-            $actor->isCoordinator() => (clone $q)->whereIn('status', ['pending', 'approved'])->whereDoesntHave('feedbacks')->count(),
+            $actor->isCoordinator() => (clone $q)->where(fn ($w) => $w->where('status', 'pending_coordinator')
+                ->orWhere(fn ($x) => $x->whereIn('status', ['pending', 'approved'])->whereDoesntHave('feedbacks')))->count(),
             default => 0,
         };
     }
@@ -246,6 +272,17 @@ final class WeeklyReportService
         }
         if ($la->status !== 'pending') {
             throw RuleViolationException::because([new Reason('not_pending', 'LA ini tidak sedang menunggu persetujuan.')]);
+        }
+    }
+
+    private function assertCoordinatorPending(RoomActor $actor, WeeklyReport $la): void
+    {
+        abort_unless($la->ta_group_id === $actor->group->id, 404);
+        if (! $actor->isCoordinator()) {
+            throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA prodi yang memvalidasi LA.')]);
+        }
+        if ($la->status !== 'pending_coordinator') {
+            throw RuleViolationException::because([new Reason('not_pending_validation', 'LA ini tidak sedang menunggu validasi Koordinator.')]);
         }
     }
 

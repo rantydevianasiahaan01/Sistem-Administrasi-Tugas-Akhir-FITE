@@ -195,8 +195,17 @@ it('MoM: hanya Pembimbing Utama menyetujui/mengembalikan; anggota unggah ulang; 
     expect($ulang->status)->toBe('pending')->and($ulang->return_note)->toBeNull()->and($ulang->id)->toBe($mom->id);
 
     $svc->approve(bimActor($this, $this->p1), $mom->fresh());
-    expect($mom->fresh()->status)->toBe('approved')->and($mom->fresh()->approved_by)->toBe($this->p1->id)
-        ->and(fn () => $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, $mom->schedule), bimPdf(), $mom->fresh()))->toThrow(RuleViolationException::class);
+    $progress = app(GuidanceProgressService::class);
+    expect($mom->fresh()->status)->toBe('pending_coordinator')->and($mom->fresh()->approved_by)->toBe($this->p1->id)
+        ->and(fn () => $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, $mom->schedule), bimPdf(), $mom->fresh()))->toThrow(RuleViolationException::class)
+        ->and(app(GuidanceProgressService::class)->validCounts($this->group))->toBe([]);
+
+    // Validasi berjenjang (prototipe v6 langkah 9): hanya Koordinator yang memvalidasi; feedback opsional tapi harus lengkap.
+    expect(fn () => $svc->validate(bimActor($this, $this->p1), $mom->fresh()))->toThrow(RuleViolationException::class)
+        ->and(fn () => $svc->validate(bimActor($this, $this->koor), $mom->fresh(), 'direction', ''))->toThrow(ValidationException::class);
+    $svc->validate(bimActor($this, $this->koor), $mom->fresh(), 'direction', 'Tambahkan target tanggal.');
+    expect($mom->fresh()->status)->toBe('approved')->and($mom->fresh()->validated_by)->toBe($this->koor->id)
+        ->and($mom->fresh()->feedbacks->pluck('content')->all())->toBe(['Tambahkan target tanggal.']);
 
     $progress = app(GuidanceProgressService::class);
     expect($progress->validCount($this->group, $this->mhs1->id))->toBe(1)
@@ -213,6 +222,7 @@ it('bimbingan valid per mahasiswa: anggota izin tidak dihitung (M04-05)', functi
     $svc = app(MeetingMinuteService::class);
     $mom = $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, bimSesi($this)), bimPdf());
     $svc->approve(bimActor($this, $this->p1), $mom);
+    $svc->validate(bimActor($this, $this->koor), $mom->fresh());
 
     $rows = collect(app(GuidanceProgressService::class)->forGroup(app(GroupAccessGate::class)->summary($this->group)))->keyBy('student_id');
     expect($rows[$this->mhs1->id]['valid_count'])->toBe(1)
@@ -220,22 +230,25 @@ it('bimbingan valid per mahasiswa: anggota izin tidak dihitung (M04-05)', functi
         ->and($rows[$this->mhs1->id]['minimum'])->toBe(8);
 });
 
-it('formulir bimbingan: per mahasiswa per fase, divalidasi Koordinator (PBB 403), revisi wajib catatan (M04-07)', function () {
+it('formulir bimbingan: per kelompok per fase, diunggah Pembimbing 1, divalidasi Koordinator; revisi wajib catatan (M04-07, v6)', function () {
     $svc = app(GuidanceFormService::class);
-    $f = $svc->submit(bimActor($this, $this->mhs1), 'ta_1', bimPdf('Form.pdf'));
-    expect($f->status)->toBe('pending')->and($f->student_id)->toBe($this->mhs1->id)
-        ->and(fn () => $svc->submit(bimActor($this, $this->mhs1), 'ta_1', bimPdf('Form2.pdf')))->toThrow(RuleViolationException::class)
+    expect(fn () => $svc->submit(bimActor($this, $this->mhs1), 'ta_1', bimPdf('Form.pdf')))->toThrow(RuleViolationException::class)
+        ->and(fn () => $svc->submit(bimActor($this, $this->p2), 'ta_1', bimPdf('Form.pdf')))->toThrow(RuleViolationException::class);
+    $f = $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form.pdf'));
+    expect($f->status)->toBe('pending')->and($f->student_id)->toBeNull()
+        ->and(fn () => $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form2.pdf')))->toThrow(RuleViolationException::class)
         ->and(fn () => $svc->approve(bimActor($this, $this->p1), $f))->toThrow(RuleViolationException::class)
         ->and(fn () => $svc->requestRevision(bimActor($this, $this->koor), $f, ''))->toThrow(ValidationException::class);
 
     $svc->requestRevision(bimActor($this, $this->koor), $f, 'Tanda tangan kurang');
     expect($f->fresh()->status)->toBe('revision_requested');
 
-    $f2 = $svc->submit(bimActor($this, $this->mhs1), 'ta_1', bimPdf('Form3.pdf'));
+    $f2 = $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form3.pdf'));
     expect($f2->id)->toBe($f->id)->and($f2->status)->toBe('pending');
     $svc->approve(bimActor($this, $this->koor), $f2->fresh());
     expect($svc->approvedFor($this->group, $this->mhs1->id, 'ta_1'))->toBeTrue()
-        ->and($svc->approvedFor($this->group, $this->mhs2->id, 'ta_1'))->toBeFalse();
+        ->and($svc->approvedFor($this->group, $this->mhs2->id, 'ta_1'))->toBeTrue()
+        ->and($svc->approvedFor($this->group, $this->mhs1->id, 'ta_2'))->toBeFalse();
 });
 
 it('sebelum pembimbing dipublikasikan semua aksi ditolak (403 "Pembimbing belum dipublikasikan")', function () {
@@ -265,7 +278,7 @@ it('Livewire: anggota mengajukan jadwal, Pembimbing 1 mengonfirmasi, anggota men
 
     $s = GuidanceSchedule::query()->where('ta_group_id', $this->group)->firstOrFail();
     $this->actingAs($this->p1);
-    Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])->call('konfirmasi', $s->id)->assertSee('Dikonfirmasi');
+    Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])->call('konfirmasi', $s->id)->assertSee('Terkonfirmasi');
     $s->forceFill(['scheduled_at' => now()->subHour()])->save();
 
     $this->actingAs($this->mhs1);
@@ -276,8 +289,31 @@ it('Livewire: anggota mengajukan jadwal, Pembimbing 1 mengonfirmasi, anggota men
     $mom = MeetingMinute::query()->where('ta_group_id', $this->group)->firstOrFail();
     $this->actingAs($this->p1);
     Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])
-        ->set('targetId', $mom->id)->call('setujuiMom')->assertSee('MoM disetujui dan terkunci.');
+        ->set('targetId', $mom->id)->call('setujuiMom')->assertSee('MoM disetujui dan diteruskan ke Koordinator TA')
+        ->assertSee('Menunggu validasi Koordinator TA.');
+    expect($mom->fresh()->status)->toBe('pending_coordinator');
+
+    $this->actingAs($this->koor);
+    Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])
+        ->assertSee('Validasi MoM yang sudah disetujui Pembimbing 1')
+        ->set('targetId', $mom->id)->set('fbTipe', 'evaluation')->call('validasiMom')->assertHasErrors('fbIsi')
+        ->set('fbIsi', 'Rapi.')->call('validasiMom')->assertHasNoErrors()->assertSee('MoM divalidasi dan feedback dikirim.')
+        ->assertSee('Tervalidasi')->assertSee('Feedback · Evaluasi');
     expect($mom->fresh()->status)->toBe('approved');
+});
+
+it('Koordinator mengembalikan MoM yang menunggu validasi; unggah ulang kembali ke Pembimbing 1 (prototipe v6)', function () {
+    $svc = app(MeetingMinuteService::class);
+    $mom = $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, bimSesi($this)), bimPdf());
+    expect(fn () => $svc->returnByCoordinator(bimActor($this, $this->koor), $mom, 'x'))->toThrow(RuleViolationException::class);
+    $svc->approve(bimActor($this, $this->p1), $mom);
+    expect(fn () => $svc->returnByCoordinator(bimActor($this, $this->koor), $mom->fresh(), ' '))->toThrow(ValidationException::class);
+    $svc->returnByCoordinator(bimActor($this, $this->koor), $mom->fresh(), 'Form MoM tidak terbaca');
+    expect($mom->fresh()->status)->toBe('returned')->and($mom->fresh()->returned_by_coordinator)->toBeTrue();
+
+    $ulang = $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, $mom->schedule), bimPdf('ulang.pdf'), $mom->fresh());
+    expect($ulang->status)->toBe('pending')->and($ulang->returned_by_coordinator)->toBeFalse()->and($ulang->approved_by)->toBeNull()
+        ->and($svc->pendingFor(bimActor($this, $this->p1)))->toBe(1);
 });
 
 it('file Form MoM hanya untuk anggota, pembimbing, dan Koordinator prodi', function () {
@@ -299,4 +335,19 @@ it('Beranda Pembimbing Utama menampilkan MoM yang menunggu persetujuannya; Pembi
         ->assertSee('Perlu persetujuan Anda')->assertSee('Tinjau 1 MoM')->assertSee('1 dokumen menunggu');
     $this->actingAs($this->p2)->get('/dashboard')->assertOk()
         ->assertDontSee('Perlu persetujuan Anda')->assertDontSee('Tinjau 1 MoM');
+});
+
+it('halaman Validasi MoM & LA (Koordinator): MoM menunggu validasi tampil dan dapat divalidasi langsung (prototipe v6 K-20)', function () {
+    $svc = app(MeetingMinuteService::class);
+    $mom = $svc->submit(bimActor($this, $this->mhs1), bimMomData($this, bimSesi($this)), bimPdf());
+    $svc->approve(bimActor($this, $this->p1), $mom);
+
+    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()
+        ->assertSee('MoM menunggu validasi')->assertSee('LA MoM per kegiatan')->assertSee('MoM '.$mom->code());
+    Livewire::actingAs($this->koor)->test(\App\Modules\Modul1\Features\Guidance\Livewire\MomValidationQueue::class)
+        ->assertSee('Menunggu validasi (1)')
+        ->call('buka', $mom->id, 'q-validasi-mom')->call('validasi')->assertHasNoErrors()->assertSee('divalidasi.')
+        ->assertSee('Menunggu validasi (0)')->assertSee('Tervalidasi');
+    expect($mom->fresh()->status)->toBe('approved');
+    $this->actingAs($this->p1)->get(route('m1.validasi-mom.index'))->assertForbidden();
 });

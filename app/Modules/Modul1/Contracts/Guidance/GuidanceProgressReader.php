@@ -20,10 +20,11 @@ interface GuidanceProgressReader
     public function formApproved(int $groupId, int $studentId, string $phase): bool;
 
     /**
-     * Antrean Koordinator per kelompok: formulir menunggu validasi dan MoM disetujui yang dapat dibatalkan.
+     * Antrean per kelompok: formulir menunggu validasi, MoM tervalidasi (dapat dibatalkan), MoM menunggu Pembimbing 1
+     * (`moms_pending`), dan MoM menunggu validasi Koordinator TA (`moms_waiting`).
      *
      * @param  list<int>  $groupIds
-     * @return array<int, array{forms_pending:int, moms_approved:int, moms_pending:int}>
+     * @return array<int, array{forms_pending:int, moms_approved:int, moms_pending:int, moms_waiting:int}>
      */
     public function coordinatorQueue(array $groupIds): array;
 
@@ -36,7 +37,7 @@ interface GuidanceProgressReader
     /**
      * Progres bimbingan valid tiap anggota terhadap batas minimum kelompok (tab Ringkasan ruang kelompok).
      *
-     * @return list<array{student_id:int, name:string, username:string, valid_count:int, minimum:int}>
+     * @return list<array{student_id:int, name:string, username:string, valid_count:int, minimum:int, semester_minimum:int, semester_label:string}>
      */
     public function groupProgress(GroupSummary $group): array;
 

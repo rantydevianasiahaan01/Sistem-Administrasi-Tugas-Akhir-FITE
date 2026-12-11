@@ -112,8 +112,18 @@ it('hanya Pembimbing Utama menyetujui / mengembalikan; dikembalikan dapat diungg
     expect($baru->id)->toBe($la->id)->and($baru->status)->toBe('pending')->and($baru->return_note)->toBeNull();
 
     $svc->approve(laActor($this, $this->p1), $baru);
-    expect($baru->fresh()->status)->toBe('approved')->and($baru->fresh()->approved_by)->toBe($this->p1->id);
+    expect($baru->fresh()->status)->toBe('pending_coordinator')->and($baru->fresh()->approved_by)->toBe($this->p1->id);
     expect(fn () => $svc->approve(laActor($this, $this->p1), $baru->fresh()))->toThrow(RuleViolationException::class);
+
+    // Validasi berjenjang (prototipe v6): Koordinator memvalidasi atau mengembalikan; pembimbing tidak.
+    expect(fn () => $svc->validate(laActor($this, $this->p1), $baru->fresh()))->toThrow(RuleViolationException::class)
+        ->and($svc->pendingFor(laActor($this, $this->koor)))->toBe(1);
+    $svc->returnByCoordinator(laActor($this, $this->koor), $baru->fresh(), 'Periode salah.');
+    expect($baru->fresh()->status)->toBe('returned')->and($baru->fresh()->returned_by_coordinator)->toBeTrue();
+    $ketiga = $svc->submit(laActor($this, $this->mhs1), 3, laPdf('LA3.pdf'));
+    $svc->approve(laActor($this, $this->p1), $ketiga);
+    $svc->validate(laActor($this, $this->koor), $ketiga->fresh());
+    expect($ketiga->fresh()->status)->toBe('approved')->and($ketiga->fresh()->validated_by)->toBe($this->koor->id);
 });
 
 it('Koordinator membatalkan LA (alasan wajib) lalu kelompok unggah ulang (M04-14)', function () {
@@ -170,7 +180,12 @@ it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail
         ->assertRedirect(route('m1.groups.weekly-reports', ['group' => $this->group, 'w' => 3]));
     $this->actingAs($this->p1);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Setujui')
-        ->call('buka', $la->id, 'setujui-la')->call('setujui')->assertHasNoErrors();
+        ->call('buka', $la->id, 'setujui-la')->call('setujui')->assertHasNoErrors()->assertSee('Menunggu validasi Koordinator TA.');
+    expect($la->fresh()->status)->toBe('pending_coordinator');
+
+    $this->actingAs($this->koor);
+    Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Validasi')
+        ->call('buka', $la->id, 'validasi-la')->call('validasi')->assertHasNoErrors()->assertSee('Tervalidasi');
     expect($la->fresh()->status)->toBe('approved');
 });
 

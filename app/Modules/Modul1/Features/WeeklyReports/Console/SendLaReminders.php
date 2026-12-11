@@ -37,7 +37,7 @@ final class SendLaReminders extends Command
             if ($now->greaterThan($deadline) || $now->diffInHours($deadline) > 24) {
                 continue;
             }
-            $done = WeeklyReport::query()->where('ta_group_id', $g->id)->where('week_number', $week)->whereIn('status', ['pending', 'approved'])->exists();
+            $done = WeeklyReport::query()->where('ta_group_id', $g->id)->where('week_number', $week)->whereIn('status', ['pending', 'pending_coordinator', 'approved'])->exists();
             if ($done) {
                 continue;
             }

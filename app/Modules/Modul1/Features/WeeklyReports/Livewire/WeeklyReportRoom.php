@@ -77,7 +77,7 @@ final class WeeklyReportRoom extends Component
     {
         $this->run(function () use ($svc) {
             $svc->approve($this->actor(), $this->la());
-            $this->tutup('setujui-la', 'LA disetujui dan terkunci.');
+            $this->tutup('setujui-la', 'LA disetujui dan diteruskan ke Koordinator TA untuk divalidasi.');
         });
     }
 
@@ -86,6 +86,22 @@ final class WeeklyReportRoom extends Component
         $this->run(function () use ($svc) {
             $svc->return($this->actor(), $this->la(), $this->alasan);
             $this->tutup('kembalikan-la', 'LA dikembalikan.');
+        }, ['note' => 'alasan']);
+    }
+
+    public function validasi(WeeklyReportService $svc): void
+    {
+        $this->run(function () use ($svc) {
+            $svc->validate($this->actor(), $this->la());
+            $this->tutup('validasi-la', 'LA divalidasi dan terkunci.');
+        });
+    }
+
+    public function kembalikanKoor(WeeklyReportService $svc): void
+    {
+        $this->run(function () use ($svc) {
+            $svc->returnByCoordinator($this->actor(), $this->la(), $this->alasan);
+            $this->tutup('kembalikan-la-koor', 'LA dikembalikan ke kelompok.');
         }, ['note' => 'alasan']);
     }
 

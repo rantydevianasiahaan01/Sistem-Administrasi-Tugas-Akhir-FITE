@@ -318,14 +318,18 @@ describe('halaman web', function () {
             ->and($features['similarity']['url'])->toBe(route('m1.groups.similarity', $this->group));
     });
 
-    it('alur Livewire: anggota unggah → pembimbing review revisi → anggota unggah ulang → setujui; similarity divalidasi Koordinator', function () {
+    it('alur Livewire: anggota simpan draf → kirim → pembimbing review revisi → anggota unggah ulang → setujui; similarity divalidasi Koordinator', function () {
         $pdf = fn (string $n) => UploadedFile::fake()->createWithContent($n, DOC_PDF.$n);
 
+        // Prototipe v6: unggahan tersimpan sebagai draf; pembimbing belum melihatnya sampai dikirim.
         Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
             ->assertSee('Belum diunggah')
             ->set("uploads.{$this->proposal}", $pdf('proposal.pdf'))->call('unggah', $this->proposal)
-            ->assertHasNoErrors()->assertSee('Menunggu review');
+            ->assertHasNoErrors()->assertSee('Draf · belum dikirim')->assertSee('Kirim 1 draf');
         $id = (int) DB::table('document_submissions')->where('required_document_id', $this->proposal)->value('id');
+        Livewire::actingAs($this->p1)->test(GroupDocuments::class, ['groupId' => $this->group])->assertDontSee('proposal.pdf')->assertDontSee('Tinjau');
+        Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
+            ->call('kirim', $id)->assertHasNoErrors()->assertSee('Menunggu review')->assertSee('Tarik ke draf');
 
         $this->actingAs($this->p1)->get("/kelompok/{$this->group}/dokumen/$id")->assertOk()->assertSee('Review pembimbing');
         Livewire::actingAs($this->p1)->test(SubmissionShow::class, ['groupId' => $this->group, 'submissionId' => $id])
@@ -334,7 +338,8 @@ describe('halaman web', function () {
 
         Livewire::actingAs($this->mhs[1])->test(GroupDocuments::class, ['groupId' => $this->group])
             ->assertSee('Tambah metodologi.')
-            ->set("uploads.{$this->proposal}", $pdf('proposal-v2.pdf'))->call('unggah', $this->proposal)->assertHasNoErrors();
+            ->set("uploads.{$this->proposal}", $pdf('proposal-v2.pdf'))->call('unggah', $this->proposal)->assertHasNoErrors()
+            ->call('kirimSemua')->assertSee('1 dokumen terkirim');
         Livewire::actingAs($this->p2)->test(SubmissionShow::class, ['groupId' => $this->group, 'submissionId' => $id])
             ->set('decision', 'approved')->call('review')->assertHasNoErrors();
         expect(DB::table('document_submissions')->where('id', $id)->value('status'))->toBe('approved');
@@ -349,5 +354,41 @@ describe('halaman web', function () {
         Livewire::actingAs($this->koor)->test(SimilarityChecks::class, ['groupId' => $this->group])
             ->call('validateCheck', $checkId, 'fail')->assertHasErrors("notes.$checkId")
             ->set("notes.$checkId", 'Turnitin di atas 25%.')->call('validateCheck', $checkId, 'fail')->assertHasNoErrors()->assertSee('Ditolak');
+    });
+});
+
+describe('prototipe v6: draf dan validasi Koordinator untuk LA MoM per kegiatan', function () {
+    it('dokumen bertanda: disetujui pembimbing → menunggu Koordinator → divalidasi; kontrak publik tetap 4 status', function () {
+        DB::table('required_documents')->where('id', $this->proposal)->update(['requires_coordinator_validation' => true]);
+        $id = uploadProposal($this);
+        $sub = \App\Modules\Modul1\Features\Documents\Models\DocumentSubmission::query()->findOrFail($id);
+        $svc = app(\App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService::class);
+
+        $svc->review($sub, $this->p1, 'approved', null);
+        expect($sub->fresh()->status)->toBe('pending_coordinator');
+        $reader = fn () => collect(app(DatabaseDocumentReader::class)->forStage($this->group, $this->sempro))->firstWhere('id', $id);
+        expect($reader()->status)->toBe(SubmissionStatus::PendingReview)
+            ->and(fn () => $svc->coordinatorDecide($sub->fresh(), $this->p1, true, null))->toThrow(\App\Contracts\Modul1\Common\NotAuthorizedException::class);
+
+        Livewire::actingAs($this->koor)->test(\App\Modules\Modul1\Features\Documents\Livewire\LaMomValidationQueue::class)
+            ->assertSee('Menunggu validasi (1)')->assertSee('Proposal TA')
+            ->call('buka', $id)->call('kembalikan')->assertHasErrors('catatan')
+            ->call('validasi', $id)->assertSee('Dokumen divalidasi.')->assertSee('Tervalidasi');
+        expect($sub->fresh()->status)->toBe('approved')->and($reader()->status)->toBe(SubmissionStatus::Approved);
+    });
+
+    it('draf tidak terlihat dari luar (DocumentReader: belum diunggah, tanpa berkas) dan dapat ditarik kembali setelah dikirim', function () {
+        $svc = app(\App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService::class);
+        $gate = app(\App\Contracts\Modul1\Groups\GroupAccessGate::class);
+        $row = $svc->upload($gate->summary($this->group), $this->sempro, $this->proposal, docPdf('draf.pdf'), $this->mhs[0], draft: true);
+        $reader = fn () => collect(app(DatabaseDocumentReader::class)->forStage($this->group, $this->sempro))->firstWhere('id', $row->id);
+        expect($row->status)->toBe('draft')->and($reader()->status)->toBe(SubmissionStatus::NotUploaded)->and($reader()->fileId)->toBeNull();
+
+        $svc->submit($row, $this->mhs[1]);
+        expect($row->fresh()->status)->toBe('pending_review');
+        $svc->withdraw($row->fresh(), $this->mhs[0]);
+        expect($row->fresh()->status)->toBe('draft');
+        $svc->discardDraft($row->fresh(), $this->mhs[0]);
+        expect($row->fresh()->status)->toBe('not_uploaded')->and($row->fresh()->file_id)->toBeNull();
     });
 });

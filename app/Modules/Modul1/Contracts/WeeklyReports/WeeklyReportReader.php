@@ -24,10 +24,11 @@ interface WeeklyReportReader
     public function missingWeeks(GroupSummary $group): array;
 
     /**
-     * Antrean Koordinator per kelompok.
+     * Antrean per kelompok: LA menunggu Pembimbing 1 (`pending`), menunggu validasi Koordinator TA (`waiting`),
+     * belum diberi feedback, dan terlambat.
      *
      * @param  list<int>  $groupIds
-     * @return array<int, array{pending:int, without_feedback:int, late:int}>
+     * @return array<int, array{pending:int, waiting:int, without_feedback:int, late:int}>
      */
     public function coordinatorQueue(array $groupIds): array;
 

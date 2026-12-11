@@ -11,10 +11,10 @@ final class RequiredDocument extends Model
 {
     protected $table = 'required_documents';
 
-    protected $fillable = ['stage_id', 'name', 'allowed_formats', 'max_size_mb', 'scope', 'is_required', 'turnitin_limit', 'genai_limit', 'is_active'];
+    protected $fillable = ['stage_id', 'name', 'allowed_formats', 'max_size_mb', 'scope', 'is_required', 'turnitin_limit', 'genai_limit', 'is_active', 'requires_coordinator_validation'];
 
     protected function casts(): array
     {
-        return ['is_required' => 'boolean', 'is_active' => 'boolean', 'max_size_mb' => 'integer', 'turnitin_limit' => 'float', 'genai_limit' => 'float'];
+        return ['is_required' => 'boolean', 'is_active' => 'boolean', 'requires_coordinator_validation' => 'boolean', 'max_size_mb' => 'integer', 'turnitin_limit' => 'float', 'genai_limit' => 'float'];
     }
 }

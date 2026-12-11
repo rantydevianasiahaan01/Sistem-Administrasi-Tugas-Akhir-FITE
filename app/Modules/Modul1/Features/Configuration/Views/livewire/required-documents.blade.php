@@ -53,8 +53,9 @@
                     <flux:input wire:model="turnitinLimit" type="number" step="0.01" min="0" max="100" label="Batas Turnitin (%)" placeholder="Kosongkan bila tidak dicek" />
                     <flux:input wire:model="genaiLimit" type="number" step="0.01" min="0" max="100" label="Batas GenAI (%)" placeholder="Kosongkan bila tidak dicek" />
 
-                    <div class="sm:col-span-2">
+                    <div class="space-y-2 sm:col-span-2">
                         <flux:checkbox wire:model="isRequired" label="Wajib dikumpulkan" />
+                        <flux:checkbox wire:model="needsCoordinator" label="Divalidasi Koordinator TA setelah disetujui pembimbing (mis. LA MoM per kegiatan)" />
                     </div>
 
                     <div class="flex gap-2 sm:col-span-2">
@@ -76,6 +77,7 @@
                     <td class="font-medium">
                         {{ $d->name }}
                         @unless ($d->is_required) <span class="text-xs text-fite-text-secondary">(opsional)</span> @endunless
+                        @if ($d->requires_coordinator_validation)<div class="text-xs font-normal text-fite-text-secondary">Pembimbing → Koordinator TA</div>@endif
                     </td>
                     <td>{{ strtoupper(str_replace(',', ', ', $d->allowed_formats)) }}</td>
                     <td>{{ $d->max_size_mb }} MB</td>

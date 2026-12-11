@@ -21,6 +21,7 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementFeed;
 use App\Modules\Modul1\Contracts\Announcements\AnnouncementSummary;
+use App\Modules\Modul1\Contracts\Documents\CoordinatorDocumentQueue;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Monitoring\GroupActivityReader;
@@ -62,6 +63,7 @@ final class DashboardBuilder
         private readonly GuidanceProgressReader $guidance,
         private readonly WeeklyReportReader $reports,
         private readonly GroupActivityReader $activity,
+        private readonly CoordinatorDocumentQueue $documentQueue,
     ) {}
 
     /** @return array<string, mixed> */
@@ -219,8 +221,12 @@ final class DashboardBuilder
         $ungrouped = max(0, $eligible - $grouped);
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
         $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
-        $formsPending = array_sum(array_column($this->guidance->coordinatorQueue($publishedIds), 'forms_pending'));
-        $laWithoutFeedback = array_sum(array_column($this->reports->coordinatorQueue($publishedIds), 'without_feedback'));
+        $momQueue = $this->guidance->coordinatorQueue($publishedIds);
+        $laQueue = $this->reports->coordinatorQueue($publishedIds);
+        $formsPending = array_sum(array_column($momQueue, 'forms_pending'));
+        $momWaiting = array_sum(array_column($momQueue, 'moms_waiting'));
+        $laWaiting = array_sum(array_column($laQueue, 'waiting'));
+        $docWaiting = array_sum($this->documentQueue->waitingCounts($publishedIds));
         $noExaminers = count(array_filter($published, fn (GroupSummary $g) => ! in_array(GroupRole::Examiner1, array_map(fn ($l) => $l->role, $g->lecturers), true)));
 
         $data['cards'] = [
@@ -246,7 +252,9 @@ final class DashboardBuilder
             $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir/rekap bimbingan menunggu keputusan Anda." : 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
             $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
             $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
-            $act('Validasi MoM, LA & LA MoM', $laWithoutFeedback, $laWithoutFeedback > 0 ? "$laWithoutFeedback LA mingguan belum Anda beri feedback." : 'Disetujui pembimbing dan menunggu validasi Anda. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+            $act('Validasi MoM, LA & LA MoM', $momWaiting + $laWaiting + $docWaiting, $momWaiting + $laWaiting + $docWaiting > 0
+                ? "$momWaiting MoM, $laWaiting LA mingguan, dan $docWaiting LA MoM sudah disetujui pembimbing dan menunggu validasi Anda."
+                : 'MoM dan LA yang disetujui Pembimbing 1 menunggu validasi Anda di sini. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
         ];
 
         // Ringkasan formal Beranda Koordinator (revisi 9 Des 2026): angka periode dan status bimbingan kelompok.

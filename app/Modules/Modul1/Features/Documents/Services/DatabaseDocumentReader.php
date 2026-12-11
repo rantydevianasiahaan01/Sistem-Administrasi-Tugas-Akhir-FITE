@@ -49,8 +49,14 @@ final class DatabaseDocumentReader implements DocumentReader
                 requiredDocumentId: $s->required_document_id,
                 name: $i['required']->name,
                 studentId: $s->student_id,
-                fileId: $s->file_id,
-                status: SubmissionStatus::from($s->status),
+                // Kontrak publik tetap 4 status: draf belum dikirim = belum diunggah (berkasnya tidak dibagikan),
+                // menunggu validasi Koordinator = masih dalam review.
+                fileId: $s->status === 'draft' ? null : $s->file_id,
+                status: match ($s->status) {
+                    'draft' => SubmissionStatus::NotUploaded,
+                    'pending_coordinator' => SubmissionStatus::PendingReview,
+                    default => SubmissionStatus::from($s->status),
+                },
                 similarity: $c === null ? null : new SimilarityResult(
                     turnitinPercent: $c->turnitin_percent,
                     genaiPercent: $c->genai_percent,

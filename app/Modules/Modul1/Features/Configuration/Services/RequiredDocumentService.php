@@ -25,6 +25,8 @@ use Illuminate\Validation\ValidationException;
  * - `max_size_mb` > 0 (maks. 100), `scope` per_group/per_student, batas Turnitin/GenAI 0–100 (opsional).
  * - Setiap perubahan menaikkan versi konfigurasi prodi-periode (R-16/BR-36); kelompok yang sudah
  *   dibentuk tetap memakai snapshot-nya.
+ * - `requires_coordinator_validation`: setelah disetujui pembimbing, dokumen masih divalidasi Koordinator TA
+ *   (mis. LA MoM per kegiatan, prototipe v6).
  * - Hapus ditolak (409) bila periode sudah punya kelompok (snapshot merujuk id dokumen) atau sudah
  *   ada unggahan; gantinya nonaktifkan (`is_active = false`).
  */
@@ -131,6 +133,7 @@ final class RequiredDocumentService
             'max_size_mb' => [$req, 'integer', 'min:1', 'max:'.self::MAX_SIZE_MB],
             'scope' => [$req, Rule::in(['per_group', 'per_student'])],
             'is_required' => ['sometimes', 'boolean'],
+            'requires_coordinator_validation' => ['sometimes', 'boolean'],
             'turnitin_limit' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
             'genai_limit' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
             'is_active' => ['sometimes', 'boolean'],

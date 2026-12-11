@@ -46,7 +46,7 @@
                 <button type="button" role="tab" x-on:click="k = {{ $i }}" x-bind:aria-selected="k === {{ $i }}"
                         class="rounded-md px-3.5 py-2 text-sm transition-colors"
                         x-bind:class="k === {{ $i }} ? 'bg-fite-nav-active font-semibold text-fite-primary' : 'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text'">
-                    {{ $x['stage']->name }}{{ $i === $aktif ? ' · aktif' : '' }}
+                    @if ($i > $aktif)<flux:icon.lock-closed variant="micro" class="me-1 inline size-3.5 align-[-2px]" aria-hidden="true" />@endif{{ $x['stage']->name }}{{ $i === $aktif ? ' · aktif' : '' }}
                 </button>
             @endforeach
         </div>

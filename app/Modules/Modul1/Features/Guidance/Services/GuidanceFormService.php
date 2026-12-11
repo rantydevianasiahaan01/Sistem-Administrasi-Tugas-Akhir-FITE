@@ -20,8 +20,9 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Formulir bimbingan per fase per mahasiswa (FR-M04-07, Route API §8.5). Mahasiswa mengunggah; Koordinator TA
- * menyetujui atau meminta revisi (catatan wajib). Pembimbing hanya melihat (validasi oleh PBB = 403).
+ * Formulir/rekap bimbingan per fase per kelompok (FR-M04-07; prototipe v6 langkah 9 & 11). Pembimbing 1 mengunggah;
+ * Koordinator TA menyetujui atau meminta revisi (catatan wajib). Mahasiswa dan Pembimbing 2 hanya melihat.
+ * Baris lama per mahasiswa (student_id terisi) tetap dibaca untuk kesiapan maju.
  */
 final class GuidanceFormService
 {
@@ -48,8 +49,8 @@ final class GuidanceFormService
         if (! $actor->roomOpen()) {
             throw RuleViolationException::because([new Reason('supervisors_not_published', 'Pembimbing belum dipublikasikan.')]);
         }
-        if (! $actor->isStudent()) {
-            throw RuleViolationException::because([new Reason('not_member', 'Hanya mahasiswa anggota yang mengunggah formulir bimbingan.')]);
+        if (! $actor->isPrimary()) {
+            throw RuleViolationException::because([new Reason('not_primary_supervisor', 'Formulir bimbingan diunggah Pembimbing 1 kelompok.')]);
         }
         if (! in_array($phase, self::PHASES, true)) {
             throw ValidationException::withMessages(['phase' => 'Fase tidak dikenal.']);
@@ -58,21 +59,21 @@ final class GuidanceFormService
             throw ValidationException::withMessages(['file' => 'File formulir wajib dilampirkan.']);
         }
         $existing = GuidanceForm::query()->where('ta_group_id', $actor->group->id)->where('phase', $phase)
-            ->where('student_id', $actor->userId)->first();
+            ->whereNull('student_id')->first();
         if ($existing !== null && $existing->status !== 'revision_requested') {
             throw RuleViolationException::because([new Reason('form_exists', 'Formulir fase ini sudah diunggah dan menunggu atau sudah divalidasi.')]);
         }
         $meta = $this->files->store($file, new FileStoreRequest(uploadedBy: $actor->userId, kind: 'Formulir_'.$phase,
-            rule: self::fileRule(), groupId: $actor->group->id, ownerUserId: $actor->userId));
+            rule: self::fileRule(), groupId: $actor->group->id));
 
-        $form = $existing ?? new GuidanceForm(['ta_group_id' => $actor->group->id, 'student_id' => $actor->userId, 'phase' => $phase]);
+        $form = $existing ?? new GuidanceForm(['ta_group_id' => $actor->group->id, 'student_id' => null, 'phase' => $phase]);
         $form->forceFill(['file_id' => $meta->id, 'status' => 'pending', 'revision_note' => null, 'validated_by' => null, 'validated_at' => null])->save();
 
         $coordinators = User::query()->where('account_type', 'coordinator')->where('is_active', true)
             ->where('study_program_id', $actor->group->studyProgramId)->pluck('id')->all();
         $this->notifications->notifyMany(array_map('intval', $coordinators), new NotificationData(
             type: 'guidance_form_submitted', title: 'Formulir bimbingan '.GuidanceForm::phaseLabel($phase)." {$actor->group->name} perlu validasi",
-            body: 'Diunggah mahasiswa anggota kelompok.', routeName: 'm1.validasi-dokumen.index', groupId: $actor->group->id));
+            body: 'Diunggah Pembimbing 1 kelompok.', routeName: 'm1.validasi-dokumen.index', groupId: $actor->group->id));
 
         return $form;
     }
@@ -120,7 +121,7 @@ final class GuidanceFormService
         if ($form->student_id !== null) {
             $this->notifications->notify($form->student_id, $data);
         } else {
-            $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $data);
+            $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor], $data);
         }
     }
 }

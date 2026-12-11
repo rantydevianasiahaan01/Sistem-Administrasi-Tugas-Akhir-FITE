@@ -26,7 +26,7 @@ final class DocumentSubmission extends Model
 {
     protected $table = 'document_submissions';
 
-    protected $fillable = ['ta_group_id', 'required_document_id', 'student_id', 'file_id', 'status'];
+    protected $fillable = ['ta_group_id', 'required_document_id', 'student_id', 'file_id', 'status', 'submitted_at'];
 
     protected $attributes = ['status' => 'not_uploaded'];
 
@@ -34,7 +34,7 @@ final class DocumentSubmission extends Model
     {
         return [
             'ta_group_id' => 'integer', 'required_document_id' => 'integer', 'student_id' => 'integer',
-            'file_id' => 'integer', 'updated_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime',
+            'file_id' => 'integer', 'submitted_at' => 'immutable_datetime', 'updated_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime',
         ];
     }
 

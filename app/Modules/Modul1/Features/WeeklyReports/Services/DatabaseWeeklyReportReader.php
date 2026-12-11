@@ -41,7 +41,7 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
     public function missingWeeks(GroupSummary $group): array
     {
         $done = $this->memo->perGroup('la.done', $group->id, fn (array $ids) => WeeklyReport::query()
-            ->whereIn('ta_group_id', $ids)->whereIn('status', ['pending', 'approved'])->get(['ta_group_id', 'week_number'])
+            ->whereIn('ta_group_id', $ids)->whereIn('status', ['pending', 'pending_coordinator', 'approved'])->get(['ta_group_id', 'week_number'])
             ->groupBy('ta_group_id')->map(fn ($rs) => $rs->pluck('week_number')->map(fn ($w) => (int) $w)->all())->all(), []);
         $now = CarbonImmutable::now('Asia/Jakarta');
         $missing = [];
@@ -62,7 +62,8 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
             $r = $rows->get($id, collect());
             $out[$id] = [
                 'pending' => $r->where('status', 'pending')->count(),
-                'without_feedback' => $r->whereIn('status', ['pending', 'approved'])->where('feedbacks_count', 0)->count(),
+                'waiting' => $r->where('status', 'pending_coordinator')->count(),
+                'without_feedback' => $r->whereIn('status', ['pending', 'pending_coordinator', 'approved'])->where('feedbacks_count', 0)->count(),
                 'late' => $r->where('is_late', true)->where('status', '!=', 'cancelled')->count(),
             ];
         }

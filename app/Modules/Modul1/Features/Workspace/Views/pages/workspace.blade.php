@@ -32,23 +32,26 @@
                     {{-- Progres bimbingan valid (FR-M04-05) --}}
                     <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card lg:col-span-2">
                         <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Progres bimbingan valid</h2>
-                        <p class="mt-1 text-xs text-fite-text-secondary">Valid = MoM disetujui Pembimbing Utama (tidak dibatalkan Koordinator TA) dan anggota tercatat hadir.</p>
+                        <p class="mt-1 text-xs text-fite-text-secondary">Valid = MoM disetujui Pembimbing Utama dan divalidasi Koordinator TA + anggota hadir</p>
                         <ul class="mt-5 space-y-5">
                             @foreach ($progres as $m)
-                                @php
-                                    $cukup = $m['valid_count'] >= $m['minimum'];
-                                @endphp
                                 <li>
                                     <p class="text-sm font-medium text-fite-text">{{ $m['name'] }}</p>
-                                    <div class="mt-1.5 flex justify-between gap-3 text-[13px]">
-                                        <span class="text-fite-text-secondary">Fase TA-I (syarat maju)</span>
-                                        <span @class(['tabular-nums', 'font-medium text-[#166534]' => $cukup, 'text-fite-text' => ! $cukup])>{{ $m['valid_count'] }} dari {{ $m['minimum'] }}</span>
-                                    </div>
-                                    <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]" role="progressbar" aria-label="Bimbingan valid {{ $m['name'] }}"
-                                         aria-valuenow="{{ $m['valid_count'] }}" aria-valuemin="0" aria-valuemax="{{ $m['minimum'] }}">
-                                        <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $cukup, 'bg-fite-primary' => ! $cukup])
-                                             style="width: {{ min(100, $m['minimum'] > 0 ? $m['valid_count'] / $m['minimum'] * 100 : 100) }}%"></div>
-                                    </div>
+                                    @foreach ([['Fase TA-I (syarat maju)', $m['minimum']], [$m['semester_label'] ?? 'Semester berjalan', $m['semester_minimum'] ?? null]] as [$lbl, $mx])
+                                        @continue($mx === null)
+                                        @php
+                                            $cukup = $m['valid_count'] >= $mx;
+                                        @endphp
+                                        <div class="mt-1.5 flex justify-between gap-3 text-[13px]">
+                                            <span class="text-fite-text-secondary">{{ $lbl }}</span>
+                                            <span @class(['tabular-nums', 'font-medium text-[#166534]' => $cukup, 'text-fite-text' => ! $cukup])>{{ $m['valid_count'] }} dari {{ $mx }}</span>
+                                        </div>
+                                        <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]" role="progressbar" aria-label="Bimbingan valid {{ $m['name'] }} · {{ $lbl }}"
+                                             aria-valuenow="{{ $m['valid_count'] }}" aria-valuemin="0" aria-valuemax="{{ $mx }}">
+                                            <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $cukup, 'bg-fite-primary' => ! $cukup])
+                                                 style="width: {{ min(100, $mx > 0 ? $m['valid_count'] / $mx * 100 : 100) }}%"></div>
+                                        </div>
+                                    @endforeach
                                 </li>
                             @endforeach
                         </ul>

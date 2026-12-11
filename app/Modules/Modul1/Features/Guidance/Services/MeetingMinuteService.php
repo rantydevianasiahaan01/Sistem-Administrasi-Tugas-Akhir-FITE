@@ -17,6 +17,7 @@ use App\Modules\Modul1\Features\Guidance\Models\ActionItem;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Modules\Modul1\Features\Guidance\Models\MomAttendance;
+use App\Modules\Modul1\Features\Guidance\Models\MomFeedback;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +28,11 @@ use Illuminate\Validation\ValidationException;
  * - Anggota mengunggah Form MoM terisi + data sesi untuk jadwal terkonfirmasi (satu MoM per jadwal, BR-18).
  *   Tanggal tidak boleh di masa depan atau lebih dari 7 hari lalu (AS-08); jam selesai > mulai; ≥ 1 anggota hadir;
  *   ≥ 1 dosen narasumber; maks. 3 rencana tindak lanjut.
- * - Hanya Pembimbing Utama yang menyetujui (mengunci) atau mengembalikan (catatan wajib); anggota mengunggah ulang.
- * - Koordinator membatalkan MoM yang sudah disetujui (alasan wajib); MoM batal tidak dihitung bimbingan valid.
+ * - Validasi berjenjang (prototipe v6, langkah 9): Pembimbing Utama menyetujui (→ pending_coordinator) atau mengembalikan
+ *   (catatan wajib); lalu Koordinator TA memvalidasi (→ approved, terkunci, + feedback opsional) atau mengembalikan.
+ *   Anggota mengunggah ulang MoM yang dikembalikan; MoM kembali ke Pembimbing Utama.
+ * - Bimbingan valid hanya dihitung dari MoM `approved` (sudah divalidasi Koordinator).
+ * - Koordinator membatalkan MoM tervalidasi (alasan wajib); MoM batal tidak dihitung bimbingan valid.
  */
 final class MeetingMinuteService
 {
@@ -46,8 +50,8 @@ final class MeetingMinuteService
     /** @return list<MeetingMinute> terbaru dulu, dengan kehadiran dan action item */
     public function forGroup(int $groupId): array
     {
-        return MeetingMinute::query()->with(['attendances', 'actionItems', 'schedule'])
-            ->where('ta_group_id', $groupId)->orderByDesc('sequence_number')->get()->all();
+        return MeetingMinute::query()->with(['attendances', 'actionItems', 'schedule', 'feedbacks'])
+            ->where('ta_group_id', $groupId)->orderByDesc('meeting_date')->orderByDesc('sequence_number')->get()->all();
     }
 
     public static function fileRule(): FileRule
@@ -97,7 +101,7 @@ final class MeetingMinuteService
             $fields = [
                 'meeting_date' => $date->toDateString(), 'start_time' => $data['start_time'], 'end_time' => $data['end_time'],
                 'place_mode' => trim($data['place_mode']), 'file_id' => $fileId, 'status' => 'pending', 'submitted_by' => $actor->userId,
-                'return_note' => null,
+                'return_note' => null, 'returned_by_coordinator' => false, 'approved_by' => null, 'approved_at' => null,
             ];
             if ($resubmit !== null) {
                 $mom = $resubmit;
@@ -135,12 +139,16 @@ final class MeetingMinuteService
         });
     }
 
+    /** Pembimbing Utama menyetujui MoM; MoM diteruskan ke Koordinator TA untuk divalidasi. */
     public function approve(RoomActor $actor, MeetingMinute $mom): void
     {
         $this->assertPrimaryPending($actor, $mom);
-        $mom->forceFill(['status' => 'approved', 'approved_by' => $actor->userId, 'approved_at' => now(), 'return_note' => null])->save();
+        $mom->forceFill(['status' => 'pending_coordinator', 'approved_by' => $actor->userId, 'approved_at' => now(), 'return_note' => null,
+            'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'mom_approved',
-            "MoM {$mom->code()} disetujui", 'Bimbingan valid bertambah untuk anggota yang hadir.'));
+            "MoM {$mom->code()} disetujui Pembimbing 1", 'Menunggu validasi Koordinator TA.'));
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Coordinator], $this->note($actor, 'mom_pending_validation',
+            "MoM {$mom->code()} {$actor->group->name} menunggu validasi", 'Sudah disetujui Pembimbing 1.'));
     }
 
     public function return(RoomActor $actor, MeetingMinute $mom, string $note): void
@@ -149,9 +157,58 @@ final class MeetingMinuteService
             throw ValidationException::withMessages(['note' => 'Catatan wajib diisi.']);
         }
         $this->assertPrimaryPending($actor, $mom);
-        $mom->forceFill(['status' => 'returned', 'return_note' => trim($note)])->save();
+        $mom->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'mom_returned',
             "MoM {$mom->code()} dikembalikan", trim($note)));
+    }
+
+    /**
+     * Koordinator TA memvalidasi MoM yang sudah disetujui Pembimbing 1 (→ approved, terkunci). Feedback opsional:
+     * isi keduanya (tipe dan isi) atau kosongkan keduanya. Anggota yang hadir mendapat +1 bimbingan valid.
+     */
+    public function validate(RoomActor $actor, MeetingMinute $mom, ?string $type = null, ?string $content = null): void
+    {
+        $this->assertCoordinatorPending($actor, $mom);
+        $fb = $this->feedbackInput($type, $content, false);
+        DB::transaction(function () use ($actor, $mom, $fb) {
+            $mom->forceFill(['status' => 'approved', 'validated_by' => $actor->userId, 'validated_at' => now()])->save();
+            if ($fb !== null) {
+                MomFeedback::query()->create(['mom_id' => $mom->id, 'coordinator_id' => $actor->userId] + $fb);
+            }
+        });
+        $body = $fb !== null ? 'Feedback '.MomFeedback::TYPES[$fb['type']].': '.mb_substr($fb['content'], 0, 200) : 'Bimbingan valid bertambah untuk anggota yang hadir.';
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
+            $this->note($actor, 'mom_validated', "MoM {$mom->code()} divalidasi Koordinator TA", $body));
+    }
+
+    /** Koordinator TA mengembalikan MoM yang menunggu validasi; kelompok mengunggah ulang dan MoM kembali ke Pembimbing 1. */
+    public function returnByCoordinator(RoomActor $actor, MeetingMinute $mom, string $note): void
+    {
+        if (trim($note) === '') {
+            throw ValidationException::withMessages(['note' => 'Catatan wajib diisi.']);
+        }
+        $this->assertCoordinatorPending($actor, $mom);
+        $mom->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => true])->save();
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor], $this->note($actor, 'mom_returned',
+            "MoM {$mom->code()} dikembalikan Koordinator TA", trim($note)));
+    }
+
+    /** Feedback tambahan Koordinator TA untuk MoM yang sudah divalidasi (tipe dan isi wajib). */
+    public function feedback(RoomActor $actor, MeetingMinute $mom, string $type, string $content): MomFeedback
+    {
+        abort_unless($mom->ta_group_id === $actor->group->id, 404);
+        if (! $actor->isCoordinator()) {
+            throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA yang memberi feedback MoM.')]);
+        }
+        if (! in_array($mom->status, ['pending_coordinator', 'approved'], true)) {
+            throw RuleViolationException::because([new Reason('not_validatable', 'Feedback hanya untuk MoM yang sudah disetujui pembimbing.')]);
+        }
+        $fb = $this->feedbackInput($type, $content, true);
+        $row = MomFeedback::query()->create(['mom_id' => $mom->id, 'coordinator_id' => $actor->userId] + $fb);
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
+            $this->note($actor, 'mom_feedback', 'Feedback '.MomFeedback::TYPES[$fb['type']]." · MoM {$mom->code()}", mb_substr($fb['content'], 0, 200)));
+
+        return $row;
     }
 
     public function cancel(RoomActor $actor, MeetingMinute $mom, string $reason): void
@@ -164,7 +221,7 @@ final class MeetingMinuteService
             throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA prodi yang dapat membatalkan MoM.')]);
         }
         if ($mom->status !== 'approved') {
-            throw RuleViolationException::because([new Reason('not_approved', 'Hanya MoM yang sudah disetujui yang dapat dibatalkan.')]);
+            throw RuleViolationException::because([new Reason('not_approved', 'Hanya MoM yang sudah divalidasi yang dapat dibatalkan.')]);
         }
         $mom->forceFill(['status' => 'cancelled', 'cancelled_by' => $actor->userId, 'cancel_reason' => trim($reason)])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
@@ -186,6 +243,7 @@ final class MeetingMinuteService
         return match (true) {
             $actor->isStudent() => (clone $q)->where('status', 'returned')->count() + count($this->schedules->confirmedWithoutMom($actor->group->id)),
             $actor->isPrimary() => (clone $q)->where('status', 'pending')->count(),
+            $actor->isCoordinator() => (clone $q)->where('status', 'pending_coordinator')->count(),
             default => 0,
         };
     }
@@ -264,6 +322,39 @@ final class MeetingMinuteService
         if ($mom->status !== 'pending') {
             throw RuleViolationException::because([new Reason('not_pending', 'MoM ini tidak sedang menunggu persetujuan.')]);
         }
+    }
+
+    private function assertCoordinatorPending(RoomActor $actor, MeetingMinute $mom): void
+    {
+        abort_unless($mom->ta_group_id === $actor->group->id, 404);
+        if (! $actor->isCoordinator()) {
+            throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA prodi yang memvalidasi MoM.')]);
+        }
+        if ($mom->status !== 'pending_coordinator') {
+            throw RuleViolationException::because([new Reason('not_pending_validation', 'MoM ini tidak sedang menunggu validasi Koordinator.')]);
+        }
+    }
+
+    /** @return array{type:string, content:string}|null */
+    private function feedbackInput(?string $type, ?string $content, bool $required): ?array
+    {
+        $type = trim((string) $type);
+        $clean = trim(strip_tags((string) $content));
+        if (! $required && $type === '' && $clean === '') {
+            return null;
+        }
+        $errors = [];
+        if (! array_key_exists($type, MomFeedback::TYPES)) {
+            $errors['fbType'] = $required ? 'Pilih tipe feedback.' : 'Lengkapi tipe dan isi feedback, atau kosongkan keduanya.';
+        }
+        if ($clean === '') {
+            $errors['fbContent'] = $required ? 'Isi feedback wajib diisi.' : 'Lengkapi tipe dan isi feedback, atau kosongkan keduanya.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return ['type' => $type, 'content' => mb_substr($clean, 0, 2000)];
     }
 
     private function note(RoomActor $actor, string $type, string $title, string $body): NotificationData

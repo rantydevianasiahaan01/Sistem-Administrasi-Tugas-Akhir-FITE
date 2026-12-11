@@ -2,7 +2,7 @@
 @php
     use App\Shared\Support\TanggalWib;
     use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportService;
-    $st = ['pending' => ['warning', 'Menunggu Persetujuan Pembimbing'], 'approved' => ['success', 'Disetujui'], 'returned' => ['danger', 'Dikembalikan'], 'cancelled' => ['neutral', 'Dibatalkan Koordinator']];
+    $st = ['pending' => ['warning', 'Menunggu Persetujuan Pembimbing'], 'pending_coordinator' => ['info', 'Menunggu Validasi Koordinator'], 'approved' => ['success', 'Tervalidasi'], 'returned' => ['danger', 'Dikembalikan'], 'cancelled' => ['neutral', 'Dibatalkan Koordinator']];
 @endphp
 <div>
     <x-modul1.ruang-kelompok :group="$group" :actor="$actor" active="la" :counts="$counts">
@@ -13,7 +13,7 @@
             <x-ui.empty-state icon="lock-closed" title="LA mingguan belum aktif" description="Aktif setelah pembimbing dipublikasikan (tahap c)." />
         @else
             <div class="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-                <p class="text-[13px] text-fite-text-secondary">Tenggat setiap {{ WeeklyReportService::DAY_LABEL[$setting['day']] }}, {{ str_replace(':', '.', $setting['time']) }} WIB. LA setelah tenggat tetap diterima dengan label Terlambat.</p>
+                <p class="text-[13px] text-fite-text-secondary">LA disetujui Pembimbing 1, lalu divalidasi Koordinator TA. Tenggat setiap {{ WeeklyReportService::DAY_LABEL[$setting['day']] }}, {{ str_replace(':', '.', $setting['time']) }} WIB. LA setelah tenggat tetap diterima dengan label Terlambat.</p>
                 <flux:select wire:model.live="minggu" label="Filter minggu" class="md:w-48">
                     <flux:select.option value="">Semua minggu</flux:select.option>
                     @foreach ($allWeeks as $w)<flux:select.option value="{{ $w }}">Minggu ke-{{ $w }}</flux:select.option>@endforeach
@@ -41,8 +41,13 @@
                                 <livewire:modul1-files::file-link :file-id="$l->file_id" variant="tautan" :preview="true" :key="'la-file-'.$l->id.'-'.$l->file_id" />
                             </div>
                         @endif
-                        @if ($l?->status === 'approved')<p class="mt-2 text-xs text-[#166534]">Disetujui {{ $nama[$l->approved_by] ?? '—' }} · {{ TanggalWib::singkat($l->approved_at) }} · terkunci</p>@endif
-                        @if ($l?->return_note)<div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan Pembimbing Utama:</b> {{ $l->return_note }}</div>@endif
+                        @if ($l && $l->status !== 'cancelled')
+                            <x-modul1.alur-validasi :status="$l->status" pembimbing="Persetujuan Pembimbing 1"
+                                :disetujui="$l->approved_at ? TanggalWib::singkat($l->approved_at) : null"
+                                :divalidasi="$l->validated_at ? TanggalWib::singkat($l->validated_at) : null" />
+                        @endif
+                        @if (in_array($l?->status, ['pending_coordinator', 'approved'], true) && $l->approved_at)<p class="mt-2 text-xs text-[#166534]">Disetujui {{ $nama[$l->approved_by] ?? '—' }} · {{ TanggalWib::singkat($l->approved_at) }}{{ $l->status === 'approved' ? ' · terkunci' : '' }}</p>@endif
+                        @if ($l?->return_note)<div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan {{ $l->returned_by_coordinator ? 'Koordinator TA' : 'Pembimbing Utama' }}:</b> {{ $l->return_note }}</div>@endif
                         @if ($l?->cancel_reason)<div class="mt-3 rounded-lg bg-[#F1F5F9] px-3 py-2 text-[13px]"><b>Dibatalkan Koordinator:</b> {{ $l->cancel_reason }} – unggah ulang LA.</div>@endif
                         @if ($l && $l->feedbacks->isNotEmpty())
                             <div class="mt-3 space-y-2">
@@ -65,12 +70,17 @@
                                     <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'kembalikan-la')">Kembalikan</x-ui.button>
                                 @endif
                                 @if ($actor->isCoordinator() && $l && $l->status !== 'cancelled')
-                                    <x-ui.button wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'feedback-la')">Beri feedback</x-ui.button>
-                                    @if (in_array($l->status, ['pending', 'approved'], true))<x-ui.button variant="ghost-danger" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'batal-la')">Batalkan LA</x-ui.button>@endif
+                                    @if ($l->status === 'pending_coordinator')
+                                        <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'validasi-la')">Validasi</x-ui.button>
+                                        <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'kembalikan-la-koor')">Kembalikan</x-ui.button>
+                                    @endif
+                                    <x-ui.button :variant="$l->status === 'pending_coordinator' ? 'ghost' : 'primary'" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'feedback-la')">Beri feedback</x-ui.button>
+                                    @if (in_array($l->status, ['pending', 'pending_coordinator', 'approved'], true))<x-ui.button variant="ghost-danger" wire:loading.attr="disabled" wire:target="buka" wire:click="buka({{ $l->id }}, 'batal-la')">Batalkan LA</x-ui.button>@endif
                                 @endif
                             </div>
                         @endif
                         @if ($actor->ctx === 'p2' && $l?->status === 'pending')<p class="mt-3 text-xs text-fite-text-secondary">Menunggu persetujuan Pembimbing 1. Anda hanya melihat.</p>@endif
+                        @if (! $actor->isCoordinator() && $l?->status === 'pending_coordinator')<p class="mt-3 text-xs text-fite-text-secondary">Menunggu validasi Koordinator TA.</p>@endif
                     </article>
                 @endforeach
             </div>
@@ -86,10 +96,26 @@
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="setujui-la" title="Setujui LA?">
-        <p>LA terkunci; nama dan waktu persetujuan tercatat.</p>
+        <p>Nama dan waktu persetujuan tercatat. LA diteruskan ke Koordinator TA untuk divalidasi.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-la')">Batal</x-ui.button>
-            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui" wire:click="setujui">Setujui</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui" wire:click="setujui">Setujui &amp; teruskan</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+    <x-ui.modal name="validasi-la" title="Validasi LA?">
+        <p>LA dinyatakan valid dan terkunci. Validasi LA tidak disertai feedback; feedback dapat diberikan terpisah.</p>
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'validasi-la')">Batal</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="validasi" wire:click="validasi">Validasi</x-ui.button>
+        </x-slot:footer>
+    </x-ui.modal>
+    <x-ui.modal name="kembalikan-la-koor" title="Kembalikan LA">
+        <p class="mb-3 text-fite-text-secondary">Kelompok mengunggah ulang; LA kembali disetujui Pembimbing 1 sebelum divalidasi.</p>
+        <flux:textarea wire:model="alasan" label="Catatan" rows="3" />
+        @error('alasan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+        <x-slot:footer>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-la-koor')">Batal</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="kembalikanKoor" wire:click="kembalikanKoor">Kembalikan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="kembalikan-la" title="Kembalikan LA">

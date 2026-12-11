@@ -43,6 +43,8 @@ final class RequiredDocuments extends Component
 
     public bool $isRequired = true;
 
+    public bool $needsCoordinator = false;
+
     public string $turnitinLimit = '';
 
     public string $genaiLimit = '';
@@ -78,6 +80,7 @@ final class RequiredDocuments extends Component
         $this->maxSizeMb = $doc->max_size_mb;
         $this->scope = $doc->scope;
         $this->isRequired = $doc->is_required;
+        $this->needsCoordinator = $doc->requires_coordinator_validation;
         $this->turnitinLimit = $doc->turnitin_limit === null ? '' : (string) $doc->turnitin_limit;
         $this->genaiLimit = $doc->genai_limit === null ? '' : (string) $doc->genai_limit;
         $this->showForm = true;
@@ -94,7 +97,7 @@ final class RequiredDocuments extends Component
         $this->notice = $this->problem = null;
         $input = [
             'name' => $this->name, 'allowed_formats' => $this->formats, 'max_size_mb' => $this->maxSizeMb,
-            'scope' => $this->scope, 'is_required' => $this->isRequired,
+            'scope' => $this->scope, 'is_required' => $this->isRequired, 'requires_coordinator_validation' => $this->needsCoordinator,
             'turnitin_limit' => $this->turnitinLimit === '' ? null : $this->turnitinLimit,
             'genai_limit' => $this->genaiLimit === '' ? null : $this->genaiLimit,
         ];
@@ -107,7 +110,7 @@ final class RequiredDocuments extends Component
                 $service->update($doc, $this->stage($doc->stage_id), $input);
             }
         } catch (ValidationException $e) {
-            $map = ['allowed_formats' => 'formats', 'max_size_mb' => 'maxSizeMb', 'is_required' => 'isRequired',
+            $map = ['allowed_formats' => 'formats', 'max_size_mb' => 'maxSizeMb', 'is_required' => 'isRequired', 'requires_coordinator_validation' => 'needsCoordinator',
                 'turnitin_limit' => 'turnitinLimit', 'genai_limit' => 'genaiLimit'];
             foreach ($e->errors() as $key => $messages) {
                 $this->addError($map[explode('.', $key)[0]] ?? $key, $messages[0]);
@@ -187,7 +190,7 @@ final class RequiredDocuments extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['showForm', 'editingId', 'name', 'formats', 'maxSizeMb', 'scope', 'isRequired', 'turnitinLimit', 'genaiLimit']);
+        $this->reset(['showForm', 'editingId', 'name', 'formats', 'maxSizeMb', 'scope', 'isRequired', 'needsCoordinator', 'turnitinLimit', 'genaiLimit']);
         $this->resetErrorBag();
     }
 }

@@ -8,6 +8,7 @@ declare(strict_types=1);
 use App\Modules\Modul1\Features\Documents\Models\DocumentReview;
 use App\Modules\Modul1\Features\Documents\Models\SimilarityCheck;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
+use App\Modules\Modul1\Features\Guidance\Models\MomFeedback;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Modules\Modul1\Features\WeeklyReports\Models\LaFeedback;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
@@ -35,6 +36,7 @@ it('baris lama teks biasa tetap terbaca apa adanya', function () {
 it('semua kolom terdaftar benar-benar memakai cast pada modelnya', function () {
     $models = [
         'la_feedbacks' => LaFeedback::class,
+        'mom_feedbacks' => MomFeedback::class,
         'weekly_activity_reports' => WeeklyReport::class,
         'minutes_of_meetings' => MeetingMinute::class,
         'guidance_forms' => GuidanceForm::class,

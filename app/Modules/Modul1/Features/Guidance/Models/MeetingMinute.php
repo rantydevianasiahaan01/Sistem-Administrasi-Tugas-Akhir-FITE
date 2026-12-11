@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * MoM per sesi bimbingan (minutes_of_meetings, FR-M04-02/-03). pending → approved (terkunci) / returned → pending;
- * approved → cancelled oleh Koordinator dengan alasan. Satu MoM per jadwal (UNIQUE guidance_schedule_id).
+ * MoM per sesi bimbingan (minutes_of_meetings, FR-M04-02/-03). Validasi berjenjang (prototipe v6, langkah 9):
+ * pending → pending_coordinator (disetujui Pembimbing 1) → approved (divalidasi Koordinator TA, terkunci);
+ * pending / pending_coordinator → returned (dikembalikan) → pending; approved → cancelled oleh Koordinator dengan alasan. Satu MoM per jadwal (UNIQUE guidance_schedule_id).
  *
  * @property int $id
  * @property int $ta_group_id
@@ -28,6 +29,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $submitted_by
  * @property int|null $approved_by
  * @property CarbonImmutable|null $approved_at
+ * @property int|null $validated_by
+ * @property CarbonImmutable|null $validated_at
+ * @property bool $returned_by_coordinator
  * @property string|null $return_note
  * @property int|null $cancelled_by
  * @property string|null $cancel_reason
@@ -37,7 +41,7 @@ final class MeetingMinute extends Model
 {
     protected $table = 'minutes_of_meetings';
 
-    protected $fillable = ['ta_group_id', 'guidance_schedule_id', 'week_number', 'sequence_number', 'meeting_date', 'start_time', 'end_time', 'place_mode', 'file_id', 'status', 'submitted_by', 'approved_by', 'approved_at', 'return_note', 'cancelled_by', 'cancel_reason'];
+    protected $fillable = ['ta_group_id', 'guidance_schedule_id', 'week_number', 'sequence_number', 'meeting_date', 'start_time', 'end_time', 'place_mode', 'file_id', 'status', 'submitted_by', 'approved_by', 'approved_at', 'validated_by', 'validated_at', 'returned_by_coordinator', 'return_note', 'cancelled_by', 'cancel_reason'];
 
     protected $attributes = ['status' => 'pending'];
 
@@ -46,6 +50,8 @@ final class MeetingMinute extends Model
         return ['return_note' => EncryptedText::class, 'cancel_reason' => EncryptedText::class,
             'meeting_date' => 'immutable_date',
             'approved_at' => 'immutable_datetime',
+            'validated_at' => 'immutable_datetime',
+            'returned_by_coordinator' => 'boolean',
             'updated_at' => 'immutable_datetime',
         ];
     }
@@ -54,6 +60,12 @@ final class MeetingMinute extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(MomAttendance::class, 'mom_id');
+    }
+
+    /** @return HasMany<MomFeedback, $this> */
+    public function feedbacks(): HasMany
+    {
+        return $this->hasMany(MomFeedback::class, 'mom_id')->orderBy('id');
     }
 
     /** @return HasMany<ActionItem, $this> */

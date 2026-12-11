@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Formulir bimbingan per fase (HTML v6 TabFormulir, FR-M04-07). Dipakai halaman /kelompok/{group}/formulir-bimbingan dan tab Dokumen. */
+/** Formulir bimbingan per fase per kelompok, diunggah Pembimbing 1 (HTML v6 TabFormulir, FR-M04-07). Dipakai halaman /kelompok/{group}/formulir-bimbingan dan tab Dokumen. */
 final class GuidanceForms extends Component
 {
     use WithFileUploads;
@@ -93,12 +93,10 @@ final class GuidanceForms extends Component
         $actor = $this->actor();
         $forms = collect($svc->forGroup($this->groupId));
         $approvedMom = MeetingMinute::query()->where('ta_group_id', $this->groupId)->where('status', 'approved')->orderBy('sequence_number')->get();
-        $students = $actor->isStudent()
-            ? collect($actor->group->members)->where('studentId', $actor->userId)->values()
-            : collect($actor->group->members);
+        $p1 = collect($actor->group->lecturers)->first(fn ($l) => $l->role->value === 'primary_supervisor');
 
         return view('modul1-guidance::livewire.guidance-forms', [
-            'actor' => $actor, 'group' => $actor->group, 'forms' => $forms, 'students' => $students, 'approvedMom' => $approvedMom,
+            'actor' => $actor, 'group' => $actor->group, 'forms' => $forms, 'approvedMom' => $approvedMom, 'pembimbingUtama' => $p1?->name,
             'phases' => GuidanceFormService::PHASES,
         ]);
     }

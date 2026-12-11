@@ -21,6 +21,7 @@ final class ParameterRules
             'parameters.min_guidance' => ['required', 'array'],
             'parameters.min_guidance.count' => ['required', 'integer', 'min:1', 'max:50'],
             'parameters.min_guidance.per' => ['required', 'in:semester,phase'],
+            'parameters.min_guidance.semester' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:40'],
             'parameters.lecturer_quota' => ['nullable', 'array'],
             'parameters.lecturer_quota.count' => ['required_with:parameters.lecturer_quota', 'integer', 'min:1', 'max:100'],
             'parameters.lecturer_quota.per' => ['required_with:parameters.lecturer_quota', 'in:student,group'],

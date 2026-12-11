@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\Documents\Services;
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Configuration\RequiredDocument;
 use App\Contracts\Modul1\Files\FileAccessService;
+use App\Modules\Modul1\Contracts\Configuration\CoordinatorValidationPolicy;
 use App\Models\User;
 use App\Modules\Modul1\Features\Documents\Models\DocumentReview;
 use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
@@ -16,8 +17,8 @@ use App\Modules\Modul1\Features\Documents\Models\SimilarityCheck;
 final class DocumentPresenter
 {
     public const STATUS_LABELS = [
-        'not_uploaded' => 'Belum diunggah', 'pending_review' => 'Menunggu review',
-        'approved' => 'Disetujui', 'revision_needed' => 'Perlu revisi',
+        'not_uploaded' => 'Belum diunggah', 'draft' => 'Draf · belum dikirim', 'pending_review' => 'Menunggu review',
+        'pending_coordinator' => 'Menunggu validasi Koordinator', 'approved' => 'Disetujui', 'revision_needed' => 'Perlu revisi',
     ];
 
     public const VALIDATION_LABELS = ['pending' => 'Menunggu validasi', 'passed' => 'Diterima', 'failed' => 'Ditolak'];
@@ -51,8 +52,11 @@ final class DocumentPresenter
             'file_id' => $s->file_id,
             'file' => $this->file($s->file_id, $viewer),
             'status' => $s->status,
-            'status_label' => self::STATUS_LABELS[$s->status] ?? $s->status,
+            'status_label' => $s->status === 'approved' && $lastReview?->level === 'coordinator' ? 'Tervalidasi' : (self::STATUS_LABELS[$s->status] ?? $s->status),
+            'needs_coordinator' => $doc !== null && app(CoordinatorValidationPolicy::class)->requiresCoordinator($doc->id),
             'updated_at' => $s->updated_at?->toIso8601String(),
+            'submitted_at' => $s->submitted_at?->toIso8601String(),
+            'can_withdraw' => $s->status === 'pending_review' && ($lastReview === null || ($s->submitted_at !== null && $lastReview->reviewed_at->lessThan($s->submitted_at))),
             'last_review' => $lastReview ? $this->review($lastReview) : null,
             'reviews' => $withReviews ? $s->reviews()->with('reviewer:id,name')->get()->map(fn ($r) => $this->review($r))->values()->all() : null,
             'similarity' => $s->similarity ? $this->similarity($s->similarity, $viewer, false) : null,
@@ -69,6 +73,7 @@ final class DocumentPresenter
             'comment' => $r->comment,
             'reviewer' => $r->reviewer?->only(['id', 'name']),
             'reviewed_at' => $r->reviewed_at->toIso8601String(),
+            'level' => $r->level ?? 'supervisor',
         ];
     }
 

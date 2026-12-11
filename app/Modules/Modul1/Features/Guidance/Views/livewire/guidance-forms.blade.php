@@ -1,4 +1,4 @@
-{{-- Formulir bimbingan per fase (HTML v6 TabFormulir; FR-M04-07): rujukan MoM tervalidasi, kartu TA-I/TA-II per mahasiswa. --}}
+{{-- Formulir bimbingan per fase (HTML v6 TabFormulir; FR-M04-07): rujukan MoM tervalidasi, kartu TA-I/TA-II per kelompok, diunggah Pembimbing 1. --}}
 @php
     use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
     use App\Shared\Support\TanggalWib;

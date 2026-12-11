@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Contracts\Configuration\CoordinatorValidationPolicy;
 use App\Modules\Modul1\Contracts\Configuration\GradingConfigChanged;
 use App\Modules\Modul1\Contracts\Configuration\StageDirectory;
 use App\Modules\Modul1\Features\Configuration\Listeners\BumpVersionOnGradingChange;
+use App\Modules\Modul1\Features\Configuration\Services\DatabaseCoordinatorValidationPolicy;
 use App\Modules\Modul1\Features\Configuration\Services\FormTemplateFileAccess;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotBuilder;
 use App\Modules\Modul1\Features\Configuration\Services\SnapshotConfigurationReader;
@@ -19,6 +21,7 @@ return [
         ConfigurationReader::class => SnapshotConfigurationReader::class,       // kontrak publik
         ConfigurationSnapshotBuilder::class => SnapshotBuilder::class,           // internal → Grouping
         StageDirectory::class => StageDirectoryService::class,                   // internal → Timeline
+        CoordinatorValidationPolicy::class => DatabaseCoordinatorValidationPolicy::class, // internal → Documents
     ],
     'file_access' => [
         FormTemplateFileAccess::class, // berkas template form (FR-M04-10)

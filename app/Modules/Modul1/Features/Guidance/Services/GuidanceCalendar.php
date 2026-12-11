@@ -18,6 +18,8 @@ final class GuidanceCalendar
 {
     public const DEFAULT_MINIMUM = 8;
 
+    public const DEFAULT_SEMESTER_MINIMUM = 10;
+
     public function __construct(
         private readonly PeriodReader $periods,
         private readonly ConfigurationReader $config,
@@ -48,6 +50,16 @@ final class GuidanceCalendar
         $start = $this->periodStart($group)->addDays(($week - 1) * 7);
 
         return [$start, $start->addDays(6)];
+    }
+
+    /** Batas minimal sesi sah dalam satu semester (prototipe v6, `min_guidance.semester`; bawaan 10). */
+    public function semesterMinimum(int $groupId): int
+    {
+        try {
+            return (int) ($this->config->snapshotForGroup($groupId)->parameters['min_guidance']['semester'] ?? self::DEFAULT_SEMESTER_MINIMUM);
+        } catch (Throwable) {
+            return self::DEFAULT_SEMESTER_MINIMUM;
+        }
     }
 
     public function minimum(int $groupId): int

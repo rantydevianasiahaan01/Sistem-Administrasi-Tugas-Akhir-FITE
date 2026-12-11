@@ -27,7 +27,7 @@ final class DocumentReview extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['document_submission_id', 'reviewer_id', 'decision', 'comment', 'reviewed_at'];
+    protected $fillable = ['document_submission_id', 'reviewer_id', 'decision', 'comment', 'reviewed_at', 'level'];
 
     protected function casts(): array
     {

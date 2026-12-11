@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\Documents\Livewire;
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DocumentPresenter;
 use App\Modules\Modul1\Features\Documents\Services\DocumentsGate;
 use App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService;
@@ -19,7 +20,7 @@ use Livewire\WithFileUploads;
 
 /**
  * Halaman /kelompok/{group}/dokumen (FR-M05-01): checklist dokumen per tahap, status, jendela timeline,
- * unggah/unggah ulang oleh anggota. Hak buka halaman dicek DocumentPageController.
+ * unggah sebagai draf → kirim oleh anggota (prototipe v6), dan validasi Koordinator untuk dokumen bertanda. Hak buka halaman dicek DocumentPageController.
  */
 final class GroupDocuments extends Component
 {
@@ -36,6 +37,10 @@ final class GroupDocuments extends Component
     public ?string $notice = null;
 
     public ?string $problem = null;
+
+    public ?int $targetId = null;
+
+    public string $catatan = '';
 
     public function mount(int $groupId, ConfigurationReader $config): void
     {
@@ -58,13 +63,99 @@ final class GroupDocuments extends Component
             return;
         }
         try {
-            $documents->upload($groups->summary($this->groupId), (int) $this->stageId, $requiredDocumentId, $file, Auth::user());
+            $documents->upload($groups->summary($this->groupId), (int) $this->stageId, $requiredDocumentId, $file, Auth::user(), draft: true);
             unset($this->uploads[$requiredDocumentId]);
-            $this->notice = 'Dokumen diunggah dan menunggu review pembimbing.';
+            $this->notice = 'Draf tersimpan. Periksa berkasnya, lalu klik Kirim agar diteruskan ke pembimbing.';
         } catch (ValidationException $e) {
             $this->addError("uploads.$requiredDocumentId", collect($e->errors())->flatten()->first());
         } catch (ContractException $e) {
             $this->problem = trim($e->getMessage().' '.collect($e->reasons)->pluck('message')->implode(' '));
+        }
+    }
+
+    /** Prototipe v6: kirim draf yang sudah diperiksa ke pembimbing. */
+    public function kirim(int $submissionId, DocumentSubmissionService $documents): void
+    {
+        $this->aksi(function () use ($submissionId, $documents) {
+            $documents->submit($this->submission($submissionId), Auth::user());
+            $this->notice = 'Dokumen terkirim dan menunggu review pembimbing.';
+        });
+    }
+
+    /** Kirim semua draf milik pengguna pada kegiatan aktif sekaligus. */
+    public function kirimSemua(DocumentSubmissionService $documents, GroupAccessGate $groups): void
+    {
+        $this->aksi(function () use ($documents, $groups) {
+            $n = 0;
+            foreach ($documents->checklist($groups->summary($this->groupId), (int) $this->stageId) as $i) {
+                $s = $i['submission'];
+                if ($s->status === 'draft' && ($s->student_id === null || $s->student_id === Auth::id())) {
+                    $documents->submit($s, Auth::user());
+                    $n++;
+                }
+            }
+            $this->notice = $n > 0 ? "$n dokumen terkirim dan menunggu review pembimbing." : 'Tidak ada draf untuk dikirim.';
+        });
+    }
+
+    public function tarik(int $submissionId, DocumentSubmissionService $documents): void
+    {
+        $this->aksi(function () use ($submissionId, $documents) {
+            $documents->withdraw($this->submission($submissionId), Auth::user());
+            $this->notice = 'Dokumen ditarik menjadi draf. Ganti berkas lalu kirim ulang.';
+        });
+    }
+
+    public function hapusDraf(int $submissionId, DocumentSubmissionService $documents): void
+    {
+        $this->aksi(function () use ($submissionId, $documents) {
+            $documents->discardDraft($this->submission($submissionId), Auth::user());
+            $this->notice = 'Draf dihapus.';
+        });
+    }
+
+    /** Koordinator TA memvalidasi dokumen yang sudah disetujui pembimbing (mis. LA MoM per kegiatan). */
+    public function validasiKoor(int $submissionId, DocumentSubmissionService $documents): void
+    {
+        $this->aksi(function () use ($submissionId, $documents) {
+            $documents->coordinatorDecide($this->submission($submissionId), Auth::user(), true, null);
+            $this->notice = 'Dokumen divalidasi.';
+        });
+    }
+
+    public function bukaKembalikan(int $submissionId): void
+    {
+        $this->targetId = $submissionId;
+        $this->catatan = '';
+        $this->resetErrorBag();
+        $this->dispatch('buka-modal', 'kembalikan-dok-koor');
+    }
+
+    public function kembalikanKoor(DocumentSubmissionService $documents): void
+    {
+        $this->aksi(function () use ($documents) {
+            $documents->coordinatorDecide($this->submission((int) $this->targetId), Auth::user(), false, $this->catatan);
+            $this->notice = 'Dokumen dikembalikan ke kelompok.';
+            $this->dispatch('tutup-modal', 'kembalikan-dok-koor');
+        });
+    }
+
+    private function submission(int $id): DocumentSubmission
+    {
+        return DocumentSubmission::query()->where('ta_group_id', $this->groupId)->findOrFail($id);
+    }
+
+    private function aksi(callable $fn): void
+    {
+        $this->notice = $this->problem = null;
+        $this->resetErrorBag();
+        try {
+            $fn();
+        } catch (ValidationException $e) {
+            $this->addError('catatan', collect($e->errors())->flatten()->first());
+        } catch (ContractException $e) {
+            $this->problem = trim($e->getMessage().' '.collect($e->reasons)->pluck('message')->implode(' '));
+            $this->dispatch('tutup-modal');
         }
     }
 
@@ -90,6 +181,7 @@ final class GroupDocuments extends Component
             'window' => $window,
             'canUpload' => $access->isMember($group->id, $user->id) && $group->supervisorsPublished,
             'canReview' => $access->isSupervisor($group->id, $user->id) && $group->supervisorsPublished,
+            'canValidate' => $access->isCoordinator($group->id, $user->id) && $group->supervisorsPublished,
             'userId' => $user->id,
         ]);
     }
