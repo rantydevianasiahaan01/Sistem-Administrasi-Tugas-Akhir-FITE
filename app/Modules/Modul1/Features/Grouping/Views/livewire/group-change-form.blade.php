@@ -1,16 +1,17 @@
-{{-- Ruang kelompok · Pengajuan perubahan pembimbing/anggota (FR-M03-09). --}}
+{{-- Ruang kelompok · tab Pengajuan Perubahan (HTML v6 TabPengajuan R-09; FR-M03-09): pergantian pembimbing dan perubahan
+     anggota diputuskan Koordinator TA. Perubahan judul diajukan di tab Usulan Judul dan diputuskan pembimbing. --}}
 @php use App\Modules\Modul1\Features\Grouping\Models\GroupChangeRequest; use App\Shared\Support\TanggalWib; @endphp
-{{-- Panel lipat (revisi 9 Des 2026): tekan judul untuk menurunkan formulir dan riwayat pengajuan. --}}
-<div>@if ($visible)
-@php
-    $menunggu = $history->where('status', 'pending')->count();
-@endphp
-<x-ui.panel-lipat id="panel-perubahan-kelompok" :kunci="'ruang-perubahan-'.$group->id" judul="Pengajuan perubahan kelompok" ikon="arrows-right-left"
-    :keterangan="'Ganti pembimbing atau anggota · diputuskan Koordinator TA'.($history->isNotEmpty() ? ' · '.$history->count().' pengajuan' : '').($menunggu > 0 ? ' · '.$menunggu.' menunggu' : '')">
-<div class="px-6 py-5">
-    <p class="text-[13px] text-fite-text-secondary">Pengajuan dapat dibuat setelah pembimbing dipublikasikan. Riwayat pengajuan tetap tersimpan.</p>
-    @if ($notice !== '')<x-ui.alert variant="success" class="mt-3">{{ $notice }}</x-ui.alert>@endif
+<div x-data="{ formulir: @js($errors->any()) }">@if ($visible)
+    <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+        <p class="text-[13px] text-fite-text-secondary">Perubahan judul diajukan di tab Usulan Judul dan diputuskan pembimbing; pergantian pembimbing dan perubahan anggota diputuskan Koordinator TA.</p>
+        @if ($canRequest)
+            <x-ui.button icon="plus" class="shrink-0" x-on:click="formulir = ! formulir" x-bind:aria-expanded="formulir">Ajukan perubahan</x-ui.button>
+        @endif
+    </div>
+    @if ($notice !== '')<x-ui.alert variant="success" class="mt-4">{{ $notice }}</x-ui.alert>@endif
     @if ($canRequest)
+        <section x-show="formulir" x-cloak class="mt-4 rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Ajukan perubahan</h2>
         <form wire:submit="ajukan" class="mt-4 grid gap-3 md:grid-cols-2">
             <flux:select wire:model.live="type" label="Jenis">
                 @foreach ($types as $k => $l)<flux:select.option value="{{ $k }}">{{ $l }}</flux:select.option>@endforeach
@@ -48,21 +49,26 @@
                 <x-ui.button type="submit" class="mt-1">Ajukan</x-ui.button>
             </div>
         </form>
+        </section>
+    @elseif (! $group->supervisorsPublished)
+        <x-ui.alert variant="info" class="mt-4">Pengajuan dapat dibuat setelah pembimbing dipublikasikan.</x-ui.alert>
     @endif
-    @if ($history->isNotEmpty())
-        <div class="mt-4 space-y-2">
+
+    <div class="mt-4">
+        <x-ui.table :headers="['Jenis', 'Usulan', 'Alasan', 'Pengaju', 'Status']" :empty="$history->isEmpty()"
+            empty-title="Belum ada pengajuan perubahan" empty-description="Pengajuan pergantian pembimbing atau perubahan anggota tampil di sini beserta keputusan Koordinator TA.">
             @foreach ($history as $h)
-                <div class="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-fite-border px-4 py-3 text-[13px]" wire:key="gcr-{{ $h->id }}">
-                    <div>
-                        <p class="font-medium text-fite-text">{{ $svc->describe($h->type, $h->proposal) }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $h->requester?->name }} · {{ TanggalWib::singkat($h->created_at) }} · {{ $h->reason }}</p>
-                        @if ($h->note)<p class="text-xs">Catatan Koordinator: {{ $h->note }}</p>@endif
-                    </div>
-                    <x-ui.badge-status status="x" :tone="GroupChangeRequest::STATUS[$h->status][0]">{{ GroupChangeRequest::STATUS[$h->status][1] }}</x-ui.badge-status>
-                </div>
+                <tr wire:key="gcr-{{ $h->id }}" class="align-top">
+                    <td class="font-medium text-fite-text">{{ $types[$h->type] ?? $h->type }}</td>
+                    <td class="max-w-[240px]">{{ $svc->describe($h->type, $h->proposal) }}</td>
+                    <td class="max-w-[220px] text-[13px]">
+                        {{ $h->reason }}
+                        @if ($h->note)<p class="mt-1 text-xs text-fite-text-secondary">Catatan Koordinator: {{ $h->note }}</p>@endif
+                    </td>
+                    <td class="text-[13px]">{{ $h->requester?->name }}<div class="text-xs text-fite-text-secondary">{{ TanggalWib::singkat($h->created_at) }}</div></td>
+                    <td><x-ui.badge-status status="x" dot :tone="GroupChangeRequest::STATUS[$h->status][0]">{{ GroupChangeRequest::STATUS[$h->status][1] }}</x-ui.badge-status></td>
+                </tr>
             @endforeach
-        </div>
-    @endif
-</div>
-</x-ui.panel-lipat>
+        </x-ui.table>
+    </div>
 @endif</div>

@@ -1,6 +1,7 @@
 {{--
     Kepala + tab Ruang Kelompok (HTML v6 PageRoom R-01..R-09): kode kelompok, tahap, peran, judul, anggota, pembimbing,
-    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Kesiapan. Dipakai SEMUA halaman ruang
+    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Pengajuan Perubahan (v6: Kesiapan maju
+    tampil di Ringkasan dan Dokumen; LA Mingguan dipertahankan sebagai tab karena Pembimbing 1 menyetujui LA di sini). Dipakai SEMUA halaman ruang
     kelompok agar kepala dan tab sama di mana pun (11 Des 2026). active="" bila halaman tidak punya tab sendiri.
     Tab yang route-nya belum terdaftar tidak ditampilkan; tab tahap c terkunci sebelum pembimbing dipublikasikan.
 
@@ -24,7 +25,7 @@
         'bimbingan' => ['Bimbingan & MoM', 'm1.groups.sessions', true, true],
         'la' => ['LA Mingguan', 'm1.groups.weekly-reports', true, true],
         'dokumen' => ['Dokumen', 'm1.groups.documents', true, true],
-        'kesiapan' => ['Kesiapan', 'm1.groups.readiness', true, true],
+        'pengajuan' => ['Pengajuan Perubahan', 'm1.groups.changes', true, true],
     ], fn ($t) => $t[3] && Route::has($t[1]));
 
     // Penguji (baca saja) dan BAAF hanya diberi tab yang memang boleh mereka buka.
@@ -51,7 +52,10 @@
         <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="font-semibold text-fite-text">{{ $group->officialCode }}</span>
-                <x-ui.badge-status status="x" :tone="$stage === 'c' ? 'success' : 'info'">{{ $stageLabel }}</x-ui.badge-status>
+                <button type="button" class="rounded px-1.5 text-xs font-medium text-fite-primary hover:underline"
+                        x-data="{ disalin: false }" x-on:click="navigator.clipboard?.writeText(@js($group->officialCode)); disalin = true; setTimeout(() => disalin = false, 1500)"
+                        x-text="disalin ? 'Tersalin' : 'Salin kode'">Salin kode</button>
+                <x-ui.badge-status status="x" dot :tone="$stage === 'c' ? 'success' : 'info'">{{ $stageLabel }}</x-ui.badge-status>
                 @if ($actor->label() !== '')
                     <x-ui.badge-status status="x" tone="neutral">{{ $actor->label() }}</x-ui.badge-status>
                 @endif

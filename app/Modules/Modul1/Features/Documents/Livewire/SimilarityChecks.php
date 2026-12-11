@@ -30,6 +30,9 @@ final class SimilarityChecks extends Component
 
     public ?int $submissionId = null;
 
+    /** Ditampilkan di dalam tab Dokumen (tanpa tautan kembali dan judul halaman). */
+    public bool $tertanam = false;
+
     public string $turnitin = '';
 
     public string $genai = '';

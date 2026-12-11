@@ -85,7 +85,7 @@ final class GroupChangeForm extends Component
             : collect();
 
         return view('modul1-grouping::livewire.group-change-form', [
-            'group' => $g, 'canRequest' => $canRequest, 'visible' => $canRequest || $gate->isCoordinatorOf($g->id, $uid), 'lecturers' => $lecturers, 'candidates' => $candidates,
+            'group' => $g, 'canRequest' => $canRequest, 'visible' => $canRequest || $gate->isCoordinatorOf($g->id, $uid) || $gate->isMember($g->id, $uid), 'lecturers' => $lecturers, 'candidates' => $candidates,
             'history' => $svc->forGroup($g->id), 'svc' => $svc, 'types' => GroupChangeRequest::TYPES,
         ]);
     }

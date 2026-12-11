@@ -3,11 +3,8 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
             <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Dokumen per kegiatan asesmen</h2>
-            <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Dokumen wajib disusun per kegiatan. Dokumen per kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah tiap anggota.</p>
+            <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Dokumen disusun per kegiatan asesmen, sama dengan tab di Pengajuan Seminar/Sidang. Dokumen per kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah tiap anggota. Tanda * = wajib.</p>
         </div>
-        @if (Route::has('m1.groups.similarity'))
-            <x-ui.button size="sm" variant="secondary" icon="shield-check" href="{{ route('m1.groups.similarity', $group->id) }}" wire:navigate>Similarity (Turnitin & GenAI)</x-ui.button>
-        @endif
     </div>
 
     @if ($notice)
@@ -32,69 +29,133 @@
             @endforeach
         </div>
 
-        @if ($window)
-            <p class="text-sm {{ $window['open'] ? 'text-[#1E7B34]' : 'text-fite-danger' }}">
-                {{ $window['name'] }}: {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_close_at']) }}
-                @if ($window['extra_open_at']) · Tambahan {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_close_at']) }} @endif
-                · {{ $window['open'] ? 'jendela dibuka' : 'jendela ditutup' }}
-            </p>
-        @endif
+        @php
+            $tahapAktif = collect($stages)->firstWhere('id', $stageId);
+            $wajib = collect($items)->where('is_required', true);
+            $wajibOk = $wajib->where('status', 'approved')->count();
+            $nadaStatus = ['not_uploaded' => 'neutral', 'pending_review' => 'warning', 'approved' => 'success', 'revision_needed' => 'danger'];
+        @endphp
+
+        {{-- Alur dokumen (HTML v6, disesuaikan dengan alur sistem ini: unggahan langsung dikirim ke pembimbing). --}}
+        <ol class="grid gap-3 sm:grid-cols-3">
+            @foreach ([
+                ['Unggah', 'Berkas langsung dikirim ke pembimbing dan dapat diunggah ulang selama belum disetujui.'],
+                ['Review pembimbing', 'Pembimbing menyetujui atau meminta perbaikan dengan catatan.'],
+                ['Similarity', 'Hasil Turnitin & GenAI dokumen utama divalidasi Koordinator TA.'],
+            ] as $i => [$judul, $ket])
+                <li class="flex gap-3 rounded-xl border border-fite-border bg-white p-4">
+                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-fite-primary text-xs font-semibold text-white" aria-hidden="true">{{ $i + 1 }}</span>
+                    <span class="min-w-0">
+                        <span class="block text-[13px] font-semibold text-fite-text">{{ $judul }}</span>
+                        <span class="mt-0.5 block text-xs text-fite-text-secondary">{{ $ket }}</span>
+                    </span>
+                </li>
+            @endforeach
+        </ol>
 
         @if (! $group->supervisorsPublished)
             <x-ui.alert variant="warning">Pengumpulan dokumen dibuka setelah pembimbing dipublikasikan.</x-ui.alert>
         @endif
 
-        @if ($items === [])
-            <x-ui.empty-state title="Belum ada dokumen wajib" description="Koordinator TA belum menetapkan dokumen wajib untuk tahap ini." />
-        @else
-            <div class="space-y-3">
-                @foreach ($items as $d)
-                    @php($mine = $d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId)
-                    <section wire:key="doc-{{ $d['id'] }}" class="rounded-xl border border-fite-border bg-white p-5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="font-semibold text-fite-text">{{ $d['name'] }}</h2>
-                            @if ($d['student'])
-                                <span class="text-xs text-fite-text-secondary">· {{ $d['student']['name'] }}</span>
-                            @endif
-                            <x-ui.badge-status :status="['not_uploaded' => 'draf', 'pending_review' => 'menunggu', 'approved' => 'disetujui', 'revision_needed' => 'perlu_perbaikan'][$d['status']] ?? 'draf'">{{ $d['status_label'] }}</x-ui.badge-status>
-                            @unless ($d['is_required']) <span class="text-xs text-fite-text-secondary">(opsional)</span> @endunless
-                        </div>
+        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card">
+            <div class="flex flex-wrap items-start justify-between gap-3 p-5 pb-4">
+                <div class="min-w-0">
+                    <h3 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
+                    <p class="mt-1 text-xs text-fite-text-secondary">{{ count($items) }} dokumen · {{ $wajib->count() }} wajib · {{ $wajibOk }} wajib sudah disetujui</p>
+                    @if ($window)
                         <p class="mt-1 text-xs text-fite-text-secondary">
-                            {{ strtoupper(implode(', ', $d['allowed_formats'])) }} · maks. {{ $d['max_size_mb'] }} MB
-                            @if ($d['turnitin_limit'] !== null || $d['genai_limit'] !== null)
-                                · batas Turnitin {{ $d['turnitin_limit'] ?? '-' }}%, GenAI {{ $d['genai_limit'] ?? '-' }}%
-                            @endif
+                            {{ $window['name'] }}: {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_close_at']) }}
+                            @if ($window['extra_open_at']) · tambahan {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_close_at']) }} @endif
                         </p>
-                        @if ($d['last_review'] && $d['last_review']['comment'])
-                            <p class="mt-2 text-sm"><span class="font-medium">Catatan pembimbing:</span> {{ $d['last_review']['comment'] }}</p>
-                        @endif
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
-                            @if ($d['file'])
-                                <span class="text-xs text-fite-primary">{{ $d['file']['original_name'] }}</span>
-                                <livewire:modul1-files::file-link :file-id="$d['file']['id']" label="Lihat" :preview="true" wire:key="pv-{{ $d['file']['id'] }}" />
-                            @endif
-                            @if ($d['status'] !== 'not_uploaded')
-                                <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.documents.show', [$group->id, $d['id']]) }}">Detail & review</x-ui.button>
-                            @endif
-                        </div>
-                        @if ($canUpload && $mine && $d['status'] !== 'approved')
-                            @php($rid = $d['required_document_id'])
-                            <div class="mt-3 space-y-2 border-t border-fite-border pt-3">
-                                {{-- Dokumen yang diisi dari formulir resmi (mis. "Lembar Bimbingan"): tautan unduh templatenya. --}}
-                                @if (str_contains(mb_strtolower($d['name']), 'bimbingan'))
-                                    <x-modul1.unduh-template jenis="lembar_bimbingan" :group-id="$group->id" />
-                                @endif
-                                <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                    <x-ui.unggah-berkas model="uploads.{{ $rid }}" :id="'unggah-dok-'.$rid" ringkas
-                                        :accept="collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',')" :maks-mb="$d['max_size_mb']" />
-                                    <x-ui.button wire:click="unggah({{ $rid }})" wire:loading.attr="disabled" wire:target="unggah({{ $rid }}),uploads.{{ $rid }}"
-                                        x-bind:disabled="! $wire.$get('uploads.{{ $rid }}')" class="sm:self-center">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
-                                </div>
-                            </div>
-                        @endif
-                    </section>
-                @endforeach
+                    @endif
+                </div>
+                @if ($window)
+                    <x-ui.badge-status status="x" :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Jendela unggah terbuka' : 'Jendela unggah ditutup' }}</x-ui.badge-status>
+                @endif
             </div>
-        @endif
+
+            @if ($items === [])
+                <div class="border-t border-fite-border p-6">
+                    <x-ui.empty-state title="Belum ada dokumen wajib" description="Koordinator TA belum menetapkan dokumen wajib untuk kegiatan ini." />
+                </div>
+            @else
+                <div class="overflow-x-auto border-t border-fite-border" tabindex="0" role="region" aria-label="Tabel dokumen, dapat digeser ke samping">
+                    <table class="w-full min-w-[860px] text-sm">
+                        <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
+                            <tr>
+                                <th class="px-5 py-3 font-medium">Dokumen</th>
+                                <th class="px-5 py-3 font-medium">Lingkup</th>
+                                <th class="px-5 py-3 font-medium">Berkas</th>
+                                <th class="px-5 py-3 font-medium">Status</th>
+                                <th class="px-5 py-3 font-medium"><span class="sr-only">Aksi</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($items as $d)
+                                @php
+                                    $mine = $d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId;
+                                    $rid = $d['required_document_id'];
+                                @endphp
+                                <tr wire:key="doc-{{ $d['id'] }}" class="border-t border-fite-border align-top">
+                                    <td class="px-5 py-4">
+                                        <p class="font-medium text-fite-text">
+                                            {{ $d['name'] }}@if ($d['is_required'])<span class="text-fite-danger" aria-label="wajib"> *</span>@else <span class="text-xs font-normal text-fite-text-secondary">(opsional)</span>@endif
+                                        </p>
+                                        <p class="mt-0.5 text-xs text-fite-text-secondary">
+                                            {{ strtoupper(implode(', ', $d['allowed_formats'])) }} · maks {{ $d['max_size_mb'] }} MB
+                                            @if ($d['turnitin_limit'] !== null) · Turnitin ≤ {{ $d['turnitin_limit'] }}% @endif
+                                            @if ($d['genai_limit'] !== null) · GenAI ≤ {{ $d['genai_limit'] }}% @endif
+                                        </p>
+                                    </td>
+                                    <td class="px-5 py-4 text-[13px]">
+                                        {{ $d['scope'] === 'per_group' ? 'Per kelompok' : 'Per mahasiswa' }}
+                                        @if ($d['student'])<div class="text-xs text-fite-text-secondary">{{ $d['student']['name'] }}</div>@endif
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        @if ($d['file'])
+                                            <p class="break-all text-[13px] text-fite-text">{{ $d['file']['original_name'] }}</p>
+                                            @if ($d['updated_at'])<p class="text-xs text-fite-text-secondary">{{ \App\Shared\Support\TanggalWib::singkat($d['updated_at']) }}</p>@endif
+                                            <div class="mt-1"><livewire:modul1-files::file-link :file-id="$d['file']['id']" label="Pratinjau" :preview="true" wire:key="pv-{{ $d['file']['id'] }}" /></div>
+                                        @else
+                                            <span class="text-[13px] text-fite-text-secondary">Belum ada berkas</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <x-ui.badge-status status="x" dot :tone="$nadaStatus[$d['status']] ?? 'neutral'">{{ $d['status_label'] }}</x-ui.badge-status>
+                                        @if ($d['last_review'] && $d['last_review']['comment'])
+                                            <p class="mt-1.5 max-w-[240px] text-xs text-fite-text-secondary">{{ $d['last_review']['reviewer']['name'] ?? 'Pembimbing' }}: {{ $d['last_review']['comment'] }}</p>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-4 text-end">
+                                        <div class="flex flex-col items-end gap-2">
+                                            @if ($canReview && $d['status'] === 'pending_review')
+                                                <x-ui.button size="sm" href="{{ route('m1.groups.documents.show', [$group->id, $d['id']]) }}" wire:navigate>Tinjau</x-ui.button>
+                                            @elseif ($d['status'] !== 'not_uploaded')
+                                                <x-ui.button size="sm" variant="ghost" href="{{ route('m1.groups.documents.show', [$group->id, $d['id']]) }}" wire:navigate>Detail</x-ui.button>
+                                            @endif
+                                            @if ($canUpload && $mine && $d['status'] !== 'approved')
+                                                <div class="w-64 space-y-2 text-start">
+                                                    {{-- Dokumen yang diisi dari formulir resmi (mis. "Lembar Bimbingan"): tautan unduh templatenya. --}}
+                                                    @if (str_contains(mb_strtolower($d['name']), 'bimbingan'))
+                                                        <x-modul1.unduh-template jenis="lembar_bimbingan" :group-id="$group->id" />
+                                                    @endif
+                                                    <x-ui.unggah-berkas model="uploads.{{ $rid }}" :id="'unggah-dok-'.$rid" ringkas
+                                                        :accept="collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',')" :maks-mb="$d['max_size_mb']" />
+                                                    <x-ui.button size="sm" class="w-full justify-center" wire:click="unggah({{ $rid }})" wire:loading.attr="disabled" wire:target="unggah({{ $rid }}),uploads.{{ $rid }}"
+                                                        x-bind:disabled="! $wire.$get('uploads.{{ $rid }}')">{{ $d['file'] ? 'Unggah ulang' : 'Unggah' }}</x-ui.button>
+                                                </div>
+                                            @endif
+                                            @if (! ($canReview && $d['status'] === 'pending_review') && $d['status'] === 'not_uploaded' && ! ($canUpload && $mine))
+                                                <span class="text-fite-text-secondary">—</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     @endif
 </div>

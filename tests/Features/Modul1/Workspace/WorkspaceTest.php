@@ -202,20 +202,29 @@ describe('GET /me/group dan halaman web', function () {
 
         $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()
             ->assertSee('Kelompok TA · TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
-            ->assertSee('Terbuka setelah pembimbing dipublikasikan Koordinator.');
+            ->assertSee('Aktif setelah pembimbing dipublikasikan');
         $this->actingAs($this->koor)->get("/kelompok/{$this->group}")->assertOk();
         $this->actingAs($this->mhs[2])->get("/kelompok/{$this->group}")->assertForbidden();
         $this->actingAs($this->baaf)->get("/kelompok/{$this->group}")->assertForbidden();
     });
 
-    it('fitur ruang kelompok tampil sebagai panel lipat (panah bawah/atas); template diunduh dari baris Template form (9 Des 2026)', function () {
+    it('ruang kelompok memakai tab HTML v6; sebelum pembimbing terbit tab tahap c terkunci dan Ringkasan menampilkan tahap ruang (11 Des 2026)', function () {
         approveTitle($this);
 
         $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
-        expect($html)->toContain('Fitur ruang kelompok')
-            ->toContain('aria-controls="panel-fitur-ruang"')
-            ->toContain('x-collapse')
-            ->toContain("ruang-fitur-{$this->group}");
+        expect($html)->toContain('Ringkasan')->toContain('Usulan Judul')->toContain('Bimbingan &amp; MoM')
+            ->toContain('Dokumen')->toContain('Pengajuan Perubahan')
+            ->toContain('aria-disabled="true"')
+            ->toContain('Tahap b · Judul diajukan')
+            ->toContain('Anggota (');
+    });
+
+    it('tab Pengajuan Perubahan (/kelompok/{group}/perubahan): anggota dan Koordinator boleh, lainnya 403', function () {
+        $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/perubahan")->assertOk()
+            ->assertSee('Pengajuan Perubahan')->assertSee('Belum ada pengajuan perubahan');
+        $this->actingAs($this->koor)->get("/kelompok/{$this->group}/perubahan")->assertOk();
+        $this->actingAs($this->mhs[2])->get("/kelompok/{$this->group}/perubahan")->assertForbidden();
+        $this->actingAs($this->baaf)->get("/kelompok/{$this->group}/perubahan")->assertForbidden();
     });
 
     it('/kelompok-saya: mahasiswa diarahkan ke ruangnya; belum berkelompok tampil keadaan kosong; dosen 403', function () {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Dimuat Modul1ServiceProvider dengan stack WEB dan prefiks nama m1. (Route API §7, halaman web M03).
 // /kelompok/{group} (ruang kelompok) milik fitur Workspace.
 
+use App\Modules\Modul1\Features\Grouping\Http\Controllers\GroupChangePageController;
 use App\Modules\Modul1\Features\Grouping\Http\Controllers\LecturerGroupsController;
 use App\Modules\Modul1\Features\Grouping\Models\Group;
 use Illuminate\Support\Facades\Route;
@@ -26,3 +27,6 @@ Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('pen
 
 // Pengajuan perubahan kelompok (FR-M03-09): keputusan Koordinator. Menggantikan prototipe m1.perubahan.index.
 Route::middleware(['auth', 'role:koordinator'])->group(fn () => Route::view('pengajuan-perubahan', 'modul1-grouping::pages.change-requests')->name('perubahan.index'));
+
+// Ruang kelompok · tab Pengajuan Perubahan (HTML v6 R-09): anggota/pembimbing mengajukan, riwayat per kelompok.
+Route::middleware('auth')->get('kelompok/{group}/perubahan', GroupChangePageController::class)->whereNumber('group')->name('groups.changes');

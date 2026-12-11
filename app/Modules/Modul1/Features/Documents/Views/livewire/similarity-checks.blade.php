@@ -1,12 +1,14 @@
 <div class="space-y-6">
-    <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-        <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
-    </a>
+    @unless ($tertanam)
+        <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
+            <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
+        </a>
 
-    <div>
-        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Similarity (Turnitin & GenAI)</h2>
-        <p class="mt-1 text-[13px] text-fite-text-secondary">Hasil cek similarity per dokumen beserta buktinya. Hasil di atas batas tetap tersimpan dengan peringatan; Koordinator TA memvalidasi.</p>
-    </div>
+        <div>
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Similarity (Turnitin & GenAI)</h2>
+            <p class="mt-1 text-[13px] text-fite-text-secondary">Hasil cek similarity per dokumen beserta buktinya. Hasil di atas batas tetap tersimpan dengan peringatan; Koordinator TA memvalidasi.</p>
+        </div>
+    @endunless
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>

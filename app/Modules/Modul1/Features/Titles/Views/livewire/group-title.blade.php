@@ -76,44 +76,91 @@
         </section>
     @endif
 
-    <x-ui.table
-        :headers="['Judul', 'Bidang', 'Proposal', 'Status', 'Dosen', 'Catatan']"
-        :empty="$history->isEmpty()"
-        empty-title="Belum ada usulan judul"
-        empty-description="Anggota kelompok dapat mengajukan usulan judul."
-    >
-        @foreach ($history as $p)
-            <tr wire:key="proposal-{{ $p->id }}">
-                <td class="min-w-56">
-                    <div class="font-medium">{{ $p->title }}</div>
-                    <div class="text-fite-text-secondary">Diajukan {{ $p->submitter?->name }} · {{ \App\Shared\Support\TanggalWib::singkat($p->submitted_at) }}</div>
-                    @if ($p->topic)<div class="text-xs text-fite-primary">Topik dosen: {{ $p->topic->title }} · {{ $p->topic->lecturer?->name }}</div>@endif
-                </td>
-                <td>{{ $p->field }}</td>
-                <td class="whitespace-nowrap">
+    {{-- Usulan aktif + riwayatnya (HTML v6 TabUsulan · PropLog), lalu usulan sebelumnya yang ditolak. --}}
+    <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+        @if ($history->isEmpty())
+            <x-ui.empty-state title="Belum ada usulan judul" description="Anggota kelompok dapat mengajukan usulan judul." />
+        @else
+            @php
+                $p = $history->first();
+                $sebelumnya = $history->slice(1);
+                $W = fn ($d) => \App\Shared\Support\TanggalWib::singkat($d);
+                $riwayat = array_values(array_filter([
+                    $group->supervisorsPublished && $p->status->value === 'approved'
+                        ? ['Koordinator TA', 'Memublikasikan pemetaan kelompok–judul–pembimbing. Ruang kelompok tahap c aktif.', null] : null,
+                    $p->validated_at
+                        ? [$p->validator?->name ?? 'Koordinator TA', 'Memvalidasi pilihan dosen.'.($p->validation_note ? ' Catatan: '.$p->validation_note : ''), $p->validated_at] : null,
+                    $p->selected_at && $p->status->value !== 'rejected'
+                        ? [$p->selector?->name ?? 'Dosen', 'Mengambil usulan sebagai bimbingan berdasarkan judul dan bidang.', $p->selected_at] : null,
+                    $p->status->value === 'rejected'
+                        ? [$p->selector?->name ?? 'Dosen', 'Menolak usulan.'.($p->rejection_reason ? ' Alasan: '.$p->rejection_reason : ''), $p->selected_at] : null,
+                    [$p->submitter?->name ?? 'Anggota', 'Mengajukan usulan judul atas nama '.$group->name.'.', $p->submitted_at],
+                ]));
+            @endphp
+            <article wire:key="proposal-{{ $p->id }}" class="rounded-lg border border-fite-border p-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <p class="font-medium text-fite-text">{{ $p->title }}</p>
+                    <x-ui.badge-status :status="$p->status->badge()" dot>{{ $p->status->label() }}</x-ui.badge-status>
+                </div>
+                <p class="mt-1 text-xs text-fite-text-secondary">{{ $p->field }} · Diajukan oleh {{ $p->submitter?->name }} · {{ $W($p->submitted_at) }}</p>
+                @if ($p->topic)
+                    <p class="mt-2"><span class="rounded-full bg-fite-nav-active px-2.5 py-0.5 text-xs font-medium text-fite-primary">Topik dosen: {{ $p->topic->title }} · {{ $p->topic->lecturer?->name }}</span></p>
+                @endif
+                @if ($p->description)
+                    <p class="mt-2 text-sm text-fite-text">{{ $p->description }}</p>
+                @endif
+                <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
                     @if ($p->short_proposal_file_id)
-                        <livewire:modul1-files::file-link :file-id="$p->short_proposal_file_id" variant="tautan" :preview="true" :key="'prop-file-'.$p->id" />
-                    @else
-                        <span class="text-fite-text-secondary">—</span>
+                        <span class="flex items-center gap-2"><span class="text-fite-text-secondary">Proposal:</span>
+                            <livewire:modul1-files::file-link :file-id="$p->short_proposal_file_id" variant="tautan" :preview="true" :key="'prop-file-'.$p->id" /></span>
                     @endif
-                </td>
-                <td><x-ui.badge-status :status="$p->status->badge()">{{ $p->status->label() }}</x-ui.badge-status></td>
-                {{-- Revisi 9 Des 2026: nama dosen selalu tampil bagi mahasiswa --}}
-                <td class="min-w-44">
-                    @if ($p->selector)
-                        <p class="font-medium text-fite-text">{{ $p->selector->name }}</p>
-                        <p class="text-xs text-fite-text-secondary">{{ $p->status->value === 'approved' ? 'Pembimbing Utama' : 'Dosen yang mengambil usulan' }}</p>
-                    @elseif ($p->topic?->lecturer)
-                        <p class="font-medium text-fite-text">{{ $p->topic->lecturer->name }}</p>
-                        <p class="text-xs text-fite-text-secondary">Pemilik topik · belum mengambil</p>
-                    @else
-                        <p class="text-fite-text-secondary">Belum ada dosen yang mengambil</p>
-                    @endif
-                </td>
-                <td class="text-fite-text-secondary">{{ $p->rejection_reason ?? $p->validation_note ?? '—' }}</td>
-            </tr>
-        @endforeach
-    </x-ui.table>
+                    <span><span class="text-fite-text-secondary">Dosen:</span>
+                        @if ($p->selector)
+                            <span class="font-medium text-fite-text">{{ $p->selector->name }}</span> <span class="text-fite-text-secondary">({{ $p->status->value === 'approved' ? 'Pembimbing Utama' : 'Dosen yang mengambil usulan' }})</span>
+                        @elseif ($p->topic?->lecturer)
+                            <span class="font-medium text-fite-text">{{ $p->topic->lecturer->name }}</span> <span class="text-fite-text-secondary">(Pemilik topik · belum mengambil)</span>
+                        @else
+                            <span class="text-fite-text-secondary">belum ada dosen yang mengambil</span>
+                        @endif
+                    </span>
+                </div>
+                @if ($p->status->value === 'selected')
+                    <p class="mt-2 text-xs text-fite-text-secondary">Belum menjadi pembimbing resmi sampai divalidasi Koordinator TA.</p>
+                @elseif ($p->status->value === 'approved' && ! $group->supervisorsPublished)
+                    <p class="mt-2 text-xs text-fite-text-secondary">Disetujui Koordinator TA · menunggu publikasi pemetaan.</p>
+                @endif
+            </article>
+
+            <h3 class="mt-6 text-sm font-semibold text-fite-text">Riwayat usulan {{ $group->name }}</h3>
+            <ol class="mt-3">
+                @foreach ($riwayat as $i => [$siapa, $apa, $kapan])
+                    <li class="relative grid grid-cols-[16px_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
+                        @unless ($loop->last)<span class="absolute left-[7px] top-5 bottom-0 w-0.5 bg-fite-border" aria-hidden="true"></span>@endunless
+                        <span @class(['mt-1 size-4 rounded-full border-2', 'border-fite-primary bg-fite-primary' => $i === 0, 'border-fite-muted bg-white' => $i > 0]) aria-hidden="true"></span>
+                        <div class="text-[13px]">
+                            <p><span class="font-semibold text-fite-text">{{ $siapa }}</span> · {{ $apa }}</p>
+                            @if ($kapan)<p class="text-xs text-fite-text-secondary">{{ $W($kapan) }}</p>@endif
+                        </div>
+                    </li>
+                @endforeach
+            </ol>
+
+            @if ($sebelumnya->isNotEmpty())
+                <h3 class="mt-6 text-sm font-semibold text-fite-text">Usulan sebelumnya</h3>
+                <ul class="mt-2 divide-y divide-fite-border">
+                    @foreach ($sebelumnya as $q)
+                        <li wire:key="proposal-{{ $q->id }}" class="flex flex-wrap items-start justify-between gap-2 py-2.5 text-[13px]">
+                            <div>
+                                <p class="font-medium text-fite-text">{{ $q->title }}</p>
+                                <p class="text-xs text-fite-text-secondary">Diajukan {{ $q->submitter?->name }} · {{ $W($q->submitted_at) }}{{ $q->rejection_reason ? ' · Alasan: '.$q->rejection_reason : '' }}</p>
+                            </div>
+                            <x-ui.badge-status :status="$q->status->badge()">{{ $q->status->label() }}</x-ui.badge-status>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        @endif
+    </section>
 
     @if ($canRequestChange || $changes->isNotEmpty())
         <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">

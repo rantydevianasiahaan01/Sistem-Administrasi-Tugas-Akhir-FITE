@@ -89,6 +89,7 @@ final class GroupDocuments extends Component
             'items' => $items,
             'window' => $window,
             'canUpload' => $access->isMember($group->id, $user->id) && $group->supervisorsPublished,
+            'canReview' => $access->isSupervisor($group->id, $user->id) && $group->supervisorsPublished,
             'userId' => $user->id,
         ]);
     }

@@ -20,37 +20,59 @@
         @if (! $group->supervisorsPublished)
             <x-ui.empty-state icon="lock-closed" title="Bimbingan belum aktif" description="Aktif setelah Koordinator TA memublikasikan pembimbing kelompok (tahap c)." />
         @else
-            {{-- Progres bimbingan valid (FR-M04-05) --}}
-            <section class="mb-8 rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
-                <h2 class="text-lg font-semibold text-fite-text">Progres bimbingan valid</h2>
-                <p class="mt-1 text-xs text-fite-text-secondary">Valid = MoM disetujui Pembimbing Utama (tidak dibatalkan Koordinator) dan anggota tercatat hadir.</p>
-                <div class="mt-4 grid gap-4 md:grid-cols-3">
-                    @foreach ($progres as $p)
-                        @php($ok = $p['valid_count'] >= $p['minimum'])
-                        <div>
-                            <div class="flex justify-between text-[13px]">
-                                <span class="font-medium text-fite-text">{{ $p['name'] }}</span>
-                                <span @class(['font-medium text-[#166534]' => $ok, 'text-fite-text' => ! $ok])>{{ $p['valid_count'] }} dari {{ $p['minimum'] }}</span>
-                            </div>
-                            <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]">
-                                <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $ok, 'bg-fite-primary' => ! $ok]) style="width: {{ min(100, $p['minimum'] > 0 ? $p['valid_count'] / $p['minimum'] * 100 : 100) }}%"></div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-
+            {{-- Progres bimbingan valid tampil di tab Ringkasan (HTML v6). --}}
             {{-- ===== Jadwal bimbingan (FR-M04-01) ===== --}}
             <section>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-semibold text-fite-text">Jadwal bimbingan</h2>
+                        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Jadwal bimbingan</h2>
                         <p class="text-[13px] text-fite-text-secondary">Ajukan jadwal ke pembimbing. MoM hanya dapat dibuat untuk sesi yang sudah dikonfirmasi (BR-18).</p>
                     </div>
                     @if ($isMhs)
                         <x-ui.button x-on:click="$dispatch('buka-modal', 'ajukan-jadwal')" icon="plus">Ajukan jadwal</x-ui.button>
                     @endif
                 </div>
+                @if ($actor->isSupervisor())
+                    {{-- HTML v6 TabJadwal (dosen): permintaan masuk dan jadwal terkonfirmasi mendatang di atas tabel semua jadwal. --}}
+                    @php
+                        $masuk = collect($jadwal)->filter(fn ($s) => $s->status === 'pending' && $s->lecturer_id === $actor->userId);
+                        $mendatang = collect($jadwal)->filter(fn ($s) => $s->status === 'confirmed' && $s->scheduled_at->gte($sekarang))->sortBy('scheduled_at');
+                    @endphp
+                    <div class="mt-4 rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
+                        <h3 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Permintaan bimbingan masuk</h3>
+                        <p class="mt-1 text-xs text-fite-text-secondary">Jadwal bimbingan dari kelompok yang menunggu konfirmasi Anda sebagai {{ $actor->isPrimary() ? 'Pembimbing 1' : 'Pembimbing 2' }}.</p>
+                        <div class="mt-4 space-y-3">
+                            @forelse ($masuk as $s)
+                                <div class="flex flex-col justify-between gap-3 rounded-lg border border-fite-border p-4 md:flex-row md:items-center" wire:key="masuk-{{ $s->id }}">
+                                    <div class="text-[13px]">
+                                        <p class="font-semibold text-fite-text">{{ TanggalWib::singkat($s->scheduled_at) }} · {{ $s->agenda }}</p>
+                                        <p class="mt-0.5 break-all text-xs text-fite-text-secondary">{{ $s->mode === 'online' ? 'Daring' : 'Luring' }} · {{ $s->location_or_link }} · diajukan {{ $label($s->requested_by) }}</p>
+                                    </div>
+                                    <div class="flex shrink-0 flex-wrap gap-2">
+                                        <x-ui.button size="sm" wire:loading.attr="disabled" wire:target="konfirmasi" wire:click="konfirmasi({{ $s->id }})">Konfirmasi</x-ui.button>
+                                        <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'usul-jadwal')">Usulkan waktu lain</x-ui.button>
+                                        <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="bukaTanggapan" wire:click="bukaTanggapan({{ $s->id }}, 'tolak-jadwal')">Tolak</x-ui.button>
+                                    </div>
+                                </div>
+                            @empty
+                                <p class="rounded-lg border border-dashed border-fite-border p-4 text-center text-[13px] text-fite-text-secondary">Tidak ada permintaan bimbingan yang menunggu konfirmasi.</p>
+                            @endforelse
+                        </div>
+
+                        @if ($mendatang->isNotEmpty())
+                            <h4 class="mt-6 text-sm font-semibold text-fite-text">Jadwal terkonfirmasi mendatang</h4>
+                            <div class="mt-3 space-y-2">
+                                @foreach ($mendatang as $s)
+                                    <div class="rounded-lg border border-fite-border px-4 py-3 text-[13px]" wire:key="mendatang-{{ $s->id }}">
+                                        <p class="font-semibold text-fite-text">{{ TanggalWib::singkat($s->scheduled_at) }} · {{ $s->agenda }}</p>
+                                        <p class="mt-0.5 break-all text-xs text-fite-text-secondary">{{ $s->mode === 'online' ? 'Daring' : 'Luring' }} · {{ $s->location_or_link }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                    <h3 class="mt-8 text-sm font-semibold text-fite-text">Semua jadwal bimbingan</h3>
+                @endif
                 <div class="mt-4 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel data, dapat digeser ke samping">
                     <table class="w-full min-w-[860px] text-sm">
                         <thead class="bg-[#F8FAFC] text-left text-xs text-fite-text-secondary">
@@ -66,6 +88,9 @@
                                     <td class="p-4">{{ $label($s->lecturer_id) }}<div class="text-xs text-fite-text-secondary">{{ $peran($s->lecturer_id) }}</div></td>
                                     <td class="p-4">
                                         @include('modul1-guidance::partials.status', ['s' => $s->status === 'pending' ? 'sched_pending' : $s->status])
+                                        @if ($s->status === 'confirmed')
+                                            <div class="mt-1 max-w-[220px] text-xs text-fite-text-secondary">oleh {{ $label($s->lecturer_id) }}@if ($s->confirmed_at)<br>{{ TanggalWib::singkat($s->confirmed_at) }}@endif @if ($punyaMom)<br>MoM sudah diunggah @endif</div>
+                                        @endif
                                         @if ($s->reject_reason)<div class="mt-1 text-xs text-fite-text-secondary">Alasan: {{ $s->reject_reason }}</div>@endif
                                         @if ($s->status === 'rescheduled' && $s->proposed_at)<div class="mt-1 text-xs text-fite-text-secondary">Usulan: {{ TanggalWib::singkat($s->proposed_at) }}</div>@endif
                                     </td>
@@ -99,7 +124,7 @@
             {{-- ===== MoM (FR-M04-02..04) ===== --}}
             <section class="mt-10 border-t border-fite-border pt-8">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-lg font-semibold text-fite-text">MoM (notulen sesi)</h2>
+                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">MoM (notulen sesi)</h2>
                     @if ($isMhs)
                         <x-ui.button wire:loading.attr="disabled" wire:target="bukaMom" wire:click="bukaMom" icon="arrow-up-tray" :disabled="count($sesiTanpaMom) === 0"
                             title="{{ count($sesiTanpaMom) === 0 ? 'Belum ada sesi terkonfirmasi tanpa MoM' : '' }}">Unggah MoM</x-ui.button>
@@ -128,7 +153,7 @@
                             <div class="flex flex-wrap justify-between gap-3">
                                 <div>
                                     <p class="font-semibold text-fite-text">MoM {{ $m->code() }} <span class="text-xs font-normal text-fite-text-secondary">· minggu ke-{{ $m->week_number }}, bimbingan ke-{{ $m->sequence_number }}</span></p>
-                                    <p class="mt-0.5 text-xs text-fite-text-secondary">{{ TanggalWib::pendek($m->meeting_date) }} · {{ str_replace(':', '.', substr((string) $m->start_time, 0, 5)) }}–{{ str_replace(':', '.', substr((string) $m->end_time, 0, 5)) }} · {{ $m->place_mode }} · diunggah {{ $label($m->submitted_by) }}</p>
+                                    <p class="mt-0.5 text-xs text-fite-text-secondary">{{ TanggalWib::pendek($m->meeting_date) }} · {{ str_replace(':', '.', substr((string) $m->start_time, 0, 5)) }}–{{ str_replace(':', '.', substr((string) $m->end_time, 0, 5)) }} · {{ ['offline' => 'Luring', 'online' => 'Daring'][$m->place_mode] ?? $m->place_mode }} · diunggah {{ $label($m->submitted_by) }}</p>
                                 </div>
                                 <div class="flex items-center gap-2">
                                     @include('modul1-guidance::partials.status', ['s' => $m->status])
