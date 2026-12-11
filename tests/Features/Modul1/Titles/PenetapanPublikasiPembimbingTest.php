@@ -53,13 +53,13 @@ it('menampilkan tab berangka (tanpa kotak 5 langkah) dan tab Perlu validasi deng
         ->assertSee('Penetapan &amp; Publikasi Pembimbing', false)
         ->assertDontSee('Validasi pembimbing')->assertDontSee('Dosen memilih usulan') // kotak alur 5 langkah dihapus (9 Des 2026)
         ->assertSee('Perlu validasi')->assertSee('Deteksi Hama Daun Kopi')->assertSee($this->d1->name)
-        ->assertSee('beban 0')
-        ->assertSee('Siap dipublikasikan')->assertSee('Sudah dipublikasikan')->assertSee('Menunggu dosen');
+        ->assertSee('Beban 0')
+        ->assertSee('Siap dipublikasikan')->assertSee('Sudah dipublikasikan')->assertSee('Menunggu tanggapan dosen');
 
     $this->actingAs($this->koor);
     Livewire::test(SupervisorValidations::class)->assertSet('tab', 'validasi')
-        ->set('tab', 'publikasi')->assertSee('Kelompok muncul di sini setelah pembimbingnya disetujui pada langkah A.')
-        ->set('tab', 'menunggu')->assertSee('Tidak ada usulan yang menunggu dosen.');
+        ->set('tab', 'publikasi')->assertSee('Tidak ada yang menunggu publikasi.')
+        ->set('tab', 'menunggu')->assertSee('Tidak ada usulan.');
 });
 
 it('setujui memindahkan kelompok ke B; tolak wajib catatan dan mengembalikan usulan ke dosen lain', function () {
@@ -71,7 +71,7 @@ it('setujui memindahkan kelompok ke B; tolak wajib catatan dan mengembalikan usu
         ->assertSee('TAIF-1: '.$this->d1->name.' ditetapkan sebagai Pembimbing 1.')
         ->set('tab', 'publikasi')
         ->assertSeeInOrder(['Siap dipublikasikan', 'TAIF-1', 'Deteksi Hama Daun Kopi', $this->d1->name, $this->d2->name])
-        ->assertDontSee('Belum ada Pembimbing 1')
+        ->assertDontSee('Belum ada Pembimbing Utama')
         ->set('tab', 'validasi')
         ->call('reject', $this->p2)->assertHasErrors('note')
         ->set('note', 'Bidang dosen tidak sesuai topik.')

@@ -38,7 +38,7 @@ final class LecturerProposals extends Component
         $proposal = $this->authorized($id);
         try {
             $proposals->claim($proposal, auth()->user());
-            $this->notice = "Usulan \"{$proposal->title}\" Anda ambil. Menunggu validasi Koordinator.";
+            $this->notice = "Usulan \"{$proposal->title}\" Anda setujui. Menunggu validasi Koordinator TA.";
         } catch (RuleViolationException $e) {
             $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
         }

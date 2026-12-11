@@ -152,6 +152,7 @@ final class GroupTitle extends Component
             'group' => $group,
             'history' => $history,
             'hasActive' => $hasActive,
+            'isMember' => $isMember, // mahasiswa anggota: nama dosen pemilik topik disembunyikan
             'canSubmit' => $canSubmit,
             'changes' => $changes->forGroup($group->id),
             'canRequestChange' => $isMember && $group->currentTitle !== null && $group->supervisorsPublished,

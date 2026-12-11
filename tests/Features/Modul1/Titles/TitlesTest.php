@@ -338,7 +338,7 @@ describe('halaman Livewire', function () {
             ->assertSee('Sistem Deteksi Penyakit Daun Kopi')
             ->assertSee(app(GroupAccessGate::class)->summary($this->group)->officialCode)
             ->call('claim', $id)
-            ->assertSet('notice', 'Usulan "Sistem Deteksi Penyakit Daun Kopi" Anda ambil. Menunggu validasi Koordinator.')
+            ->assertSet('notice', 'Usulan "Sistem Deteksi Penyakit Daun Kopi" Anda setujui. Menunggu validasi Koordinator TA.')
             ->assertSee('Menunggu validasi Koordinator');
 
         $this->actingAs($this->koor);

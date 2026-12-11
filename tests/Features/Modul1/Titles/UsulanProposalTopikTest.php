@@ -134,7 +134,7 @@ it('lewat UI: mahasiswa mengambil topik + unggah proposal; dosen lain tidak meli
         ->assertSee('Chatbot Layanan Akademik')
         ->call('useTopic', $this->topic->id)
         ->assertSet('topicId', $this->topic->id)->assertSet('title', 'Chatbot Layanan Akademik')
-        ->assertSee('Topik diambil')
+        ->assertSee('Topik yang dipilih')->assertDontSee($this->d1->name)
         ->call('submit')->assertHasErrors(['proposal'])
         ->set('proposal', proposalPdf())
         ->call('submit')->assertHasNoErrors()
@@ -148,15 +148,16 @@ it('lewat UI: mahasiswa mengambil topik + unggah proposal; dosen lain tidak meli
         ->assertSee('Mengambil topik Anda')->assertDontSee($this->mhs[0]->name);
 });
 
-it('mahasiswa melihat nama dosen pada usulan judulnya: pemilik topik sebelum diambil, dosen pengambil setelahnya (revisi 9 Des 2026)', function () {
+it('nama dosen pemilik topik disembunyikan dari mahasiswa sebelum diambil; dosen pengambil tampil setelahnya (revisi 12 Des 2026)', function () {
+    $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/judul")->assertOk()->assertSee($this->topic->title)->assertDontSee($this->d1->name);
     Sanctum::actingAs($this->mhs[0], ['modul1:*']);
     $id = $this->postJson("/api/v1/groups/{$this->group}/title-proposals", usulanBody(['topic_id' => $this->topic->id]))->assertCreated()->json('data.id');
 
     $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/judul")->assertOk()
-        ->assertSee($this->d1->name)->assertSee('Pemilik topik · belum mengambil');
+        ->assertDontSee($this->d1->name)->assertSee('Dari topik dosen')->assertSee('Menunggu tanggapan dosen');
 
     Sanctum::actingAs($this->d1, ['modul1:*']);
     $this->postJson("/api/v1/title-proposals/{$id}/claim")->assertOk();
     $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}/judul")->assertOk()
-        ->assertSee($this->d1->name)->assertSee('Dosen yang mengambil usulan');
+        ->assertSee($this->d1->name)->assertSee('Calon pembimbing');
 });
