@@ -22,29 +22,30 @@
                 $mingguIni = $allWeeks[0] ?? null;
                 $hari = WeeklyReportService::DAY_LABEL[$setting['day']].', '.str_replace(':', '.', $setting['time']).' WIB';
             @endphp
-            <section class="rounded-xl border border-fite-border bg-white shadow-fite-card" aria-label="Ringkasan LA mingguan">
-                <div class="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
-                    <dl class="flex flex-wrap gap-x-8 gap-y-2">
-                        @foreach ([['Ditagih', count($ditagih), 'text-fite-text'], ['Tervalidasi', $hitung['valid'], 'text-[#166534]'], ['Diproses', $hitung['proses'], 'text-[#92400E]'], ['Belum diunggah', $hitung['belum'], $hitung['belum'] > 0 ? 'text-fite-danger' : 'text-fite-text']] as [$lbl, $n, $warna])
-                            <div>
-                                <dt class="text-xs text-fite-text-secondary">{{ $lbl }}</dt>
-                                <dd class="text-xl font-semibold leading-tight {{ $warna }}">{{ $n }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
+            {{-- 12 Des 2026: ringkasan empat kolom selebar kartu, huruf lebih besar; pilihan LA di baris keterangan. --}}
+            <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-label="Ringkasan LA mingguan">
+                <dl class="grid grid-cols-2 divide-fite-divider sm:grid-cols-4 sm:divide-x">
+                    @foreach ([['Ditagih', count($ditagih), 'text-fite-heading'], ['Tervalidasi', $hitung['valid'], 'text-[#166534]'], ['Diproses', $hitung['proses'], 'text-[#92400E]'], ['Belum diunggah', $hitung['belum'], $hitung['belum'] > 0 ? 'text-fite-danger' : 'text-fite-heading']] as [$lbl, $n, $warna])
+                        <div class="px-5 py-4 sm:px-6">
+                            <dt class="text-sm text-fite-text-secondary">{{ $lbl }}</dt>
+                            <dd class="mt-1 text-[26px] font-semibold leading-none tabular-nums {{ $warna }}">{{ $n }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-fite-divider px-5 py-3 sm:px-6">
+                    <p class="text-sm text-fite-text-secondary">
+                        @if ($mulai > 1)Mulai minggu ke-{{ $mulai }} periode · @endif
+                        Tenggat setiap {{ $hari }}
+                    </p>
                     @if (count($allWeeks) > 1)
-                        <div class="w-full sm:ms-auto sm:w-60">
-                            <flux:select wire:model.live="minggu" aria-label="Tampilkan LA">
+                        <div class="w-full sm:w-60">
+                            <flux:select wire:model.live="minggu" size="sm" aria-label="Tampilkan LA">
                                 <flux:select.option value="">Semua LA</flux:select.option>
                                 @foreach ($allWeeks as $w)<flux:select.option value="{{ $w }}">{{ $svc->label($group, $w) }}</flux:select.option>@endforeach
                             </flux:select>
                         </div>
                     @endif
                 </div>
-                <p class="border-t border-fite-divider px-5 py-3 text-[13px] text-fite-text-secondary">
-                    @if ($mulai > 1)Mulai minggu ke-{{ $mulai }} periode · @endif
-                    Tenggat setiap {{ $hari }}
-                </p>
             </section>
 
             <div class="mt-4 space-y-3">
