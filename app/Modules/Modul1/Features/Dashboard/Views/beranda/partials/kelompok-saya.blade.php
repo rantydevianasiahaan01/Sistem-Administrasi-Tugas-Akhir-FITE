@@ -70,7 +70,14 @@
                 <p class="text-[13px] text-fite-text-secondary">Anggota · {{ count($kelompok['members']) }} mahasiswa</p>
                 <ul class="mt-2 divide-y divide-fite-border text-sm">
                     @foreach ($kelompok['members'] as $a)
-                        <li class="flex justify-between gap-3 py-2"><span class="font-medium text-fite-text">{{ $a['name'] }}</span><span class="tabular-nums text-fite-text-secondary">{{ $a['username'] }}</span></li>
+                        {{-- 12 Des 2026: NIM tepat di bawah nama (sebelumnya rata kanan, terlalu jauh dari nama). --}}
+                        <li class="flex items-center gap-3 py-2.5">
+                            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#E6F0FB] text-[11px] font-semibold text-fite-primary" aria-hidden="true">{{ collect(preg_split('/\s+/', trim($a['name'])))->filter()->take(2)->map(fn ($k) => mb_strtoupper(mb_substr($k, 0, 1)))->implode('') }}</span>
+                            <span class="min-w-0">
+                                <span class="block font-medium text-fite-text">{{ $a['name'] }}</span>
+                                <span class="block text-xs tabular-nums text-fite-text-secondary">NIM {{ $a['username'] }}</span>
+                            </span>
+                        </li>
                     @endforeach
                 </ul>
             </div>

@@ -42,8 +42,7 @@
     @else
         @include('modul1-dashboard::beranda.partials.sambutan', [
             'judul' => $data['name'],
-            'keterangan' => $data['role'] === 'mahasiswa' ? 'Peserta '.$periode : $data['role_label'].' · '.$periode,
-        ])
+            'keterangan' => $data['role'] === 'mahasiswa' ? 'Peserta '.$periode : $data['role_label'].' · '.$periode,        ])
     @endif
 
     {{-- Bagian khusus peran --}}
@@ -72,7 +71,5 @@
     @if ($data['role'] !== 'mahasiswa')
         @include('modul1-dashboard::beranda.partials.pengumuman', ['pengumuman' => $data['announcements'], 'tersedia' => $data['announcements_available']])
     @endif
-    @if ($data['period'])
-        @include('modul1-dashboard::beranda.partials.timeline', ['data' => $data])
-    @endif
+    {{-- Kartu Timeline Periode Aktif dihapus dari Beranda (12 Des 2026); timeline lengkap ada di menu Timeline Kegiatan. --}}
 </div>
