@@ -25,10 +25,10 @@
         <section @class(['overflow-hidden rounded-xl border border-fite-border bg-white', 'shadow-fite-card' => ! $tertanam]) aria-labelledby="judul-dokumen-wajib">
             <div class="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
                 <div class="min-w-0">
-                    <h2 id="judul-dokumen-wajib" class="text-base font-semibold text-fite-heading">
+                    <h2 id="judul-dokumen-wajib" class="text-[17px] font-semibold text-fite-heading">
                         {{ $tertanam ? 'Kelola dokumen wajib · '.($stage?->name ?? '') : ($tanpaJudul ? 'Dokumen wajib · '.$periodName : $programName.' · '.$periodName) }}
                     </h2>
-                    <p class="mt-0.5 text-[13px] text-fite-text-secondary">Perubahan langsung berlaku untuk semua kelompok periode ini.</p>
+                    <p class="mt-0.5 text-sm text-fite-text-secondary">Tanda <span class="text-fite-danger">*</span> wajib.</p>
                 </div>
                 @if ($canEdit && $stageId)
                     <x-ui.button size="sm" icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah dokumen</x-ui.button>
@@ -56,36 +56,36 @@
                         <thead>
                             <tr class="border-b border-fite-divider bg-[#F8FAFC] text-left text-[13px] font-semibold text-fite-text">
                                 <th class="px-5 py-3">Dokumen</th>
-                                <th class="px-5 py-3">Berkas</th>
+                                <th class="px-5 py-3">Format</th>
                                 <th class="px-5 py-3">Cakupan</th>
-                                <th class="px-5 py-3">Turnitin / GenAI</th>
+                                <th class="whitespace-nowrap px-5 py-3">Batas Turnitin / GenAI</th>
                                 <th class="px-5 py-3">Status</th>
                                 <th class="px-5 py-3"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-fite-divider">
                             @foreach ($documents as $d)
-                                <tr wire:key="doc-{{ $d->id }}" @class(['align-top', 'text-fite-text-secondary' => ! $d->is_active])>
-                                    <td class="px-5 py-4">
+                                <tr wire:key="doc-{{ $d->id }}" @class(['align-middle', 'text-fite-text-secondary' => ! $d->is_active])>
+                                    <td class="px-5 py-3.5">
                                         <p class="font-medium text-fite-text">{{ $d->name }}@if ($d->is_required)<span class="text-fite-danger"> *</span>@endif</p>
                                         @php
                                             $ket = array_filter([$d->is_required ? null : 'Opsional', $d->requires_coordinator_validation ? 'Divalidasi Koordinator TA' : null]);
                                         @endphp
                                         @if ($ket !== [])<p class="mt-0.5 text-[13px] text-fite-text-secondary">{{ implode(' · ', $ket) }}</p>@endif
                                     </td>
-                                    <td class="whitespace-nowrap px-5 py-4">{{ strtoupper(str_replace(',', ', ', $d->allowed_formats)) }} · {{ $d->max_size_mb }} MB</td>
-                                    <td class="whitespace-nowrap px-5 py-4">{{ $d->scope === 'per_group' ? 'Per kelompok' : 'Per mahasiswa' }}</td>
-                                    <td class="whitespace-nowrap px-5 py-4 tabular-nums">{{ $d->turnitin_limit === null && $d->genai_limit === null ? 'Tidak dicek' : $persen($d->turnitin_limit).' / '.$persen($d->genai_limit) }}</td>
-                                    <td class="px-5 py-4"><x-ui.badge-status :status="$d->is_active ? 'aktif' : 'nonaktif'" /></td>
-                                    <td class="whitespace-nowrap px-5 py-4 text-end">
+                                    <td class="whitespace-nowrap px-5 py-3.5">{{ strtoupper(str_replace(',', ', ', $d->allowed_formats)) }} · {{ $d->max_size_mb }} MB</td>
+                                    <td class="whitespace-nowrap px-5 py-3.5">{{ $d->scope === 'per_group' ? 'Per kelompok' : 'Per mahasiswa' }}</td>
+                                    <td class="whitespace-nowrap px-5 py-3.5 tabular-nums">{{ $d->turnitin_limit === null && $d->genai_limit === null ? 'Tidak dicek' : $persen($d->turnitin_limit).' / '.$persen($d->genai_limit) }}</td>
+                                    <td class="px-5 py-3.5"><x-ui.badge-status :status="$d->is_active ? 'aktif' : 'nonaktif'" /></td>
+                                    <td class="whitespace-nowrap px-5 py-3.5 text-end">
                                         @if ($canEdit)
                                             <div class="flex justify-end gap-1">
-                                                <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $d->id }})">Ubah</x-ui.button>
+                                                <x-ui.button size="sm" variant="ghost" icon="pencil-square" wire:loading.attr="disabled" wire:target="edit" wire:click="edit({{ $d->id }})">Ubah</x-ui.button>
                                                 @if ($d->is_active)
-                                                    <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})"
+                                                    <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})"
                                                         wire:confirm="Nonaktifkan {{ $d->name }}? Dokumen tidak lagi diminta dari kelompok.">Nonaktifkan</x-ui.button>
                                                 @else
-                                                    <x-ui.button size="sm" variant="secondary" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})">Aktifkan</x-ui.button>
+                                                    <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})">Aktifkan</x-ui.button>
                                                 @endif
                                                 @if ($canDelete)
                                                     <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})" wire:confirm="Hapus {{ $d->name }}?">Hapus</x-ui.button>
@@ -98,9 +98,6 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="border-t border-fite-divider px-5 py-3 text-xs text-fite-text-secondary">
-                    <span class="text-fite-danger">*</span> wajib.{{ $canEdit && ! $canDelete ? ' Periode ini sudah punya kelompok, jadi dokumen dinonaktifkan, bukan dihapus.' : '' }}
-                </p>
             @endif
         </section>
     @endif

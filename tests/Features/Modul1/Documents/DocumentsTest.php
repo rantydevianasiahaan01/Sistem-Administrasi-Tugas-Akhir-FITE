@@ -249,7 +249,7 @@ describe('Kelola dokumen wajib dari tab Dokumen (12 Des 2026)', function () {
         // Periode sudah punya kelompok: tambah dan nonaktifkan boleh, hapus tidak ditawarkan.
         $panel = ['studyProgram' => $this->if, 'period' => $this->period, 'stageId' => $this->sempro, 'tertanam' => true];
         Livewire::actingAs($this->koor)->test(RequiredDocuments::class, $panel)
-            ->assertDontSee('>Hapus<', false)->assertSee('dinonaktifkan, bukan dihapus')
+            ->assertDontSee('>Hapus<', false)->assertDontSee('dinonaktifkan, bukan dihapus')
             ->call('create')->assertDispatched('buka-modal', 'form-dokumen-wajib')
             ->set('name', 'Surat Pernyataan Orisinalitas')->set('formats', ['pdf'])->set('maxSizeMb', 5)->call('save')
             ->assertHasNoErrors()->assertDispatched('dokumen-wajib-berubah')->assertSee('Surat Pernyataan Orisinalitas')
