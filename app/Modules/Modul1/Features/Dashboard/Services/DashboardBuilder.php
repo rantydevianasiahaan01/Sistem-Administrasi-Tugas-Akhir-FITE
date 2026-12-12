@@ -219,7 +219,7 @@ final class DashboardBuilder
         $awaitingValidation = $this->titles->countByStatus($groupIds, 'selected');
         $publishedIds = array_map(fn (GroupSummary $g) => $g->id, $published);
         $momQueue = $this->guidance->coordinatorQueue($publishedIds);
-        $formsPending = array_sum(array_column($momQueue, 'forms_pending'));
+        $laWaiting = (int) array_sum(array_column($this->reports->coordinatorQueue($publishedIds), 'waiting'));
         $momWaiting = array_sum(array_column($momQueue, 'moms_waiting'));
         $docWaiting = array_sum($this->documentQueue->waitingCounts($publishedIds));
         $simWaiting = $this->documentQueue->similarityWaitingCount($publishedIds);
@@ -245,11 +245,11 @@ final class DashboardBuilder
             $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
                 $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
             $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
-            $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir bimbingan menunggu validasi." : 'Belum ada formulir yang menunggu validasi.', 'Buka Formulir', 'm1.validasi-dokumen.index', ['tab' => 'formulir']),
             $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
             ...($docWaiting > 0 ? [$act('Validasi dokumen asesmen', $docWaiting, "$docWaiting dokumen menunggu validasi.", 'Buka Dokumen', 'm1.validasi-dokumen.index', ['tab' => 'asesmen'])] : []),
             $act('Validasi Turnitin & GenAI', $simWaiting, $simWaiting > 0 ? "$simWaiting hasil Turnitin & GenAI menunggu validasi." : 'Belum ada hasil yang menunggu validasi.', 'Buka Turnitin', 'm1.validasi-dokumen.index', ['tab' => 'turnitin']),
             $act('Validasi MoM', $momWaiting, $momWaiting > 0 ? "$momWaiting MoM menunggu validasi." : 'Belum ada MoM yang menunggu validasi.', 'Buka Validasi', 'm1.validasi-mom.index'),
+            $act('Validasi LA mingguan', $laWaiting, $laWaiting > 0 ? "$laWaiting LA mingguan menunggu validasi." : 'Belum ada LA mingguan yang menunggu validasi.', 'Buka Validasi LA', 'm1.validasi-la.index'),
         ];
 
         // Ringkasan formal Beranda Koordinator (revisi 9 Des 2026): angka periode dan status bimbingan kelompok.

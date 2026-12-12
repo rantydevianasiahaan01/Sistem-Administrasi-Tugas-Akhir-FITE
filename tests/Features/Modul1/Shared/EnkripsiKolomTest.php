@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 use App\Modules\Modul1\Features\Documents\Models\DocumentReview;
 use App\Modules\Modul1\Features\Documents\Models\SimilarityCheck;
-use App\Modules\Modul1\Features\Guidance\Models\GuidanceForm;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Modules\Modul1\Features\Guidance\Models\MomFeedback;
 use App\Modules\Modul1\Features\WeeklyReports\Models\LaFeedback;
@@ -39,7 +38,6 @@ it('semua kolom terdaftar benar-benar memakai cast pada modelnya', function () {
         'mom_feedbacks' => MomFeedback::class,
         'weekly_activity_reports' => WeeklyReport::class,
         'minutes_of_meetings' => MeetingMinute::class,
-        'guidance_forms' => GuidanceForm::class,
         'document_reviews' => DocumentReview::class,
         'similarity_checks' => SimilarityCheck::class,
     ];

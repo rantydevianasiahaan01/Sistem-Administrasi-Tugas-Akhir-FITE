@@ -6,12 +6,11 @@
 @php
     $tabs = [
         'turnitin' => ['Turnitin & GenAI', $total['turnitin']],
-        'formulir' => ['Formulir bimbingan', $total['formulir']],
     ] + ($total['asesmen'] > 0 ? ['asesmen' => ['Dokumen asesmen', $total['asesmen']]] : []);
     $aktif = array_key_exists($tab, $tabs) ? $tab : 'turnitin';
 @endphp
 <div class="space-y-6">
-    <x-ui.page-header title="Validasi Dokumen" description="Hasil Turnitin & GenAI dan formulir bimbingan yang menunggu validasi Anda." />
+    <x-ui.page-header title="Validasi Dokumen" description="Hasil Turnitin & GenAI yang menunggu validasi Anda." />
 
     <nav class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-fite-border" role="tablist" aria-label="Jenis validasi">
         @foreach ($tabs as $kunci => [$label, $jumlah])
@@ -31,9 +30,7 @@
         @endforeach
     </nav>
 
-    @if ($aktif === 'formulir')
-        <livewire:modul1-guidance::form-validation-queue key="q-formulir" />
-    @elseif ($aktif === 'asesmen')
+    @if ($aktif === 'asesmen')
         <livewire:modul1-documents::la-mom-validation-queue key="q-asesmen" />
     @else
         <livewire:modul1-documents::similarity-validation-queue key="q-turnitin" />

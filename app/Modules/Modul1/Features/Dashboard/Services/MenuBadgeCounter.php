@@ -39,7 +39,7 @@ use Throwable;
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
  * - koordinator.validasi_mom : MoM yang disetujui Pembimbing Utama dan menunggu validasi Koordinator TA
  * - koordinator.validasi_la : LA yang disetujui Pembimbing 1 dan menunggu validasi Koordinator TA
- * - koordinator.validasi_dokumen : hasil Turnitin & GenAI, formulir bimbingan, dan dokumen asesmen yang menunggu Koordinator TA
+ * - koordinator.validasi_dokumen : hasil Turnitin & GenAI dan dokumen asesmen yang menunggu Koordinator TA
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
  * - baaf.ruang_zoom         : jadwal dari Koordinator yang menunggu ruang & tautan Zoom BAAF, seluruh prodi
@@ -156,7 +156,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
     }
 
     /**
-     * Hasil Turnitin & GenAI, formulir bimbingan, dan dokumen asesmen bertanda "divalidasi Koordinator TA" yang menunggu
+     * Hasil Turnitin & GenAI dan dokumen asesmen bertanda "divalidasi Koordinator TA" yang menunggu
      * (jumlah tab halaman Validasi Dokumen).
      *
      * @param  list<int>  $ids
@@ -168,8 +168,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
             return 0;
         }
 
-        return (int) array_sum(array_column(app(GuidanceProgressReader::class)->coordinatorQueue($ids), 'forms_pending'))
-            + app(CoordinatorDocumentQueue::class)->similarityWaitingCount($ids)
+        return app(CoordinatorDocumentQueue::class)->similarityWaitingCount($ids)
             + (int) array_sum(app(CoordinatorDocumentQueue::class)->waitingCounts($ids));
     }
 

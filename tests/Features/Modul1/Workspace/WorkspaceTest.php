@@ -144,7 +144,7 @@ describe('tahap ruang kelompok (AC1–AC2)', function () {
             ->assertJsonPath('data.lecturers.1.name', $this->d2->name);
 
         $f = featuresOf($res);
-        foreach (['guidance_schedules' => 'jadwal', 'meeting_minutes' => 'mom', 'guidance_forms' => 'formulir-bimbingan', 'documents' => 'dokumen', 'similarity' => 'similarity', 'readiness' => 'kesiapan'] as $key => $path) {
+        foreach (['guidance_schedules' => 'jadwal', 'meeting_minutes' => 'mom', 'documents' => 'dokumen', 'similarity' => 'similarity', 'readiness' => 'kesiapan'] as $key => $path) {
             expect($f[$key]['open'])->toBeTrue()
                 ->and($f[$key]['url'])->toEndWith("/kelompok/{$this->group}/$path")
                 ->and($f[$key]['locked_reason'])->toBeNull();

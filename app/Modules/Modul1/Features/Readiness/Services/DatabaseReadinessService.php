@@ -29,7 +29,7 @@ use DateTimeImmutable;
  *  2b. LA mingguan kelompok yang divalidasi Koordinator TA ≥ minimum LA tahap (0 = tidak disyaratkan).
  *     Minimum ditentukan Koordinator TA per tahap utama (Konfigurasi Prodi › Tahapan TA) dan dihitung sejak tahap utama
  *     sebelumnya dilaksanakan (Modul 2) atau, bila belum ada, sejak jadwalnya ditutup di Timeline; tahap pertama: sejak awal.
- *  3. formulir bimbingan fase tahap ini disetujui Koordinator (FR-M04-07),
+ *     Formulir bimbingan tidak lagi menjadi syarat (12 Des 2026): digantikan LA mingguan tervalidasi.
  *  4. dokumen wajib tahap disetujui pembimbing (FR-M05-03),
  *  5–6. Turnitin dan GenAI dokumen berbatas divalidasi Lolos oleh Koordinator dan tidak melebihi batas (FR-M05-04).
  */
@@ -48,13 +48,11 @@ final class DatabaseReadinessService implements ReadinessService
     {
         $group = $this->groups->summary($groupId);             // 404 bila kelompok tidak ada
         $snapshot = $this->config->snapshotForGroup($groupId);
-        $stage = $snapshot->stage($stageId);                    // 404 bila tahap tidak ada di snapshot
-        $phase = $stage->phase;
-        $phaseLabel = $phase === 'ta_2' ? 'TA-II' : 'TA-I';
+        $snapshot->stage($stageId);                             // 404 bila tahap tidak ada di snapshot
 
         [$min, $minLa, $since, $sebelum] = $this->syaratTahap($groupId, $stageId, (int) ($snapshot->parameters['min_guidance']['count'] ?? self::DEFAULT_MINIMUM));
         $sejak = $sebelum !== null ? " sejak $sebelum" : '';
-        $la = $minLa > 0 && app()->bound(WeeklyReportReader::class) ? app(WeeklyReportReader::class)->validatedCount($groupId, $since) : 0;
+        $la = app()->bound(WeeklyReportReader::class) ? app(WeeklyReportReader::class)->validatedCount($groupId, $since) : 0;
         $laOk = $minLa === 0 || $la >= $minLa;
         $docs = $this->documents->forStage($groupId, $stageId);
         $limitedIds = [];
@@ -78,7 +76,6 @@ final class DatabaseReadinessService implements ReadinessService
         foreach ($group->members as $m) {
             $valid = $this->guidance->validCountSince($groupId, $m->studentId, $since);
             $guidanceOk = $valid >= $min;
-            $formOk = $this->guidance->formApproved($groupId, $m->studentId, $phase);
 
             $mine = array_values(array_filter($docs, fn ($d) => $d->studentId === null || $d->studentId === $m->studentId));
             $docsOk = $mine !== [] && collect($mine)->every(fn ($d) => $d->status === SubmissionStatus::Approved);
@@ -92,18 +89,16 @@ final class DatabaseReadinessService implements ReadinessService
             if (! $guidanceOk) {
                 $reasons[] = new Reason('guidance_minimum', "{$m->name}: MoM disetujui$sejak baru $valid dari minimal $min.", $m->studentId);
             }
-            if (! $formOk) {
-                $reasons[] = new Reason('guidance_form_missing', "{$m->name}: formulir bimbingan $phaseLabel belum disetujui Koordinator TA.", $m->studentId);
-            }
 
             $members[] = new MemberReadiness(
                 studentId: $m->studentId,
                 name: $m->name,
-                ready: $group->supervisorsPublished && $guidanceOk && $laOk && $formOk && $docsOk && $simOk,
+                ready: $group->supervisorsPublished && $guidanceOk && $laOk && $docsOk && $simOk,
                 checks: [
                     new ReadinessCheck('guidance_minimum', "MoM disetujui minimal $min", $guidanceOk, "$valid dari $min".$sejak),
-                    ...($minLa > 0 ? [new ReadinessCheck('la_minimum', "LA mingguan tervalidasi minimal $minLa", $laOk, "$la dari $minLa".$sejak)] : []),
-                    new ReadinessCheck('guidance_form', "Formulir bimbingan $phaseLabel disetujui Koordinator", $formOk, $formOk ? 'Disetujui' : 'Belum disetujui'),
+                    $minLa > 0
+                        ? new ReadinessCheck('la_minimum', "LA mingguan tervalidasi minimal $minLa", $laOk, "$la dari $minLa".$sejak)
+                        : new ReadinessCheck('la_minimum', 'LA mingguan tervalidasi', true, "$la tervalidasi$sejak · tidak ada minimum"),
                     new ReadinessCheck('documents_approved', 'Dokumen tahap disetujui pembimbing', $docsOk,
                         $mine === [] ? 'Belum ada dokumen wajib untuk tahap ini.' : null,
                         array_values(array_filter(array_map(fn ($d) => $d->fileId, $mine)))),

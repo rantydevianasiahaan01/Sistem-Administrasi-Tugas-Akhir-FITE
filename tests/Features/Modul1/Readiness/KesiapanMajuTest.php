@@ -51,17 +51,6 @@ function momDisetujui($test, int $n): void
     }
 }
 
-/** Formulir bimbingan TA-I tiap anggota disetujui Koordinator. */
-function formulirDisetujui($test): void
-{
-    foreach ([$test->mhs1, $test->mhs2] as $s) {
-        DB::table('guidance_forms')->insert([
-            'ta_group_id' => $test->group, 'student_id' => $s->id, 'phase' => 'ta_1', 'file_id' => berkasUji($s->id, $test->group),
-            'status' => 'approved', 'validated_by' => $test->koor->id, 'validated_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-}
-
 beforeEach(function () {
     Seed::bindRealReaders();
     app()->bind(DocumentReader::class, DatabaseDocumentReader::class);
@@ -115,13 +104,12 @@ it('kelompok asli (bukan data contoh) tidak lagi memicu "tidak ditemukan"; alasa
 
     expect($r->ready)->toBeFalse()
         ->and($r->members)->toHaveCount(2)
-        ->and(collect($r->reasons)->pluck('code')->all())->toContain('guidance_minimum', 'guidance_form_missing', 'documents_missing')
+        ->and(collect($r->reasons)->pluck('code')->all())->toContain('guidance_minimum', 'documents_missing')->not->toContain('guidance_form_missing')
         ->and(collect($r->reasons)->pluck('code')->all())->not->toContain('supervisors_not_published');
 });
 
-it('siap maju setelah bimbingan cukup, formulir disetujui, dokumen disetujui, dan similarity lulus', function () {
+it('siap maju setelah bimbingan cukup, dokumen disetujui, dan similarity lulus (formulir bimbingan tidak lagi disyaratkan)', function () {
     momDisetujui($this, 8);
-    formulirDisetujui($this);
     $sub = DB::table('document_submissions')->insertGetId([
         'ta_group_id' => $this->group, 'required_document_id' => $this->proposal,
         'file_id' => berkasUji($this->mhs1->id, $this->group), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
@@ -175,7 +163,6 @@ it('ProgressReader menghitung bimbingan valid kelompok asli untuk mahasiswa, dos
 
 it('bimbingan valid dihitung per mahasiswa: anggota yang izin tidak bertambah', function () {
     momDisetujui($this, 8);
-    formulirDisetujui($this);
     DB::table('mom_attendances')->where('user_id', $this->mhs2->id)->limit(1)->get()->each(
         fn ($a) => DB::table('mom_attendances')->where('id', $a->id)->update(['attendance_status' => 'excused']));
 
@@ -189,7 +176,6 @@ it('bimbingan valid dihitung per mahasiswa: anggota yang izin tidak bertambah', 
 
 it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dihitung sejak tahap utama sebelumnya (12 Des 2026)', function () {
     momDisetujui($this, 8); // tanggal pertemuan: 29 s.d. 22 hari lalu
-    formulirDisetujui($this);
     $sub = DB::table('document_submissions')->insertGetId([
         'ta_group_id' => $this->group, 'required_document_id' => $this->proposal,
         'file_id' => berkasUji($this->mhs1->id, $this->group), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
@@ -208,7 +194,8 @@ it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dih
     ]);
     $cek = fn (int $stage) => app(ReadinessService::class)->evaluate($this->group, $stage);
     $check = fn ($r, string $code) => collect($r->members[0]->checks)->firstWhere('code', $code);
-    expect($cek($this->stage)->ready)->toBeTrue()->and($check($cek($this->stage), 'la_minimum'))->toBeNull();
+    expect($cek($this->stage)->ready)->toBeTrue()->and($check($cek($this->stage), 'la_minimum'))->passed->toBeTrue()->label->toBe('LA mingguan tervalidasi')
+        ->and(collect($cek($this->stage)->members[0]->checks)->pluck('code')->all())->toBe(['guidance_minimum', 'la_minimum', 'documents_approved', 'similarity_validated']);
 
     $la = function (int $minggu, int $hariLalu, string $status = 'approved') {
         DB::table('weekly_activity_reports')->insert([

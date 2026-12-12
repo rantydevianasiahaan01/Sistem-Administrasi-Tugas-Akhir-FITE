@@ -70,12 +70,33 @@
     }
     // Tergembok (tidak dapat dipilih): sesudah kegiatan aktif, atau belum dikonfigurasi.
     $gembok = fn (int $i) => $i > $aktif || $hasil[$i]['r'] === null;
+
+    // 12 Des 2026: judul kolom ringkas + keterangan kecil; isi sel ringkas, rincian (mis. "sejak …") di baris kedua.
+    $judulKolom = function ($c): array {
+        preg_match('/minimal (\d+)/', $c->label, $m);
+        return match ($c->code) {
+            'guidance_minimum' => ['MoM disetujui', isset($m[1]) ? 'min. '.$m[1] : null],
+            'la_minimum' => ['LA mingguan', isset($m[1]) ? 'tervalidasi · min. '.$m[1] : 'tervalidasi · tanpa minimum'],
+            'documents_approved' => ['Dokumen tahap', 'disetujui pembimbing'],
+            'similarity_validated' => ['Turnitin & GenAI', 'divalidasi Koordinator'],
+            default => [$c->label, null],
+        };
+    };
+    $isiSel = function ($c): array {
+        $teks = (string) ($c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum'));
+        $teks = str_replace(' · tidak ada minimum', '', $teks);
+        if (preg_match('/^(.*?) (sejak .+)$/u', $teks, $m)) {
+            return [$m[1], $m[2]];
+        }
+
+        return [$teks, null];
+    };
 @endphp
 
 {{-- 12 Des 2026: satu kartu (judul, tab bergaris bawah, tabel bernomor); kalimat "Fase aktif … Syarat …" dihapus karena sama dengan judul kolom. --}}
 <section {{ $attributes->class('overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card') }} aria-labelledby="judul-kesiapan">
     <div class="px-5 pt-4">
-        <h2 id="judul-kesiapan" class="text-base font-semibold text-fite-heading">Kesiapan maju</h2>
+        <h2 id="judul-kesiapan" class="text-[17px] font-semibold text-fite-heading">Kesiapan maju</h2>
         <p class="mt-0.5 text-[13px] text-fite-text-secondary">
             Syarat pengajuan seminar dan sidang, diperiksa otomatis.@if ($hasil !== [] && $hasil[$aktif]['r']) Diperbarui {{ TanggalWib::singkat($hasil[$aktif]['r']->evaluatedAt) }}.@endif
         </p>
@@ -129,34 +150,44 @@
                 @endphp
                 <div x-show="k === {{ $i }}" @if ($i !== $aktif) x-cloak @endif wire:key="kesiapan-{{ $x['stage']->id }}"
                      class="overflow-x-auto border-t border-fite-divider" tabindex="0" role="region" aria-label="Kesiapan maju {{ $x['stage']->name }}">
-                    <table class="w-full min-w-[860px] text-sm">
+                    <table class="w-full min-w-[820px] text-sm">
                         <thead>
-                            <tr class="border-b border-fite-divider bg-[#F8FAFC] text-left align-middle text-[13px] font-semibold leading-snug text-fite-text">
-                                <th class="px-5 py-3">Mahasiswa</th>
-                                @foreach ($kolom as $c)<th class="min-w-36 px-5 py-3">{{ $c->label }}</th>@endforeach
-                                <th class="px-5 py-3">Status</th>
+                            <tr class="border-b border-fite-divider bg-[#F8FAFC] text-left align-top text-[13.5px] leading-snug text-fite-text">
+                                <th class="w-48 px-5 py-3 font-semibold">Mahasiswa</th>
+                                @foreach ($kolom as $c)
+                                    @php([$judul, $ket] = $judulKolom($c))
+                                    <th class="w-[19%] px-4 py-3">
+                                        <span class="block font-semibold">{{ $judul }}</span>
+                                        @if ($ket)<span class="mt-0.5 block text-[12.5px] font-normal text-fite-text-secondary">{{ $ket }}</span>@endif
+                                    </th>
+                                @endforeach
+                                <th class="w-32 px-4 py-3 font-semibold">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-fite-divider">
                             @foreach ($r->members as $m)
-                                <tr class="align-top">
-                                    <td class="px-5 py-4">
-                                        <span class="whitespace-nowrap font-medium text-fite-text">{{ $m->name }}</span>
-                                        <span class="mt-0.5 block text-[13px] text-fite-text-secondary">{{ $nim[$m->studentId] ?? '' }}</span>
+                                <tr class="align-middle">
+                                    <td class="px-5 py-3.5">
+                                        <span class="block text-[14px] font-semibold text-fite-text">{{ $m->name }}</span>
+                                        <span class="mt-0.5 block text-[12.5px] tabular-nums text-fite-text-secondary">{{ $nim[$m->studentId] ?? '' }}</span>
                                     </td>
                                     @foreach ($m->checks as $c)
-                                        <td class="px-5 py-4">
-                                            <span class="inline-flex items-start gap-1.5">
+                                        @php([$utama, $rinci] = $isiSel($c))
+                                        <td class="px-4 py-3.5">
+                                            <span class="flex items-start gap-1.5">
                                                 @if ($c->passed)
                                                     <flux:icon.check-circle variant="mini" class="mt-0.5 size-4 shrink-0 text-fite-success" aria-hidden="true" />
                                                 @else
                                                     <flux:icon.x-circle variant="mini" class="mt-0.5 size-4 shrink-0 text-fite-danger" aria-hidden="true" />
                                                 @endif
-                                                {{ $c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum') }}
+                                                <span class="min-w-0">
+                                                    <span @class(['block text-[14px]', 'text-fite-text' => $c->passed, 'font-medium text-fite-danger' => ! $c->passed])>{{ $utama }}</span>
+                                                    @if ($rinci)<span class="mt-0.5 block text-[12.5px] text-fite-text-secondary">{{ $rinci }}</span>@endif
+                                                </span>
                                             </span>
                                         </td>
                                     @endforeach
-                                    <td class="whitespace-nowrap px-5 py-4"><x-ui.badge-status status="x" dot :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status></td>
+                                    <td class="px-4 py-3.5"><x-ui.badge-status status="x" dot :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status></td>
                                 </tr>
                             @endforeach
                         </tbody>

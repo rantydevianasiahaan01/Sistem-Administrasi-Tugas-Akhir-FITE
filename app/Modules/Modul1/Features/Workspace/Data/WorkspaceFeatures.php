@@ -25,7 +25,6 @@ final class WorkspaceFeatures
         'guidance_schedules' => ['label' => 'Jadwal bimbingan', 'route' => 'm1.groups.sessions', 'stage' => RoomStage::C, 'roles' => ['member', 'primary_supervisor', 'secondary_supervisor']],
         'meeting_minutes' => ['label' => 'MoM bimbingan', 'route' => 'm1.groups.moms', 'stage' => RoomStage::C, 'roles' => self::ALL],
         'weekly_reports' => ['label' => 'Laporan Kegiatan (LA)', 'route' => 'm1.groups.weekly-reports', 'stage' => RoomStage::C, 'roles' => self::ALL],
-        'guidance_forms' => ['label' => 'Formulir bimbingan', 'route' => 'm1.groups.guidance-forms', 'stage' => RoomStage::C, 'roles' => self::ALL],
         'documents' => ['label' => 'Dokumen', 'route' => 'm1.groups.documents', 'stage' => RoomStage::C, 'roles' => [...self::ALL, 'examiner_1', 'examiner_2']],
         'similarity' => ['label' => 'Similarity (Turnitin & GenAI)', 'route' => 'm1.groups.similarity', 'stage' => RoomStage::C, 'roles' => self::ALL],
         'readiness' => ['label' => 'Kesiapan maju', 'route' => 'm1.groups.readiness', 'stage' => RoomStage::C, 'roles' => self::ALL],
