@@ -12,6 +12,7 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
+use App\Modules\Modul1\Features\Guidance\Livewire\FormValidationQueue;
 use App\Modules\Modul1\Features\Guidance\Livewire\GuidanceRoom;
 use App\Modules\Modul1\Features\Guidance\Livewire\MomValidationQueue;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
@@ -252,6 +253,22 @@ it('formulir bimbingan: per kelompok per fase, diunggah Pembimbing 1, divalidasi
         ->and($svc->approvedFor($this->group, $this->mhs1->id, 'ta_2'))->toBeFalse();
 });
 
+it('Validasi Dokumen › Formulir bimbingan: Koordinator TA menyetujui atau meminta revisi langsung dari antrean (12 Des 2026)', function () {
+    $svc = app(GuidanceFormService::class);
+    $f1 = $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form.pdf'));
+    $f2 = $svc->submit(bimActor($this, $this->p1), 'ta_2', bimPdf('Form2.pdf'));
+    expect($this->actingAs($this->koor)->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-dokumen.index' => 2]);
+    $this->actingAs($this->koor)->get(route('m1.validasi-dokumen.index', ['tab' => 'formulir']))->assertOk()
+        ->assertSee('Validasi Dokumen')->assertSee('Menunggu validasi (2)')->assertSee('Formulir bimbingan TA-I');
+
+    Livewire::actingAs($this->koor)->test(FormValidationQueue::class)
+        ->call('setujui', $f1->id)->assertHasNoErrors()->assertSee('disetujui.')
+        ->call('bukaRevisi', $f2->id)->call('mintaRevisi')->assertHasErrors('catatan')
+        ->set('catatan', 'Tanda tangan kurang')->call('mintaRevisi')->assertHasNoErrors()->assertSee('Menunggu validasi (0)');
+    expect($f1->fresh()->status)->toBe('approved')->and($f2->fresh()->status)->toBe('revision_requested');
+    $this->actingAs($this->p1)->get(route('m1.validasi-dokumen.index'))->assertForbidden();
+});
+
 it('sebelum pembimbing dipublikasikan semua aksi ditolak (403 "Pembimbing belum dipublikasikan")', function () {
     DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => false, 'published_at' => null]);
 
@@ -262,7 +279,7 @@ it('sebelum pembimbing dipublikasikan semua aksi ditolak (403 "Pembimbing belum 
 
 it('halaman ruang bimbingan: anggota, pembimbing, Koordinator boleh; mahasiswa lain dan dosen luar 403', function () {
     foreach ([$this->mhs1, $this->p1, $this->p2, $this->koor] as $u) {
-        $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertOk()->assertSee('Jadwal bimbingan')->assertSee('MoM (notulen sesi)');
+        $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertOk()->assertSee('Jadwal bimbingan')->assertSee('id="judul-mom"', false);
     }
     foreach ([$this->mhsLain, $this->luar] as $u) {
         $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertForbidden();
@@ -296,7 +313,7 @@ it('Livewire: anggota mengajukan jadwal, Pembimbing 1 mengonfirmasi, anggota men
 
     $this->actingAs($this->koor);
     Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])
-        ->assertSee('Validasi MoM yang sudah disetujui Pembimbing 1')
+        ->assertSee('Validasi MoM yang telah disetujui Pembimbing Utama')
         ->set('targetId', $mom->id)->set('fbTipe', 'evaluation')->call('validasiMom')->assertHasErrors('fbIsi')
         ->set('fbIsi', 'Rapi.')->call('validasiMom')->assertHasNoErrors()->assertSee('MoM divalidasi dan feedback dikirim.')
         ->assertSee('Tervalidasi')->assertSee('Feedback · Evaluasi');
@@ -344,7 +361,9 @@ it('halaman Validasi MoM & LA (Koordinator): MoM menunggu validasi tampil dan da
     $svc->approve(bimActor($this, $this->p1), $mom);
 
     $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()
-        ->assertSee('MoM menunggu validasi')->assertSee('LA MoM per kegiatan')->assertSee('MoM '.$mom->code());
+        ->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertSee('MoM '.$mom->code());
+    // Lencana merah menu Validasi MoM (12 Des 2026).
+    expect($this->actingAs($this->koor)->getJson(route('m1.menu.badges'))->assertOk()->json())->toMatchArray(['m1.validasi-mom.index' => 1]);
     Livewire::actingAs($this->koor)->test(MomValidationQueue::class)
         ->assertSee('Menunggu validasi (1)')
         ->call('buka', $mom->id, 'q-validasi-mom')->call('validasi')->assertHasNoErrors()->assertSee('divalidasi.')

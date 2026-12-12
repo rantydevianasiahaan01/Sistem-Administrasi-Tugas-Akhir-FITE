@@ -15,7 +15,7 @@
     ][$formRole] ?? '';
 @endphp
 <div class="space-y-6">
-    <x-ui.page-header title="Akun Pengguna" description="Kelola akun mahasiswa, dosen, Koordinator TA, dan BAAF: buat, ubah peran, nonaktifkan, reset kata sandi, atau impor dari Excel." />
+    <x-ui.page-header title="Akun Pengguna" description="Akun mahasiswa, dosen, Koordinator TA, dan BAAF." />
 
     @if ($notice) <x-ui.alert variant="success">{{ $notice }}</x-ui.alert> @endif
     @if ($problem) <x-ui.alert variant="danger">{{ $problem }}</x-ui.alert> @endif
@@ -238,42 +238,73 @@
 
     {{-- ============ Impor akun ============ --}}
     @if ($tab === 'impor')
-        <x-ui.card class="p-6">
-            <h2 class="text-[17px] font-semibold text-fite-text">Impor Akun</h2>
-            <p class="mt-1 text-sm text-fite-text-secondary">Buat banyak akun sekaligus dari berkas .xlsx atau .csv (maks. 500 baris, 5 MB per berkas).</p>
-            <ol class="mt-4 list-decimal space-y-2 ps-5 text-sm text-fite-text-secondary marker:font-semibold marker:text-fite-text">
-                <li><strong class="font-semibold text-fite-text">Unduh template</strong>, lalu isi satu akun per baris tanpa mengubah judul kolom.</li>
-                <li><strong class="font-semibold text-fite-text">Unggah berkas</strong>. Sistem membuat draf dan memeriksa setiap baris; belum ada akun yang dibuat.</li>
-                <li><strong class="font-semibold text-fite-text">Periksa draf, lalu tekan Buat akun.</strong> Hanya baris berstatus <em>Siap dibuat</em> yang dibuat. Baris <em>Dilewati</em> (NIM/NIP sudah terdaftar atau ganda) dan <em>Perlu diperbaiki</em> tidak ikut; akun lama tidak diubah.</li>
-                <li><strong class="font-semibold text-fite-text">Unduh hasil impor (.xlsx)</strong> berisi kata sandi awal tiap akun, lalu serahkan ke pemiliknya. Hasil ini hanya tersedia sekali, dan kata sandi wajib diganti saat login pertama.</li>
-            </ol>
-            <div class="mt-4 rounded-lg border border-fite-border bg-fite-subtle px-4 py-3">
-                <p class="text-xs font-semibold text-fite-text">Ketentuan kolom</p>
-                <dl class="mt-2 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-[auto_1fr]">
-                    <dt class="font-medium text-fite-text">NIM/NIP</dt>
-                    <dd class="text-fite-text-secondary">Wajib, 3–30 karakter (huruf, angka, titik, garis bawah, atau tanda hubung). NIM mahasiswa otomatis berhuruf kapital.</dd>
-                    <dt class="font-medium text-fite-text">Nama</dt>
-                    <dd class="text-fite-text-secondary">Wajib, nama lengkap sesuai data akademik (maks. 150 karakter).</dd>
-                    <dt class="font-medium text-fite-text">Peran</dt>
-                    <dd class="text-fite-text-secondary"><em>Mahasiswa</em>, <em>Dosen</em>, atau <em>Koordinator TA</em>. Satu prodi hanya boleh punya satu Koordinator TA aktif.</dd>
-                    <dt class="font-medium text-fite-text">Prodi</dt>
-                    <dd class="text-fite-text-secondary">Wajib, kode prodi, mis. <span class="font-mono">S1IF</span>, <span class="font-mono">S1SI</span>, atau <span class="font-mono">S1TE</span>.</dd>
-                    <dt class="font-medium text-fite-text">Kelas</dt>
-                    <dd class="text-fite-text-secondary">Opsional, hanya untuk mahasiswa, mis. <span class="font-mono">13IF1</span> (maks. 20 karakter).</dd>
-                </dl>
+        <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-impor">
+            <div class="px-5 py-4">
+                <h2 id="judul-impor" class="text-base font-semibold text-fite-heading">Impor Akun</h2>
+                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Berkas .xlsx atau .csv, maks. 500 baris.</p>
             </div>
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                {{-- download: tautan berkas tidak boleh dibawa Livewire.navigate (resources/js/navigasi.js) --}}
-                <x-ui.button variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template')" download>Template .xlsx</x-ui.button>
-                <x-ui.button variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template', ['format' => 'csv'])" download>Template .csv</x-ui.button>
+            <div class="grid border-t border-fite-divider lg:grid-cols-[1fr_1fr]">
+                {{-- Kiri: langkah beserta aksinya --}}
+                <ol class="space-y-5 px-5 py-5">
+                    <li class="flex gap-3">
+                        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-fite-primary text-xs font-semibold text-white">1</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium text-fite-text">Unduh template</p>
+                            <div class="mt-2 flex flex-wrap gap-2">
+                                {{-- download: tautan berkas tidak boleh dibawa Livewire.navigate (resources/js/navigasi.js) --}}
+                                <x-ui.button size="sm" variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template')" download>Template .xlsx</x-ui.button>
+                                <x-ui.button size="sm" variant="secondary" icon="arrow-down-tray" :href="route('m1.akun.import-template', ['format' => 'csv'])" download>Template .csv</x-ui.button>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-fite-primary text-xs font-semibold text-white">2</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium text-fite-text">Unggah berkas</p>
+                            <form wire:submit="startImport" class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start">
+                                <x-ui.unggah-berkas model="importFile" id="impor-akun" accept=".xlsx,.csv" :maks-mb="5" ringkas class="sm:flex-1" />
+                                <x-ui.button type="submit" icon="arrow-up-tray" wire:loading.attr="disabled" wire:target="importFile,startImport"
+                                    x-bind:disabled="! $wire.$get('importFile')" class="sm:mt-1.5">Unggah</x-ui.button>
+                            </form>
+                            <p wire:loading wire:target="startImport" class="mt-2 text-xs text-fite-text-secondary">Membaca berkas…</p>
+                        </div>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-fite-primary text-xs font-semibold text-white">3</span>
+                        <div>
+                            <p class="text-sm font-medium text-fite-text">Periksa draf, lalu buat akun</p>
+                            <p class="mt-0.5 text-[13px] text-fite-text-secondary">NIM/NIP yang sudah terdaftar dilewati.</p>
+                        </div>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="grid size-6 shrink-0 place-items-center rounded-full bg-fite-primary text-xs font-semibold text-white">4</span>
+                        <div>
+                            <p class="text-sm font-medium text-fite-text">Unduh kata sandi awal</p>
+                            <p class="mt-0.5 text-[13px] text-fite-text-secondary">Hanya tersedia sekali.</p>
+                        </div>
+                    </li>
+                </ol>
+                {{-- Kanan: isi kolom template --}}
+                <div class="border-t border-fite-divider px-5 py-5 lg:border-s lg:border-t-0">
+                    <p class="text-sm font-medium text-fite-text">Isi kolom</p>
+                    <dl class="mt-2 divide-y divide-fite-divider text-[13px]">
+                        @foreach ([
+                            ['NIM/NIP', true, '3–30 karakter'],
+                            ['Nama', true, 'Nama lengkap'],
+                            ['Peran', true, 'Mahasiswa, Dosen, atau Koordinator TA'],
+                            ['Prodi', true, 'S1IF, S1SI, atau S1TE'],
+                            ['Kelas', false, 'Khusus mahasiswa, mis. 13IF1'],
+                        ] as [$kolom, $wajib, $isi])
+                            <div class="flex gap-4 py-2">
+                                <dt class="w-20 shrink-0 font-medium text-fite-text">{{ $kolom }}@if ($wajib)<span class="text-fite-danger"> *</span>@endif</dt>
+                                <dd class="text-fite-text-secondary">{{ $isi }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <p class="mt-2 text-xs text-fite-text-secondary"><span class="text-fite-danger">*</span> wajib</p>
+                </div>
             </div>
-            <form wire:submit="startImport" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
-                <x-ui.unggah-berkas model="importFile" id="impor-akun" accept=".xlsx,.csv" :maks-mb="5" ringkas class="sm:flex-1" />
-                <x-ui.button type="submit" icon="arrow-up-tray" wire:loading.attr="disabled" wire:target="importFile,startImport"
-                    x-bind:disabled="! $wire.$get('importFile')" class="sm:mt-1.5">Unggah &amp; buat draf</x-ui.button>
-            </form>
-            <p wire:loading wire:target="startImport" class="mt-2 text-xs text-fite-text-secondary">Membaca berkas…</p>
-        </x-ui.card>
+        </section>
 
         {{-- Hasil impor: kata sandi awal tiap akun, tersamar (••••) sampai dibuka per baris. Tampil sekali, lalu hilang permanen. --}}
         @if ($importCredentials)
@@ -282,7 +313,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="text-[17px] font-semibold text-fite-text">Kata sandi awal · {{ count($importCredentials) }} akun dibuat</p>
-                        <p class="mt-1 text-sm text-[#92400E]">Unduh hasil impor (.xlsx) sekarang: berisi NIM/NIP, nama, peran, prodi, kelas, dan kata sandi awal tiap akun. Setelah ditutup, kata sandi tidak dapat ditampilkan atau diunduh lagi (bila hilang, gunakan Reset kata sandi). Mahasiswa, dosen, dan koordinator wajib mengganti kata sandi saat login pertama.</p>
+                        <p class="mt-1 text-sm text-[#92400E]">Unduh sekarang. Setelah ditutup, kata sandi tidak dapat ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <x-ui.button size="sm" icon="arrow-down-tray" wire:click="downloadImportResult" wire:loading.attr="disabled" wire:target="downloadImportResult">Unduh hasil (.xlsx)</x-ui.button>
@@ -320,7 +351,7 @@
                 </x-ui.table>
                 <div class="mt-4 flex justify-end">
                     <x-ui.button wire:click="dismissImportCredentials" wire:loading.attr="disabled" wire:target="dismissImportCredentials"
-                        wire:confirm="Kata sandi awal tidak dapat ditampilkan atau diunduh lagi setelah ditutup. Sudah mengunduh hasil impor (.xlsx)?">Sudah dicatat, tutup</x-ui.button>
+                        wire:confirm="Sudah mengunduh hasil? Kata sandi awal tidak dapat ditampilkan lagi.">Tutup</x-ui.button>
                 </div>
             </x-ui.card>
         @endif
@@ -341,7 +372,7 @@
                             <h2 class="text-[17px] font-semibold text-fite-text">Draf impor</h2>
                             <p class="truncate text-sm text-fite-text" title="{{ $import->file_name }}">{{ $import->file_name }}</p>
                             <p class="mt-0.5 text-xs text-fite-text-secondary">
-                                Diunggah <x-ui.waktu :at="$import->created_at" :absolut="false" class="inline" /> · {{ $pv->count() }} baris · belum ada akun yang dibuat
+                                Diunggah <x-ui.waktu :at="$import->created_at" :absolut="false" class="inline" /> · {{ $pv->count() }} baris
                             </p>
                         </div>
                     </div>
@@ -391,21 +422,20 @@
                 <div class="mt-4 flex flex-col gap-3 border-t border-fite-divider pt-4 sm:flex-row sm:items-center sm:justify-between">
                     <p class="text-sm text-fite-text-secondary">
                         @if ($jumlah['ok'] === 0)
-                            Tidak ada baris yang siap dibuat. Perbaiki berkas Excel, lalu unggah ulang.
+                            Tidak ada baris yang siap. Perbaiki berkas, lalu unggah ulang.
                         @elseif ($jumlah['error'] > 0)
                             <strong class="font-medium text-fite-text">{{ $jumlah['error'] }} baris perlu diperbaiki</strong> dan tidak ikut dibuat.
-                            Perbaiki di Excel lalu unggah ulang, atau lanjutkan dengan {{ $jumlah['ok'] }} akun yang siap.
                         @elseif ($jumlah['exists'] > 0)
-                            {{ $jumlah['exists'] }} baris dilewati karena NIM/NIP sudah terdaftar atau ganda di berkas.
+                            {{ $jumlah['exists'] }} baris dilewati (NIM/NIP sudah terdaftar atau ganda).
                         @else
                             Semua baris siap dibuat.
                         @endif
                     </p>
                     <div class="flex shrink-0 flex-wrap justify-end gap-2">
                         <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancelImport" wire:click="cancelImport"
-                            wire:confirm="Batalkan draf ini? Tidak ada akun yang dibuat.">Batalkan draf</x-ui.button>
+                            wire:confirm="Batalkan draf ini?">Batalkan draf</x-ui.button>
                         <x-ui.button icon="user-plus" wire:click="confirmImport" wire:loading.attr="disabled" wire:target="confirmImport" :disabled="$jumlah['ok'] === 0"
-                            wire:confirm="Buat {{ $jumlah['ok'] }} akun baru dari draf ini? Baris yang dilewati atau perlu diperbaiki tidak ikut dibuat.">
+                            wire:confirm="Buat {{ $jumlah['ok'] }} akun baru?">
                             Buat {{ $jumlah['ok'] }} akun
                         </x-ui.button>
                     </div>
@@ -416,12 +446,10 @@
         {{-- Riwayat impor: satu baris per impor (berkas + pengimpor + waktu, hasil, status, aksi); detail dibuka di bawah barisnya. --}}
         <x-ui.card class="p-6">
             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 class="text-[17px] font-semibold text-fite-text">Riwayat impor</h2>
-                @if ($history->isNotEmpty())<p class="text-xs text-fite-text-secondary">{{ $history->count() }} impor terakhir · terbaru di atas</p>@endif
+                <h2 class="text-base font-semibold text-fite-heading">Riwayat impor</h2>
+                @if ($history->isNotEmpty())<p class="text-xs text-fite-text-secondary">{{ $history->count() }} impor terakhir</p>@endif
             </div>
-            <p class="mt-1 text-sm text-fite-text-secondary">Pilih <strong class="font-medium text-fite-text">Detail</strong> untuk melihat akun yang dibuat dan baris yang dilewati.</p>
-            <x-ui.table class="mt-4" :headers="['Berkas', 'Hasil', 'Status', '']" :empty="$history->isEmpty()" empty-title="Belum ada impor"
-                empty-description="Impor pertama akan tercatat di sini.">
+            <x-ui.table class="mt-4" :headers="['Berkas', 'Hasil', 'Status', '']" :empty="$history->isEmpty()" empty-title="Belum ada impor">
                 @foreach ($history as $h)
                     @php($terbuka = $historyOpen === $h->id)
                     @php($siap = max(0, $h->total_rows - $h->failed_count))

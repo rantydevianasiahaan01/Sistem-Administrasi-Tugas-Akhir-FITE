@@ -15,7 +15,7 @@
             <tbody>
                 @forelse ($topics as $t)
                     <tr class="border-t border-fite-border align-top" wire:key="kt-{{ $t->id }}">
-                        <td class="max-w-[320px] p-4"><p class="font-medium">{{ $t->title }}</p><p class="mt-1 text-xs text-fite-text-secondary">{{ $t->description }}</p>@if ($t->note)<p class="mt-1 text-xs text-fite-danger">Catatan: {{ $t->note }}</p>@endif</td>
+                        <td class="max-w-[320px] p-4"><p class="font-medium">{{ $t->title }}</p><p class="mt-1 text-justify text-xs leading-5 text-fite-text-secondary">{{ $t->description }}</p>@if ($t->note)<p class="mt-1 text-xs text-fite-danger">Catatan: {{ $t->note }}</p>@endif</td>
                         <td class="p-4">{{ $t->lecturer?->name }}</td>
                         <td class="p-4">{{ $t->field }}</td>
                         <td class="p-4"><x-ui.badge-status status="x" :tone="Topic::STATUS[$t->status][0]">{{ Topic::STATUS[$t->status][1] }}</x-ui.badge-status></td>

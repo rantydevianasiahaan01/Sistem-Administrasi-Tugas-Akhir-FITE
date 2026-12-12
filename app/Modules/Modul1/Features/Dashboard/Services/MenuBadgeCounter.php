@@ -7,7 +7,9 @@ namespace App\Modules\Modul1\Features\Dashboard\Services;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Documents\CoordinatorDocumentQueue;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
@@ -34,6 +36,8 @@ use Throwable;
  * - koordinator.pendaftaran : pendaftaran Menunggu Verifikasi periode aktif
  * - koordinator.topik       : topik usulan dosen prodi yang menunggu verifikasi Koordinator TA
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
+ * - koordinator.validasi_mom : MoM yang disetujui Pembimbing Utama dan menunggu validasi Koordinator TA
+ * - koordinator.validasi_dokumen : hasil Turnitin & GenAI, formulir bimbingan, dan dokumen asesmen yang menunggu Koordinator TA
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
  * - baaf.ruang_zoom         : jadwal dari Koordinator yang menunggu ruang & tautan Zoom BAAF, seluruh prodi
@@ -112,7 +116,43 @@ final class MenuBadgeCounter implements MenuBadgeSource
         return [
             'pendaftaran' => $this->registrations->pendingCount($period->id),
             'pembimbing' => $this->titles->countByStatus($ids, 'selected') + $ready,
+            'validasi_mom' => $this->validasiMom($ids),
+            'validasi_dokumen' => $this->validasiDokumen($ids),
         ];
+    }
+
+    /**
+     * MoM yang menunggu validasi Koordinator TA, hanya kelompok yang pembimbingnya sudah dipublikasikan
+     * (sama dengan antrean halaman Validasi MoM).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiMom(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) array_sum(array_column(app(GuidanceProgressReader::class)->coordinatorQueue($ids), 'moms_waiting'));
+    }
+
+    /**
+     * Hasil Turnitin & GenAI, formulir bimbingan, dan dokumen asesmen bertanda "divalidasi Koordinator TA" yang menunggu
+     * (jumlah tab halaman Validasi Dokumen).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiDokumen(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) array_sum(array_column(app(GuidanceProgressReader::class)->coordinatorQueue($ids), 'forms_pending'))
+            + app(CoordinatorDocumentQueue::class)->similarityWaitingCount($ids)
+            + (int) array_sum(app(CoordinatorDocumentQueue::class)->waitingCounts($ids));
     }
 
     /** @return array<string, int> */

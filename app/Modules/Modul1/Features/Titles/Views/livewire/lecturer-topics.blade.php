@@ -8,7 +8,7 @@
     $saring = ['semua' => ['Semua', count($semua)]] + collect($status)->map(fn ($s, $k) => [$s[1], $jumlah[$k] ?? 0])->all();
 @endphp
 <div class="space-y-5">
-    <x-ui.page-header title="Topik TA" description="Topik yang Anda usulkan tampil ke mahasiswa prodi setelah diverifikasi Koordinator TA.">
+    <x-ui.page-header title="Topik TA" description="Topik tampil ke mahasiswa setelah diverifikasi Koordinator TA.">
         <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="baru" wire:click="baru">Usulkan topik</x-ui.button>
     </x-ui.page-header>
 
@@ -35,14 +35,14 @@
 
     <x-ui.table :headers="['Topik', 'Bidang', 'Status', '']" :empty="count($topics) === 0"
         :empty-title="count($semua) === 0 ? 'Belum ada topik yang diusulkan' : 'Tidak ada topik dengan status ini'"
-        :empty-description="count($semua) === 0 ? 'Klik Usulkan topik untuk menambahkan topik TA. Topik tampil ke mahasiswa setelah diverifikasi Koordinator TA.' : 'Pilih saringan lain untuk melihat topik Anda.'">
+        :empty-description="count($semua) === 0 ? 'Klik Usulkan topik untuk menambahkan topik.' : 'Pilih saringan lain.'">
         @foreach ($topics as $t)
             <tr class="align-top" wire:key="tp-{{ $t->id }}">
                 <td class="max-w-[420px]">
                     <p class="font-medium text-fite-text">{{ $t->title }}</p>
-                    <p class="mt-1 text-xs leading-5 text-fite-text-secondary">{{ $t->description }}</p>
+                    <p class="mt-1 text-justify text-xs leading-5 text-fite-text-secondary">{{ $t->description }}</p>
                     @if ($t->note)
-                        <p class="mt-2 rounded-lg bg-[#FFF1F2] px-3 py-2 text-xs leading-5 text-[#BE123C]">
+                        <p class="mt-2 rounded-lg bg-[#FFF1F2] px-3 py-2 text-justify text-xs leading-5 text-[#BE123C]">
                             <span class="font-semibold">{{ $t->status === 'rejected' ? 'Alasan ditolak:' : 'Catatan Koordinator TA:' }}</span> {{ $t->note }}
                         </p>
                     @endif
@@ -69,11 +69,11 @@
     <x-ui.modal name="topik" :title="$editId ? 'Ubah topik' : 'Usulkan topik TA'">
         <div class="grid gap-4">
             <p class="rounded-lg bg-fite-subtle px-3 py-2.5 text-[13px] leading-5 text-fite-text-secondary">
-                {{ $editId ? 'Perubahan akan diverifikasi ulang oleh Koordinator TA sebelum tampil kembali ke mahasiswa.' : 'Topik diverifikasi Koordinator TA lebih dulu, lalu tampil ke mahasiswa prodi sebagai pilihan judul.' }}
+                {{ $editId ? 'Perubahan diverifikasi ulang Koordinator TA.' : 'Topik tampil ke mahasiswa setelah diverifikasi Koordinator TA.' }}
             </p>
             <flux:input wire:model="title" label="Judul topik" placeholder="mis. Chatbot Layanan Perpustakaan Berbasis RAG" />
             <flux:input wire:model="field" label="Bidang" placeholder="mis. Kecerdasan Buatan" />
-            <flux:textarea wire:model="description" label="Deskripsi" rows="4" placeholder="Ruang lingkup, data atau metode, dan kemampuan yang dibutuhkan mahasiswa." />
+            <flux:textarea wire:model="description" label="Deskripsi" rows="4" placeholder="Ruang lingkup, metode, dan kemampuan yang dibutuhkan." />
         </div>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'topik')">Batal</x-ui.button>

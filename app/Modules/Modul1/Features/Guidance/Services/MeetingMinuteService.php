@@ -345,10 +345,10 @@ final class MeetingMinuteService
         }
         $errors = [];
         if (! array_key_exists($type, MomFeedback::TYPES)) {
-            $errors['fbType'] = $required ? 'Pilih tipe feedback.' : 'Lengkapi tipe dan isi feedback, atau kosongkan keduanya.';
+            $errors['fbType'] = $required ? 'Pilih jenis umpan balik.' : 'Lengkapi jenis dan isi umpan balik, atau kosongkan keduanya.';
         }
         if ($clean === '') {
-            $errors['fbContent'] = $required ? 'Isi feedback wajib diisi.' : 'Lengkapi tipe dan isi feedback, atau kosongkan keduanya.';
+            $errors['fbContent'] = $required ? 'Isi umpan balik wajib diisi.' : 'Lengkapi jenis dan isi umpan balik, atau kosongkan keduanya.';
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);

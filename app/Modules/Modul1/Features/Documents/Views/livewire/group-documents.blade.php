@@ -1,78 +1,85 @@
 <div class="space-y-6">
-    {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (pages/index). Kegiatan dipilih lewat tab seperti HTML v6. --}}
-    <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
-            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Dokumen per kegiatan asesmen</h2>
-            <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Dokumen disusun per kegiatan asesmen, sama dengan tab di Pengajuan Seminar/Sidang. Dokumen per kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah tiap anggota. Tanda * = wajib.</p>
-        </div>
-    </div>
-
+    {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (pages/index). Kegiatan dipilih lewat tab seperti HTML v6.
+         12 Des 2026: satu kartu (judul, tab kegiatan bergembok, alur singkat, tabel); kalimat diringkas. --}}
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
     @endif
     @if ($problem)
         <x-ui.alert variant="danger">{{ $problem }}</x-ui.alert>
     @endif
+    @if (! $group->supervisorsPublished)
+        <x-ui.alert variant="warning">Pengumpulan dokumen dibuka setelah pembimbing dipublikasikan.</x-ui.alert>
+    @endif
 
-    @if ($stages === [])
-        <x-ui.empty-state title="Belum ada tahap" description="Konfigurasi tahap kelompok ini belum tersedia." />
-    @else
-        <div class="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
-            @foreach ($stages as $s)
-                <button type="button" role="tab" wire:key="tahap-{{ $s->id }}" wire:click="$set('stageId', {{ $s->id }})"
-                        aria-selected="{{ $stageId === $s->id ? 'true' : 'false' }}"
-                        @class(['rounded-md px-3.5 py-2 text-sm transition-colors',
-                            'bg-fite-nav-active font-semibold text-fite-primary' => $stageId === $s->id,
-                            'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text' => $stageId !== $s->id])>
-                    {{ $s->name }}
-                </button>
-            @endforeach
+    <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-dokumen" x-data="{ kelola: false }">
+        <div class="px-5 pt-4">
+            <h2 id="judul-dokumen" class="text-base font-semibold text-fite-heading">Dokumen per kegiatan asesmen</h2>
+            <p class="mt-0.5 text-[13px] text-fite-text-secondary">Dokumen kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah setiap anggota. Tanda <span class="text-fite-danger">*</span> wajib.</p>
         </div>
 
-        @php
-            $tahapAktif = collect($stages)->firstWhere('id', $stageId);
-            $wajib = collect($items)->where('is_required', true);
-            $wajibOk = $wajib->where('status', 'approved')->count();
-            $nadaStatus = ['not_uploaded' => 'neutral', 'draft' => 'neutral', 'pending_review' => 'warning', 'pending_coordinator' => 'warning', 'approved' => 'success', 'revision_needed' => 'danger'];
-            $drafSaya = collect($items)->filter(fn ($d) => $d['status'] === 'draft' && ($d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId))->count();
-        @endphp
+        @if ($stages === [])
+            <p class="mt-4 border-t border-fite-divider px-5 py-8 text-center text-sm text-fite-text-secondary">Kegiatan asesmen belum dikonfigurasi Koordinator TA.</p>
+        @else
+            @php
+                $tahapAktif = collect($stages)->firstWhere('id', $stageId);
+                $wajib = collect($items)->where('is_required', true);
+                $wajibOk = $wajib->where('status', 'approved')->count();
+                $nadaStatus = ['not_uploaded' => 'neutral', 'draft' => 'neutral', 'pending_review' => 'warning', 'pending_coordinator' => 'warning', 'approved' => 'success', 'revision_needed' => 'danger'];
+                $drafSaya = collect($items)->filter(fn ($d) => $d['status'] === 'draft' && ($d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId))->count();
+            @endphp
 
-        {{-- Alur dokumen (HTML v6): unggah sebagai draf → periksa → kirim → review pembimbing → validasi Koordinator (dokumen bertanda). --}}
-        <ol class="grid gap-3 sm:grid-cols-3">
-            @foreach ([
-                ['Unggah & periksa draf', 'Berkas tersimpan sebagai draf. Pratinjau dulu; ganti atau hapus bila keliru.'],
-                ['Kirim ke pembimbing', 'Kiriman yang belum direview dapat ditarik kembali menjadi draf.'],
-                ['Review & validasi', 'Pembimbing menyetujui atau meminta revisi. LA MoM per kegiatan lalu divalidasi Koordinator TA.'],
-            ] as $i => [$judul, $ket])
-                <li class="flex gap-3 rounded-xl border border-fite-border bg-white p-4">
-                    <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-fite-primary text-xs font-semibold text-white" aria-hidden="true">{{ $i + 1 }}</span>
-                    <span class="min-w-0">
-                        <span class="block text-[13px] font-semibold text-fite-text">{{ $judul }}</span>
-                        <span class="mt-0.5 block text-xs text-fite-text-secondary">{{ $ket }}</span>
-                    </span>
-                </li>
-            @endforeach
-        </ol>
+            {{-- Tab kegiatan: kegiatan berikutnya tergembok sampai kegiatan sebelumnya dinyatakan lulus (sama dengan Kesiapan maju). --}}
+            <div class="px-5 pt-3 pb-4">
+                <nav class="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
+                    @foreach ($stages as $i => $s)
+                        @if (! in_array($s->id, $terbuka, true))
+                            <span role="tab" aria-selected="false" aria-disabled="true" wire:key="tahap-{{ $s->id }}"
+                                  title="{{ $s->name }} terbuka setelah {{ $stages[$i - 1]->name ?? 'kegiatan sebelumnya' }} dinyatakan lulus"
+                                  class="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm text-fite-muted">
+                                <flux:icon.lock-closed variant="micro" class="size-4" aria-hidden="true" />{{ $s->name }}
+                            </span>
+                        @else
+                            <button type="button" role="tab" wire:key="tahap-{{ $s->id }}" wire:click="$set('stageId', {{ $s->id }})"
+                                    aria-selected="{{ $stageId === $s->id ? 'true' : 'false' }}"
+                                    @class(['inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors',
+                                        'bg-[#E6F0FB] font-semibold text-fite-primary-dark' => $stageId === $s->id,
+                                        'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text' => $stageId !== $s->id])>
+                                {{ $s->name }}{{ $s->id === $aktifId ? ' · aktif' : '' }}
+                            </button>
+                        @endif
+                    @endforeach
+                </nav>
+            </div>
 
-        @if (! $group->supervisorsPublished)
-            <x-ui.alert variant="warning">Pengumpulan dokumen dibuka setelah pembimbing dipublikasikan.</x-ui.alert>
-        @endif
+            {{-- Alur dokumen (HTML v6), diringkas menjadi satu baris. --}}
+            <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-fite-divider bg-[#F8FAFC] px-5 py-3 text-[13px] text-fite-text-secondary" aria-label="Alur dokumen">
+                @foreach (['Unggah sebagai draf', 'Kirim ke pembimbing', 'Disetujui pembimbing', 'Divalidasi Koordinator TA (dokumen tertentu)'] as $i => $langkah)
+                    @if ($i > 0)<li aria-hidden="true">→</li>@endif
+                    <li class="inline-flex items-center gap-1.5">
+                        <span class="flex size-5 items-center justify-center rounded-full bg-fite-primary text-[11px] font-semibold text-white" aria-hidden="true">{{ $i + 1 }}</span>{{ $langkah }}
+                    </li>
+                @endforeach
+            </ol>
 
-        <section class="rounded-xl border border-fite-border bg-white shadow-fite-card">
-            <div class="flex flex-wrap items-start justify-between gap-3 p-5 pb-4">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-t border-fite-divider px-5 py-4">
                 <div class="min-w-0">
-                    <h3 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
-                    <p class="mt-1 text-xs text-fite-text-secondary">{{ count($items) }} dokumen · {{ $wajib->count() }} wajib · {{ $wajibOk }} wajib sudah disetujui</p>
+                    <h3 class="text-[15px] font-semibold text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
+                    <p class="mt-0.5 text-[13px] text-fite-text-secondary">{{ $wajibOk }} dari {{ $wajib->count() }} dokumen wajib disetujui</p>
                     @if ($window)
-                        <p class="mt-1 text-xs text-fite-text-secondary">
+                        <p class="mt-0.5 text-[13px] text-fite-text-secondary">
                             {{ $window['name'] }}: {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_close_at']) }}
                             @if ($window['extra_open_at']) · tambahan {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_close_at']) }} @endif
                         </p>
                     @endif
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    @if ($canKelola)
+                        <x-ui.button size="sm" variant="secondary" icon="pencil-square" x-on:click="kelola = ! kelola" x-bind:aria-expanded="kelola">
+                            <span x-text="kelola ? 'Tutup kelola' : 'Kelola dokumen'">Kelola dokumen</span>
+                        </x-ui.button>
+                    @endif
                     @if ($window)
-                        <x-ui.badge-status status="x" :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Jendela unggah terbuka' : 'Jendela unggah ditutup' }}</x-ui.badge-status>
+                        <x-ui.badge-status status="x" :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Pengumpulan dibuka' : 'Pengumpulan ditutup' }}</x-ui.badge-status>
                     @endif
                     @if ($canUpload && $drafSaya > 0)
                         <x-ui.button size="sm" icon="paper-airplane" wire:click="kirimSemua" wire:loading.attr="disabled" wire:target="kirimSemua"
@@ -82,33 +89,31 @@
             </div>
 
             @if ($items === [])
-                <div class="border-t border-fite-border p-6">
-                    <x-ui.empty-state title="Belum ada dokumen wajib" description="Koordinator TA belum menetapkan dokumen wajib untuk kegiatan ini." />
-                </div>
+                <p class="border-t border-fite-divider px-5 py-8 text-center text-sm text-fite-text-secondary">Belum ada dokumen wajib untuk kegiatan ini.</p>
             @else
-                <div class="overflow-x-auto border-t border-fite-border" tabindex="0" role="region" aria-label="Tabel dokumen, dapat digeser ke samping">
+                <div class="overflow-x-auto border-t border-fite-divider" tabindex="0" role="region" aria-label="Tabel dokumen">
                     <table class="w-full min-w-[860px] text-sm">
-                        <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
-                            <tr>
-                                <th class="px-5 py-3 font-medium">Dokumen</th>
-                                <th class="px-5 py-3 font-medium">Lingkup</th>
-                                <th class="px-5 py-3 font-medium">Berkas</th>
-                                <th class="px-5 py-3 font-medium">Status</th>
-                                <th class="px-5 py-3 font-medium"><span class="sr-only">Aksi</span></th>
+                        <thead>
+                            <tr class="border-b border-fite-divider bg-[#F8FAFC] text-left text-[13px] font-semibold text-fite-text">
+                                <th class="px-5 py-3">Dokumen</th>
+                                <th class="px-5 py-3">Lingkup</th>
+                                <th class="px-5 py-3">Berkas</th>
+                                <th class="px-5 py-3">Status</th>
+                                <th class="px-5 py-3"><span class="sr-only">Aksi</span></th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-fite-divider">
                             @foreach ($items as $d)
                                 @php
                                     $mine = $d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId;
                                     $rid = $d['required_document_id'];
                                 @endphp
-                                <tr wire:key="doc-{{ $d['id'] }}" class="border-t border-fite-border align-top">
+                                <tr wire:key="doc-{{ $d['id'] }}" class="align-top">
                                     <td class="px-5 py-4">
                                         <p class="font-medium text-fite-text">
                                             {{ $d['name'] }}@if ($d['is_required'])<span class="text-fite-danger" aria-label="wajib"> *</span>@else <span class="text-xs font-normal text-fite-text-secondary">(opsional)</span>@endif
                                         </p>
-                                        <p class="mt-0.5 text-xs text-fite-text-secondary">
+                                        <p class="mt-0.5 text-[13px] text-fite-text-secondary">
                                             {{ strtoupper(implode(', ', $d['allowed_formats'])) }} · maks {{ $d['max_size_mb'] }} MB
                                             @if ($d['turnitin_limit'] !== null) · Turnitin ≤ {{ $d['turnitin_limit'] }}% @endif
                                             @if ($d['genai_limit'] !== null) · GenAI ≤ {{ $d['genai_limit'] }}% @endif
@@ -129,7 +134,7 @@
                                     </td>
                                     <td class="px-5 py-4">
                                         <x-ui.badge-status status="x" dot :tone="$nadaStatus[$d['status']] ?? 'neutral'">{{ $d['status_label'] }}</x-ui.badge-status>
-                                        @if ($d['needs_coordinator'])<p class="mt-1 text-xs text-fite-text-secondary">Pembimbing → Koordinator TA</p>@endif
+                                        @if ($d['needs_coordinator'])<p class="mt-1 text-[13px] text-fite-text-secondary">Divalidasi Koordinator TA</p>@endif
                                         @if ($d['last_review'] && $d['last_review']['comment'])
                                             <p class="mt-1.5 max-w-[240px] text-xs text-fite-text-secondary">{{ ($d['last_review']['level'] ?? '') === 'coordinator' ? 'Koordinator TA' : ($d['last_review']['reviewer']['name'] ?? 'Pembimbing') }}: {{ $d['last_review']['comment'] }}</p>
                                         @endif
@@ -181,12 +186,18 @@
                     </table>
                 </div>
             @endif
-        </section>
-    @endif
+
+            {{-- Koordinator TA: tambah/ubah/nonaktifkan dokumen wajib tahap ini langsung di sini (12 Des 2026). --}}
+            @if ($canKelola && $stageId)
+                <div x-show="kelola" x-cloak class="border-t border-fite-divider bg-[#F8FAFC] p-4">
+                    <livewire:modul1-configuration::required-documents :study-program="$group->studyProgramId" :period="$group->periodId" :stage-id="$stageId" :tertanam="true" :key="'kelola-dok-'.$stageId" />
+                </div>
+            @endif
+        @endif
+    </section>
 
     <x-ui.modal name="kembalikan-dok-koor" title="Kembalikan dokumen">
-        <p class="mb-3 text-fite-text-secondary">Kelompok memperbaiki lalu mengirim ulang; dokumen kembali direview pembimbing sebelum divalidasi.</p>
-        <flux:textarea wire:model="catatan" label="Catatan" rows="3" />
+        <flux:textarea wire:model="catatan" label="Catatan" description="Kelompok mengirim ulang, lalu dokumen kembali ke pembimbing." rows="3" />
         @error('catatan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'kembalikan-dok-koor')">Batal</x-ui.button>

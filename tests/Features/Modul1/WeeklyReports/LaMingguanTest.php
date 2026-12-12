@@ -234,7 +234,7 @@ it('kelompok yang baru dibimbing di tengah periode: LA mulai minggu publikasi, m
 
 it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {
     $this->actingAs($this->koor)->get(route('m1.monitoring.index'))->assertOk()->assertSee('Pemantauan Kelompok')->assertSee('TAIF-3')->assertSee('Tidak aktif');
-    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()->assertSee('LA mingguan');
+    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertDontSee('LA mingguan');
     $this->actingAs($this->p1)->get(route('m1.monitoring.index'))->assertForbidden();
     $this->actingAs($this->mhs1)->get(route('m1.validasi-mom.index'))->assertForbidden();
 
@@ -258,6 +258,6 @@ it('Pemantauan tanpa kotak "Aturan aktif"; kartu ringkasan menyaring status; ten
 it('Beranda Koordinator formal dan sederhana: ringkasan, tabel tindakan, tabel Seminar & Sidang (revisi 9 Des 2026)', function () {
     $this->actingAs($this->koor)->get('/dashboard')->assertOk()
         ->assertSee('Beranda · Koordinator TA')->assertSee('Tugas menunggu')->assertSee('Mahasiswa Layak')->assertSee('Perlu perhatian')
-        ->assertSee('Perlu tindakan Anda')->assertSee('Validasi MoM &amp; LA MoM', false)->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
+        ->assertSee('Perlu tindakan Anda')->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
         ->assertDontSee('Kesehatan bimbingan')->assertDontSee('Tidak ada antrean');
 });

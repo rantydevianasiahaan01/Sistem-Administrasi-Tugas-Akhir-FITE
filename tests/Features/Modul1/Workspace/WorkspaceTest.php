@@ -10,9 +10,11 @@ use App\Contracts\Modul2\Assessment\AssessmentPhase;
 use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Contracts\Modul2\Assessment\StageAssessmentStatus;
 use App\Models\AccountType;
+use App\Modules\Modul1\Features\Documents\Livewire\GroupDocuments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
+use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
 
 beforeEach(function () {
@@ -256,8 +258,8 @@ it('mahasiswa (HTML v6): submenu Kelompok TA di sidebar, judul memuat tab aktif,
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     expect($html)->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"')
         ->toContain(' · Ringkasan</span>')
-        ->toContain('Fase aktif:')
-        ->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I')->toContain('Seminar Hasil')->toContain('Sidang TA-II')
+        ->toContain('Kesiapan maju')
+        ->toContain('Seminar Proposal · aktif')->toMatch('/title="\d+ dari \d+ syarat terpenuhi"/')->toContain('Sidang TA-I')->toContain('Seminar Hasil')->toContain('Sidang TA-II')
         ->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus');
 
     // API /me tetap memuat satu tujuan "Kelompok TA" (rute m1.kelompok.index), bukan tab per kelompok.
@@ -280,6 +282,12 @@ it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di 
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     expect($html)->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus')
         ->not->toContain('Sidang TA-I · aktif')->not->toContain('LA Mingguan');
+
+    // Tab Dokumen memakai gembok yang sama; tahap tergembok tidak dapat dipilih (12 Des 2026).
+    $ta1 = (int) DB::table('stages')->where('name', 'Sidang TA-I')->value('id');
+    Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
+        ->assertSee('Seminar Proposal · aktif')->assertSee('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus')
+        ->set('stageId', $ta1)->assertSet('stageId', $this->sempro);
 
     // Seminar Proposal selesai (lulus, revisi tuntas) → Sidang TA-I menjadi kegiatan aktif.
     $selesai = new StageAssessmentStatus($this->group, $this->sempro, AssessmentPhase::Completed, null, 'Lulus');

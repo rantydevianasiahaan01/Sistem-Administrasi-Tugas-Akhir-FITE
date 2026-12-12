@@ -7,24 +7,15 @@
         <livewire:modul1-documents::group-documents :group-id="$group->id" />
 
         @if ($actor->canView() && $group->supervisorsPublished)
-            <section class="mt-10 border-t border-fite-border pt-8">
-                <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Turnitin & GenAI</h2>
-                <p class="mt-1 text-[13px] text-fite-text-secondary">Hasil cek similarity per dokumen beserta buktinya. Hasil di atas batas tetap tersimpan dengan peringatan; Koordinator TA memvalidasi.</p>
-                <div class="mt-4"><livewire:modul1-documents::similarity-checks :group-id="$group->id" :tertanam="true" /></div>
-            </section>
+            {{-- 12 Des 2026: Turnitin & GenAI berupa kartu berjudul (judul dan keterangan di dalam komponen). --}}
+            <div class="mt-6"><livewire:modul1-documents::similarity-checks :group-id="$group->id" :tertanam="true" /></div>
 
             @if (Route::has('m1.groups.guidance-forms'))
-                <section class="mt-10 border-t border-fite-border pt-8">
-                    <h2 class="mb-4 text-[17px] font-semibold leading-[21px] text-fite-heading">Formulir bimbingan</h2>
-                    <livewire:modul1-guidance::guidance-forms :group-id="$group->id" :standalone="false" />
-                </section>
+                <div class="mt-6"><livewire:modul1-guidance::guidance-forms :group-id="$group->id" :standalone="false" /></div>
             @endif
 
             @unless ($actor->isStudent())
-                <section class="mt-10 border-t border-fite-border pt-8">
-                    <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Kesiapan maju</h2>
-                    <x-modul1.kesiapan-maju class="mt-3" :group="$group" />
-                </section>
+                <x-modul1.kesiapan-maju class="mt-6" :group="$group" />
             @endunless
         @endif
     </x-modul1.ruang-kelompok>

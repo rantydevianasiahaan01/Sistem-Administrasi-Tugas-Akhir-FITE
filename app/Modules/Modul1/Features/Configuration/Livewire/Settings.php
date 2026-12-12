@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -26,6 +27,7 @@ use Livewire\Component;
  */
 final class Settings extends Component
 {
+    #[Url]
     public string $tab = 'profil';
 
     /** @var array<string, mixed> */
@@ -186,8 +188,8 @@ final class Settings extends Component
             'stages' => $period ? $stages->list($user->study_program_id, $period->id) : collect(),
             'sourcePeriods' => $period ? array_values(array_filter(app(PeriodReader::class)->forStudyProgram((int) $user->study_program_id),
                 fn ($p) => $p->id !== $period->id)) : [],
+            'programId' => (int) $user->study_program_id,
             'programCode' => DB::table('study_programs')->where('id', $user->study_program_id)->value('code'),
-            'days' => ['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'],
         ]);
     }
 

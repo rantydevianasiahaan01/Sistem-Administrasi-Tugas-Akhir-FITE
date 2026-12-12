@@ -7,49 +7,40 @@ namespace App\Modules\Modul1\Features\Documents\Livewire;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Documents\CoordinatorDocumentQueue;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
-use App\Modules\Modul1\Features\Documents\Models\SimilarityCheck;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * Koordinator · Validasi Dokumen (Figma K10): kelompok prodi dengan formulir bimbingan dan hasil Turnitin & GenAI
- * yang menunggu keputusan. Keputusan diambil di tab Dokumen ruang kelompok (tombol Lolos/Tidak lolos, Setujui/Minta revisi).
+ * Koordinator TA · Validasi Dokumen (Figma K10; 12 Des 2026): tab Turnitin & GenAI dan Formulir bimbingan, ditambah tab
+ * Dokumen asesmen bila ada dokumen bertanda "divalidasi Koordinator TA" yang menunggu (LA MoM dihapus dari alur).
+ * Setiap tab adalah antrean milik fitur pemiliknya (Documents, Guidance), sehingga keputusan diambil langsung di sini,
+ * tanpa membuka ruang kelompok.
  */
 final class ValidationQueue extends Component
 {
-    public string $filter = 'menunggu';
+    #[Url]
+    public string $tab = 'turnitin';
 
-    public function render(GroupReader $groups, GroupAccessGate $gate, GuidanceProgressReader $guidance, PeriodReader $periods): View
+    public function render(GroupReader $groups, GroupAccessGate $gate, GuidanceProgressReader $guidance, PeriodReader $periods, CoordinatorDocumentQueue $documents): View
     {
         /** @var User $user */
         $user = Auth::user();
         abort_unless($user->isCoordinator() && $user->study_program_id !== null, 403);
         $period = $periods->activePeriod((int) $user->study_program_id);
-        $ids = $groups->groupIdsInProgram((int) $user->study_program_id, $period?->id);
-        $queue = $guidance->coordinatorQueue($ids);
-        $sim = SimilarityCheck::query()->whereIn('ta_group_id', $ids)->get()->groupBy('ta_group_id');
-
-        $rows = [];
-        foreach ($ids as $id) {
-            $g = $gate->summary($id);
-            if (! $g->supervisorsPublished) {
-                continue;
-            }
-            $s = $sim->get($id, collect());
-            $row = ['group' => $g, 'forms' => $queue[$id]['forms_pending'] ?? 0, 'sim_pending' => $s->where('status', 'pending')->count(),
-                'sim_passed' => $s->where('status', 'passed')->count(), 'sim_failed' => $s->where('status', 'failed')->count()];
-            if ($this->filter === 'menunggu' && $row['forms'] + $row['sim_pending'] === 0) {
-                continue;
-            }
-            $rows[] = $row;
-        }
+        $ids = array_values(array_filter($groups->groupIdsInProgram((int) $user->study_program_id, $period?->id),
+            fn ($id) => $gate->summary($id)->supervisorsPublished));
 
         return view('modul1-documents::livewire.validation-queue', [
-            'rows' => $rows,
-            'total' => ['forms' => array_sum(array_column($rows, 'forms')), 'sim' => array_sum(array_column($rows, 'sim_pending'))],
+            'total' => [
+                'turnitin' => $documents->similarityWaitingCount($ids),
+                'formulir' => $ids === [] ? 0 : (int) array_sum(array_column($guidance->coordinatorQueue($ids), 'forms_pending')),
+                'asesmen' => (int) array_sum($documents->waitingCounts($ids)),
+            ],
         ]);
     }
 }

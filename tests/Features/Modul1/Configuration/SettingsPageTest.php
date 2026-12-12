@@ -41,11 +41,12 @@ it('tahapan: tambah setelah profil ada, nonaktifkan, hapus', function () {
     expect(DB::table('stages')->where('id', $ids[1])->value('order'))->toBeLessThan(DB::table('stages')->where('id', $ids[0])->value('order'));
 });
 
-it('tab lainnya menautkan ke Syarat Kelayakan, Dokumen Wajib, dan Template Form', function () {
+it('empat tab: Profil prodi, Tahapan TA, Syarat, Dokumen Wajib; Syarat dan Dokumen Wajib dikelola di tempat', function () {
     $this->actingAs($this->koor);
-    Livewire::test(Settings::class)->set('tab', 'lainnya')
-        ->assertSee('Syarat kelayakan')->assertSee('Dokumen wajib per tahap')->assertSee('Template form resmi')
-        ->assertSee(route('m1.config.eligibility.home'));
+    Livewire::test(Settings::class)
+        ->assertSeeInOrder(['Profil prodi', 'Tahapan TA', 'Syarat', 'Dokumen Wajib'])->assertDontSee('Template')
+        ->set('tab', 'syarat')->assertSeeLivewire('modul1-registration::eligibility-requirements')
+        ->set('tab', 'dokumen')->assertSeeLivewire('modul1-configuration::required-documents');
 });
 
 it('hanya Koordinator yang bisa membuka konfigurasi', function () {

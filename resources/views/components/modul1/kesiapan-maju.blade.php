@@ -67,69 +67,97 @@
     $gembok = fn (int $i) => $i > $aktif || $hasil[$i]['r'] === null;
 @endphp
 
-@if ($hasil === [])
-    <x-ui.empty-state icon="check-badge" title="Belum ada kegiatan asesmen" description="Kegiatan asesmen kelompok ini belum dikonfigurasi Koordinator TA." />
-@else
-    <div x-data="{ k: {{ $aktif }} }" {{ $attributes }}>
-        <div class="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
-            @foreach ($hasil as $i => $x)
-                @if ($gembok($i))
-                    {{-- Fase berurutan: kegiatan berikutnya terbuka setelah kegiatan sebelumnya dinyatakan lulus. --}}
-                    <span role="tab" aria-selected="false" aria-disabled="true"
-                          title="{{ $x['r'] === null && $i < $aktif ? $x['stage']->name.' belum dikonfigurasi Koordinator TA' : $x['stage']->name.' terbuka setelah '.($hasil[$i - 1]['stage']->name ?? 'kegiatan sebelumnya').' dinyatakan lulus' }}"
-                          class="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm text-fite-muted">
-                        <flux:icon.lock-closed variant="micro" class="size-4" aria-hidden="true" />{{ $x['stage']->name }}
-                    </span>
-                @else
-                    <button type="button" role="tab" x-on:click="k = {{ $i }}" x-bind:aria-selected="k === {{ $i }}"
-                            class="inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors"
-                            x-bind:class="k === {{ $i }} ? 'bg-fite-nav-active font-semibold text-fite-primary-dark' : 'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text'">
-                        {{ $x['stage']->name }}{{ $i === $aktif ? ' · aktif' : '' }}
-                    </button>
-                @endif
-            @endforeach
-        </div>
+{{-- 12 Des 2026: satu kartu (judul, tab bergaris bawah, tabel bernomor); kalimat "Fase aktif … Syarat …" dihapus karena sama dengan judul kolom. --}}
+<section {{ $attributes->class('overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card') }} aria-labelledby="judul-kesiapan">
+    <div class="px-5 pt-4">
+        <h2 id="judul-kesiapan" class="text-base font-semibold text-fite-heading">Kesiapan maju</h2>
+        <p class="mt-0.5 text-[13px] text-fite-text-secondary">
+            Syarat pengajuan seminar dan sidang, diperiksa otomatis.@if ($hasil !== [] && $hasil[$aktif]['r']) Diperbarui {{ TanggalWib::singkat($hasil[$aktif]['r']->evaluatedAt) }}.@endif
+        </p>
+    </div>
 
-        @foreach ($hasil as $i => $x)
-            @continue($gembok($i))
-            @php
-                $r = $x['r'];
-                $kolom = $r->members[0]->checks ?? [];
-            @endphp
-            <div x-show="k === {{ $i }}" @if ($i !== $aktif) x-cloak @endif wire:key="kesiapan-{{ $x['stage']->id }}">
-                <p class="mt-3 text-[13px] text-fite-text-secondary">
-                    Fase {{ $i === $aktif ? 'aktif' : 'dipilih' }}: <span class="font-semibold text-fite-text">{{ $x['stage']->name }}</span>{{ $kolom !== [] ? '. Syarat: '.collect($kolom)->pluck('label')->join(', ').'.' : '.' }}
-                </p>
-                <div class="mt-3 overflow-x-auto rounded-xl border border-fite-border bg-white shadow-fite-card" tabindex="0" role="region" aria-label="Tabel kesiapan maju, dapat digeser ke samping">
-                    <table class="w-full min-w-[760px] text-sm" data-no-number>
-                        <thead class="bg-fite-subtle text-left text-xs text-fite-text-secondary">
-                            <tr>
-                                <th class="p-4 font-medium">Mahasiswa</th>
-                                @foreach ($kolom as $c)<th class="p-4 font-medium">{{ $c->label }}</th>@endforeach
-                                <th class="p-4 font-medium">Siap maju</th>
+    @if ($hasil === [])
+        <p class="mt-4 border-t border-fite-divider px-5 py-8 text-center text-sm text-fite-text-secondary">Kegiatan asesmen belum dikonfigurasi Koordinator TA.</p>
+    @else
+        <div x-data="{ k: {{ $aktif }} }">
+            {{-- 12 Des 2026: tab kapsul; tab terbuka menampilkan syarat terpenuhi/total (kuning bila belum lengkap,
+                 hijau bila lengkap). Syarat terpenuhi bila semua anggota lulus syarat itu. Tab berikutnya tergembok. --}}
+            <div class="px-5 pt-3 pb-4">
+                <nav class="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
+                    @foreach ($hasil as $i => $x)
+                        @if ($gembok($i))
+                            {{-- Fase berurutan: kegiatan berikutnya terbuka setelah kegiatan sebelumnya dinyatakan lulus. --}}
+                            <span role="tab" aria-selected="false" aria-disabled="true"
+                                  title="{{ $x['r'] === null && $i < $aktif ? $x['stage']->name.' belum dikonfigurasi Koordinator TA' : $x['stage']->name.' terbuka setelah '.($hasil[$i - 1]['stage']->name ?? 'kegiatan sebelumnya').' dinyatakan lulus' }}"
+                                  class="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm text-fite-muted">
+                                <flux:icon.lock-closed variant="micro" class="size-4" aria-hidden="true" />{{ $x['stage']->name }}
+                            </span>
+                        @else
+                            @php
+                                $cek = $x['r']->members[0]->checks ?? [];
+                                $totalSyarat = count($cek);
+                                $syaratOk = collect(array_keys($cek))->filter(fn ($j) => collect($x['r']->members)->every(fn ($mm) => $mm->checks[$j]->passed ?? false))->count();
+                                $lengkap = $totalSyarat > 0 && $syaratOk === $totalSyarat;
+                            @endphp
+                            <button type="button" role="tab" x-on:click="k = {{ $i }}" x-bind:aria-selected="k === {{ $i }}"
+                                    class="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors"
+                                    x-bind:class="k === {{ $i }} ? 'bg-[#E6F0FB] font-semibold text-fite-primary-dark' : 'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text'">
+                                {{ $x['stage']->name }}{{ $i === $aktif ? ' · aktif' : '' }}
+                                @if ($totalSyarat > 0)
+                                    <span @class([
+                                        'rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
+                                        'bg-[#DCFCE7] text-[#166534]' => $lengkap,
+                                        'bg-[#FEF3C7] text-[#92400E]' => ! $lengkap,
+                                    ]) title="{{ $syaratOk }} dari {{ $totalSyarat }} syarat terpenuhi">{{ $syaratOk }}/{{ $totalSyarat }}</span>
+                                @endif
+                            </button>
+                        @endif
+                    @endforeach
+                </nav>
+            </div>
+
+            @foreach ($hasil as $i => $x)
+                @continue($gembok($i))
+                @php
+                    $r = $x['r'];
+                    $kolom = $r->members[0]->checks ?? [];
+                @endphp
+                <div x-show="k === {{ $i }}" @if ($i !== $aktif) x-cloak @endif wire:key="kesiapan-{{ $x['stage']->id }}"
+                     class="overflow-x-auto border-t border-fite-divider" tabindex="0" role="region" aria-label="Kesiapan maju {{ $x['stage']->name }}">
+                    <table class="w-full min-w-[860px] text-sm">
+                        <thead>
+                            <tr class="border-b border-fite-divider bg-[#F8FAFC] text-left align-middle text-[13px] font-semibold leading-snug text-fite-text">
+                                <th class="px-5 py-3">Mahasiswa</th>
+                                @foreach ($kolom as $c)<th class="min-w-36 px-5 py-3">{{ $c->label }}</th>@endforeach
+                                <th class="px-5 py-3">Status</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-fite-divider">
                             @foreach ($r->members as $m)
-                                <tr class="border-t border-fite-border align-top">
-                                    <td class="p-4">
+                                <tr class="align-top">
+                                    <td class="px-5 py-4">
                                         <span class="whitespace-nowrap font-medium text-fite-text">{{ $m->name }}</span>
-                                        <span class="block text-xs text-fite-text-secondary">{{ $nim[$m->studentId] ?? '' }}</span>
+                                        <span class="mt-0.5 block text-[13px] text-fite-text-secondary">{{ $nim[$m->studentId] ?? '' }}</span>
                                     </td>
                                     @foreach ($m->checks as $c)
-                                        <td class="p-4">
-                                            <span @class(['font-medium', 'text-[#166534]' => $c->passed, 'text-fite-danger' => ! $c->passed]) aria-hidden="true">{{ $c->passed ? '✓' : '✕' }}</span>
-                                            {{ $c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum') }}
+                                        <td class="px-5 py-4">
+                                            <span class="inline-flex items-start gap-1.5">
+                                                @if ($c->passed)
+                                                    <flux:icon.check-circle variant="mini" class="mt-0.5 size-4 shrink-0 text-fite-success" aria-hidden="true" />
+                                                @else
+                                                    <flux:icon.x-circle variant="mini" class="mt-0.5 size-4 shrink-0 text-fite-danger" aria-hidden="true" />
+                                                @endif
+                                                {{ $c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum') }}
+                                            </span>
                                         </td>
                                     @endforeach
-                                    <td class="p-4"><x-ui.badge-status status="x" dot :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status></td>
+                                    <td class="whitespace-nowrap px-5 py-4"><x-ui.badge-status status="x" dot :tone="$m->ready ? 'success' : 'danger'">{{ $m->ready ? 'Siap maju' : 'Belum siap' }}</x-ui.badge-status></td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <p class="mt-2 text-xs text-fite-text-secondary">Dihitung {{ TanggalWib::singkat($r->evaluatedAt) }} · dipakai pemeriksaan otomatis saat mengajukan seminar/sidang.</p>
-            </div>
-        @endforeach
-    </div>
-@endif
+            @endforeach
+        </div>
+    @endif
+</section>

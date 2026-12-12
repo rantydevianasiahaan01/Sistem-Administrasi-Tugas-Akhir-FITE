@@ -19,6 +19,10 @@ use Livewire\Component;
 /**
  * Halaman /konfigurasi/{studyProgram}/{period}/dokumen-wajib (FR-M01-04). Koordinator prodi
  * mengelola dokumen wajib per tahap; BAAF hanya melihat. Aturan di RequiredDocumentService.
+ *
+ * 12 Des 2026: juga dapat ditanam (`tertanam`) di tab Dokumen ruang kelompok untuk satu tahap, sehingga Koordinator TA
+ * menambah, mengubah, menonaktifkan, atau menghapus dokumen wajib langsung dari sana. Formulir berupa modal; setiap
+ * perubahan memancarkan `dokumen-wajib-berubah` agar daftar dokumen kelompok ikut diperbarui.
  */
 final class RequiredDocuments extends Component
 {
@@ -27,6 +31,11 @@ final class RequiredDocuments extends Component
     public int $period;
 
     public ?int $stageId = null;
+
+    public bool $tertanam = false;
+
+    /** Ditanam di tab Konfigurasi Prodi: tanpa judul halaman, tab tahap tetap tampil. */
+    public bool $tanpaJudul = false;
 
     public bool $showForm = false;
 
@@ -53,13 +62,16 @@ final class RequiredDocuments extends Component
 
     public ?string $problem = null;
 
-    public function mount(ConfigurationScope $scope, int $studyProgram, int $period): void
+    public function mount(ConfigurationScope $scope, int $studyProgram, int $period, ?int $stageId = null, bool $tertanam = false, bool $tanpaJudul = false): void
     {
         $scope->authorizeView(Auth::user(), $studyProgram);
         $scope->period($studyProgram, $period);
         $this->studyProgram = $studyProgram;
         $this->period = $period;
-        $this->stageId = $this->stages()->first()?->id;
+        $this->tertanam = $tertanam;
+        $this->tanpaJudul = $tanpaJudul;
+        $stages = $this->stages();
+        $this->stageId = $stageId !== null && $stages->contains('id', $stageId) ? $stageId : $stages->first()?->id;
     }
 
     public function create(): void
@@ -67,6 +79,7 @@ final class RequiredDocuments extends Component
         $this->authorizeEdit();
         $this->resetForm();
         $this->showForm = true;
+        $this->dispatch('buka-modal', 'form-dokumen-wajib');
     }
 
     public function edit(int $id): void
@@ -84,6 +97,7 @@ final class RequiredDocuments extends Component
         $this->turnitinLimit = $doc->turnitin_limit === null ? '' : (string) $doc->turnitin_limit;
         $this->genaiLimit = $doc->genai_limit === null ? '' : (string) $doc->genai_limit;
         $this->showForm = true;
+        $this->dispatch('buka-modal', 'form-dokumen-wajib');
     }
 
     public function cancel(): void
@@ -125,14 +139,18 @@ final class RequiredDocuments extends Component
 
         $this->notice = 'Dokumen wajib disimpan.';
         $this->resetForm();
+        $this->dispatch('tutup-modal', 'form-dokumen-wajib');
+        $this->dispatch('dokumen-wajib-berubah');
     }
 
     public function toggleActive(int $id, RequiredDocumentService $service): void
     {
         $this->authorizeEdit();
         $doc = $this->doc($id);
-        $service->update($doc, $this->stage($doc->stage_id), ['is_active' => ! $doc->is_active]);
-        $this->notice = $doc->is_active ? 'Dokumen dinonaktifkan.' : 'Dokumen diaktifkan.';
+        $aktif = ! $doc->is_active; // dibaca sebelum update: model ikut berubah setelahnya
+        $service->update($doc, $this->stage($doc->stage_id), ['is_active' => $aktif]);
+        $this->notice = $aktif ? 'Dokumen diaktifkan.' : 'Dokumen dinonaktifkan.';
+        $this->dispatch('dokumen-wajib-berubah');
     }
 
     public function delete(int $id, RequiredDocumentService $service): void
@@ -143,14 +161,16 @@ final class RequiredDocuments extends Component
         try {
             $service->delete($doc, $this->stage($doc->stage_id));
             $this->notice = 'Dokumen wajib dihapus.';
+            $this->dispatch('dokumen-wajib-berubah');
         } catch (RuleViolationException $e) {
             $this->problem = $e->getMessage().' '.collect($e->reasons)->pluck('message')->implode(' ');
         }
     }
 
-    public function render(ConfigurationScope $scope, PeriodReader $periods): View
+    public function render(ConfigurationScope $scope, PeriodReader $periods, RequiredDocumentService $service): View
     {
         $stages = $this->stages();
+        $aktif = $stages->firstWhere('id', $this->stageId);
 
         return view('modul1-configuration::livewire.required-documents', [
             'stages' => $stages,
@@ -159,6 +179,8 @@ final class RequiredDocuments extends Component
             'formatsAvailable' => RequiredDocumentService::knownFormats(),
             'programName' => $periods->studyProgram($this->studyProgram)->name,
             'periodName' => $periods->find($this->period)?->name,
+            'stage' => $aktif,
+            'canDelete' => $aktif !== null && $service->canDelete($aktif),
         ]);
     }
 

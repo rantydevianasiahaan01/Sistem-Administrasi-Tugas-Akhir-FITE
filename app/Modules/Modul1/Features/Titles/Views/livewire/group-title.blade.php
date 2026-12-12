@@ -35,7 +35,7 @@
                         <div class="min-w-0 flex-1">
                             <x-ui.badge-status status="x" tone="info">{{ $t->field }}</x-ui.badge-status>
                             <h3 class="mt-2.5 text-[17px] font-semibold leading-6 text-fite-text">{{ $t->title }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-fite-text-secondary">{{ $t->description }}</p>
+                            <p class="mt-2 text-justify text-sm leading-6 text-fite-text-secondary">{{ $t->description }}</p>
                         </div>
                         <x-ui.button variant="secondary" class="w-full shrink-0 md:w-auto" wire:click="useTopic({{ $t->id }})" wire:loading.attr="disabled">Ambil topik ini</x-ui.button>
                     </article>
@@ -114,7 +114,7 @@
                     <p class="mt-2"><span class="rounded-full bg-fite-nav-active px-2.5 py-0.5 text-xs font-medium text-fite-primary">{{ $isMember ? 'Dari topik dosen' : 'Dari topik dosen · '.$p->topic->lecturer?->name }}</span></p>
                 @endif
                 @if ($p->description)
-                    <p class="mt-2 text-sm text-fite-text">{{ $p->description }}</p>
+                    <p class="mt-2 text-justify text-sm leading-6 text-fite-text">{{ $p->description }}</p>
                 @endif
                 <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
                     @if ($p->short_proposal_file_id)

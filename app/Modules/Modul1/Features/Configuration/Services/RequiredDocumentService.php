@@ -90,6 +90,12 @@ final class RequiredDocumentService
         });
     }
 
+    /** Hapus hanya selama periode belum punya kelompok; setelah itu cukup dinonaktifkan. */
+    public function canDelete(Stage $stage): bool
+    {
+        return ! $this->groups->periodHasGroups($stage->academic_period_id);
+    }
+
     public function delete(RequiredDocument $doc, Stage $stage): void
     {
         if ($this->groups->periodHasGroups($stage->academic_period_id)) {

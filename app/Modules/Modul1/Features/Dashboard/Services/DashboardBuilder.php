@@ -222,6 +222,7 @@ final class DashboardBuilder
         $formsPending = array_sum(array_column($momQueue, 'forms_pending'));
         $momWaiting = array_sum(array_column($momQueue, 'moms_waiting'));
         $docWaiting = array_sum($this->documentQueue->waitingCounts($publishedIds));
+        $simWaiting = $this->documentQueue->similarityWaitingCount($publishedIds);
         $noExaminers = count(array_filter($published, fn (GroupSummary $g) => ! in_array(GroupRole::Examiner1, array_map(fn ($l) => $l->role, $g->lecturers), true)));
 
         $data['cards'] = [
@@ -233,8 +234,8 @@ final class DashboardBuilder
 
         // Figma K01 "Perlu tindakan Anda" + "Seminar & Sidang · perlu tindakan". Angka fitur yang belum ada = 0.
         $names = $pendingRegistrations > 0 ? $this->registrations->pendingStudentNames($period->id) : [];
-        $act = fn (string $label, int $n, string $desc, string $button, string $route) => [
-            'label' => $label, 'count' => $n, 'description' => $desc, 'button' => $button, 'url' => $this->url($route),
+        $act = fn (string $label, int $n, string $desc, string $button, string $route, array $params = []) => [
+            'label' => $label, 'count' => $n, 'description' => $desc, 'button' => $button, 'url' => $this->url($route, $params),
         ];
         $data['actions'] = [
             $act('Verifikasi kelayakan pendaftaran', $pendingRegistrations,
@@ -244,12 +245,11 @@ final class DashboardBuilder
             $act('Publikasikan pemetaan kelompok–judul–pembimbing', $readyToPublish,
                 $readyToPublish > 0 ? implode(', ', array_slice($readyNames, 0, 4)).($readyToPublish > 4 ? ', dan lainnya' : '').' siap dipublikasikan' : 'Belum ada penetapan yang siap.', 'Buka Publikasi', 'm1.groups.index'),
             $act('Bentuk kelompok', $ungrouped, $ungrouped > 0 ? "$ungrouped mahasiswa Layak belum masuk kelompok" : 'Semua peserta Layak sudah berkelompok.', 'Buka Pemetaan', 'm1.groups.index'),
-            $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir/rekap bimbingan menunggu keputusan Anda." : 'Formulir/rekap bimbingan per fase dari kelompok.', 'Buka Formulir', 'm1.validasi-dokumen.index'),
+            $act('Validasi formulir bimbingan', $formsPending, $formsPending > 0 ? "$formsPending formulir bimbingan menunggu validasi." : 'Belum ada formulir yang menunggu validasi.', 'Buka Formulir', 'm1.validasi-dokumen.index', ['tab' => 'formulir']),
             $act('Tetapkan dosen penguji', $noExaminers, 'Kelompok dengan pembimbing terpublikasi yang pengujinya belum dipublikasikan.', 'Buka Penetapan Penguji', 'm1.examiners.index'),
-            $act('Validasi Turnitin & GenAI', 0, 'Belum ada hasil masuk.', 'Buka Turnitin', 'm1.validasi-dokumen.index'),
-            $act('Validasi MoM & LA MoM', $momWaiting + $docWaiting, $momWaiting + $docWaiting > 0
-                ? "$momWaiting MoM dan $docWaiting LA MoM sudah disetujui pembimbing dan menunggu validasi Anda."
-                : 'MoM dan LA MoM yang disetujui Pembimbing 1 menunggu validasi Anda di sini. MoM dapat diberi feedback.', 'Buka Validasi', 'm1.validasi-mom.index'),
+            ...($docWaiting > 0 ? [$act('Validasi dokumen asesmen', $docWaiting, "$docWaiting dokumen menunggu validasi.", 'Buka Dokumen', 'm1.validasi-dokumen.index', ['tab' => 'asesmen'])] : []),
+            $act('Validasi Turnitin & GenAI', $simWaiting, $simWaiting > 0 ? "$simWaiting hasil Turnitin & GenAI menunggu validasi." : 'Belum ada hasil yang menunggu validasi.', 'Buka Turnitin', 'm1.validasi-dokumen.index', ['tab' => 'turnitin']),
+            $act('Validasi MoM', $momWaiting, $momWaiting > 0 ? "$momWaiting MoM menunggu validasi." : 'Belum ada MoM yang menunggu validasi.', 'Buka Validasi', 'm1.validasi-mom.index'),
         ];
 
         // Ringkasan formal Beranda Koordinator (revisi 9 Des 2026): angka periode dan status bimbingan kelompok.

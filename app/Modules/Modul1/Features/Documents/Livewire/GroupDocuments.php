@@ -7,6 +7,8 @@ namespace App\Modules\Modul1\Features\Documents\Livewire;
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Contracts\Modul2\Assessment\AssessmentPhase;
+use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DocumentPresenter;
 use App\Modules\Modul1\Features\Documents\Services\DocumentsGate;
@@ -14,6 +16,7 @@ use App\Modules\Modul1\Features\Documents\Services\DocumentSubmissionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -21,6 +24,7 @@ use Livewire\WithFileUploads;
 /**
  * Halaman /kelompok/{group}/dokumen (FR-M05-01): checklist dokumen per tahap, status, jendela timeline,
  * unggah sebagai draf → kirim oleh anggota (prototipe v6), dan validasi Koordinator untuk dokumen bertanda. Hak buka halaman dicek DocumentPageController.
+ * Fase berurutan (12 Des 2026, sama dengan Kesiapan maju): kegiatan berikutnya tergembok sampai kegiatan sebelumnya selesai di Modul 2.
  */
 final class GroupDocuments extends Component
 {
@@ -45,10 +49,46 @@ final class GroupDocuments extends Component
     public function mount(int $groupId, ConfigurationReader $config): void
     {
         $this->groupId = $groupId;
-        $stages = $config->snapshotForGroup($groupId)->stages;
-        if ($this->stageId === null || ! collect($stages)->contains('id', $this->stageId)) {
-            $this->stageId = $stages[0]->id ?? null;
+        [, $aktif, $terbuka] = $this->tahap($config);
+        if ($this->stageId === null || ! in_array($this->stageId, $terbuka, true)) {
+            $this->stageId = $aktif;
         }
+    }
+
+    /** Tab tergembok tidak dapat dipilih, juga lewat ?tahap= di URL. */
+    public function updatedStageId(mixed $value): void
+    {
+        [, $aktif, $terbuka] = $this->tahap(app(ConfigurationReader::class));
+        if (! in_array((int) $value, $terbuka, true)) {
+            $this->stageId = $aktif;
+        }
+    }
+
+    /**
+     * Tahap urut konfigurasi; aktif = tahap pertama yang belum selesai di Modul 2 (semua selesai: yang terakhir).
+     * Terbuka = tahap aktif dan sebelumnya.
+     *
+     * @return array{0: list<object>, 1: ?int, 2: list<int>}
+     */
+    private function tahap(ConfigurationReader $config): array
+    {
+        $stages = $config->snapshotForGroup($this->groupId)->stages;
+        usort($stages, fn ($a, $b) => $a->order <=> $b->order);
+        try {
+            $selesai = collect(app(AssessmentStatusProvider::class)->forGroup($this->groupId))
+                ->filter(fn ($s) => $s->phase === AssessmentPhase::Completed)->pluck('stageId')->all();
+        } catch (\Throwable) {
+            $selesai = [];
+        }
+        $terbuka = [];
+        foreach ($stages as $s) {
+            $terbuka[] = $s->id;
+            if (! in_array($s->id, $selesai, true)) {
+                break;
+            }
+        }
+
+        return [$stages, $terbuka === [] ? null : end($terbuka), $terbuka];
     }
 
     /** Bukan "upload": nama itu alias JavaScript Livewire ($wire.upload) sehingga wire:click tidak sampai ke server. */
@@ -114,7 +154,7 @@ final class GroupDocuments extends Component
         });
     }
 
-    /** Koordinator TA memvalidasi dokumen yang sudah disetujui pembimbing (mis. LA MoM per kegiatan). */
+    /** Koordinator TA memvalidasi dokumen bertanda "divalidasi Koordinator TA" yang sudah disetujui pembimbing. */
     public function validasiKoor(int $submissionId, DocumentSubmissionService $documents): void
     {
         $this->aksi(function () use ($submissionId, $documents) {
@@ -159,6 +199,10 @@ final class GroupDocuments extends Component
         }
     }
 
+    /** Dokumen wajib diubah Koordinator TA dari panel Kelola dokumen wajib: render ulang daftar. */
+    #[On('dokumen-wajib-berubah')]
+    public function segarkan(): void {}
+
     public function render(ConfigurationReader $config, GroupAccessGate $groups, DocumentSubmissionService $documents, DocumentPresenter $presenter, DocumentsGate $access): View
     {
         $user = Auth::user();
@@ -174,14 +218,19 @@ final class GroupDocuments extends Component
             }
         }
 
+        [$stages, $aktif, $terbuka] = $this->tahap($config);
+
         return view('modul1-documents::livewire.group-documents', [
             'group' => $group,
-            'stages' => $config->snapshotForGroup($this->groupId)->stages,
+            'stages' => $stages,
+            'aktifId' => $aktif,
+            'terbuka' => $terbuka,
             'items' => $items,
             'window' => $window,
             'canUpload' => $access->isMember($group->id, $user->id) && $group->supervisorsPublished,
             'canReview' => $access->isSupervisor($group->id, $user->id) && $group->supervisorsPublished,
             'canValidate' => $access->isCoordinator($group->id, $user->id) && $group->supervisorsPublished,
+            'canKelola' => $access->isCoordinator($group->id, $user->id),
             'userId' => $user->id,
         ]);
     }

@@ -13,9 +13,11 @@ use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
+use App\Modules\Modul1\Features\Configuration\Livewire\RequiredDocuments;
 use App\Modules\Modul1\Features\Documents\Livewire\GroupDocuments;
 use App\Modules\Modul1\Features\Documents\Livewire\LaMomValidationQueue;
 use App\Modules\Modul1\Features\Documents\Livewire\SimilarityChecks;
+use App\Modules\Modul1\Features\Documents\Livewire\SimilarityValidationQueue;
 use App\Modules\Modul1\Features\Documents\Livewire\SubmissionShow;
 use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DatabaseDocumentReader;
@@ -237,7 +239,44 @@ describe('review pembimbing (FR-M05-03)', function () {
     });
 });
 
+describe('Kelola dokumen wajib dari tab Dokumen (12 Des 2026)', function () {
+    it('Koordinator TA menambah dan menonaktifkan dokumen wajib langsung dari tab Dokumen; mahasiswa dan dosen tidak', function () {
+        Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])->assertDontSee('Kelola dokumen');
+        Livewire::actingAs($this->p1)->test(GroupDocuments::class, ['groupId' => $this->group])->assertDontSee('Kelola dokumen');
+        Livewire::actingAs($this->koor)->test(GroupDocuments::class, ['groupId' => $this->group])
+            ->assertSee('Kelola dokumen')->assertSee('Kelola dokumen wajib · Seminar Proposal');
+
+        // Periode sudah punya kelompok: tambah dan nonaktifkan boleh, hapus tidak ditawarkan.
+        $panel = ['studyProgram' => $this->if, 'period' => $this->period, 'stageId' => $this->sempro, 'tertanam' => true];
+        Livewire::actingAs($this->koor)->test(RequiredDocuments::class, $panel)
+            ->assertDontSee('>Hapus<', false)->assertSee('dinonaktifkan, bukan dihapus')
+            ->call('create')->assertDispatched('buka-modal', 'form-dokumen-wajib')
+            ->set('name', 'Surat Pernyataan Orisinalitas')->set('formats', ['pdf'])->set('maxSizeMb', 5)->call('save')
+            ->assertHasNoErrors()->assertDispatched('dokumen-wajib-berubah')->assertSee('Surat Pernyataan Orisinalitas')
+            ->call('toggleActive', $this->lembar)->assertSee('Dokumen dinonaktifkan.');
+
+        Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
+            ->assertSee('Surat Pernyataan Orisinalitas')->assertDontSee('Lembar persetujuan');
+    });
+});
+
 describe('Turnitin & GenAI (FR-M05-04)', function () {
+    it('hasil yang dikirim menyalakan lencana merah menu Validasi Dokumen Koordinator TA', function () {
+        $id = uploadProposal($this);
+        $this->post("/api/v1/groups/{$this->group}/similarity-checks", similarityPayload($this, $id, 12.5, 4), ['Accept' => 'application/json'])->assertCreated();
+
+        $this->actingAs($this->koor);
+        expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-dokumen.index' => 1]);
+        $this->get(route('m1.validasi-dokumen.index'))->assertOk()->assertSee('Menunggu validasi (1)')->assertSee('Proposal TA')->assertSee('12.5%');
+
+        // Diputuskan langsung dari antrean: Tolak wajib catatan, lalu Terima.
+        $checkId = (int) DB::table('similarity_checks')->value('id');
+        Livewire::actingAs($this->koor)->test(SimilarityValidationQueue::class)
+            ->call('bukaTolak', $checkId)->call('tolak')->assertHasErrors('catatan')
+            ->call('terima', $checkId)->assertHasNoErrors()->assertSee('diterima.')->assertSee('Menunggu validasi (0)');
+        expect(DB::table('similarity_checks')->where('id', $checkId)->value('status'))->toBe('passed');
+    });
+
     it('kirim hasil: di bawah batas tersimpan pending; satu hasil per dokumen (409); dokumen tanpa batas 422', function () {
         $id = uploadProposal($this);
         $this->post("/api/v1/groups/{$this->group}/similarity-checks", similarityPayload($this, $id, 12.5, 4), ['Accept' => 'application/json'])
@@ -375,6 +414,9 @@ describe('prototipe v6: draf dan validasi Koordinator untuk LA MoM per kegiatan'
         expect($reader()->status)->toBe(SubmissionStatus::PendingReview)
             ->and(fn () => $svc->coordinatorDecide($sub->fresh(), $this->p1, true, null))->toThrow(NotAuthorizedException::class);
 
+        // Divalidasi di tab Dokumen asesmen halaman Validasi Dokumen (muncul hanya bila ada yang menunggu); lencana menu ikut menyala.
+        $this->actingAs($this->koor)->get(route('m1.validasi-dokumen.index', ['tab' => 'asesmen']))->assertOk()->assertSee('Dokumen asesmen')->assertSee('Proposal TA')->assertDontSee('LA MoM');
+        expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-dokumen.index' => 1]);
         Livewire::actingAs($this->koor)->test(LaMomValidationQueue::class)
             ->assertSee('Menunggu validasi (1)')->assertSee('Proposal TA')
             ->call('buka', $id)->call('kembalikan')->assertHasErrors('catatan')

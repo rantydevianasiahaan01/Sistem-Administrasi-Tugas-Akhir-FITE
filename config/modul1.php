@@ -150,8 +150,8 @@ return [
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
-                ['label' => 'Validasi MoM & LA', 'route' => 'm1.validasi-mom.index'],
-                ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index'],
+                ['label' => 'Validasi MoM', 'route' => 'm1.validasi-mom.index', 'badge' => 'validasi_mom'],
+                ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index', 'badge' => 'validasi_dokumen'],
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
@@ -171,7 +171,6 @@ return [
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
-                ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
                 ['label' => 'Komponen Penilaian', 'route' => 'm1.config.assessment.home'],
                 ['label' => 'Skala Nilai', 'route' => 'm1.config.grade-scale.home'],
             ]],

@@ -1,6 +1,6 @@
 {{-- Konfigurasi Prodi (Figma K19). --}}
 @php
-    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'lainnya' => 'Syarat · Dokumen · Template'];
+    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'syarat' => 'Syarat', 'dokumen' => 'Dokumen Wajib'];
     $phase = ['ta_1' => 'TA-I', 'ta_2' => 'TA-II'];
 @endphp
 <div class="space-y-4">
@@ -47,8 +47,8 @@
                 'Kelompok mahasiswa' => [['p.max_group_members', 'Maksimum anggota per kelompok', '1–10 (pedoman SI/TE: maks. 3).', 'number']],
                 'Kuota dosen pembimbing' => [['p.co_supervisor_count', 'Jumlah pembimbing pendamping', '0–1 (0 = hanya Pembimbing Utama).', 'number']],
                 'Minimum bimbingan valid' => [['p.min_guidance.count', 'Jumlah sesi minimum', 'Syarat kesiapan maju. 1–50 sesi.', 'number'], ['p.min_guidance.semester', 'Per semester', 'Batas minimal sesi sah dalam satu semester (ditampilkan di Ringkasan). 1–40 sesi.', 'number']],
-                'Pemantauan tidak aktif' => [['p.inactive_weeks_n', 'N minggu tidak aktif', '1–22 minggu tanpa MoM disetujui atau LA.', 'number']],
-                'LA mingguan & kode kelompok' => [['p.la_deadline.time', 'Jam tenggat LA', 'Format 24 jam, mis. 23:59.', 'text'], ['p.group_code_format', 'Format kode kelompok', 'Wajib memuat {seq} atau {seq:02}. Hasil mis. TAIF-2026/2027-01.', 'text']],
+                'Pemantauan tidak aktif' => [['p.inactive_weeks_n', 'N minggu tidak aktif', '1–22 minggu tanpa MoM disetujui.', 'number']],
+                'Kode kelompok' => [['p.group_code_format', 'Format kode kelompok', 'Wajib memuat {seq} atau {seq:02}. Hasil mis. TAIF-2026/2027-01.', 'text']],
             ] as $judul => $fields)
                 <x-ui.card class="grid gap-6 p-5 lg:grid-cols-2">
                     <div class="space-y-4">
@@ -71,9 +71,6 @@
                         @endif
                         @if ($judul === 'Minimum bimbingan valid')
                             <flux:select wire:model="p.min_guidance.per" label="Dihitung per"><flux:select.option value="phase">fase (TA-I / TA-II)</flux:select.option><flux:select.option value="semester">semester</flux:select.option></flux:select>
-                        @endif
-                        @if ($judul === 'LA mingguan & kode kelompok')
-                            <flux:select wire:model="p.la_deadline.day" label="Hari tenggat LA">@foreach ($days as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach</flux:select>
                         @endif
                     </div>
                     <div class="self-start rounded-lg bg-fite-subtle px-4 py-3 text-xs text-fite-text-secondary">
@@ -129,25 +126,11 @@
         </x-ui.card>
     @endif
 
-    @if ($tab === 'lainnya')
-        @php
-            $tautan = [
-                ['m1.config.eligibility.home', 'check-badge', 'Syarat kelayakan', 'Syarat sks, IPK, nilai perilaku, dan bahasa Inggris untuk pendaftaran TA (FR-M01-05).'],
-                ['m1.config.required-documents.home', 'document-check', 'Dokumen wajib per tahap', 'Dokumen yang harus diunggah kelompok pada setiap tahap (FR-M01-04).'],
-                ['m1.config.form-templates.home', 'document-duplicate', 'Template form resmi', 'Template MoM, LA, dan form lain yang diunduh mahasiswa (FR-M04-10).'],
-            ];
-        @endphp
-        <div class="grid gap-4 md:grid-cols-3">
-            @foreach ($tautan as [$route, $icon, $judul, $isi])
-                <x-ui.card class="flex flex-col gap-3 p-5">
-                    <flux:icon :icon="$icon" variant="outline" class="size-6 text-fite-primary" />
-                    <h2 class="text-[15px] font-semibold text-fite-text">{{ $judul }}</h2>
-                    <p class="flex-1 text-sm text-fite-text-secondary">{{ $isi }}</p>
-                    @if (Route::has($route))
-                        <x-ui.button variant="outline" size="sm" :href="route($route)" wire:navigate class="self-start">Buka</x-ui.button>
-                    @endif
-                </x-ui.card>
-            @endforeach
-        </div>
+    @if ($tab === 'syarat' && $period)
+        <livewire:modul1-registration::eligibility-requirements :study-program="$programId" :period="$period->id" :tertanam="true" key="tab-syarat" />
+    @endif
+
+    @if ($tab === 'dokumen' && $period)
+        <livewire:modul1-configuration::required-documents :study-program="$programId" :period="$period->id" :tanpa-judul="true" key="tab-dokumen" />
     @endif
 </div>
