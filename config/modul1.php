@@ -60,8 +60,8 @@ return [
     // tanpa email). Dibuat oleh Database\Seeders\DemoUserSeeder (S-10.6). Akun
     // koordinator demo dilewati bila prodinya sudah punya Koordinator aktif.
     'demo_accounts' => [
-        '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001'],
-        'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321'],
+        '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => '11322001'],
+        'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => '0987654321'],
         'koordinator.demo' => ['role' => 'koordinator', 'name' => 'Koordinator TA IF', 'identitas' => 'Koordinator TA · Informatika'],
         'baaf.demo' => ['role' => 'baaf', 'name' => 'Maya Simanjuntak', 'identitas' => 'Biro Administrasi Akademik FITE'],
     ],

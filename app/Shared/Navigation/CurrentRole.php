@@ -51,7 +51,7 @@ final class CurrentRole
         return in_array($role, $roles, true) ? $role : $default;
     }
 
-    /** Baris identitas di header (NIM untuk mahasiswa, selain itu nama peran). */
+    /** Baris identitas di header: nomor tanpa kata "NIM"/"NIP" (12 Des 2026), mis. "11322001 · Peserta TA 2026/2027". */
     public static function identitas(?Authenticatable $user): string
     {
         $role = self::for($user);
@@ -59,16 +59,16 @@ final class CurrentRole
             ? (config('modul1.demo_accounts', [])[(string) ($user->username ?? '')] ?? null)
             : null;
 
-        // Mahasiswa demo tetap memakai format dinamis "NIM … · Peserta TA <periode>" (HTML v6).
+        // Mahasiswa demo tetap memakai format dinamis "<NIM> · Peserta TA <periode>".
         if ($demo && $role !== 'mahasiswa') {
             return $demo['identitas'];
         }
 
-        // Username mahasiswa = NIM (BR-15). Figma GABUNGAN M-01: "NIM 11322001 · Peserta TA 2026/2027".
+        // Username mahasiswa = NIM (BR-15). 12 Des 2026: tanpa kata "NIM", mis. "11322001 · Peserta TA 2026/2027".
         if ($role === 'mahasiswa' && filled($user->username ?? null)) {
             $periode = ! empty($user->study_program_id) ? app(PeriodReader::class)->activePeriod((int) $user->study_program_id) : null;
 
-            return 'NIM '.strtoupper((string) $user->username).($periode ? ' · Peserta TA '.$periode->name : '');
+            return strtoupper((string) $user->username).($periode ? ' · Peserta TA '.$periode->name : '');
         }
 
         // Figma B01–B21: akun BAAF bersubjudul nama unit.
