@@ -15,6 +15,7 @@ use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Contracts\Modul1\Notifications\NotificationData;
 use App\Contracts\Modul1\Notifications\NotificationService;
+use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
@@ -22,6 +23,7 @@ use App\Modules\Modul1\Features\WeeklyReports\Models\LaFeedback;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -44,7 +46,11 @@ final class WeeklyReportService
         private readonly FileStorageService $files,
         private readonly NotificationService $notifications,
         private readonly GuidanceProgressReader $guidance,
+        private readonly ConfigurationSnapshotBuilder $snapshots,
     ) {}
+
+    /** @var array<string, array{day:string, time:string}> tenggat per prodi:periode dalam satu permintaan */
+    private array $tenggat = [];
 
     public static function fileRule(): FileRule
     {
@@ -90,14 +96,40 @@ final class WeeklyReportService
         return [$start, $start->addDays(6)];
     }
 
-    /** @return array{day:string, time:string} tenggat dari parameter prodi (la_deadline) */
-    public function deadlineSetting(int $groupId): array
+    /**
+     * Tenggat LA dari Konfigurasi Prodi yang berlaku saat ini (la_deadline), berlaku untuk semua kelompok periode
+     * (12 Des 2026); bila konfigurasi belum ada, memakai snapshot kelompok lalu bawaan Jumat 23.59.
+     *
+     * @return array{day:string, time:string}
+     */
+    public function deadlineSetting(GroupSummary $group): array
     {
-        try {
-            $p = $this->config->snapshotForGroup($groupId)->parameters['la_deadline'] ?? [];
-        } catch (Throwable) {
-            $p = [];
+        $key = $group->studyProgramId.':'.$group->periodId;
+        if (! isset($this->tenggat[$key])) {
+            try {
+                $p = $this->snapshots->current($group->studyProgramId, $group->periodId)->snapshot['parameters']['la_deadline'] ?? null;
+            } catch (Throwable) {
+                $p = null;
+            }
+            if (! is_array($p)) {
+                try {
+                    $p = $this->config->snapshotForGroup($group->id)->parameters['la_deadline'] ?? [];
+                } catch (Throwable) {
+                    $p = [];
+                }
+            }
+            $this->tenggat[$key] = $this->normalTenggat((array) $p);
         }
+
+        return $this->tenggat[$key];
+    }
+
+    /**
+     * @param  array<string,mixed>  $p
+     * @return array{day:string, time:string}
+     */
+    private function normalTenggat(array $p): array
+    {
         $day = isset($p['day'], self::DAYS[$p['day']]) ? $p['day'] : 'fri';
         $time = isset($p['time']) && preg_match('/^\d{2}:\d{2}$/', (string) $p['time']) ? (string) $p['time'] : '23:59';
 
@@ -106,7 +138,7 @@ final class WeeklyReportService
 
     public function deadline(GroupSummary $group, int $week): CarbonImmutable
     {
-        $s = $this->deadlineSetting($group->id);
+        $s = $this->deadlineSetting($group);
         [$h, $m] = array_map('intval', explode(':', $s['time']));
 
         return $this->weekRange($group, $week)[0]->addDays(self::DAYS[$s['day']])->setTime($h, $m, 59);
@@ -156,7 +188,7 @@ final class WeeklyReportService
 
         $la = $existing ?? new WeeklyReport(['ta_group_id' => $group->id, 'week_number' => $week]);
         $la->forceFill([
-            'period_start' => $from->toDateString(), 'period_end' => $to->toDateString(), 'file_id' => $meta->id, 'status' => 'pending',
+            'period_start' => $from->toDateString(), 'period_end' => $to->toDateString(), 'file_id' => $meta->id, 'signed_file_id' => null, 'status' => 'pending',
             'is_late' => $late, 'submitted_by' => $actor->userId, 'submitted_at' => now(), 'approved_by' => null, 'approved_at' => null,
             'validated_by' => null, 'validated_at' => null, 'returned_by_coordinator' => false, 'return_note' => null, 'cancelled_by' => null, 'cancel_reason' => null,
         ])->save();
@@ -166,25 +198,40 @@ final class WeeklyReportService
         return $la;
     }
 
-    /** Pembimbing Utama menyetujui LA; LA diteruskan ke Koordinator TA untuk divalidasi (prototipe v6). */
-    public function approve(RoomActor $actor, WeeklyReport $la): void
+    /**
+     * Pembimbing Utama menyetujui LA dengan mengunggah LA bertanda tangan (bagan alur 12 Des 2026: unduh, tanda tangan, submit);
+     * LA diteruskan ke Koordinator TA untuk divalidasi.
+     */
+    public function approve(RoomActor $actor, WeeklyReport $la, ?UploadedFile $signed): void
     {
         $this->assertPrimaryPending($actor, $la);
-        $la->forceFill(['status' => 'pending_coordinator', 'approved_by' => $actor->userId, 'approved_at' => now(), 'return_note' => null,
-            'returned_by_coordinator' => false])->save();
+        if ($signed === null) {
+            throw ValidationException::withMessages(['signed' => 'Unggah LA yang sudah Anda tanda tangani.']);
+        }
+        $meta = $this->files->store($signed, new FileStoreRequest(uploadedBy: $actor->userId, kind: 'Bimbingan_LA_M'.$la->week_number.'_TTD',
+            rule: self::fileRule(), groupId: $actor->group->id));
+        $la->forceFill(['status' => 'pending_coordinator', 'signed_file_id' => $meta->id, 'approved_by' => $actor->userId, 'approved_at' => now(),
+            'return_note' => null, 'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_approved',
             "LA minggu ke-{$la->week_number} disetujui Pembimbing 1", 'Menunggu validasi Koordinator TA.'));
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Coordinator], $this->note($actor, 'la_pending_validation',
             "LA minggu ke-{$la->week_number} {$actor->group->name} menunggu validasi", 'Sudah disetujui Pembimbing 1.'));
     }
 
-    /** Koordinator TA memvalidasi LA yang sudah disetujui Pembimbing 1 (→ approved, terkunci). Tanpa feedback. */
-    public function validate(RoomActor $actor, WeeklyReport $la): void
+    /**
+     * Koordinator TA memvalidasi LA yang sudah disetujui Pembimbing 1 (→ approved, terkunci) dan wajib memberi feedback
+     * (bagan alur 12 Des 2026: validasi dan wajib beri feedback).
+     */
+    public function validate(RoomActor $actor, WeeklyReport $la, string $type, string $content): void
     {
         $this->assertCoordinatorPending($actor, $la);
-        $la->forceFill(['status' => 'approved', 'validated_by' => $actor->userId, 'validated_at' => now()])->save();
-        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_validated',
-            "LA minggu ke-{$la->week_number} divalidasi Koordinator TA", 'LA terkunci.'));
+        $fb = $this->feedbackInput($type, $content);
+        DB::transaction(function () use ($actor, $la, $fb) {
+            $la->forceFill(['status' => 'approved', 'validated_by' => $actor->userId, 'validated_at' => now()])->save();
+            LaFeedback::query()->create(['weekly_activity_report_id' => $la->id, 'coordinator_id' => $actor->userId] + $fb);
+        });
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor], $this->note($actor, 'la_validated',
+            "LA minggu ke-{$la->week_number} divalidasi Koordinator TA", 'Feedback '.LaFeedback::TYPES[$fb['type']].': '.mb_substr($fb['content'], 0, 200)));
     }
 
     /** Koordinator TA mengembalikan LA yang menunggu validasi; kelompok mengunggah ulang dan LA kembali ke Pembimbing 1. */
@@ -233,6 +280,18 @@ final class WeeklyReportService
         if (! $actor->isCoordinator()) {
             throw RuleViolationException::because([new Reason('not_coordinator', 'Hanya Koordinator TA yang memberi feedback LA.')]);
         }
+        $input = $this->feedbackInput($type, $content);
+        $clean = $input['content'];
+        $fb = LaFeedback::query()->create(['weekly_activity_report_id' => $la->id, 'coordinator_id' => $actor->userId] + $input);
+        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
+            $this->note($actor, 'la_feedback', 'Feedback '.LaFeedback::TYPES[$type]." · LA minggu ke-{$la->week_number}", mb_substr($clean, 0, 200)));
+
+        return $fb;
+    }
+
+    /** @return array{type: string, content: string} feedback tersanitasi (HTML dibuang, maks. 2000 karakter) */
+    private function feedbackInput(string $type, string $content): array
+    {
         $clean = trim(strip_tags($content));
         $errors = [];
         if (! array_key_exists($type, LaFeedback::TYPES)) {
@@ -244,11 +303,8 @@ final class WeeklyReportService
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
-        $fb = LaFeedback::query()->create(['weekly_activity_report_id' => $la->id, 'coordinator_id' => $actor->userId, 'type' => $type, 'content' => mb_substr($clean, 0, 2000)]);
-        $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
-            $this->note($actor, 'la_feedback', 'Feedback '.LaFeedback::TYPES[$type]." · LA minggu ke-{$la->week_number}", mb_substr($clean, 0, 200)));
 
-        return $fb;
+        return ['type' => $type, 'content' => mb_substr($clean, 0, 2000)];
     }
 
     public function pendingFor(RoomActor $actor): int

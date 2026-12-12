@@ -17,7 +17,7 @@ final class WeeklyReportFileAccess implements FileAccessResolver
 
     public function resolve(int $fileId, int $userId, FileAction $action): ?bool
     {
-        $groupId = DB::table('weekly_activity_reports')->where('file_id', $fileId)->value('ta_group_id');
+        $groupId = DB::table('weekly_activity_reports')->where(fn ($q) => $q->where('file_id', $fileId)->orWhere('signed_file_id', $fileId))->value('ta_group_id');
         if ($groupId === null) {
             return null;
         }

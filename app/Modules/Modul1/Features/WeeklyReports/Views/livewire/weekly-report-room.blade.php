@@ -40,6 +40,12 @@
                                 <p class="text-xs text-fite-text-secondary">diunggah {{ $nama[$l->submitted_by] ?? '—' }} · {{ TanggalWib::singkat($l->submitted_at) }}</p>
                                 <livewire:modul1-files::file-link :file-id="$l->file_id" variant="tautan" :preview="true" :key="'la-file-'.$l->id.'-'.$l->file_id" />
                             </div>
+                            @if ($l->signed_file_id)
+                                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2">
+                                    <p class="text-xs text-[#166534]">LA bertanda tangan Pembimbing 1 · {{ $nama[$l->approved_by] ?? '—' }}</p>
+                                    <livewire:modul1-files::file-link :file-id="$l->signed_file_id" variant="tautan" :preview="true" :key="'la-ttd-'.$l->id.'-'.$l->signed_file_id" />
+                                </div>
+                            @endif
                         @endif
                         @if ($l && $l->status !== 'cancelled')
                             <x-modul1.alur-validasi :status="$l->status" pembimbing="Persetujuan Pembimbing 1"
@@ -95,15 +101,36 @@
             <x-ui.button wire:click="unggah" wire:loading.attr="disabled" wire:target="unggah,berkas" x-bind:disabled="! $wire.$get('berkas')">Kirim LA</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
-    <x-ui.modal name="setujui-la" title="Setujui LA?">
-        <p>Nama dan waktu persetujuan tercatat. LA diteruskan ke Koordinator TA untuk divalidasi.</p>
+    <x-ui.modal name="setujui-la" title="Setujui LA">
+        @php($tgt = $targetId ? collect($la)->firstWhere('id', $targetId) : null)
+        <ol class="mb-4 list-decimal space-y-1 ps-5 text-sm text-fite-text-secondary">
+            <li>Unduh LA yang diunggah kelompok.</li>
+            <li>Tanda tangani LA.</li>
+            <li>Unggah LA bertanda tangan, lalu kirim ke Koordinator TA untuk divalidasi.</li>
+        </ol>
+        @if ($tgt)
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fite-border px-3 py-2">
+                <p class="text-xs text-fite-text-secondary">LA minggu ke-{{ $tgt->week_number }} dari kelompok</p>
+                <livewire:modul1-files::file-link :file-id="$tgt->file_id" variant="tautan" :preview="true" :key="'la-setujui-'.$tgt->id.'-'.$tgt->file_id" />
+            </div>
+        @endif
+        <x-ui.unggah-berkas model="berkasTtd" id="la-ttd" accept=".pdf,.docx" :maks-mb="10" label="LA bertanda tangan" wajib />
+        <p class="mt-2 text-xs text-fite-text-secondary">Nama dan waktu persetujuan tercatat.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'setujui-la')">Batal</x-ui.button>
-            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui" wire:click="setujui">Setujui &amp; teruskan</x-ui.button>
+            <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="setujui,berkasTtd" wire:click="setujui" x-bind:disabled="! $wire.$get('berkasTtd')">Kirim ke Koordinator TA</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
-    <x-ui.modal name="validasi-la" title="Validasi LA?">
-        <p>LA dinyatakan valid dan terkunci. Validasi LA tidak disertai feedback; feedback dapat diberikan terpisah.</p>
+    <x-ui.modal name="validasi-la" title="Validasi LA">
+        <p class="mb-3 text-fite-text-secondary">LA dinyatakan valid, terkunci, dan dihitung untuk syarat kesiapan maju.</p>
+        <flux:select wire:model="fbTipe" label="Tipe feedback">
+            <flux:select.option value="">Pilih tipe</flux:select.option>
+            @foreach ($types as $k => $t)<flux:select.option value="{{ $k }}">{{ $t }}</flux:select.option>@endforeach
+        </flux:select>
+        @error('fbTipe')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+        <div class="mt-3"><flux:textarea wire:model="fbIsi" label="Isi feedback" rows="3" placeholder="Contoh: Rincikan capaian minggu ini dan kaitkan dengan rencana minggu berikutnya." /></div>
+        @error('fbIsi')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
+        <p class="mt-1 text-xs text-fite-text-secondary">Feedback wajib diisi dan dapat dilihat anggota kelompok serta pembimbing.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'validasi-la')">Batal</x-ui.button>
             <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="validasi" wire:click="validasi">Validasi</x-ui.button>

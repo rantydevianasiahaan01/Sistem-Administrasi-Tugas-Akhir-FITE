@@ -10,6 +10,7 @@ use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
+use App\Modules\Modul1\Features\WeeklyReports\Models\LaFeedback;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
 use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportService;
 use Illuminate\Contracts\View\View;
@@ -18,9 +19,8 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
 /**
- * Koordinator TA · Validasi MoM & LA › LA mingguan (prototipe v6 K-20, langkah 9): antrean LA yang sudah disetujui
- * Pembimbing 1 dari semua kelompok prodi, dengan Validasi (tanpa feedback) dan Kembalikan; lalu riwayat.
- * Feedback LA tetap diberikan dari tab LA ruang kelompok.
+ * Koordinator TA · Bimbingan › Validasi LA Mingguan: antrean LA bertanda tangan Pembimbing 1 dari semua kelompok prodi,
+ * dengan Validasi (feedback wajib) dan Kembalikan; lalu riwayat.
  */
 final class LaValidationQueue extends Component
 {
@@ -30,6 +30,10 @@ final class LaValidationQueue extends Component
 
     public string $alasan = '';
 
+    public string $fbTipe = '';
+
+    public string $fbIsi = '';
+
     public function mount(): void
     {
         abort_unless($this->user()->isCoordinator(), 403);
@@ -38,7 +42,7 @@ final class LaValidationQueue extends Component
     public function buka(int $id, string $modal): void
     {
         $this->targetId = $id;
-        $this->reset(['alasan']);
+        $this->reset(['alasan', 'fbTipe', 'fbIsi']);
         $this->resetValidation();
         $this->dispatch('buka-modal', $modal);
     }
@@ -47,9 +51,9 @@ final class LaValidationQueue extends Component
     {
         $this->run(function () use ($svc) {
             [$la, $actor] = $this->target();
-            $svc->validate($actor, $la);
-            $this->tutup('q-validasi-la', "LA minggu ke-{$la->week_number} {$actor->group->name} divalidasi.");
-        });
+            $svc->validate($actor, $la, $this->fbTipe, $this->fbIsi);
+            $this->tutup('q-validasi-la', "LA minggu ke-{$la->week_number} {$actor->group->name} divalidasi dan feedback terkirim.");
+        }, ['type' => 'fbTipe', 'content' => 'fbIsi']);
     }
 
     public function kembalikan(WeeklyReportService $svc): void
@@ -80,6 +84,7 @@ final class LaValidationQueue extends Component
                 ->sortByDesc(fn ($r) => ($r->validated_at ?? $r->updated_at)?->getTimestamp())->take(30)->values(),
             'groups' => $groups,
             'nama' => $names,
+            'types' => LaFeedback::TYPES,
         ]);
     }
 

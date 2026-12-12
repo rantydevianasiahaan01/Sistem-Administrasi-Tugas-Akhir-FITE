@@ -37,7 +37,7 @@ final class WeeklyReport extends Model
 {
     protected $table = 'weekly_activity_reports';
 
-    protected $fillable = ['ta_group_id', 'week_number', 'period_start', 'period_end', 'file_id', 'status', 'is_late', 'submitted_by', 'submitted_at',
+    protected $fillable = ['ta_group_id', 'week_number', 'period_start', 'period_end', 'file_id', 'signed_file_id', 'status', 'is_late', 'submitted_by', 'submitted_at',
         'approved_by', 'approved_at', 'validated_by', 'validated_at', 'returned_by_coordinator', 'return_note', 'cancelled_by', 'cancel_reason'];
 
     protected function casts(): array

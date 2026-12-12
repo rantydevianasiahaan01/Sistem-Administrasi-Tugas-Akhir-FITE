@@ -34,6 +34,9 @@ final class WeeklyReportRoom extends Component
 
     public $berkas = null;
 
+    /** LA bertanda tangan Pembimbing 1. */
+    public $berkasTtd = null;
+
     public ?int $targetId = null;
 
     public string $alasan = '';
@@ -68,7 +71,7 @@ final class WeeklyReportRoom extends Component
     public function buka(int $id, string $modal): void
     {
         $this->targetId = $id;
-        $this->reset(['alasan', 'fbTipe', 'fbIsi']);
+        $this->reset(['alasan', 'fbTipe', 'fbIsi', 'berkasTtd']);
         $this->resetValidation();
         $this->dispatch('buka-modal', $modal);
     }
@@ -76,9 +79,10 @@ final class WeeklyReportRoom extends Component
     public function setujui(WeeklyReportService $svc): void
     {
         $this->run(function () use ($svc) {
-            $svc->approve($this->actor(), $this->la());
-            $this->tutup('setujui-la', 'LA disetujui dan diteruskan ke Koordinator TA untuk divalidasi.');
-        });
+            $svc->approve($this->actor(), $this->la(), $this->berkasTtd);
+            $this->reset('berkasTtd');
+            $this->tutup('setujui-la', 'LA bertanda tangan terkirim dan diteruskan ke Koordinator TA untuk divalidasi.');
+        }, ['signed' => 'berkasTtd', 'file' => 'berkasTtd']);
     }
 
     public function kembalikan(WeeklyReportService $svc): void
@@ -92,9 +96,9 @@ final class WeeklyReportRoom extends Component
     public function validasi(WeeklyReportService $svc): void
     {
         $this->run(function () use ($svc) {
-            $svc->validate($this->actor(), $this->la());
-            $this->tutup('validasi-la', 'LA divalidasi dan terkunci.');
-        });
+            $svc->validate($this->actor(), $this->la(), $this->fbTipe, $this->fbIsi);
+            $this->tutup('validasi-la', 'LA divalidasi dan feedback terkirim.');
+        }, ['type' => 'fbTipe', 'content' => 'fbIsi']);
     }
 
     public function kembalikanKoor(WeeklyReportService $svc): void
@@ -140,7 +144,7 @@ final class WeeklyReportRoom extends Component
 
         return view('modul1-weekly-reports::livewire.weekly-report-room', [
             'actor' => $actor, 'group' => $group, 'weeks' => $weeks, 'allWeeks' => $allWeeks, 'la' => $la,
-            'svc' => $svc, 'setting' => $svc->deadlineSetting($group->id), 'nama' => $names, 'types' => LaFeedback::TYPES,
+            'svc' => $svc, 'setting' => $svc->deadlineSetting($group), 'nama' => $names, 'types' => LaFeedback::TYPES,
             'counts' => ['la' => $svc->pendingFor($actor)],
         ]);
     }
