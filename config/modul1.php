@@ -173,7 +173,6 @@ return [
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
-                ['label' => 'Timeline Kegiatan', 'route' => 'm1.timeline.index'],
                 ['label' => 'Komponen Penilaian', 'route' => 'm1.config.assessment.home'],
                 ['label' => 'Skala Nilai', 'route' => 'm1.config.grade-scale.home'],
             ]],
