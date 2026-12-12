@@ -52,6 +52,9 @@ final class WeeklyReportService
     /** @var array<string, array{day:string, time:string}> tenggat per prodi:periode dalam satu permintaan */
     private array $tenggat = [];
 
+    /** @var array<int, int> minggu LA pertama per kelompok dalam satu permintaan */
+    private array $mulai = [];
+
     public static function fileRule(): FileRule
     {
         return new FileRule(['pdf', 'docx'], 10);
@@ -86,6 +89,23 @@ final class WeeklyReportService
         $days = (int) $this->periodStart($group)->diffInDays($at, false);
 
         return min($this->currentWeek($group), max(1, intdiv(max(0, $days), 7) + 1));
+    }
+
+    /**
+     * Urutan LA kelompok (12 Des 2026): LA ke-1 = minggu pertama kelompok dibimbing, bukan minggu ke-1 periode, supaya
+     * kelompok yang dibimbing di tengah periode tidak langsung melihat "LA minggu ke-17". Nilai < 1 = LA sebelum bimbingan aktif.
+     */
+    public function laKe(GroupSummary $group, int $week): int
+    {
+        return $week - ($this->mulai[$group->id] ??= $this->firstWeek($group)) + 1;
+    }
+
+    /** Label LA lengkap, mis. "LA ke-1 (minggu ke-17 periode)". */
+    public function label(GroupSummary $group, int $week): string
+    {
+        $n = $this->laKe($group, $week);
+
+        return $n >= 1 ? "LA ke-$n (minggu ke-$week periode)" : "LA minggu ke-$week periode";
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
@@ -193,7 +213,7 @@ final class WeeklyReportService
             'validated_by' => null, 'validated_at' => null, 'returned_by_coordinator' => false, 'return_note' => null, 'cancelled_by' => null, 'cancel_reason' => null,
         ])->save();
         $this->notifications->notifyGroup($group->id, [GroupRole::PrimarySupervisor], $this->note($actor, 'la_submitted',
-            "LA minggu ke-$week {$group->name} menunggu persetujuan", $late ? 'Diunggah setelah tenggat (Terlambat).' : 'Diunggah sebelum tenggat.'));
+            $this->label($group, $week)." {$group->name} menunggu persetujuan", $late ? 'Diunggah setelah tenggat (Terlambat).' : 'Diunggah sebelum tenggat.'));
 
         return $la;
     }
@@ -213,9 +233,9 @@ final class WeeklyReportService
         $la->forceFill(['status' => 'pending_coordinator', 'signed_file_id' => $meta->id, 'approved_by' => $actor->userId, 'approved_at' => now(),
             'return_note' => null, 'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_approved',
-            "LA minggu ke-{$la->week_number} disetujui Pembimbing 1", 'Menunggu validasi Koordinator TA.'));
+            $this->label($actor->group, $la->week_number).' disetujui Pembimbing 1', 'Menunggu validasi Koordinator TA.'));
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Coordinator], $this->note($actor, 'la_pending_validation',
-            "LA minggu ke-{$la->week_number} {$actor->group->name} menunggu validasi", 'Sudah disetujui Pembimbing 1.'));
+            $this->label($actor->group, $la->week_number)." {$actor->group->name} menunggu validasi", 'Sudah disetujui Pembimbing 1.'));
     }
 
     /**
@@ -231,7 +251,7 @@ final class WeeklyReportService
             LaFeedback::query()->create(['weekly_activity_report_id' => $la->id, 'coordinator_id' => $actor->userId] + $fb);
         });
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor], $this->note($actor, 'la_validated',
-            "LA minggu ke-{$la->week_number} divalidasi Koordinator TA", 'Feedback '.LaFeedback::TYPES[$fb['type']].': '.mb_substr($fb['content'], 0, 200)));
+            $this->label($actor->group, $la->week_number).' divalidasi Koordinator TA', 'Feedback '.LaFeedback::TYPES[$fb['type']].': '.mb_substr($fb['content'], 0, 200)));
     }
 
     /** Koordinator TA mengembalikan LA yang menunggu validasi; kelompok mengunggah ulang dan LA kembali ke Pembimbing 1. */
@@ -243,7 +263,7 @@ final class WeeklyReportService
         $this->assertCoordinatorPending($actor, $la);
         $la->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => true])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor], $this->note($actor, 'la_returned',
-            "LA minggu ke-{$la->week_number} dikembalikan Koordinator TA", trim($note)));
+            $this->label($actor->group, $la->week_number).' dikembalikan Koordinator TA', trim($note)));
     }
 
     public function return(RoomActor $actor, WeeklyReport $la, string $note): void
@@ -254,7 +274,7 @@ final class WeeklyReportService
         $this->assertPrimaryPending($actor, $la);
         $la->forceFill(['status' => 'returned', 'return_note' => trim($note), 'returned_by_coordinator' => false])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_returned',
-            "LA minggu ke-{$la->week_number} dikembalikan", trim($note)));
+            $this->label($actor->group, $la->week_number).' dikembalikan', trim($note)));
     }
 
     public function cancel(RoomActor $actor, WeeklyReport $la, string $reason): void
@@ -271,7 +291,7 @@ final class WeeklyReportService
         }
         $la->forceFill(['status' => 'cancelled', 'cancelled_by' => $actor->userId, 'cancel_reason' => trim($reason)])->save();
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member], $this->note($actor, 'la_cancelled',
-            "LA minggu ke-{$la->week_number} dibatalkan Koordinator", trim($reason).' Silakan unggah ulang.'));
+            $this->label($actor->group, $la->week_number).' dibatalkan Koordinator', trim($reason).' Silakan unggah ulang.'));
     }
 
     public function feedback(RoomActor $actor, WeeklyReport $la, string $type, string $content): LaFeedback
@@ -284,7 +304,7 @@ final class WeeklyReportService
         $clean = $input['content'];
         $fb = LaFeedback::query()->create(['weekly_activity_report_id' => $la->id, 'coordinator_id' => $actor->userId] + $input);
         $this->notifications->notifyGroup($actor->group->id, [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor],
-            $this->note($actor, 'la_feedback', 'Feedback '.LaFeedback::TYPES[$type]." · LA minggu ke-{$la->week_number}", mb_substr($clean, 0, 200)));
+            $this->note($actor, 'la_feedback', 'Feedback '.LaFeedback::TYPES[$type].' · '.$this->label($actor->group, $la->week_number), mb_substr($clean, 0, 200)));
 
         return $fb;
     }

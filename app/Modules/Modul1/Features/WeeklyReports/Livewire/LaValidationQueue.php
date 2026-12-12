@@ -52,7 +52,7 @@ final class LaValidationQueue extends Component
         $this->run(function () use ($svc) {
             [$la, $actor] = $this->target();
             $svc->validate($actor, $la, $this->fbTipe, $this->fbIsi);
-            $this->tutup('q-validasi-la', "LA minggu ke-{$la->week_number} {$actor->group->name} divalidasi dan feedback terkirim.");
+            $this->tutup('q-validasi-la', $svc->label($actor->group, $la->week_number)." {$actor->group->name} divalidasi dan feedback terkirim.");
         }, ['type' => 'fbTipe', 'content' => 'fbIsi']);
     }
 
@@ -61,11 +61,11 @@ final class LaValidationQueue extends Component
         $this->run(function () use ($svc) {
             [$la, $actor] = $this->target();
             $svc->returnByCoordinator($actor, $la, $this->alasan);
-            $this->tutup('q-kembalikan-la', "LA minggu ke-{$la->week_number} {$actor->group->name} dikembalikan ke kelompok.");
+            $this->tutup('q-kembalikan-la', $svc->label($actor->group, $la->week_number)." {$actor->group->name} dikembalikan ke kelompok.");
         }, ['note' => 'alasan']);
     }
 
-    public function render(GroupAccessGate $gate): View
+    public function render(GroupAccessGate $gate, WeeklyReportService $svc): View
     {
         $ids = $this->groupIds();
         $rows = WeeklyReport::query()->withCount('feedbacks')->whereIn('ta_group_id', $ids)
@@ -85,6 +85,7 @@ final class LaValidationQueue extends Component
             'groups' => $groups,
             'nama' => $names,
             'types' => LaFeedback::TYPES,
+            'labelLa' => fn (WeeklyReport $l) => $svc->label($groups[$l->ta_group_id], $l->week_number),
         ]);
     }
 

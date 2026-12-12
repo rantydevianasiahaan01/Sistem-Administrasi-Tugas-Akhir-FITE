@@ -184,7 +184,8 @@ it('akses berkas LA: anggota, pembimbing, Koordinator; mahasiswa lain dan dosen 
 
 it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail mengarah ke minggu', function () {
     $this->actingAs($this->mhs1)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))
-        ->assertOk()->assertSee('LA minggu ke-3')->assertSee('Tenggat setiap Jumat, 23.59 WIB');
+        ->assertOk()->assertSee('LA ke-3')->assertSee('Minggu ke-3 periode')->assertDontSee('Mulai minggu ke-')
+        ->assertSee('Tenggat setiap Jumat, 23.59 WIB');
     $this->actingAs($this->mhsLain)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
     $this->actingAs($this->luar)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
 
@@ -197,10 +198,10 @@ it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail
         ->assertRedirect(route('m1.groups.weekly-reports', ['group' => $this->group, 'w' => 3]));
     $this->actingAs($this->p1);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Setujui')
-        ->call('buka', $la->id, 'setujui-la')->assertSee('Unggah LA bertanda tangan, lalu kirim ke Koordinator TA untuk divalidasi.')
+        ->call('buka', $la->id, 'setujui-la')->assertSee('Unggah LA bertanda tangan.')
         ->call('setujui')->assertHasErrors('berkasTtd')
-        ->set('berkasTtd', laPdf('TTD.pdf'))->call('setujui')->assertHasNoErrors()->assertSee('Menunggu validasi Koordinator TA.')
-        ->assertSee('LA bertanda tangan Pembimbing 1');
+        ->set('berkasTtd', laPdf('TTD.pdf'))->call('setujui')->assertHasNoErrors()->assertSee('Menunggu Validasi Koordinator')
+        ->assertSee('LA bertanda tangan');
     expect($la->fresh()->status)->toBe('pending_coordinator');
 
     $this->actingAs($this->koor);
@@ -251,7 +252,11 @@ it('kelompok yang baru dibimbing di tengah periode: LA mulai minggu publikasi, m
 
     $this->actingAs($this->mhs1);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])
-        ->assertSee('LA minggu ke-3')->assertDontSee('LA minggu ke-2')->assertDontSee('LA minggu ke-1');
+        ->assertSee('Mulai minggu ke-3 periode (31 Agt 2026)')->assertSeeInOrder(['LA ke-1', 'Minggu ke-3 periode'])
+        ->assertDontSee('LA ke-2')->assertDontSee('Minggu ke-2 periode')->assertDontSee('Minggu ke-1 periode');
+    // Notifikasi memakai urutan LA kelompok, dengan minggu periode sebagai keterangan.
+    $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+    expect(DB::table('notifications')->where('notifiable_id', $this->p1->id)->where('data', 'like', '%LA ke-1 (minggu ke-3 periode) TAIF-3 menunggu persetujuan%')->exists())->toBeTrue();
 });
 
 it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {
@@ -290,8 +295,8 @@ it('Validasi LA Mingguan: menu Bimbingan Koordinator, lencana merah, validasi da
     $svc->approve(laActor($this, $this->p1), $la, laPdf('TTD.pdf'));
 
     $this->actingAs($this->koor)->get(route('m1.validasi-la.index'))->assertOk()
-        ->assertSee('Validasi LA Mingguan')->assertSee('LA yang telah disetujui Pembimbing 1.')->assertSee('LA minggu ke-3')
-        ->assertSee('Alur LA mingguan')->assertSeeInOrder(['Menunggu validasi', 'Kelompok', 'Dokumen', 'Disetujui pembimbing', 'Status', 'Aksi', 'Pratinjau', 'Riwayat validasi', 'Belum ada riwayat validasi.'])
+        ->assertSee('Validasi LA Mingguan')->assertSee('LA yang telah disetujui Pembimbing 1.')->assertSee('LA ke-3 (minggu ke-3 periode)')
+        ->assertSee('Alur: mahasiswa mengunggah LA')->assertSeeInOrder(['Menunggu validasi', 'Kelompok', 'Dokumen', 'Disetujui pembimbing', 'Status', 'Aksi', 'Pratinjau', 'Riwayat validasi', 'Belum ada riwayat validasi.'])
         ->assertSee('href="'.route('m1.validasi-la.index').'"', false);
     expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-la.index' => 1]);
     $this->actingAs($this->p1)->get(route('m1.validasi-la.index'))->assertForbidden();
@@ -301,7 +306,7 @@ it('Validasi LA Mingguan: menu Bimbingan Koordinator, lencana merah, validasi da
     Livewire::test(LaValidationQueue::class)->assertSee('Bertanda tangan Pembimbing 1')
         ->call('buka', $la->id, 'q-validasi-la')->call('validasi')->assertHasErrors(['fbTipe', 'fbIsi'])
         ->set('fbTipe', 'evaluation')->set('fbIsi', 'LA lengkap.')->call('validasi')->assertHasNoErrors()
-        ->assertSee('LA minggu ke-3 TAIF-3 divalidasi dan feedback terkirim.')->assertSee('Tervalidasi')->assertSee('Feedback terkirim');
+        ->assertSee('LA ke-3 (minggu ke-3 periode) TAIF-3 divalidasi dan feedback terkirim.')->assertSee('Tervalidasi')->assertSee('Feedback terkirim');
     expect($la->fresh()->status)->toBe('approved');
     expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-la.index' => 0]);
 });

@@ -10,7 +10,7 @@
     @error('aksi')<x-ui.alert variant="danger">{{ $message }}</x-ui.alert>@enderror
 
     <p class="rounded-xl bg-[#F8FAFC] px-5 py-4 text-sm leading-6 text-fite-text">
-        Alur LA mingguan: mahasiswa mengisi template dan mengunggah LA → Pembimbing 1 mengunduh, menandatangani, dan mengunggah LA bertanda tangan → <strong>Koordinator TA memvalidasi dengan feedback wajib</strong>. LA tervalidasi terkunci dan dihitung untuk syarat kesiapan maju.
+        Alur: mahasiswa mengunggah LA → Pembimbing 1 menandatangani → <strong>Koordinator TA memvalidasi dengan feedback</strong>. LA tervalidasi dihitung untuk syarat kesiapan maju.
     </p>
 
     <section aria-labelledby="judul-menunggu-la">
@@ -30,7 +30,7 @@
                         @forelse ($menunggu as $l)
                             <tr wire:key="ql-{{ $l->id }}" class="align-top">
                                 <td class="whitespace-nowrap px-5 py-4"><a class="font-semibold text-fite-text hover:underline" href="{{ $tautanLa($l) }}" wire:navigate>{{ $groups[$l->ta_group_id]->name }}</a></td>
-                                <td class="px-5 py-4">LA minggu ke-{{ $l->week_number }}
+                                <td class="px-5 py-4">{{ $labelLa($l) }}
                                     @if ($l->is_late)<x-ui.badge-status status="x" tone="danger" class="ms-1">Terlambat</x-ui.badge-status>@endif
                                     @if ($l->signed_file_id)<div class="mt-1 text-xs text-[#166534]">Bertanda tangan Pembimbing 1</div>@endif
                                 </td>
@@ -67,7 +67,7 @@
                         @forelse ($riwayat as $l)
                             <tr wire:key="qlh-{{ $l->id }}" class="align-top">
                                 <td class="whitespace-nowrap px-5 py-4"><a class="font-semibold text-fite-text hover:underline" href="{{ $tautanLa($l) }}" wire:navigate>{{ $groups[$l->ta_group_id]->name }}</a></td>
-                                <td class="px-5 py-4">LA minggu ke-{{ $l->week_number }}@if ($l->is_late)<x-ui.badge-status status="x" tone="danger" class="ms-1">Terlambat</x-ui.badge-status>@endif</td>
+                                <td class="px-5 py-4">{{ $labelLa($l) }}@if ($l->is_late)<x-ui.badge-status status="x" tone="danger" class="ms-1">Terlambat</x-ui.badge-status>@endif</td>
                                 <td class="px-5 py-4 text-[13px] text-fite-text-secondary">{{ $disetujui($l) }}</td>
                                 <td class="px-5 py-4"><x-ui.badge-status status="x" :tone="$lbl[$l->status][0]">{{ $lbl[$l->status][1] }}</x-ui.badge-status>
                                     @if ($l->status === 'returned' && $l->return_note)<div class="mt-1 max-w-[240px] text-xs text-fite-text-secondary">{{ $l->return_note }}</div>@endif
@@ -93,7 +93,7 @@
     </section>
 
     <x-ui.modal name="q-validasi-la" title="Validasi LA">
-        <p class="mb-3 text-fite-text-secondary">LA dinyatakan valid, terkunci, dan dihitung untuk syarat kesiapan maju.</p>
+        <p class="mb-3 text-fite-text-secondary">LA terkunci dan dihitung untuk syarat kesiapan maju.</p>
         <flux:select wire:model="fbTipe" label="Tipe feedback">
             <flux:select.option value="">Pilih tipe</flux:select.option>
             @foreach ($types as $k => $t)<flux:select.option value="{{ $k }}">{{ $t }}</flux:select.option>@endforeach
@@ -101,14 +101,14 @@
         @error('fbTipe')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <div class="mt-3"><flux:textarea wire:model="fbIsi" label="Isi feedback" rows="3" placeholder="Contoh: Rincikan capaian minggu ini dan kaitkan dengan rencana minggu berikutnya." /></div>
         @error('fbIsi')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
-        <p class="mt-1 text-xs text-fite-text-secondary">Feedback wajib diisi dan dapat dilihat anggota kelompok serta pembimbing.</p>
+        <p class="mt-1 text-xs text-fite-text-secondary">Wajib diisi. Terlihat oleh kelompok dan pembimbing.</p>
         <x-slot:footer>
             <x-ui.button variant="secondary" x-on:click="$dispatch('tutup-modal', 'q-validasi-la')">Batal</x-ui.button>
             <x-ui.button variant="success" wire:loading.attr="disabled" wire:target="validasi" wire:click="validasi">Validasi</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
     <x-ui.modal name="q-kembalikan-la" title="Kembalikan LA">
-        <p class="mb-3 text-fite-text-secondary">Kelompok mengunggah ulang; LA kembali disetujui Pembimbing 1 sebelum divalidasi.</p>
+        <p class="mb-3 text-fite-text-secondary">Kelompok mengunggah ulang, lalu LA kembali ke Pembimbing 1.</p>
         <flux:textarea wire:model="alasan" label="Catatan" rows="3" />
         @error('alasan')<p class="mt-1 text-xs text-fite-danger">{{ $message }}</p>@enderror
         <x-slot:footer>
