@@ -15,7 +15,7 @@
     </div>
 
     @if ($rows === [])
-        <x-ui.empty-state icon="megaphone" title="Belum ada pengumuman" description="Pengumuman yang berlaku untuk Anda akan muncul di sini." />
+        <x-ui.empty-state icon="megaphone" title="Belum ada pengumuman" />
     @else
         <div class="space-y-3">
             @foreach ($rows as $p)
