@@ -1,7 +1,7 @@
 {{--
     Kepala + tab Ruang Kelompok (HTML v6 PageRoom R-01..R-09): kode kelompok, tahap, peran, judul, anggota, pembimbing,
-    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · Dokumen · Pengajuan Perubahan (v6: Kesiapan maju
-    tampil di Ringkasan dan Dokumen; tab LA Mingguan dihapus 12 Des 2026, halamannya tetap ada). Dipakai SEMUA halaman ruang
+    lalu tab Ringkasan · Usulan Judul · Bimbingan & MoM · LA Mingguan · Dokumen · Pengajuan Perubahan (v6: Kesiapan maju
+    tampil di Ringkasan dan Dokumen; tab LA Mingguan dikembalikan 12 Des 2026). Dipakai SEMUA halaman ruang
     kelompok agar kepala dan tab sama di mana pun (11 Des 2026). active="" bila halaman tidak punya tab sendiri.
     Tab yang route-nya belum terdaftar tidak ditampilkan; tab tahap c terkunci sebelum pembimbing dipublikasikan.
 
@@ -23,6 +23,7 @@
         'ringkasan' => ['Ringkasan', 'm1.groups.workspace', false, true],
         'usulan' => ['Usulan Judul', 'm1.groups.title', false, $canTitle],
         'bimbingan' => ['Bimbingan & MoM', 'm1.groups.sessions', true, true],
+        'la' => ['LA Mingguan', 'm1.groups.weekly-reports', true, true],
         'dokumen' => ['Dokumen', 'm1.groups.documents', true, true],
         'pengajuan' => ['Pengajuan Perubahan', 'm1.groups.changes', true, true],
     ], fn ($t) => $t[3] && Route::has($t[1]));

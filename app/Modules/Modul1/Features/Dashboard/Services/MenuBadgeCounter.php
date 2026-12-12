@@ -12,6 +12,7 @@ use App\Modules\Modul1\Contracts\Grouping\GroupReader;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
 use App\Modules\Modul2\Features\Graduation\Services\BaafArtifactVerification;
 use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
@@ -37,6 +38,7 @@ use Throwable;
  * - koordinator.topik       : topik usulan dosen prodi yang menunggu verifikasi Koordinator TA
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
  * - koordinator.validasi_mom : MoM yang disetujui Pembimbing Utama dan menunggu validasi Koordinator TA
+ * - koordinator.validasi_la : LA yang disetujui Pembimbing 1 dan menunggu validasi Koordinator TA
  * - koordinator.validasi_dokumen : hasil Turnitin & GenAI, formulir bimbingan, dan dokumen asesmen yang menunggu Koordinator TA
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
@@ -117,6 +119,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
             'pendaftaran' => $this->registrations->pendingCount($period->id),
             'pembimbing' => $this->titles->countByStatus($ids, 'selected') + $ready,
             'validasi_mom' => $this->validasiMom($ids),
+            'validasi_la' => $this->validasiLa($ids),
             'validasi_dokumen' => $this->validasiDokumen($ids),
         ];
     }
@@ -135,6 +138,21 @@ final class MenuBadgeCounter implements MenuBadgeSource
         }
 
         return (int) array_sum(array_column(app(GuidanceProgressReader::class)->coordinatorQueue($ids), 'moms_waiting'));
+    }
+
+    /**
+     * LA yang menunggu validasi Koordinator TA (sama dengan antrean halaman Validasi LA Mingguan).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiLa(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === [] || ! app()->bound(WeeklyReportReader::class)) {
+            return 0;
+        }
+
+        return (int) array_sum(array_column(app(WeeklyReportReader::class)->coordinatorQueue($ids), 'waiting'));
     }
 
     /**

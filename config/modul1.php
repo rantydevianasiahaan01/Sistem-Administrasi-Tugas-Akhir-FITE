@@ -93,6 +93,7 @@ return [
                 ['label' => 'Ringkasan', 'route' => 'm1.groups.workspace', 'requires' => 'kelompok', 'ruang' => true],
                 ['label' => 'Usulan Judul', 'route' => 'm1.groups.title', 'requires' => 'kelompok', 'ruang' => true],
                 ['label' => 'Bimbingan & MoM', 'route' => 'm1.groups.sessions', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
+                ['label' => 'LA Mingguan', 'route' => 'm1.groups.weekly-reports', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
                 ['label' => 'Dokumen', 'route' => 'm1.groups.documents', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.groups.changes', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
             ]],
@@ -151,6 +152,7 @@ return [
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
                 ['label' => 'Validasi MoM', 'route' => 'm1.validasi-mom.index', 'badge' => 'validasi_mom'],
+                ['label' => 'Validasi LA Mingguan', 'route' => 'm1.validasi-la.index', 'badge' => 'validasi_la'],
                 ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index', 'badge' => 'validasi_dokumen'],
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
@@ -171,6 +173,7 @@ return [
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
+                ['label' => 'Timeline Kegiatan', 'route' => 'm1.timeline.index'],
                 ['label' => 'Komponen Penilaian', 'route' => 'm1.config.assessment.home'],
                 ['label' => 'Skala Nilai', 'route' => 'm1.config.grade-scale.home'],
             ]],
