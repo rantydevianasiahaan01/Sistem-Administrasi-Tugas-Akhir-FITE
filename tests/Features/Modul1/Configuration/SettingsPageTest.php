@@ -180,12 +180,12 @@ it('Koordinator mengunggah template LA di kotak LA mingguan; versi baru menggant
     Storage::fake('local');
     $this->actingAs($this->koor);
     $lw = Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')
-        ->assertSee('Template LA')->assertSee('Belum ada template prodi; mahasiswa mengunduh template bawaan sistem.')
+        ->assertSee('Template LA')->assertSee('Memakai template bawaan sistem.')
         ->call('unggahTemplateLa')->assertHasErrors('templateLa');
 
     $lw->set('templateLa', UploadedFile::fake()->create('la.pdf', 10, 'application/pdf'))->call('unggahTemplateLa')->assertHasErrors('templateLa');
     $lw->set('templateLa', templateLaDocx())->call('unggahTemplateLa')->assertHasNoErrors()
-        ->assertSee('Template LA mingguan diperbarui.')->assertSee('Template prodi aktif: Template LA Prodi.docx');
+        ->assertSee('Template LA mingguan diperbarui.')->assertSee('Template LA Prodi.docx');
     $lw->set('templateLa', templateLaDocx('Template LA v2.docx'))->call('unggahTemplateLa')->assertHasNoErrors();
 
     expect(DB::table('form_templates')->where('study_program_id', $this->if)->where('type', 'la')->count())->toBe(2)

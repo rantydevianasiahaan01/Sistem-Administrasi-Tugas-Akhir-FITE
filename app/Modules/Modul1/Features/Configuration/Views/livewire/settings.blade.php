@@ -3,7 +3,7 @@
     $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'syarat' => 'Syarat', 'dokumen' => 'Dokumen Wajib'];
 @endphp
 <div class="space-y-4">
-    <x-ui.page-header title="Konfigurasi Prodi" description="Aturan pedoman prodi yang dipakai seluruh fitur, tanpa mengubah kode program.">
+    <x-ui.page-header title="Konfigurasi Prodi" description="Aturan prodi untuk periode aktif.">
         @if ($period && $sourcePeriods !== [])
             <x-ui.button size="sm" variant="secondary" icon="document-duplicate" x-on:click="$dispatch('buka-modal', 'salin-konfigurasi')">Salin dari periode lain</x-ui.button>
         @endif
@@ -23,9 +23,9 @@
         </x-slot:footer>
     </x-ui.modal>
 
-    <x-ui.card class="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 text-xs text-fite-text-secondary">
-        <span>Prodi <strong class="text-sm text-fite-text">{{ $programCode }}</strong> (akun Koordinator prodi)</span>
-        <span>Periode aktif <strong class="text-sm text-fite-text">{{ $period ? $period->name.' '.($period->semester === 'odd' ? 'Ganjil' : 'Genap') : 'belum ada' }}</strong></span>
+    <x-ui.card class="flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 text-[13px] text-fite-text-secondary">
+        <span>Prodi <strong class="ms-1 text-[15px] text-fite-text">{{ $programCode }}</strong></span>
+        <span>Periode aktif <strong class="ms-1 text-[15px] text-fite-text">{{ $period ? $period->name.' '.($period->semester === 'odd' ? 'Ganjil' : 'Genap') : 'belum ada' }}</strong></span>
         <a href="{{ route('m1.master.periods') }}" wire:navigate class="ms-auto text-sm text-fite-primary">Kelola periode di Master Data</a>
     </x-ui.card>
 
@@ -88,53 +88,48 @@
         @endif
         <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-tahapan">
             <div class="px-5 py-4">
-                <h2 id="judul-tahapan" class="text-base font-semibold text-fite-heading">Tahapan TA{{ $period ? ' · '.$period->name : '' }}</h2>
-                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Tambahkan tahapan menuju setiap tahap utama beserta syarat dimulai, mode, rantai approval, dan jadwalnya.</p>
+                <h2 id="judul-tahapan" class="text-[17px] font-semibold text-fite-heading">Tahapan TA{{ $period ? ' · '.$period->name : '' }}</h2>
+                <p class="mt-0.5 text-sm text-fite-text-secondary">Tahapan menuju setiap tahap utama.</p>
             </div>
 
             @if ($config)
-                <div class="border-t border-fite-divider px-5 py-4">
-                    <h3 class="text-sm font-semibold text-fite-text">LA mingguan</h3>
-                    <p class="text-xs text-fite-text-secondary">Berlaku untuk semua kelompok periode ini.</p>
-                    <div class="mt-3 grid gap-4 lg:grid-cols-2">
-                        <form wire:submit="simpanLa" class="flex flex-col rounded-lg border border-fite-border p-4" aria-labelledby="judul-la">
-                            <p id="judul-la" class="text-[13px] font-semibold text-fite-text">Tenggat pengumpulan</p>
-                            <p class="text-xs text-fite-text-secondary">LA setelah tenggat tetap diterima dengan label Terlambat.</p>
-                            <div class="mt-3 flex flex-wrap items-end gap-3">
-                                <div class="w-40">
-                                    <flux:select wire:model="p.la_deadline.day" label="Hari tenggat">
+                <div class="border-t border-fite-divider px-5 py-5">
+                    <h3 class="text-base font-semibold text-fite-heading">LA mingguan</h3>
+                    <div class="mt-3 grid gap-6 lg:grid-cols-2 lg:divide-x lg:divide-fite-divider">
+                        <form wire:submit="simpanLa" class="space-y-2" aria-labelledby="judul-la">
+                            <p id="judul-la" class="text-sm font-medium text-fite-text">Tenggat pengumpulan</p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="w-36">
+                                    <flux:select wire:model="p.la_deadline.day" aria-label="Hari tenggat">
                                         @foreach (['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'] as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach
                                     </flux:select>
                                 </div>
-                                <div class="w-28">
-                                    <flux:input wire:model="p.la_deadline.time" label="Jam tenggat" placeholder="23:59" />
-                                </div>
-                                <x-ui.button type="submit" variant="secondary" class="ms-auto" wire:loading.attr="disabled" wire:target="simpanLa">Simpan</x-ui.button>
+                                <div class="w-24"><flux:input wire:model="p.la_deadline.time" aria-label="Jam tenggat" placeholder="23:59" /></div>
+                                <span class="text-sm text-fite-text-secondary">WIB</span>
+                                <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanLa">Simpan</x-ui.button>
                             </div>
-                            @error('p.la_deadline.day')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
-                            @error('p.la_deadline.time')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
+                            @error('p.la_deadline.day')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                            @error('p.la_deadline.time')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
                         </form>
-                        <div class="flex flex-col rounded-lg border border-fite-border p-4" aria-labelledby="judul-template-la">
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <p id="judul-template-la" class="text-[13px] font-semibold text-fite-text">Template LA</p>
-                                    <p class="text-xs text-fite-text-secondary">
-                                        @if ($templateLaAktif)
-                                            Template prodi aktif{{ $templateLaAktif['file'] ? ': '.$templateLaAktif['file']['original_name'] : '' }} · diunggah {{ \App\Shared\Support\TanggalWib::singkat($templateLaAktif['uploaded_at']) }}.
-                                        @else
-                                            Belum ada template prodi; mahasiswa mengunduh template bawaan sistem.
-                                        @endif
-                                    </p>
-                                </div>
-                                <a href="{{ route('m1.form-templates.unduh', ['jenis' => 'la']) }}" download data-reload class="shrink-0 text-xs font-semibold text-fite-primary hover:underline">Unduh template</a>
+                        <div class="space-y-2 lg:ps-6" aria-labelledby="judul-template-la">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p id="judul-template-la" class="text-sm font-medium text-fite-text">Template LA</p>
+                                <a href="{{ route('m1.form-templates.unduh', ['jenis' => 'la']) }}" download data-reload class="text-[13px] font-medium text-fite-primary hover:underline">Unduh</a>
                             </div>
-                            <div class="mt-3 flex flex-wrap items-end gap-3">
+                            <p class="text-[13px] text-fite-text-secondary">
+                                @if ($templateLaAktif)
+                                    <span class="font-medium text-fite-text">{{ $templateLaAktif['file']['original_name'] ?? 'Template prodi' }}</span> · {{ \App\Shared\Support\TanggalWib::pendek($templateLaAktif['uploaded_at']) }}
+                                @else
+                                    Memakai template bawaan sistem.
+                                @endif
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
                                 <div class="min-w-[220px] flex-1">
-                                    <x-ui.unggah-berkas model="templateLa" id="template-la" accept=".doc,.docx" :maks-mb="5" label="Unggah template LA" ringkas />
+                                    <x-ui.unggah-berkas model="templateLa" id="template-la" accept=".doc,.docx" :maks-mb="5" ringkas />
                                 </div>
                                 <x-ui.button variant="secondary" wire:click="unggahTemplateLa" wire:loading.attr="disabled" wire:target="templateLa,unggahTemplateLa" x-bind:disabled="! $wire.$get('templateLa')">Unggah</x-ui.button>
                             </div>
-                            @error('templateLa')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
+                            @error('templateLa')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
                         </div>
                     </div>
                 </div>
@@ -161,8 +156,8 @@
 
                 <form wire:submit="simpanSyarat" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-fite-divider px-5 py-4" aria-labelledby="judul-syarat">
                     <div class="min-w-[220px] flex-1">
-                        <h3 id="judul-syarat" class="text-sm font-semibold text-fite-text">Syarat kesiapan maju · {{ $tahapUtama?->name }}</h3>
-                        <p class="text-xs text-fite-text-secondary">Dihitung sejak tahap utama sebelumnya dilaksanakan. Berlaku untuk semua kelompok periode ini.</p>
+                        <h3 id="judul-syarat" class="text-base font-semibold text-fite-heading">Syarat kesiapan maju · {{ $tahapUtama?->name }}</h3>
+                        <p class="text-[13px] text-fite-text-secondary">Dihitung sejak tahap utama sebelumnya.</p>
                     </div>
                     <div class="w-44"><flux:input type="number" min="0" max="50" wire:model="syarat.mom" label="Minimum MoM disetujui" /></div>
                     <div class="w-44"><flux:input type="number" min="0" max="30" wire:model="syarat.la" label="Minimum LA mingguan" /></div>
