@@ -1,7 +1,7 @@
 {{--
     Koordinator TA · Penetapan Penguji (revisi 9 Des 2026; prototipe HTML v6 #/koor/penguji).
     Filter berangka: Semua · Belum ditetapkan · Draf · Dipublikasikan; pencarian; tabel Kelompok · Judul · Pembimbing ·
-    Penguji · Status · Aksi; modal Tetapkan/Ubah (Simpan draf / Publikasikan); bagian "Belum dapat ditetapkan".
+    Penguji · Status · Aksi; modal Tetapkan/Ubah (Simpan draf / Publikasikan).
 --}}
 @php
     $filters = ['semua' => 'Semua', 'belum' => 'Belum ditetapkan', 'draf' => 'Draf', 'terbit' => 'Dipublikasikan'];
@@ -108,25 +108,7 @@
         </div>
     @endif
 
-    <details class="group rounded-xl border border-fite-border bg-white shadow-fite-card">
-        <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-semibold text-fite-text">
-            <flux:icon.chevron-right class="size-4 text-fite-text-secondary transition group-open:rotate-90" />
-            Belum dapat ditetapkan ({{ count($blocked) }})
-            <span class="ms-auto text-xs font-normal text-fite-text-secondary">Pembimbing kelompok belum dipublikasikan</span>
-        </summary>
-        @if ($blocked === [])
-            <p class="border-t border-fite-divider px-5 py-4 text-sm text-fite-text-secondary">Semua kelompok sudah dapat diberi penguji.</p>
-        @else
-            <ul class="divide-y divide-fite-divider border-t border-fite-divider">
-                @foreach ($blocked as $b)
-                    <li wire:key="blok-{{ $b['id'] }}" class="flex flex-wrap gap-x-4 px-5 py-3 text-sm">
-                        <span class="w-24 shrink-0 font-semibold text-fite-text">{{ $b['name'] }}</span>
-                        <span class="min-w-0 flex-1 text-fite-text-secondary">{{ $b['title'] ?? 'Belum ada judul yang disetujui' }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </details>
+    {{-- Bagian "Belum dapat ditetapkan" dihapus (12 Des 2026): kelompok tanpa pembimbing terpublikasi tidak ditampilkan. --}}
 
     {{-- Modal Tetapkan / Ubah --}}
     <x-ui.modal name="penguji" :title="'Penguji '.($editing['name'] ?? '')">
