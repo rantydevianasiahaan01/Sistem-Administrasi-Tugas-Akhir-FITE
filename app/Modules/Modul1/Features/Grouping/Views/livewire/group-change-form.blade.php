@@ -56,7 +56,7 @@
 
     <div class="mt-4">
         <x-ui.table :headers="['Jenis', 'Usulan', 'Alasan', 'Pengaju', 'Status']" :empty="$history->isEmpty()"
-            empty-title="Belum ada pengajuan perubahan" empty-description="Pengajuan pergantian pembimbing atau perubahan anggota tampil di sini beserta keputusan Koordinator TA.">
+            empty-title="Belum ada pengajuan perubahan">
             @foreach ($history as $h)
                 <tr wire:key="gcr-{{ $h->id }}" class="align-top">
                     <td class="font-medium text-fite-text">{{ $types[$h->type] ?? $h->type }}</td>
