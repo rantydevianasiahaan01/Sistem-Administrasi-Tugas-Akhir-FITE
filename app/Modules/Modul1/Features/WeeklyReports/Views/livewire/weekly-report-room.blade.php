@@ -26,7 +26,7 @@
             <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-label="Ringkasan LA mingguan">
                 <dl class="grid grid-cols-2 divide-fite-divider sm:grid-cols-4 sm:divide-x">
                     @foreach ([['Ditagih', count($ditagih), 'text-fite-heading'], ['Tervalidasi', $hitung['valid'], 'text-[#166534]'], ['Diproses', $hitung['proses'], 'text-[#92400E]'], ['Belum diunggah', $hitung['belum'], $hitung['belum'] > 0 ? 'text-fite-danger' : 'text-fite-heading']] as [$lbl, $n, $warna])
-                        <div class="px-5 py-4 sm:px-6">
+                        <div class="px-5 py-4 text-center sm:px-6">
                             <dt class="text-sm text-fite-text-secondary">{{ $lbl }}</dt>
                             <dd class="mt-1 text-[26px] font-semibold leading-none tabular-nums {{ $warna }}">{{ $n }}</dd>
                         </div>
