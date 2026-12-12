@@ -43,7 +43,8 @@ final class TimelineService
     {
         $activities = TimelineActivity::query()
             ->where('academic_period_id', $period->id)
-            ->orderBy('week_number')->orderBy('normal_open_at')->orderBy('id')
+            // Urut tanggal buka seperti kartu Timeline di Beranda; kegiatan tanpa tanggal mengikuti nomor minggunya.
+            ->orderByRaw('normal_open_at IS NULL')->orderBy('normal_open_at')->orderBy('week_number')->orderBy('id')
             ->get();
 
         $stages = [];
