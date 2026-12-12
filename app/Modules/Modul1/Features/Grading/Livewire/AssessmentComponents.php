@@ -45,7 +45,7 @@ final class AssessmentComponents extends Component
         $scope->period($studyProgram, $period);
         $this->studyProgram = $studyProgram;
         $this->period = $period;
-        $this->stageId = ($scope->stages($period)[0] ?? null)?->id;
+        $this->stageId = (self::utama($scope->stages($period))[0] ?? null)?->id;
         $this->load();
     }
 
@@ -127,9 +127,21 @@ final class AssessmentComponents extends Component
         $this->notice = 'Komponen penilaian disimpan. Berlaku untuk kelompok yang dibentuk setelah ini.';
     }
 
+    /**
+     * Hanya tahap utama (Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II): sub-tahap bukan kegiatan asesmen
+     * dan tidak memiliki komponen nilai (12 Des 2026).
+     *
+     * @param  list<StageRef>  $stages
+     * @return list<StageRef>
+     */
+    private static function utama(array $stages): array
+    {
+        return array_values(array_filter($stages, fn (StageRef $s) => $s->parentId === null));
+    }
+
     public function render(GradingScope $scope, PeriodReader $periods): View
     {
-        $stages = $scope->stages($this->period);
+        $stages = self::utama($scope->stages($this->period));
         $current = collect($stages)->firstWhere('id', $this->stageId);
 
         return view('modul1-grading::livewire.assessment-components', [
