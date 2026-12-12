@@ -87,11 +87,7 @@
                             @endif
                         </div>
 
-                        <div class="mt-auto border-t border-fite-divider px-5 py-3">
-                            <a href="{{ route('m1.groups.templates', ['group' => $group->id]) }}" wire:navigate class="inline-flex items-center gap-2 text-sm font-medium text-fite-primary hover:underline">
-                                <flux:icon.arrow-down-tray variant="micro" class="size-4" aria-hidden="true" />Unduh template form
-                            </a>
-                        </div>
+                        {{-- Tautan "Unduh template form" dihapus (12 Des 2026): ambigu; template diunduh langsung di tempat unggah MoM/LA. --}}
                     </section>
                 </div>
 

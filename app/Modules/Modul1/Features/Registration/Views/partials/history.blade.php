@@ -36,5 +36,4 @@
             </li>
         @endforeach
     </ol>
-    <p class="mt-2 text-xs text-fite-text-secondary">Riwayat bersifat tetap (hanya bertambah) dan tidak dapat diubah.</p>
 @endif

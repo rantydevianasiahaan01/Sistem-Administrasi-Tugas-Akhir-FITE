@@ -173,7 +173,7 @@
     @if ($canRequestChange || $changes->isNotEmpty())
         <section class="rounded-xl border border-fite-border bg-white p-6 shadow-fite-card">
             <h2 class="text-[17px] font-semibold text-fite-text">Ganti judul</h2>
-            <p class="mt-1 text-sm text-fite-text-secondary">Diajukan anggota, diputuskan Pembimbing kelompok. Judul lama tetap tercatat di riwayat.</p>
+            <p class="mt-1 text-sm text-fite-text-secondary">Diajukan anggota dan diputuskan Pembimbing.</p>
             @if ($canRequestChange && $changes->where('status', 'pending')->isEmpty())
                 <form wire:submit="requestChange" class="mt-4 grid gap-3">
                     <flux:input wire:model="newTitle" label="Judul baru" />
