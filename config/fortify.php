@@ -60,7 +60,9 @@ return [
     |
     */
 
-    'lowercase_usernames' => true,
+    // false: username login PEKA huruf besar/kecil (masukan 8 Des 2026). Fortify tidak lagi menurunkan huruf
+    // sebelum memeriksa; AccountAuthenticator mencocokkan persis dengan username tersimpan (huruf kecil).
+    'lowercase_usernames' => false,
 
     /*
     |--------------------------------------------------------------------------
@@ -163,8 +165,8 @@ return [
 
     'features' => [
         // Keputusan 30 Nov: tanpa registrasi, lupa password, verifikasi email,
-        // 2FA, dan passkey. Hanya ganti kata sandi di halaman Profil.
-        Features::updatePasswords(),
+        // 2FA, dan passkey. Ganti kata sandi tidak lewat Fortify (PUT /user/password),
+        // tetapi lewat fitur Auth: /profil/kata-sandi dan PUT /api/v1/me/password.
     ],
 
 ];

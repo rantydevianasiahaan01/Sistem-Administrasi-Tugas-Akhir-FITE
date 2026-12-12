@@ -25,7 +25,8 @@ $bindings = @(
   '    ''file_access'' => [],',
   '];'
 )
-Set-Content (Join-Path $base 'bindings.php') $bindings -Encoding utf8NoBOM
+# LF, bukan CRLF, agar lolos Pint.
+[IO.File]::WriteAllText((Join-Path $base 'bindings.php'), (($bindings -join "`n") + "`n"))
 
 $t = Join-Path $root "tests\Features\$Module\$Name"
 New-Item -ItemType Directory -Force $t | Out-Null

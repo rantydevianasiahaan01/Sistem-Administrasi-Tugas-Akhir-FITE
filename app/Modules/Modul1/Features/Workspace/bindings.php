@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+// Fitur Workspace (L5, komposisi): ruang kelompok FR-M03-11. Tanpa tabel dan tanpa kontrak
+// yang disediakan; hanya membaca GroupAccessGate, TitleProposalReader, ConfigurationReader,
+// AssessmentStatusProvider.
 return [
     'bind' => [],
     'file_access' => [],

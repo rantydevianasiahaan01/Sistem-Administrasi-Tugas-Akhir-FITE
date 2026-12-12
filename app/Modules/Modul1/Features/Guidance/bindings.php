@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Features\Guidance\Services\DatabaseGuidanceProgressReader;
+use App\Modules\Modul1\Features\Guidance\Services\GuidanceFileAccess;
+
+// Fitur Guidance (L4): guidance_schedules, minutes_of_meetings, mom_attendances, action_items, guidance_forms.
 return [
-    'bind' => [],
-    'file_access' => [],
+    'bind' => [
+        GuidanceProgressReader::class => DatabaseGuidanceProgressReader::class, // internal → Readiness, Monitoring
+    ],
+    'file_access' => [GuidanceFileAccess::class],
 ];

@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Features\WeeklyReports\Console\SendLaReminders;
+use App\Modules\Modul1\Features\WeeklyReports\Services\DatabaseWeeklyReportReader;
+use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportFileAccess;
+
+// Fitur WeeklyReports (L4): weekly_activity_reports, la_feedbacks.
 return [
-    'bind' => [],
-    'file_access' => [],
+    'bind' => [
+        WeeklyReportReader::class => DatabaseWeeklyReportReader::class, // internal → Monitoring
+    ],
+    'file_access' => [WeeklyReportFileAccess::class],
+    'commands' => [SendLaReminders::class],
 ];
