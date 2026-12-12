@@ -1,7 +1,9 @@
 {{-- Kartu isian tahap (tambah/ubah) di Tahapan TA. --}}
 <form wire:key="form-{{ $kunci }}" wire:submit="simpanTahap" class="flex flex-col gap-3 rounded-xl border-2 border-fite-primary bg-white p-4 shadow-fite-card">
     <h3 class="text-[15px] font-semibold text-fite-heading">{{ $judulForm }}</h3>
-    <flux:input wire:model="form.name" label="Nama tahap" placeholder="mis. Pengajuan Judul" />
+    <flux:input wire:model="form.name" label="Nama tahap" placeholder="mis. Konfirmasi topik akhir" />
+    <flux:input wire:model="form.syarat" label="Syarat dimulai" placeholder="mis. Pembimbing ditetapkan" />
+    @error('form.syarat')<p class="-mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
     <flux:select wire:model.live="form.mode" label="Mode">
         <flux:select.option value="approval_chain">Rantai approval</flux:select.option>
         <flux:select.option value="timeline_only">Cukup timeline</flux:select.option>

@@ -89,44 +89,54 @@
         <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-tahapan">
             <div class="px-5 py-4">
                 <h2 id="judul-tahapan" class="text-base font-semibold text-fite-heading">Tahapan TA{{ $period ? ' · '.$period->name : '' }}</h2>
-                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Tambahkan tahapan menuju setiap tahap utama beserta mode, rantai approval, dan jadwalnya.</p>
+                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Tambahkan tahapan menuju setiap tahap utama beserta syarat dimulai, mode, rantai approval, dan jadwalnya.</p>
             </div>
 
             @if ($config)
-                <form wire:submit="simpanLa" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-fite-divider px-5 py-4" aria-labelledby="judul-la">
-                    <div class="min-w-[180px] flex-1">
-                        <h3 id="judul-la" class="text-sm font-semibold text-fite-text">LA mingguan</h3>
-                        <p class="text-xs text-fite-text-secondary">Tenggat pengumpulan Laporan Aktivitas setiap minggu.</p>
+                <div class="border-t border-fite-divider px-5 py-4">
+                    <h3 class="text-sm font-semibold text-fite-text">LA mingguan</h3>
+                    <p class="text-xs text-fite-text-secondary">Berlaku untuk semua kelompok periode ini.</p>
+                    <div class="mt-3 grid gap-4 lg:grid-cols-2">
+                        <form wire:submit="simpanLa" class="flex flex-col rounded-lg border border-fite-border p-4" aria-labelledby="judul-la">
+                            <p id="judul-la" class="text-[13px] font-semibold text-fite-text">Tenggat pengumpulan</p>
+                            <p class="text-xs text-fite-text-secondary">LA setelah tenggat tetap diterima dengan label Terlambat.</p>
+                            <div class="mt-3 flex flex-wrap items-end gap-3">
+                                <div class="w-40">
+                                    <flux:select wire:model="p.la_deadline.day" label="Hari tenggat">
+                                        @foreach (['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'] as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach
+                                    </flux:select>
+                                </div>
+                                <div class="w-28">
+                                    <flux:input wire:model="p.la_deadline.time" label="Jam tenggat" placeholder="23:59" />
+                                </div>
+                                <x-ui.button type="submit" variant="secondary" class="ms-auto" wire:loading.attr="disabled" wire:target="simpanLa">Simpan</x-ui.button>
+                            </div>
+                            @error('p.la_deadline.day')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
+                            @error('p.la_deadline.time')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
+                        </form>
+                        <div class="flex flex-col rounded-lg border border-fite-border p-4" aria-labelledby="judul-template-la">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p id="judul-template-la" class="text-[13px] font-semibold text-fite-text">Template LA</p>
+                                    <p class="text-xs text-fite-text-secondary">
+                                        @if ($templateLaAktif)
+                                            Template prodi aktif{{ $templateLaAktif['file'] ? ': '.$templateLaAktif['file']['original_name'] : '' }} · diunggah {{ \App\Shared\Support\TanggalWib::singkat($templateLaAktif['uploaded_at']) }}.
+                                        @else
+                                            Belum ada template prodi; mahasiswa mengunduh template bawaan sistem.
+                                        @endif
+                                    </p>
+                                </div>
+                                <a href="{{ route('m1.form-templates.unduh', ['jenis' => 'la']) }}" download data-reload class="shrink-0 text-xs font-semibold text-fite-primary hover:underline">Unduh template</a>
+                            </div>
+                            <div class="mt-3 flex flex-wrap items-end gap-3">
+                                <div class="min-w-[220px] flex-1">
+                                    <x-ui.unggah-berkas model="templateLa" id="template-la" accept=".doc,.docx" :maks-mb="5" label="Unggah template LA" ringkas />
+                                </div>
+                                <x-ui.button variant="secondary" wire:click="unggahTemplateLa" wire:loading.attr="disabled" wire:target="templateLa,unggahTemplateLa" x-bind:disabled="! $wire.$get('templateLa')">Unggah</x-ui.button>
+                            </div>
+                            @error('templateLa')<p class="mt-2 text-xs text-fite-danger">{{ $message }}</p>@enderror
+                        </div>
                     </div>
-                    <div class="w-40">
-                        <flux:select wire:model="p.la_deadline.day" label="Hari tenggat">
-                            @foreach (['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'] as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach
-                        </flux:select>
-                    </div>
-                    <div class="w-28">
-                        <flux:input wire:model="p.la_deadline.time" label="Jam tenggat" placeholder="23:59" />
-                    </div>
-                    <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanLa">Simpan</x-ui.button>
-                    @error('p.la_deadline.day')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
-                    @error('p.la_deadline.time')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
-                </form>
-                <div class="flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-4" aria-labelledby="judul-template-la">
-                    <div class="min-w-[180px] flex-1">
-                        <h3 id="judul-template-la" class="text-sm font-semibold text-fite-text">Template LA</h3>
-                        <p class="text-xs text-fite-text-secondary">
-                            @if ($templateLaAktif)
-                                Template prodi aktif{{ $templateLaAktif['file'] ? ': '.$templateLaAktif['file']['original_name'] : '' }} · diunggah {{ \App\Shared\Support\TanggalWib::singkat(\Carbon\CarbonImmutable::parse($templateLaAktif['uploaded_at'])) }}.
-                            @else
-                                Belum ada template prodi; mahasiswa mengunduh template bawaan sistem.
-                            @endif
-                        </p>
-                        <a href="{{ route('m1.form-templates.unduh', ['jenis' => 'la']) }}" download data-reload class="mt-1 inline-block text-xs font-semibold text-fite-primary hover:underline">Unduh template yang berlaku</a>
-                    </div>
-                    <div class="w-full max-w-sm">
-                        <x-ui.unggah-berkas model="templateLa" id="template-la" accept=".doc,.docx" :maks-mb="5" label="Unggah template LA" ringkas />
-                    </div>
-                    <x-ui.button variant="secondary" wire:click="unggahTemplateLa" wire:loading.attr="disabled" wire:target="templateLa,unggahTemplateLa" x-bind:disabled="! $wire.$get('templateLa')">Unggah</x-ui.button>
-                    @error('templateLa')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
                 </div>
             @endif
 
@@ -161,55 +171,51 @@
                     @error('syarat.la')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
                 </form>
 
-                <div class="grid items-start gap-4 border-t border-fite-divider bg-[#F8FAFC] p-5 md:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-4 border-t border-fite-divider bg-[#F8FAFC] p-5 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($kartu as $i => $k)
                         @if ($ubahId === $k['id'])
                             @include('modul1-configuration::partials.form-tahap', ['judulForm' => 'Ubah tahap', 'pilihanRantai' => $pilihanRantai, 'kunci' => 'ubah-'.$k['id']])
                         @else
-                            <article wire:key="kartu-{{ $k['id'] }}" @class(['flex flex-col rounded-xl border border-fite-border bg-white p-4 shadow-fite-card', 'opacity-70' => ! $k['is_active']])>
-                                <div class="flex items-start gap-3">
+                            <article wire:key="kartu-{{ $k['id'] }}" @class(['flex flex-col rounded-xl border border-fite-border bg-white shadow-fite-card', 'opacity-70' => ! $k['is_active']])>
+                                <div class="flex items-start gap-3 px-4 pt-4">
                                     <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#E6F0FB] text-xs font-semibold text-fite-primary">{{ $i + 1 }}</span>
-                                    <div class="min-w-0 flex-1">
-                                        <h3 class="break-words text-[15px] font-semibold text-fite-text">{{ $k['name'] }}</h3>
-                                        @unless ($k['is_active'])<p class="text-xs text-fite-text-secondary">Nonaktif</p>@endunless
+                                    <div class="min-w-0 flex-1 pt-0.5">
+                                        <h3 class="break-words text-[15px] font-semibold leading-snug text-fite-text">{{ $k['name'] }}</h3>
+                                        @unless ($k['is_active'])<x-ui.badge-status status="x" tone="neutral" class="mt-1">Nonaktif</x-ui.badge-status>@endunless
                                     </div>
-                                        <div class="flex shrink-0 gap-0.5">
-                                            @if ($i > 0)
-                                                <button type="button" wire:click="pindahTahap({{ $k['id'] }}, -1)" class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary" aria-label="Geser {{ $k['name'] }} ke atas"><flux:icon.chevron-left class="size-4" /></button>
-                                            @endif
-                                            @if ($i < count($kartu) - 1)
-                                                <button type="button" wire:click="pindahTahap({{ $k['id'] }}, 1)" class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary" aria-label="Geser {{ $k['name'] }} ke bawah"><flux:icon.chevron-right class="size-4" /></button>
-                                            @endif
-                                        </div>
+                                    <div class="-me-1 flex shrink-0">
+                                        <button type="button" wire:click="pindahTahap({{ $k['id'] }}, -1)" @disabled($i === 0) class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary disabled:invisible" aria-label="Geser {{ $k['name'] }} ke kiri"><flux:icon.chevron-left class="size-4" /></button>
+                                        <button type="button" wire:click="pindahTahap({{ $k['id'] }}, 1)" @disabled($i === count($kartu) - 1) class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary disabled:invisible" aria-label="Geser {{ $k['name'] }} ke kanan"><flux:icon.chevron-right class="size-4" /></button>
+                                    </div>
                                 </div>
 
-                                <dl class="mt-4 flex-1 space-y-3 text-sm">
-                                    <div>
-                                        <dt class="text-xs text-fite-text-secondary">Mode</dt>
-                                        <dd class="font-medium text-fite-text">{{ $k['mode'] === 'approval_chain' ? 'Rantai approval' : 'Cukup timeline' }}</dd>
+                                <dl class="mx-4 mb-0 mt-4 flex-1 space-y-2.5 border-t border-fite-divider pt-3 text-[13px]">
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Syarat dimulai</dt>
+                                        <dd @class(['font-medium', 'text-fite-text' => $k['syarat'], 'text-fite-text-secondary' => ! $k['syarat']])>{{ $k['syarat'] ?: 'Tidak ada' }}</dd>
                                     </div>
-                                    <div>
-                                        <dt class="text-xs text-fite-text-secondary">Rantai approval</dt>
-                                        <dd class="mt-1 flex flex-wrap items-center gap-1.5">
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Approval</dt>
+                                        <dd class="flex flex-wrap items-center gap-1">
                                             @if ($k['mode'] === 'approval_chain')
                                                 @foreach ($langkahRantai[$k['rantai']] as $n => $peran)
                                                     @if ($n > 0)<span class="text-fite-text-secondary" aria-hidden="true">→</span>@endif
                                                     <span class="rounded-md bg-fite-subtle px-2 py-0.5 text-xs font-medium text-fite-text">{{ $peran }}</span>
                                                 @endforeach
                                             @else
-                                                <span class="text-fite-text-secondary">Tidak perlu approval</span>
+                                                <span class="text-fite-text-secondary">Cukup timeline (tidak perlu approval)</span>
                                             @endif
                                         </dd>
                                     </div>
-                                    <div>
-                                        <dt class="text-xs text-fite-text-secondary">Timeline</dt>
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Timeline</dt>
                                         <dd @class(['font-medium', 'text-fite-text' => $k['buka'], 'text-[#B45309]' => ! $k['buka']])>
                                             {{ $k['buka'] ? $tgl($k['buka']).' – '.($tgl($k['tutup']) ?? '…') : 'Belum dijadwalkan' }}
                                         </dd>
                                     </div>
                                 </dl>
 
-                                <div class="mt-4 flex flex-wrap gap-1 border-t border-fite-divider pt-3">
+                                <div class="mx-4 mt-3 flex items-center gap-1 border-t border-fite-divider py-2">
                                     <x-ui.button size="sm" variant="ghost" icon="pencil-square" wire:click="ubahTahap({{ $k['id'] }})">Ubah</x-ui.button>
                                     <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleAktif" wire:click="toggleAktif({{ $k['id'] }})">{{ $k['is_active'] ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
                                     <x-ui.button size="sm" variant="ghost-danger" class="ms-auto" wire:loading.attr="disabled" wire:target="hapusTahap" wire:click="hapusTahap({{ $k['id'] }})" wire:confirm="Hapus tahap {{ $k['name'] }} beserta jadwalnya?">Hapus</x-ui.button>

@@ -247,7 +247,7 @@ final class Settings extends Component
         $this->resetErrorBag();
         $this->ubahId = null;
         $this->tambah = true;
-        $this->form = ['name' => '', 'mode' => 'approval_chain', 'rantai' => 'sv_co', 'buka' => '', 'tutup' => ''];
+        $this->form = ['name' => '', 'syarat' => '', 'mode' => 'approval_chain', 'rantai' => 'sv_co', 'buka' => '', 'tutup' => ''];
     }
 
     public function ubahTahap(int $id, StageSchedule $jadwal): void
@@ -262,7 +262,7 @@ final class Settings extends Component
         $this->tambah = false;
         $this->ubahId = $id;
         $this->form = [
-            'name' => $stage->name, 'mode' => $stage->mode,
+            'name' => $stage->name, 'syarat' => (string) $stage->prerequisite, 'mode' => $stage->mode,
             'rantai' => $this->rantaiDari($stage), 'buka' => (string) $w['open'], 'tutup' => (string) $w['close'],
         ];
     }
@@ -285,18 +285,21 @@ final class Settings extends Component
             'form.name' => ['required', 'string', 'max:100'],
             'form.mode' => ['required', 'in:approval_chain,timeline_only'],
             'form.rantai' => ['required', 'in:'.implode(',', array_keys(self::RANTAI))],
+            'form.syarat' => ['nullable', 'string', 'max:200'],
             'form.buka' => ['nullable', 'date_format:Y-m-d'],
             'form.tutup' => ['nullable', 'date_format:Y-m-d'],
         ], [
             'form.name.required' => 'Nama tahap wajib diisi.',
             'form.name.max' => 'Nama tahap maksimal 100 karakter.',
+            'form.syarat.max' => 'Syarat dimulai maksimal 200 karakter.',
             'form.buka.date_format' => 'Tanggal buka tidak valid.',
             'form.tutup.date_format' => 'Tanggal tutup tidak valid.',
         ]);
         $prodi = (int) Auth::user()->study_program_id;
         $f = $this->form;
         $steps = $f['mode'] === 'approval_chain' ? self::RANTAI[$f['rantai']] : [];
-        $data = ['name' => trim($f['name']), 'phase' => $utama->phase, 'mode' => $f['mode']]; // fase mengikuti tahap utama
+        $data = ['name' => trim($f['name']), 'phase' => $utama->phase, 'mode' => $f['mode'], // fase mengikuti tahap utama
+            'prerequisite' => $f['syarat'] ?? null];
         try {
             $stage = DB::transaction(function () use ($stages, $jadwal, $prodi, $period, $utama, $data, $steps, $f): Stage {
                 try {
@@ -450,7 +453,7 @@ final class Settings extends Component
         $jadwal = app(StageSchedule::class)->windows((int) $utama->academic_period_id, array_map(fn ($s) => (int) $s->id, $daftar));
 
         return array_map(fn (Stage $s) => [
-            'id' => (int) $s->id, 'name' => $s->name, 'mode' => $s->mode,
+            'id' => (int) $s->id, 'name' => $s->name, 'mode' => $s->mode, 'syarat' => $s->prerequisite,
             'rantai' => $this->rantaiDari($s), 'is_active' => (bool) $s->is_active,
             'buka' => $jadwal[$s->id]['open'] ?? null, 'tutup' => $jadwal[$s->id]['close'] ?? null,
         ], $daftar);

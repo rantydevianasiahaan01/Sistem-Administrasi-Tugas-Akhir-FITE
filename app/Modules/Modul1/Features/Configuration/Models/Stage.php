@@ -12,7 +12,7 @@ final class Stage extends Model
 {
     protected $table = 'stages';
 
-    protected $fillable = ['study_program_id', 'academic_period_id', 'name', 'order', 'phase', 'mode', 'is_active', 'parent_stage_id', 'min_mom', 'min_la'];
+    protected $fillable = ['study_program_id', 'academic_period_id', 'name', 'order', 'phase', 'mode', 'is_active', 'parent_stage_id', 'min_mom', 'min_la', 'prerequisite'];
 
     protected function casts(): array
     {

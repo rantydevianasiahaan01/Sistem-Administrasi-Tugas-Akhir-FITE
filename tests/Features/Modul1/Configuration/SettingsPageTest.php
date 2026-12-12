@@ -47,7 +47,7 @@ it('tenggat LA mingguan (hari dan jam) diatur di tab Tahapan TA, bukan di Profil
     $lw->set('p.la_deadline.time', '25:00')->call('simpanLa')->assertHasErrors(['p.la_deadline.time']);
 });
 
-it('tahapan: kartu per tahap utama; tambah tahap berisi nama, mode, rantai approval, dan timeline (12 Des 2026)', function () {
+it('tahapan: kartu per tahap utama; tambah tahap berisi nama, syarat dimulai, mode, rantai approval, dan timeline (12 Des 2026)', function () {
     $this->actingAs($this->koor);
     $lw = Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')->assertSee('Belum ada tahap utama.')
         ->call('buatTahapUtama')->assertSeeInOrder(['Seminar Proposal', 'Sidang TA-I', 'Seminar Hasil', 'Sidang TA-II', 'Tambah tahap'])
@@ -61,11 +61,14 @@ it('tahapan: kartu per tahap utama; tambah tahap berisi nama, mode, rantai appro
         ->call('simpanTahap')->assertHasErrors(['form.tutup']);
     expect(DB::table('stages')->where('name', 'Pengajuan Judul')->exists())->toBeFalse();
 
-    $lw->set('form.tutup', '2026-09-14')->call('simpanTahap')->assertHasNoErrors()
+    $lw->set('form.tutup', '2026-09-14')
+        ->set('form.syarat', '<b>Pendaftaran</b> peserta   dan kelompok selesai')
+        ->call('simpanTahap')->assertHasNoErrors()
         ->assertSee('Tahap "Pengajuan Judul" ditambahkan ke Seminar Proposal.')->assertSee('8 Sep 2026 – 14 Sep 2026')
+        ->assertSeeInOrder(['Pengajuan Judul', 'Syarat dimulai', 'Pendaftaran peserta dan kelompok selesai', 'Approval', 'Timeline'])
         ->call('tambahTahap')->set('form.name', 'Seminar Proposal')->call('simpanTahap')->assertHasErrors(['form.name'])
         ->set('form.name', 'Bimbingan Proposal')->set('form.mode', 'timeline_only')->call('simpanTahap')->assertHasNoErrors()
-        ->assertSee('Tidak perlu approval');
+        ->assertSee('Cukup timeline (tidak perlu approval)')->assertSee('Tidak ada');
 
     expect(DB::table('stages')->where('id', $id('Pengajuan Judul'))->value('parent_stage_id'))->toBe($id('Seminar Proposal'))
         ->and(DB::table('stage_approval_steps')->where('stage_id', $id('Pengajuan Judul'))->pluck('approver_role')->all())->toBe(['coordinator'])
@@ -80,9 +83,11 @@ it('tahapan: kartu per tahap utama; tambah tahap berisi nama, mode, rantai appro
 
     // Ubah: mode, rantai approval, dan jadwal; tanggal dikosongkan menghapus jadwal.
     $lw->call('ubahTahap', $id('Pengajuan Judul'))->assertSet('form.buka', '2026-09-08')->assertSet('form.rantai', 'co')
-        ->set('form.rantai', 'sv')->set('form.tutup', '2026-09-20')->call('simpanTahap')->assertHasNoErrors()
+        ->assertSet('form.syarat', 'Pendaftaran peserta dan kelompok selesai')
+        ->set('form.syarat', '')->set('form.rantai', 'sv')->set('form.tutup', '2026-09-20')->call('simpanTahap')->assertHasNoErrors()
         ->assertSee('Tahap "Pengajuan Judul" disimpan.')->assertSee('8 Sep 2026 – 20 Sep 2026');
     expect(DB::table('stage_approval_steps')->where('stage_id', $id('Pengajuan Judul'))->pluck('approver_role')->all())->toBe(['supervisor'])
+        ->and(DB::table('stages')->where('id', $id('Pengajuan Judul'))->value('prerequisite'))->toBeNull()
         ->and(DB::table('timeline_activities')->where('stage_id', $id('Pengajuan Judul'))->count())->toBe(1);
     $lw->call('ubahTahap', $id('Pengajuan Judul'))->set('form.buka', '')->set('form.tutup', '')->call('simpanTahap');
     expect(DB::table('timeline_activities')->where('stage_id', $id('Pengajuan Judul'))->exists())->toBeFalse();

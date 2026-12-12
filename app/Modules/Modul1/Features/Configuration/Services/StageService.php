@@ -70,6 +70,7 @@ final class StageService
                 'mode' => $data['mode'],
                 'is_active' => true,
                 'parent_stage_id' => $parent,
+                'prerequisite' => self::teks($data['prerequisite'] ?? null, 200),
             ]);
 
             if ($data['mode'] === 'approval_chain') {
@@ -82,7 +83,15 @@ final class StageService
         });
     }
 
-    /** @param array{name?:string, phase?:string, mode?:string} $data */
+    /** Teks bebas syarat dimulai: HTML dibuang, spasi dirapikan, kosong menjadi null. */
+    private static function teks(?string $v, int $maks): ?string
+    {
+        $v = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $v)));
+
+        return $v === '' ? null : mb_substr($v, 0, $maks);
+    }
+
+    /** @param array{name?:string, phase?:string, mode?:string, prerequisite?:?string} $data */
     public function update(Stage $stage, array $data): Stage
     {
         return DB::transaction(function () use ($stage, $data): Stage {
@@ -93,6 +102,9 @@ final class StageService
             }
             if (isset($data['phase'])) {
                 $stage->phase = $data['phase'];
+            }
+            if (array_key_exists('prerequisite', $data)) {
+                $stage->prerequisite = self::teks($data['prerequisite'], 200);
             }
             if (isset($data['mode']) && $data['mode'] !== $stage->mode) {
                 $modeChanged = true;
