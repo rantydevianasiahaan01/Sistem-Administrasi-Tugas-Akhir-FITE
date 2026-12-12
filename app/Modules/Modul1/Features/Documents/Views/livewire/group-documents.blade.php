@@ -28,7 +28,7 @@
                 $drafSaya = collect($items)->filter(fn ($d) => $d['status'] === 'draft' && ($d['scope'] === 'per_group' || ($d['student']['id'] ?? null) === $userId))->count();
             @endphp
 
-            {{-- Tab kegiatan: kegiatan berikutnya tergembok sampai kegiatan sebelumnya dinyatakan lulus (sama dengan Kesiapan maju). --}}
+            {{-- Tab kegiatan asesmen (empat tahap utama): kegiatan berikutnya tergembok sampai kegiatan sebelumnya dinyatakan lulus. --}}
             <div class="px-5 pt-3 pb-4">
                 <nav class="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-fite-border bg-white p-1" role="tablist" aria-label="Kegiatan asesmen">
                     @foreach ($stages as $i => $s)
@@ -41,17 +41,21 @@
                         @else
                             <button type="button" role="tab" wire:key="tahap-{{ $s->id }}" wire:click="$set('stageId', {{ $s->id }})"
                                     aria-selected="{{ $stageId === $s->id ? 'true' : 'false' }}"
-                                    @class(['inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors',
+                                    @class(['inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-fite-primary',
                                         'bg-[#E6F0FB] font-semibold text-fite-primary-dark' => $stageId === $s->id,
                                         'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text' => $stageId !== $s->id])>
                                 {{ $s->name }}{{ $s->id === $aktifId ? ' · aktif' : '' }}
+                                @if ($stageId === $s->id && $wajib->count() > 0)
+                                    <span @class(['rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-[#DCFCE7] text-[#166534]' => $wajibOk === $wajib->count(), 'bg-white text-fite-text-secondary' => $wajibOk < $wajib->count()])
+                                          aria-label="{{ $wajibOk }} dari {{ $wajib->count() }} dokumen wajib disetujui">{{ $wajibOk }}/{{ $wajib->count() }}</span>
+                                @endif
                             </button>
                         @endif
                     @endforeach
                 </nav>
             </div>
 
-            {{-- Alur dokumen (HTML v6), diringkas menjadi satu baris. --}}
+            {{-- Alur dokumen (HTML v6), satu baris. --}}
             <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-fite-divider bg-[#F8FAFC] px-5 py-3 text-[13px] text-fite-text-secondary" aria-label="Alur dokumen">
                 @foreach (['Unggah sebagai draf', 'Kirim ke pembimbing', 'Disetujui pembimbing', 'Divalidasi Koordinator TA (dokumen tertentu)'] as $i => $langkah)
                     @if ($i > 0)<li aria-hidden="true">→</li>@endif
@@ -61,31 +65,52 @@
                 @endforeach
             </ol>
 
-            <div class="flex flex-wrap items-start justify-between gap-3 border-t border-fite-divider px-5 py-4">
-                <div class="min-w-0">
+            <div class="border-t border-fite-divider px-5 py-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <h3 class="text-[15px] font-semibold text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
-                    <p class="mt-0.5 text-[13px] text-fite-text-secondary">{{ $wajibOk }} dari {{ $wajib->count() }} dokumen wajib disetujui</p>
-                    @if ($window)
-                        <p class="mt-0.5 text-[13px] text-fite-text-secondary">
-                            {{ $window['name'] }}: {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['normal_close_at']) }}
-                            @if ($window['extra_open_at']) · tambahan {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::tanggalWaktu($window['extra_close_at']) }} @endif
-                        </p>
-                    @endif
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if ($canKelola)
+                            <x-ui.button size="sm" variant="secondary" icon="pencil-square" x-on:click="kelola = ! kelola" x-bind:aria-expanded="kelola">
+                                <span x-text="kelola ? 'Tutup kelola' : 'Kelola dokumen'">Kelola dokumen</span>
+                            </x-ui.button>
+                        @endif
+                        @if ($canUpload && $drafSaya > 0)
+                            <x-ui.button size="sm" icon="paper-airplane" wire:click="kirimSemua" wire:loading.attr="disabled" wire:target="kirimSemua"
+                                wire:confirm="Kirim {{ $drafSaya }} draf ke pembimbing?">Kirim {{ $drafSaya }} draf</x-ui.button>
+                        @endif
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    @if ($canKelola)
-                        <x-ui.button size="sm" variant="secondary" icon="pencil-square" x-on:click="kelola = ! kelola" x-bind:aria-expanded="kelola">
-                            <span x-text="kelola ? 'Tutup kelola' : 'Kelola dokumen'">Kelola dokumen</span>
-                        </x-ui.button>
-                    @endif
-                    @if ($window)
-                        <x-ui.badge-status status="x" :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Pengumpulan dibuka' : 'Pengumpulan ditutup' }}</x-ui.badge-status>
-                    @endif
-                    @if ($canUpload && $drafSaya > 0)
-                        <x-ui.button size="sm" icon="paper-airplane" wire:click="kirimSemua" wire:loading.attr="disabled" wire:target="kirimSemua"
-                            wire:confirm="Kirim {{ $drafSaya }} draf ke pembimbing?">Kirim {{ $drafSaya }} draf</x-ui.button>
-                    @endif
-                </div>
+
+                <dl class="mt-3 grid gap-3 sm:grid-cols-3">
+                    <div class="rounded-lg border border-fite-border px-4 py-3">
+                        <dt class="text-xs text-fite-text-secondary">Dokumen wajib</dt>
+                        <dd class="mt-0.5 text-sm font-semibold text-fite-text">{{ $wajibOk }} dari {{ $wajib->count() }} disetujui</dd>
+                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fite-subtle" aria-hidden="true">
+                            <div class="h-full rounded-full bg-[#16A34A]" style="width: {{ $wajib->count() > 0 ? round($wajibOk / $wajib->count() * 100) : 0 }}%"></div>
+                        </div>
+                    </div>
+                    <div class="rounded-lg border border-fite-border px-4 py-3">
+                        <dt class="text-xs text-fite-text-secondary">Jadwal pengumpulan</dt>
+                        <dd class="mt-0.5 text-sm font-semibold text-fite-text">
+                            @if ($window)
+                                {{ \App\Shared\Support\TanggalWib::singkat($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::singkat($window['normal_close_at']) }}
+                                @if ($window['extra_open_at'])<span class="mt-0.5 block text-xs font-normal text-fite-text-secondary">Tambahan {{ \App\Shared\Support\TanggalWib::singkat($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::singkat($window['extra_close_at']) }}</span>@endif
+                            @else
+                                <span class="font-normal text-fite-text-secondary">Belum dijadwalkan</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="rounded-lg border border-fite-border px-4 py-3">
+                        <dt class="text-xs text-fite-text-secondary">Status pengumpulan</dt>
+                        <dd class="mt-1">
+                            @if ($window)
+                                <x-ui.badge-status status="x" dot :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Dibuka' : 'Ditutup' }}</x-ui.badge-status>
+                            @else
+                                <span class="text-sm text-fite-text-secondary">—</span>
+                            @endif
+                        </dd>
+                    </div>
+                </dl>
             </div>
 
             @if ($items === [])

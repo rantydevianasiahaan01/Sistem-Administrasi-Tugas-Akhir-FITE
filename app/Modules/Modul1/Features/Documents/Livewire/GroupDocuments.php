@@ -9,6 +9,7 @@ use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul2\Assessment\AssessmentPhase;
 use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
+use App\Modules\Modul1\Contracts\Configuration\StageDirectory;
 use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DocumentPresenter;
 use App\Modules\Modul1\Features\Documents\Services\DocumentsGate;
@@ -65,14 +66,18 @@ final class GroupDocuments extends Component
     }
 
     /**
-     * Tahap urut konfigurasi; aktif = tahap pertama yang belum selesai di Modul 2 (semua selesai: yang terakhir).
-     * Terbuka = tahap aktif dan sebelumnya.
+     * Tahap utama urut konfigurasi (Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II); sub-tahap tidak dijadikan tab.
+     * Aktif = tahap pertama yang belum selesai di Modul 2 (semua selesai: yang terakhir). Terbuka = tahap aktif dan sebelumnya.
      *
      * @return array{0: list<object>, 1: ?int, 2: list<int>}
      */
     private function tahap(ConfigurationReader $config): array
     {
         $stages = $config->snapshotForGroup($this->groupId)->stages;
+        if (app()->bound(StageDirectory::class)) {
+            $dir = app(StageDirectory::class);
+            $stages = array_values(array_filter($stages, fn ($s) => $dir->find($s->id)?->parentId === null));
+        }
         usort($stages, fn ($a, $b) => $a->order <=> $b->order);
         try {
             $selesai = collect(app(AssessmentStatusProvider::class)->forGroup($this->groupId))
