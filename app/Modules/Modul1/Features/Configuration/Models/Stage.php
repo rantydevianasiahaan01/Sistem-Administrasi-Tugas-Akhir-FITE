@@ -12,11 +12,11 @@ final class Stage extends Model
 {
     protected $table = 'stages';
 
-    protected $fillable = ['study_program_id', 'academic_period_id', 'name', 'order', 'phase', 'mode', 'is_active'];
+    protected $fillable = ['study_program_id', 'academic_period_id', 'name', 'order', 'phase', 'mode', 'is_active', 'parent_stage_id', 'min_mom', 'min_la'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'order' => 'integer'];
+        return ['is_active' => 'boolean', 'order' => 'integer', 'parent_stage_id' => 'integer', 'min_mom' => 'integer', 'min_la' => 'integer'];
     }
 
     /** @return HasMany<StageApprovalStep, $this> */

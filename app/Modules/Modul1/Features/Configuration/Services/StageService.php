@@ -38,7 +38,7 @@ final class StageService
     }
 
     /**
-     * @param  array{name:string, phase:string, mode:string, approval_steps?:list<string>}  $data
+     * @param  array{name:string, phase:string, mode:string, approval_steps?:list<string>, parent_stage_id?:int|null}  $data
      */
     public function create(int $studyProgramId, int $periodId, array $data): Stage
     {
@@ -46,6 +46,11 @@ final class StageService
 
         return DB::transaction(function () use ($studyProgramId, $periodId, $data): Stage {
             $this->assertNameFree($studyProgramId, $periodId, $data['name']);
+            $parent = $data['parent_stage_id'] ?? null;
+            if ($parent !== null && ! Stage::query()->whereKey($parent)->where('study_program_id', $studyProgramId)
+                ->where('academic_period_id', $periodId)->whereNull('parent_stage_id')->exists()) {
+                throw ValidationException::withMessages(['parent_stage_id' => 'Tahap induk harus tahap utama periode ini.']);
+            }
 
             // PostgreSQL menolak FOR UPDATE bersama fungsi agregat (0A000), jadi baris dikunci
             // lewat SELECT biasa lalu nilai maksimum dihitung di PHP.
@@ -64,6 +69,7 @@ final class StageService
                 'phase' => $data['phase'],
                 'mode' => $data['mode'],
                 'is_active' => true,
+                'parent_stage_id' => $parent,
             ]);
 
             if ($data['mode'] === 'approval_chain') {
@@ -107,6 +113,29 @@ final class StageService
         });
     }
 
+    /**
+     * Syarat kesiapan maju per tahap utama (12 Des 2026): minimum MoM disetujui (per mahasiswa) dan minimum LA mingguan
+     * tervalidasi (per kelompok). Dibaca langsung oleh kesiapan maju, jadi berlaku untuk semua kelompok periode itu.
+     *
+     * @throws ValidationException
+     */
+    public function setMinimums(Stage $stage, int $mom, int $la): Stage
+    {
+        $errors = [];
+        if ($mom < 0 || $mom > 50) {
+            $errors['min_mom'] = 'Minimum MoM 0–50.';
+        }
+        if ($la < 0 || $la > 30) {
+            $errors['min_la'] = 'Minimum LA mingguan 0–30.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+        $stage->forceFill(['min_mom' => $mom, 'min_la' => $la])->save();
+
+        return $stage;
+    }
+
     /** Menonaktifkan/mengaktifkan tahap (ERD [D4]): tahap yang sudah dirujuk tidak dihapus. */
     public function setActive(Stage $stage, bool $active): Stage
     {
@@ -122,12 +151,15 @@ final class StageService
     }
 
     /**
-     * Hapus hanya bila belum dipakai. Dipakai = periode sudah punya kelompok (snapshot merujuk
-     * tahap ini) atau ada data yang merujuknya (dokumen wajib, timeline, file). Selain itu 409.
+     * Hapus hanya bila belum dipakai. Dipakai = snapshot kelompok mana pun memuat tahap ini, atau ada data yang
+     * merujuknya (dokumen wajib, timeline, file). Tahap yang ditambah setelah kelompok terbentuk tetap dapat dihapus.
      */
     public function delete(Stage $stage): void
     {
-        if ($this->groups->periodHasGroups($stage->academic_period_id)) {
+        if (Stage::query()->where('parent_stage_id', $stage->id)->exists()) {
+            throw new RuleViolationException('Tahap masih punya sub-tahap.', [new Reason('stage_has_children', 'Hapus sub-tahapnya lebih dulu.')]);
+        }
+        if ($this->groups->stageInSnapshots($stage->academic_period_id, $stage->id)) {
             throw $this->inUse();
         }
 

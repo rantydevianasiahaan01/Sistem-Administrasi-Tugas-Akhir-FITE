@@ -184,11 +184,11 @@ final class RequiredDocuments extends Component
         ]);
     }
 
-    /** @return Collection<int, Stage> */
+    /** Empat tahap utama (Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II); sub-tahap tidak dijadikan tab. @return Collection<int, Stage> */
     private function stages()
     {
         return Stage::query()->where('study_program_id', $this->studyProgram)->where('academic_period_id', $this->period)
-            ->orderBy('order')->get();
+            ->whereNull('parent_stage_id')->orderBy('order')->get();
     }
 
     private function stage(?int $id = null): Stage

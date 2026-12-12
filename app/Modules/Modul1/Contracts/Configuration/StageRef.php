@@ -13,5 +13,10 @@ final readonly class StageRef
         public int $order,
         public string $phase,
         public bool $isActive,
+        /** Tahap utama: null; sub-tahap (tahapan menuju tahap utama, 12 Des 2026): id tahap utamanya. */
+        public ?int $parentId = null,
+        /** Syarat kesiapan maju tahap: minimum MoM disetujui (null = parameter min_guidance) dan LA tervalidasi (null = tidak disyaratkan). */
+        public ?int $minMom = null,
+        public ?int $minLa = null,
     ) {}
 }

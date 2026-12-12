@@ -127,13 +127,25 @@ it('kelompok lama tetap memakai snapshot versi lamanya (FR-M01-01 AC5, BR-36)', 
         ->and(version($this->if, $this->periodIf))->toBe($payload->version + 1);
 });
 
-it('tahap di periode yang sudah punya kelompok tidak dapat dihapus (409), tetapi dapat dinonaktifkan', function () {
+it('tahap yang sudah masuk snapshot kelompok tidak dapat dihapus (409), tetapi dapat dinonaktifkan', function () {
     Seed::profile($this->if, $this->periodIf);
     Sanctum::actingAs($this->koorIf, ['modul1:*']);
     $base = "/api/v1/config/study-programs/{$this->if}/periods/{$this->periodIf}/stages";
     $id = $this->postJson($base, ['name' => 'Seminar Proposal', 'phase' => 'ta_1', 'mode' => 'timeline_only'])->json('data.id');
-    Seed::group($this->if, $this->periodIf, $this->koorIf->id, ['version' => 2, 'stages' => []]);
+    Seed::group($this->if, $this->periodIf, $this->koorIf->id, app(ConfigurationSnapshotBuilder::class)->current($this->if, $this->periodIf)->snapshot);
 
     $this->deleteJson("$base/$id")->assertStatus(409);
     $this->patchJson("$base/$id/status", ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
+});
+
+it('tahap yang ditambah setelah kelompok terbentuk (tidak ada di snapshot) tetap dapat dihapus (12 Des 2026)', function () {
+    Seed::profile($this->if, $this->periodIf);
+    Sanctum::actingAs($this->koorIf, ['modul1:*']);
+    $base = "/api/v1/config/study-programs/{$this->if}/periods/{$this->periodIf}/stages";
+    $this->postJson($base, ['name' => 'Seminar Proposal', 'phase' => 'ta_1', 'mode' => 'timeline_only'])->assertCreated();
+    Seed::group($this->if, $this->periodIf, $this->koorIf->id, app(ConfigurationSnapshotBuilder::class)->current($this->if, $this->periodIf)->snapshot);
+    $id = $this->postJson($base, ['name' => 'Tahap uji', 'phase' => 'ta_1', 'mode' => 'timeline_only'])->json('data.id');
+
+    $this->deleteJson("$base/$id")->assertSuccessful();
+    expect(DB::table('stages')->where('id', $id)->exists())->toBeFalse();
 });

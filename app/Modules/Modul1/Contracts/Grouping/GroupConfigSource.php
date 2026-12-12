@@ -19,4 +19,7 @@ interface GroupConfigSource
 
     /** Apakah periode ini sudah punya kelompok (snapshot sudah merujuk tahapnya). */
     public function periodHasGroups(int $periodId): bool;
+
+    /** Apakah ada kelompok periode ini yang snapshot konfigurasinya memuat tahap tersebut. */
+    public function stageInSnapshots(int $periodId, int $stageId): bool;
 }

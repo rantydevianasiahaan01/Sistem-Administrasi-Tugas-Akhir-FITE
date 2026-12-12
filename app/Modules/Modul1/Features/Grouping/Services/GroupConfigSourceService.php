@@ -38,4 +38,18 @@ final class GroupConfigSourceService implements GroupConfigSource
     {
         return DB::table('ta_groups')->where('academic_period_id', $periodId)->exists();
     }
+
+    public function stageInSnapshots(int $periodId, int $stageId): bool
+    {
+        foreach (DB::table('ta_groups')->where('academic_period_id', $periodId)->whereNotNull('config_snapshot')->lazyById(200)->pluck('config_snapshot') as $json) {
+            $snap = (array) json_decode((string) $json, true, 512, JSON_THROW_ON_ERROR);
+            foreach ($snap['stages'] ?? [] as $s) {
+                if ((int) ($s['id'] ?? 0) === $stageId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 }

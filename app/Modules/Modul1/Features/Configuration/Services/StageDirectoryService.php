@@ -26,6 +26,6 @@ final class StageDirectoryService implements StageDirectory
 
     private function ref(Stage $s): StageRef
     {
-        return new StageRef($s->id, $s->academic_period_id, $s->name, $s->order, $s->phase, $s->is_active);
+        return new StageRef($s->id, $s->academic_period_id, $s->name, $s->order, $s->phase, $s->is_active, $s->parent_stage_id, $s->min_mom, $s->min_la);
     }
 }
