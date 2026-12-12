@@ -3,7 +3,7 @@
 @php use App\Modules\Modul1\Features\Grouping\Models\GroupChangeRequest; use App\Shared\Support\TanggalWib; @endphp
 <div x-data="{ formulir: @js($errors->any()) }">@if ($visible)
     <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-        <p class="text-[13px] text-fite-text-secondary">Perubahan judul diajukan di tab Usulan Judul dan diputuskan pembimbing; pergantian pembimbing dan perubahan anggota diputuskan Koordinator TA.</p>
+        <p class="text-sm text-fite-text-secondary">Diputuskan Koordinator TA. Ganti judul diajukan di tab Usulan Judul.</p>
         @if ($canRequest)
             <x-ui.button icon="plus" class="shrink-0" x-on:click="formulir = ! formulir" x-bind:aria-expanded="formulir">Ajukan perubahan</x-ui.button>
         @endif

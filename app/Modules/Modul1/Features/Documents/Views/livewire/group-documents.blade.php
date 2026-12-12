@@ -1,6 +1,6 @@
 <div class="space-y-6">
     {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (pages/index). Kegiatan dipilih lewat tab seperti HTML v6.
-         12 Des 2026: satu kartu (judul, tab kegiatan bergembok, alur singkat, tabel); kalimat diringkas. --}}
+         12 Des 2026: satu kartu (judul, tab kegiatan bergembok, ringkasan, tabel); baris alur dihapus, kalimat diringkas. --}}
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
     @endif
@@ -13,8 +13,8 @@
 
     <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-dokumen" x-data="{ kelola: false }">
         <div class="px-5 pt-4">
-            <h2 id="judul-dokumen" class="text-base font-semibold text-fite-heading">Dokumen per kegiatan asesmen</h2>
-            <p class="mt-0.5 text-[13px] text-fite-text-secondary">Dokumen kelompok cukup diunggah satu anggota; dokumen per mahasiswa diunggah setiap anggota. Tanda <span class="text-fite-danger">*</span> wajib.</p>
+            <h2 id="judul-dokumen" class="text-[17px] font-semibold text-fite-heading">Dokumen per kegiatan asesmen</h2>
+            <p class="mt-0.5 text-sm text-fite-text-secondary">Tanda <span class="text-fite-danger">*</span> wajib diunggah.</p>
         </div>
 
         @if ($stages === [])
@@ -55,19 +55,10 @@
                 </nav>
             </div>
 
-            {{-- Alur dokumen (HTML v6), satu baris. --}}
-            <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-fite-divider bg-[#F8FAFC] px-5 py-3 text-[13px] text-fite-text-secondary" aria-label="Alur dokumen">
-                @foreach (['Unggah sebagai draf', 'Kirim ke pembimbing', 'Disetujui pembimbing', 'Divalidasi Koordinator TA (dokumen tertentu)'] as $i => $langkah)
-                    @if ($i > 0)<li aria-hidden="true">→</li>@endif
-                    <li class="inline-flex items-center gap-1.5">
-                        <span class="flex size-5 items-center justify-center rounded-full bg-fite-primary text-[11px] font-semibold text-white" aria-hidden="true">{{ $i + 1 }}</span>{{ $langkah }}
-                    </li>
-                @endforeach
-            </ol>
 
             <div class="border-t border-fite-divider px-5 py-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h3 class="text-[15px] font-semibold text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
+                    <h3 class="text-base font-semibold text-fite-heading">{{ $tahapAktif?->name ?? 'Dokumen' }}</h3>
                     <div class="flex flex-wrap items-center gap-2">
                         @if ($canKelola)
                             <x-ui.button size="sm" variant="secondary" icon="pencil-square" x-on:click="kelola = ! kelola" x-bind:aria-expanded="kelola">
@@ -83,25 +74,25 @@
 
                 <dl class="mt-3 grid gap-3 sm:grid-cols-3">
                     <div class="rounded-lg border border-fite-border px-4 py-3">
-                        <dt class="text-xs text-fite-text-secondary">Dokumen wajib</dt>
-                        <dd class="mt-0.5 text-sm font-semibold text-fite-text">{{ $wajibOk }} dari {{ $wajib->count() }} disetujui</dd>
+                        <dt class="text-[13px] text-fite-text-secondary">Dokumen wajib</dt>
+                        <dd class="mt-1 text-[15px] font-semibold text-fite-text">{{ $wajibOk }} dari {{ $wajib->count() }} disetujui</dd>
                         <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fite-subtle" aria-hidden="true">
                             <div class="h-full rounded-full bg-[#16A34A]" style="width: {{ $wajib->count() > 0 ? round($wajibOk / $wajib->count() * 100) : 0 }}%"></div>
                         </div>
                     </div>
                     <div class="rounded-lg border border-fite-border px-4 py-3">
-                        <dt class="text-xs text-fite-text-secondary">Jadwal pengumpulan</dt>
-                        <dd class="mt-0.5 text-sm font-semibold text-fite-text">
+                        <dt class="text-[13px] text-fite-text-secondary">Jadwal pengumpulan</dt>
+                        <dd class="mt-1 text-[15px] font-semibold text-fite-text">
                             @if ($window)
-                                {{ \App\Shared\Support\TanggalWib::singkat($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::singkat($window['normal_close_at']) }}
-                                @if ($window['extra_open_at'])<span class="mt-0.5 block text-xs font-normal text-fite-text-secondary">Tambahan {{ \App\Shared\Support\TanggalWib::singkat($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::singkat($window['extra_close_at']) }}</span>@endif
+                                {{ \App\Shared\Support\TanggalWib::pendek($window['normal_open_at']) }} – {{ \App\Shared\Support\TanggalWib::pendek($window['normal_close_at']) }}
+                                @if ($window['extra_open_at'])<span class="mt-0.5 block text-[13px] font-normal text-fite-text-secondary">Tambahan {{ \App\Shared\Support\TanggalWib::pendek($window['extra_open_at']) }} – {{ \App\Shared\Support\TanggalWib::pendek($window['extra_close_at']) }}</span>@endif
                             @else
                                 <span class="font-normal text-fite-text-secondary">Belum dijadwalkan</span>
                             @endif
                         </dd>
                     </div>
                     <div class="rounded-lg border border-fite-border px-4 py-3">
-                        <dt class="text-xs text-fite-text-secondary">Status pengumpulan</dt>
+                        <dt class="text-[13px] text-fite-text-secondary">Status pengumpulan</dt>
                         <dd class="mt-1">
                             @if ($window)
                                 <x-ui.badge-status status="x" dot :tone="$window['open'] ? 'success' : 'neutral'">{{ $window['open'] ? 'Dibuka' : 'Ditutup' }}</x-ui.badge-status>
