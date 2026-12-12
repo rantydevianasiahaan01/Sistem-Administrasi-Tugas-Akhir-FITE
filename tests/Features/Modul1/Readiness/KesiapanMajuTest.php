@@ -186,3 +186,63 @@ it('bimbingan valid dihitung per mahasiswa: anggota yang izin tidak bertambah', 
         ->and($kurang->message)->toContain('7 dari minimal 8')
         ->and(collect($r->members)->firstWhere('studentId', $this->mhs1->id)->checks[0]->passed)->toBeTrue();
 });
+
+it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dihitung sejak tahap utama sebelumnya (12 Des 2026)', function () {
+    momDisetujui($this, 8); // tanggal pertemuan: 29 s.d. 22 hari lalu
+    formulirDisetujui($this);
+    $sub = DB::table('document_submissions')->insertGetId([
+        'ta_group_id' => $this->group, 'required_document_id' => $this->proposal,
+        'file_id' => berkasUji($this->mhs1->id, $this->group), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    foreach ([$this->mhs1, $this->mhs2] as $s) {
+        DB::table('document_submissions')->insert([
+            'ta_group_id' => $this->group, 'required_document_id' => $this->lembar, 'student_id' => $s->id,
+            'file_id' => berkasUji($s->id, $this->group), 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+    DB::table('similarity_checks')->insert([
+        'ta_group_id' => $this->group, 'study_program_id' => $this->if, 'stage_id' => $this->stage, 'document_submission_id' => $sub,
+        'turnitin_percent' => 12, 'turnitin_proof_file_id' => berkasUji($this->mhs1->id, $this->group),
+        'genai_percent' => 5, 'genai_proof_file_id' => berkasUji($this->mhs1->id, $this->group),
+        'status' => 'passed', 'validated_by' => $this->koor->id, 'validated_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $cek = fn (int $stage) => app(ReadinessService::class)->evaluate($this->group, $stage);
+    $check = fn ($r, string $code) => collect($r->members[0]->checks)->firstWhere('code', $code);
+    expect($cek($this->stage)->ready)->toBeTrue()->and($check($cek($this->stage), 'la_minimum'))->toBeNull();
+
+    $la = function (int $minggu, int $hariLalu, string $status = 'approved') {
+        DB::table('weekly_activity_reports')->insert([
+            'ta_group_id' => $this->group, 'week_number' => $minggu, 'period_start' => now()->subDays($hariLalu)->toDateString(),
+            'period_end' => now()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($this->mhs1->id, $this->group),
+            'status' => $status, 'submitted_by' => $this->mhs1->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    };
+
+    // Seminar Proposal: minimal 8 MoM dan 2 LA tervalidasi; LA yang belum divalidasi Koordinator tidak dihitung.
+    DB::table('stages')->where('id', $this->stage)->update(['min_mom' => 8, 'min_la' => 2]);
+    $la(1, 28);
+    $la(2, 21, 'pending_coordinator');
+    $r = $cek($this->stage);
+    expect($r->ready)->toBeFalse()
+        ->and(collect($r->reasons)->firstWhere('code', 'la_minimum')?->message)->toBe('LA mingguan tervalidasi baru 1 dari minimal 2.')
+        ->and($check($r, 'la_minimum')->detail)->toBe('1 dari 2')
+        ->and($check($r, 'guidance_minimum')->label)->toBe('MoM disetujui minimal 8');
+    $la(3, 14);
+    expect($cek($this->stage)->ready)->toBeTrue();
+
+    // Sidang TA-I punya minimum sendiri (3 MoM, 2 LA) dan hanya menghitung MoM/LA setelah jadwal Seminar Proposal ditutup (25 hari lalu).
+    $sidang = Seed::stage($this->if, $this->period, 'Sidang TA-I', 2);
+    DB::table('stages')->where('id', $sidang)->update(['min_mom' => 3, 'min_la' => 2]);
+    $snap = json_decode(DB::table('ta_groups')->where('id', $this->group)->value('config_snapshot'), true);
+    $snap['stages'][] = ['id' => $sidang, 'name' => 'Sidang TA-I', 'order' => 2, 'phase' => 'ta_1', 'mode' => 'timeline_only', 'approval_steps' => []];
+    DB::table('ta_groups')->where('id', $this->group)->update(['config_snapshot' => json_encode($snap)]);
+    DB::table('timeline_activities')->insert([
+        'academic_period_id' => $this->period, 'stage_id' => $this->stage, 'activity_type' => 'ta_activity', 'name' => 'Seminar Proposal',
+        'week_number' => 1, 'normal_open_at' => now()->subDays(40), 'normal_close_at' => now()->subDays(25), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $r = $cek($sidang);
+    expect($check($r, 'guidance_minimum'))->label->toBe('MoM disetujui minimal 3')->passed->toBeTrue()->detail->toBe('3 dari 3 sejak Seminar Proposal')
+        ->and($check($r, 'la_minimum'))->passed->toBeFalse()->detail->toBe('1 dari 2 sejak Seminar Proposal'); // LA minggu ke-1 (sebelum batas) tidak dihitung
+    $la(4, 7);
+    expect($check($cek($sidang), 'la_minimum')->passed)->toBeTrue();
+});

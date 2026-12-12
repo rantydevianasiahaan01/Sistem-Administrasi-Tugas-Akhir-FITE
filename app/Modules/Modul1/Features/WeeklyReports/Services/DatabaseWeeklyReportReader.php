@@ -24,6 +24,13 @@ final class DatabaseWeeklyReportReader implements WeeklyReportReader
         return $this->reports->pendingFor($actor);
     }
 
+    public function validatedCount(int $groupId, ?DateTimeImmutable $since = null): int
+    {
+        return WeeklyReport::query()->where('ta_group_id', $groupId)->where('status', 'approved')
+            ->when($since !== null, fn ($q) => $q->where('period_start', '>', $since->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d')))
+            ->count();
+    }
+
     public function currentWeek(GroupSummary $group): int
     {
         return $this->reports->currentWeek($group);

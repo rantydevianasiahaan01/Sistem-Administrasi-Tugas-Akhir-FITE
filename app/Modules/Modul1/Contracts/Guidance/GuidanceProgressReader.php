@@ -16,6 +16,9 @@ interface GuidanceProgressReader
     /** MoM disetujui Pembimbing Utama (tidak dibatalkan) dengan mahasiswa tercatat hadir. */
     public function validCount(int $groupId, int $studentId): int;
 
+    /** Seperti validCount, hanya MoM dengan tanggal pertemuan setelah $since (syarat kesiapan maju per tahap). Null = semua. */
+    public function validCountSince(int $groupId, int $studentId, ?\DateTimeImmutable $since): int;
+
     /** Formulir bimbingan fase (`ta_1`/`ta_2`) mahasiswa sudah disetujui Koordinator. */
     public function formApproved(int $groupId, int $studentId, string $phase): bool;
 

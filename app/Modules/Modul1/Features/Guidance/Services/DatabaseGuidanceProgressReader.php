@@ -12,6 +12,7 @@ use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Shared\Support\RequestMemo;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 
 final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
 {
@@ -49,6 +50,19 @@ final class DatabaseGuidanceProgressReader implements GuidanceProgressReader
     public function validCount(int $groupId, int $studentId): int
     {
         return $this->progress->validCount($groupId, $studentId);
+    }
+
+    public function validCountSince(int $groupId, int $studentId, ?DateTimeImmutable $since): int
+    {
+        if ($since === null) {
+            return $this->validCount($groupId, $studentId);
+        }
+
+        return DB::table('minutes_of_meetings as m')->join('mom_attendances as a', 'a.mom_id', '=', 'm.id')
+            ->where('m.ta_group_id', $groupId)->where('m.status', 'approved')
+            ->where('a.participant_type', 'member')->where('a.attendance_status', 'present')->where('a.user_id', $studentId)
+            ->where('m.meeting_date', '>', $since->setTimezone(new \DateTimeZone('Asia/Jakarta'))->format('Y-m-d'))
+            ->count();
     }
 
     public function formApproved(int $groupId, int $studentId, string $phase): bool

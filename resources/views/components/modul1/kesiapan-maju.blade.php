@@ -20,6 +20,11 @@
     } catch (\Throwable) {
         $tahap = [];
     }
+    // Hanya empat tahap utama (Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II); sub-tahap bukan kegiatan asesmen.
+    if (app()->bound(\App\Modules\Modul1\Contracts\Configuration\StageDirectory::class)) {
+        $dir = app(\App\Modules\Modul1\Contracts\Configuration\StageDirectory::class);
+        $tahap = array_values(array_filter($tahap, fn ($s) => $dir->find($s->id)?->parentId === null));
+    }
     usort($tahap, fn ($a, $b) => $a->order <=> $b->order);
     foreach ($tahap as $s) {
         try {
