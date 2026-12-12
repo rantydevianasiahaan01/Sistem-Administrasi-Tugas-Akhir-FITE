@@ -85,7 +85,7 @@ final class LaValidationQueue extends Component
             'groups' => $groups,
             'nama' => $names,
             'types' => LaFeedback::TYPES,
-            'labelLa' => fn (WeeklyReport $l) => $svc->label($groups[$l->ta_group_id], $l->week_number),
+            'laKe' => fn (WeeklyReport $l) => ($n = $svc->laKe($groups[$l->ta_group_id], $l->week_number)) >= 1 ? 'LA ke-'.$n : 'LA',
         ]);
     }
 

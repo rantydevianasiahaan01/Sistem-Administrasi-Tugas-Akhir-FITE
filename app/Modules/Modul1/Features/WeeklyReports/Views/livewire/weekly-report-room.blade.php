@@ -21,7 +21,6 @@
                 }
                 $mingguIni = $allWeeks[0] ?? null;
                 $hari = WeeklyReportService::DAY_LABEL[$setting['day']].', '.str_replace(':', '.', $setting['time']).' WIB';
-                $rentang = fn ($a, $b) => $a->format('n Y') === $b->format('n Y') ? $a->format('j').'–'.TanggalWib::pendek($b) : TanggalWib::pendek($a).' – '.TanggalWib::pendek($b);
             @endphp
             <section class="rounded-xl border border-fite-border bg-white shadow-fite-card" aria-label="Ringkasan LA mingguan">
                 <div class="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4">
@@ -43,8 +42,8 @@
                     @endif
                 </div>
                 <p class="border-t border-fite-divider px-5 py-3 text-[13px] text-fite-text-secondary">
-                    @if ($mulai > 1)Mulai minggu ke-{{ $mulai }} periode ({{ TanggalWib::pendek($svc->weekRange($group, $mulai)[0]) }}) · @endif
-                    Tenggat setiap {{ $hari }} · Disetujui Pembimbing 1, lalu divalidasi Koordinator TA
+                    @if ($mulai > 1)Mulai minggu ke-{{ $mulai }} periode · @endif
+                    Tenggat setiap {{ $hari }}
                 </p>
             </section>
 
@@ -57,11 +56,11 @@
                     <article wire:key="la-{{ $w }}" @class(['rounded-xl border bg-white px-5 py-4 shadow-fite-card', 'border-[#FDA4AF]' => $perluUlang, 'border-fite-primary' => ! $perluUlang && $w === $mingguIni && $bisaUnggah, 'border-fite-border' => ! $perluUlang && ! ($w === $mingguIni && $bisaUnggah)])>
                         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <div class="min-w-0 flex-1">
-                                <p class="flex flex-wrap items-center gap-2 font-semibold text-fite-text">
+                                <p class="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-fite-text">
                                     {{ $svc->laKe($group, $w) >= 1 ? 'LA ke-'.$svc->laKe($group, $w) : 'LA minggu ke-'.$w.' periode' }}
                                     @if ($w === $mingguIni)<span class="rounded-full bg-[#E6F0FB] px-2 py-0.5 text-[11px] font-semibold text-fite-primary">Minggu ini</span>@endif
                                 </p>
-                                <p class="text-xs text-fite-text-secondary">{{ $rentang($ctx['from'], $ctx['to']) }} · Minggu ke-{{ $w }} periode · Tenggat {{ TanggalWib::singkat($ctx['deadline']) }}</p>
+                                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Minggu ke-{{ $w }} periode · Tenggat {{ TanggalWib::singkat($ctx['deadline']) }}</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 <x-ui.badge-status status="x" :tone="$l ? $st[$l->status][0] : 'neutral'">{{ $l ? $st[$l->status][1] : 'Belum Diunggah' }}</x-ui.badge-status>
@@ -72,37 +71,35 @@
                             </div>
                         </div>
                         @if ($bisaUnggah && $ctx['moms'] !== [])
-                            <p class="mt-2 text-xs text-fite-text-secondary">Rujukan MoM disetujui: <span class="font-medium text-fite-text">{{ implode(', ', $ctx['moms']) }}</span></p>
+                            <p class="mt-2 text-[13px] text-fite-text-secondary">Rujukan MoM disetujui: <span class="font-medium text-fite-text">{{ implode(', ', $ctx['moms']) }}</span></p>
                         @endif
                         @if ($l)
                             <div class="mt-3 divide-y divide-fite-divider rounded-lg border border-fite-border">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-                                    <span class="w-32 shrink-0 text-xs font-semibold text-fite-text">LA kelompok</span>
-                                    <span class="min-w-0 flex-1 text-xs text-fite-text-secondary">{{ $nama[$l->submitted_by] ?? '—' }} · {{ TanggalWib::singkat($l->submitted_at) }}</span>
+                                    <span class="w-36 shrink-0 text-[13px] font-semibold text-fite-text">LA kelompok</span>
+                                    <span class="min-w-0 flex-1 text-[13px] text-fite-text-secondary">{{ $nama[$l->submitted_by] ?? '—' }}</span>
                                     <livewire:modul1-files::file-link :file-id="$l->file_id" variant="tautan" :preview="true" :key="'la-file-'.$l->id.'-'.$l->file_id" />
                                 </div>
                                 @if ($l->signed_file_id)
                                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#F0FDF4] px-3 py-2">
-                                        <span class="w-32 shrink-0 text-xs font-semibold text-[#166534]">LA bertanda tangan</span>
-                                        <span class="min-w-0 flex-1 text-xs text-[#166534]">{{ $nama[$l->approved_by] ?? '—' }}{{ $l->approved_at ? ' · '.TanggalWib::singkat($l->approved_at) : '' }}</span>
+                                        <span class="w-36 shrink-0 text-[13px] font-semibold text-[#166534]">LA bertanda tangan</span>
+                                        <span class="min-w-0 flex-1 text-[13px] text-[#166534]">{{ $nama[$l->approved_by] ?? '—' }}</span>
                                         <livewire:modul1-files::file-link :file-id="$l->signed_file_id" variant="tautan" :preview="true" :key="'la-ttd-'.$l->id.'-'.$l->signed_file_id" />
                                     </div>
                                 @endif
                             </div>
-                        @endif
-                        @if ($l && $l->status !== 'cancelled')
-                            <x-modul1.alur-validasi :status="$l->status" pembimbing="Persetujuan Pembimbing 1"
-                                :disetujui="$l->approved_at ? TanggalWib::singkat($l->approved_at) : null"
-                                :divalidasi="$l->validated_at ? TanggalWib::singkat($l->validated_at) : null" />
                         @endif
                         @if ($l?->return_note)<div class="mt-3 rounded-lg bg-[#FFF1F2] px-3 py-2 text-[13px] text-[#9F1239]"><b>Catatan {{ $l->returned_by_coordinator ? 'Koordinator TA' : 'Pembimbing 1' }}:</b> {{ $l->return_note }}</div>@endif
                         @if ($l?->cancel_reason)<div class="mt-3 rounded-lg bg-[#F1F5F9] px-3 py-2 text-[13px]"><b>Dibatalkan Koordinator TA:</b> {{ $l->cancel_reason }}</div>@endif
                         @if ($l && $l->feedbacks->isNotEmpty())
                             <div class="mt-3 space-y-2">
                                 @foreach ($l->feedbacks as $f)
-                                    <div class="rounded-lg bg-[#ECFEFF] px-3 py-2 text-[13px]">
-                                        <x-ui.badge-status status="x" tone="cyan" class="me-2">{{ $types[$f->type] }}</x-ui.badge-status>{{ $f->content }}
-                                        <p class="mt-1 text-xs text-fite-text-secondary">Koordinator TA · {{ TanggalWib::singkat($f->created_at) }}</p>
+                                    <div class="rounded-lg bg-[#ECFEFF] px-3 py-2.5 text-sm">
+                                        <p class="flex flex-wrap items-center gap-2 text-[13px] text-fite-text-secondary">
+                                            <x-ui.badge-status status="x" tone="cyan">{{ $types[$f->type] }}</x-ui.badge-status>
+                                            Feedback Koordinator TA · {{ TanggalWib::pendek($f->created_at) }}
+                                        </p>
+                                        <p class="mt-1.5 text-fite-text">{{ $f->content }}</p>
                                     </div>
                                 @endforeach
                             </div>
