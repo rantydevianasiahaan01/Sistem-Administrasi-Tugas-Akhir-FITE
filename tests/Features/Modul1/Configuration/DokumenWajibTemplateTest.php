@@ -143,7 +143,7 @@ describe('dokumen wajib (FR-M01-04)', function () {
             ->and($snap['required_documents'][0]['turnitin_limit'])->toEqual(25.0);
     });
 
-    it('hapus: 204 bila belum ada unggahan (walau periode sudah punya kelompok); 409 bila sudah diunggah (12 Des 2026)', function () {
+    it('hapus: dokumen wajib terhapus beserta unggahan kelompoknya, walau periode sudah punya kelompok (13 Des 2026)', function () {
         Sanctum::actingAs($this->koor, ['modul1:*']);
         $a = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'A']))->json('data.id');
         $b = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'B']))->json('data.id');
@@ -151,8 +151,9 @@ describe('dokumen wajib (FR-M01-04)', function () {
 
         $this->deleteJson(cp($this)."/required-documents/$a")->assertNoContent();
         DB::table('document_submissions')->insert(['ta_group_id' => $group, 'required_document_id' => $b, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()]);
-        $this->deleteJson(cp($this)."/required-documents/$b")->assertStatus(409)
-            ->assertJsonPath('reasons.0.code', 'required_document_in_use');
+        $this->deleteJson(cp($this)."/required-documents/$b")->assertNoContent();
+        expect(DB::table('required_documents')->where('id', $b)->exists())->toBeFalse()
+            ->and(DB::table('document_submissions')->where('required_document_id', $b)->exists())->toBeFalse();
     });
 
     it('halaman dokumen wajib: Koordinator menambah lewat Livewire; MHS 403', function () {

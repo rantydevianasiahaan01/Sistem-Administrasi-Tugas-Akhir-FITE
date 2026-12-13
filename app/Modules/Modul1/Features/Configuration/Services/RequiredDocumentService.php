@@ -10,7 +10,6 @@ use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
 use App\Shared\Validation\ValidUploadedFile;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -90,36 +89,41 @@ final class RequiredDocumentService
 
     /** Hapus hanya selama periode belum punya kelompok; setelah itu cukup dinonaktifkan. */
     /**
-     * Dokumen wajib yang sudah punya unggahan kelompok (12 Des 2026): hanya ini yang tidak dapat dihapus, cukup
-     * dinonaktifkan. Dokumen wajib dibaca langsung (bukan dari snapshot), jadi dokumen tanpa unggahan aman dihapus
-     * walau periode sudah punya kelompok.
+     * Jumlah unggahan kelompok per dokumen wajib, untuk konfirmasi hapus (13 Des 2026).
      *
      * @param  list<int>  $ids
-     * @return list<int>
+     * @return array<int, int> id dokumen wajib => jumlah unggahan
      */
-    public function usedIds(array $ids): array
+    public function uploadCounts(array $ids): array
     {
         return $ids === [] ? [] : DB::table('document_submissions')->whereIn('required_document_id', $ids)
-            ->distinct()->pluck('required_document_id')->map(fn ($v) => (int) $v)->all();
+            ->selectRaw('required_document_id, count(*) as n')->groupBy('required_document_id')
+            ->pluck('n', 'required_document_id')->map(fn ($v) => (int) $v)->all();
     }
 
-    public function delete(RequiredDocument $doc, Stage $stage): void
+    /**
+     * Hapus dokumen wajib beserta unggahan kelompoknya (13 Des 2026): unggahan, review pembimbing (cascade), dan hasil
+     * Turnitin/GenAI ikut dihapus. Ditolak bila dokumen dipakai artefak akhir kelulusan (data Modul 2).
+     *
+     * @return int jumlah unggahan yang ikut dihapus
+     */
+    public function delete(RequiredDocument $doc, Stage $stage): int
     {
-        if ($this->usedIds([(int) $doc->id]) !== []) {
-            throw $this->inUse();
+        if (DB::table('final_artifacts')->where('required_document_id', $doc->id)->exists()) {
+            throw $this->inUse('Dokumen ini dipakai artefak akhir kelulusan. Nonaktifkan sebagai gantinya.');
         }
 
-        try {
-            DB::transaction(function () use ($doc, $stage) {
-                $doc->delete();
-                $this->version->bump($stage->study_program_id, $stage->academic_period_id);
-            });
-        } catch (QueryException $e) {
-            if (($e->errorInfo[0] ?? null) === '23503') { // sudah ada document_submissions
-                throw $this->inUse();
+        return DB::transaction(function () use ($doc, $stage): int {
+            $subs = DB::table('document_submissions')->where('required_document_id', $doc->id)->pluck('id')->all();
+            if ($subs !== []) {
+                DB::table('similarity_checks')->whereIn('document_submission_id', $subs)->delete();
+                DB::table('document_submissions')->whereIn('id', $subs)->delete(); // document_reviews ikut (cascade)
             }
-            throw $e;
-        }
+            $doc->delete();
+            $this->version->bump($stage->study_program_id, $stage->academic_period_id);
+
+            return count($subs);
+        });
     }
 
     /** @return list<string> ekstensi yang boleh dipilih */
@@ -199,11 +203,11 @@ final class RequiredDocumentService
         }
     }
 
-    private function inUse(): RuleViolationException
+    private function inUse(string $alasan): RuleViolationException
     {
         return new RuleViolationException(
-            'Dokumen wajib sudah dipakai dan tidak dapat dihapus.',
-            [new Reason('required_document_in_use', 'Dokumen ini sudah diunggah kelompok. Nonaktifkan sebagai gantinya.')],
+            'Dokumen wajib tidak dapat dihapus.',
+            [new Reason('required_document_in_use', $alasan)],
         );
     }
 }

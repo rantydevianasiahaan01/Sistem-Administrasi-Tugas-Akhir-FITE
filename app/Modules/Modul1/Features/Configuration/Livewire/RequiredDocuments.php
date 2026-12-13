@@ -159,8 +159,8 @@ final class RequiredDocuments extends Component
         $this->notice = $this->problem = null;
         $doc = $this->doc($id);
         try {
-            $service->delete($doc, $this->stage($doc->stage_id));
-            $this->notice = 'Dokumen wajib dihapus.';
+            $n = $service->delete($doc, $this->stage($doc->stage_id));
+            $this->notice = 'Dokumen wajib dihapus'.($n > 0 ? " beserta {$n} unggahan kelompok." : '.');
             $this->dispatch('dokumen-wajib-berubah');
         } catch (RuleViolationException $e) {
             $this->problem = $e->getMessage().' '.collect($e->reasons)->pluck('message')->implode(' ');
@@ -176,7 +176,7 @@ final class RequiredDocuments extends Component
         return view('modul1-configuration::livewire.required-documents', [
             'stages' => $stages,
             'documents' => $documents,
-            'dipakai' => $service->usedIds($documents->pluck('id')->map(fn ($v) => (int) $v)->all()),
+            'unggahan' => $service->uploadCounts($documents->pluck('id')->map(fn ($v) => (int) $v)->all()),
             'canEdit' => $scope->canEdit(Auth::user(), $this->studyProgram),
             'formatsAvailable' => RequiredDocumentService::knownFormats(),
             'programName' => $periods->studyProgram($this->studyProgram)->name,

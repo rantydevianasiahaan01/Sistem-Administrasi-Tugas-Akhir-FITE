@@ -87,9 +87,9 @@
                                                 @else
                                                     <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})">Aktifkan</x-ui.button>
                                                 @endif
-                                                @unless (in_array((int) $d->id, $dipakai, true))
-                                                    <x-ui.button size="sm" variant="ghost-danger" icon="trash" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})" wire:confirm="Hapus {{ $d->name }}? Dokumen dihapus untuk semua kelompok periode ini.">Hapus</x-ui.button>
-                                                @endunless
+                                                @php($nUnggah = $unggahan[$d->id] ?? 0)
+                                                <x-ui.button size="sm" variant="ghost-danger" icon="trash" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})"
+                                                    wire:confirm="{{ $nUnggah > 0 ? 'Hapus '.$d->name.' beserta '.$nUnggah.' unggahan kelompok (berkas, review pembimbing, hasil Turnitin/GenAI)? Tindakan ini tidak dapat dibatalkan.' : 'Hapus '.$d->name.'?' }}">Hapus</x-ui.button>
                                             </div>
                                         @endif
                                     </td>
