@@ -120,7 +120,7 @@ return [
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index', 'badge' => 'usulan'],
-            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
+            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised', 'badge' => 'bimbingan'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 // Urutan hasil demo M06 (10 Des 2026): Ringkasan Asesmen, Persetujuan, Anak Penguji, Anak Bimbingan, Jadwal.
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],

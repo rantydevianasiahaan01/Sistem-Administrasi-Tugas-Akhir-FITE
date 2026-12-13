@@ -36,9 +36,15 @@
     // Lencana merah "perlu tindakan" tampil di semua halaman ruang kelompok, bukan hanya di tab yang sedang dibuka.
     // Nilai yang dikirim halaman (mis. dari komponen Livewire) didahulukan.
     if ($pub && $actor->ctx !== null) {
+        // 13 Des 2026: juga LA mingguan dan Dokumen (pembimbing: menunggu review; Koordinator: menunggu validasi;
+        // mahasiswa: perlu revisi).
+        $statusDok = match (true) { $actor->isSupervisor() => 'pending_review', $actor->isCoordinator() => 'pending_coordinator', $actor->isStudent() => 'revision_needed', default => null };
         $counts += array_filter([
             'bimbingan' => app()->bound(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)
                 ? app(\App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader::class)->pendingFor($actor) : 0,
+            'la' => app()->bound(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)
+                ? app(\App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader::class)->pendingFor($actor) : 0,
+            'dokumen' => $statusDok === null ? 0 : \Illuminate\Support\Facades\DB::table('document_submissions')->where('ta_group_id', $group->id)->where('status', $statusDok)->count(),
         ]);
     }
 @endphp

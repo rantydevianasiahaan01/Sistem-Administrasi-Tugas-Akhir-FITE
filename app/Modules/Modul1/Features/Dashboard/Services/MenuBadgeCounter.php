@@ -13,6 +13,7 @@ use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
 use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
 use App\Modules\Modul2\Features\Graduation\Services\BaafArtifactVerification;
 use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
@@ -28,6 +29,7 @@ use App\Shared\Navigation\MenuBadgeSource;
 use App\Shared\Support\DataVersion;
 use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -86,6 +88,32 @@ final class MenuBadgeCounter implements MenuBadgeSource
         });
     }
 
+    /**
+     * Menu Kelompok Bimbingan (13 Des 2026): yang menunggu tindakan dosen di kelompok bimbingannya, yaitu dokumen
+     * menunggu review pembimbing, serta MoM dan LA mingguan menunggu persetujuan (sama dengan lencana tab ruang kelompok).
+     */
+    private function kelompokBimbingan(User $user): int
+    {
+        if ($user->study_program_id === null) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($this->groups->groupIdsInProgram((int) $user->study_program_id) as $id) {
+            if (! $this->gate->isPrimarySupervisor($id, $user->id) && ! $this->gate->isSecondarySupervisor($id, $user->id)) {
+                continue;
+            }
+            $group = $this->gate->summary($id);
+            if (! $group->supervisorsPublished) {
+                continue;
+            }
+            $actor = RoomActor::of($this->gate, $group, $user);
+            $n += app(GuidanceProgressReader::class)->pendingFor($actor) + app(WeeklyReportReader::class)->pendingFor($actor)
+                + DB::table('document_submissions')->where('ta_group_id', $id)->where('status', 'pending_review')->count();
+        }
+
+        return $n;
+    }
+
     /** @return array<string, int> */
     private function compute(User $user, string $role): array
     {
@@ -95,7 +123,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
                 + ['approval' => $this->approval($user), 'penjadwalan' => $this->penjadwalan($user)],
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
-                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
+                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user), 'bimbingan' => $this->kelompokBimbingan($user)],
                 'mahasiswa' => $this->student($user),
                 'baaf' => ['ruang_zoom' => $this->ruangZoom($user)] + $this->kelulusanBaaf(),
                 default => [],

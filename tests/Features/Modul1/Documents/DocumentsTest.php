@@ -439,3 +439,17 @@ describe('prototipe v6: draf dan validasi Koordinator untuk LA MoM per kegiatan'
         expect($row->fresh()->status)->toBe('not_uploaded')->and($row->fresh()->file_id)->toBeNull();
     });
 });
+
+it('lencana merah: menu Kelompok Bimbingan dosen dan tab Dokumen menghitung dokumen menunggu review (13 Des 2026)', function () {
+    uploadProposal($this);
+
+    $this->actingAs($this->p1);
+    expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.lecturer.supervised' => 1]);
+    $this->get(route('m1.groups.documents', ['group' => $this->group]))->assertOk()
+        ->assertSee('1 perlu tindakan');
+});
+
+it('halaman Anak Bimbingan menandai kelompok yang perlu tindakan pembimbing (13 Des 2026)', function () {
+    uploadProposal($this);
+    $this->actingAs($this->p1)->get(route('m1.lecturer.supervised'))->assertOk()->assertSee('1 perlu tindakan');
+});
