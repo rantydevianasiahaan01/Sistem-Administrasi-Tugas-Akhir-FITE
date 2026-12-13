@@ -143,13 +143,14 @@ describe('dokumen wajib (FR-M01-04)', function () {
             ->and($snap['required_documents'][0]['turnitin_limit'])->toEqual(25.0);
     });
 
-    it('hapus: 204 bila belum dipakai; 409 bila periode sudah punya kelompok', function () {
+    it('hapus: 204 bila belum ada unggahan (walau periode sudah punya kelompok); 409 bila sudah diunggah (12 Des 2026)', function () {
         Sanctum::actingAs($this->koor, ['modul1:*']);
         $a = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'A']))->json('data.id');
         $b = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'B']))->json('data.id');
+        $group = Seed::group($this->if, $this->period, $this->koor->id, ['version' => 1]);
 
         $this->deleteJson(cp($this)."/required-documents/$a")->assertNoContent();
-        Seed::group($this->if, $this->period, $this->koor->id, ['version' => 1]);
+        DB::table('document_submissions')->insert(['ta_group_id' => $group, 'required_document_id' => $b, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()]);
         $this->deleteJson(cp($this)."/required-documents/$b")->assertStatus(409)
             ->assertJsonPath('reasons.0.code', 'required_document_in_use');
     });

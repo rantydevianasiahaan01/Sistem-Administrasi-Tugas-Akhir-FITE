@@ -171,16 +171,17 @@ final class RequiredDocuments extends Component
     {
         $stages = $this->stages();
         $aktif = $stages->firstWhere('id', $this->stageId);
+        $documents = $this->stageId === null ? collect() : RequiredDocument::query()->where('stage_id', $this->stageId)->orderBy('id')->get();
 
         return view('modul1-configuration::livewire.required-documents', [
             'stages' => $stages,
-            'documents' => $this->stageId === null ? collect() : RequiredDocument::query()->where('stage_id', $this->stageId)->orderBy('id')->get(),
+            'documents' => $documents,
+            'dipakai' => $service->usedIds($documents->pluck('id')->map(fn ($v) => (int) $v)->all()),
             'canEdit' => $scope->canEdit(Auth::user(), $this->studyProgram),
             'formatsAvailable' => RequiredDocumentService::knownFormats(),
             'programName' => $periods->studyProgram($this->studyProgram)->name,
             'periodName' => $periods->find($this->period)?->name,
             'stage' => $aktif,
-            'canDelete' => $aktif !== null && $service->canDelete($aktif),
         ]);
     }
 

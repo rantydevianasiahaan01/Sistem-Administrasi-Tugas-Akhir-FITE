@@ -6,7 +6,6 @@ namespace App\Modules\Modul1\Features\Configuration\Services;
 
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
-use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
 use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
 use App\Shared\Validation\ValidUploadedFile;
@@ -36,7 +35,6 @@ final class RequiredDocumentService
 
     public function __construct(
         private readonly ConfigurationVersion $version,
-        private readonly GroupConfigSource $groups,
     ) {}
 
     /** @return Collection<int, RequiredDocument> */
@@ -91,14 +89,23 @@ final class RequiredDocumentService
     }
 
     /** Hapus hanya selama periode belum punya kelompok; setelah itu cukup dinonaktifkan. */
-    public function canDelete(Stage $stage): bool
+    /**
+     * Dokumen wajib yang sudah punya unggahan kelompok (12 Des 2026): hanya ini yang tidak dapat dihapus, cukup
+     * dinonaktifkan. Dokumen wajib dibaca langsung (bukan dari snapshot), jadi dokumen tanpa unggahan aman dihapus
+     * walau periode sudah punya kelompok.
+     *
+     * @param  list<int>  $ids
+     * @return list<int>
+     */
+    public function usedIds(array $ids): array
     {
-        return ! $this->groups->periodHasGroups($stage->academic_period_id);
+        return $ids === [] ? [] : DB::table('document_submissions')->whereIn('required_document_id', $ids)
+            ->distinct()->pluck('required_document_id')->map(fn ($v) => (int) $v)->all();
     }
 
     public function delete(RequiredDocument $doc, Stage $stage): void
     {
-        if ($this->groups->periodHasGroups($stage->academic_period_id)) {
+        if ($this->usedIds([(int) $doc->id]) !== []) {
             throw $this->inUse();
         }
 
@@ -196,7 +203,7 @@ final class RequiredDocumentService
     {
         return new RuleViolationException(
             'Dokumen wajib sudah dipakai dan tidak dapat dihapus.',
-            [new Reason('required_document_in_use', 'Periode ini sudah punya kelompok atau unggahan. Nonaktifkan dokumen ini sebagai gantinya.')],
+            [new Reason('required_document_in_use', 'Dokumen ini sudah diunggah kelompok. Nonaktifkan sebagai gantinya.')],
         );
     }
 }

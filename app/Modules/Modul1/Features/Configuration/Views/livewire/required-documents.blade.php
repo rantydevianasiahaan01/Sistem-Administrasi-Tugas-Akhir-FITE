@@ -87,9 +87,9 @@
                                                 @else
                                                     <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $d->id }})">Aktifkan</x-ui.button>
                                                 @endif
-                                                @if ($canDelete)
-                                                    <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})" wire:confirm="Hapus {{ $d->name }}?">Hapus</x-ui.button>
-                                                @endif
+                                                @unless (in_array((int) $d->id, $dipakai, true))
+                                                    <x-ui.button size="sm" variant="ghost-danger" icon="trash" wire:loading.attr="disabled" wire:target="delete" wire:click="delete({{ $d->id }})" wire:confirm="Hapus {{ $d->name }}? Dokumen dihapus untuk semua kelompok periode ini.">Hapus</x-ui.button>
+                                                @endunless
                                             </div>
                                         @endif
                                     </td>
