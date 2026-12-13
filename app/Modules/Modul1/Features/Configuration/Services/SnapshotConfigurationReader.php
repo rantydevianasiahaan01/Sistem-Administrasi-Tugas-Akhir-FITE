@@ -51,6 +51,12 @@ final class SnapshotConfigurationReader implements ConfigurationReader
 
         $components = array_map(fn (array $c) => $this->component($c), $snap['assessment_components'] ?? []);
 
+        // Sub-tahap (12 Des 2026) bukan kegiatan asesmen: kontrak publik hanya memuat tahap utama (Seminar Proposal,
+        // Sidang TA-I, Seminar Hasil, Sidang TA-II), juga untuk snapshot yang dibuat sebelum aturan ini.
+        $ids = array_map(fn (array $s) => (int) $s['id'], $snap['stages'] ?? []);
+        $sub = $ids === [] ? [] : Stage::query()->whereIn('id', $ids)->whereNotNull('parent_stage_id')->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $snapStages = array_values(array_filter($snap['stages'] ?? [], fn (array $s) => ! in_array((int) $s['id'], $sub, true)));
+
         $stages = array_map(function (array $s) use ($components): StageConfig {
             $steps = [];
             foreach (array_values($s['approval_steps'] ?? []) as $i => $role) {
@@ -67,7 +73,7 @@ final class SnapshotConfigurationReader implements ConfigurationReader
                 approvalSteps: $steps,
                 components: array_values(array_filter($components, fn (AssessmentComponent $c) => $c->phase === $s['phase'])),
             );
-        }, $snap['stages'] ?? []);
+        }, $snapStages);
 
         $bands = array_map(fn (array $g) => new GradeBand(
             letter: (string) $g['letter'],

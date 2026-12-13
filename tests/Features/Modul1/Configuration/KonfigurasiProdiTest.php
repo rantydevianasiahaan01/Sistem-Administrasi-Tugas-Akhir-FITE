@@ -149,3 +149,16 @@ it('tahap yang ditambah setelah kelompok terbentuk (tidak ada di snapshot) tetap
     $this->deleteJson("$base/$id")->assertSuccessful();
     expect(DB::table('stages')->where('id', $id)->exists())->toBeFalse();
 });
+
+it('snapshot kelompok (kontrak publik) hanya memuat tahap utama; sub-tahap tidak menjadi kegiatan asesmen (13 Des 2026)', function () {
+    Seed::profile($this->if, $this->periodIf);
+    Sanctum::actingAs($this->koorIf, ['modul1:*']);
+    $base = "/api/v1/config/study-programs/{$this->if}/periods/{$this->periodIf}/stages";
+    $sempro = $this->postJson($base, ['name' => 'Seminar Proposal', 'phase' => 'ta_1', 'mode' => 'approval_chain'])->json('data.id');
+    $sub = $this->postJson($base, ['name' => 'Pendaftaran peserta dan kelompok', 'phase' => 'ta_1', 'mode' => 'timeline_only'])->json('data.id');
+    DB::table('stages')->where('id', $sub)->update(['parent_stage_id' => $sempro]);
+
+    $group = Seed::group($this->if, $this->periodIf, $this->koorIf->id, app(ConfigurationSnapshotBuilder::class)->current($this->if, $this->periodIf)->snapshot);
+    $snap = app(ConfigurationReader::class)->snapshotForGroup($group);
+    expect(array_map(fn ($s) => $s->name, $snap->stages))->toBe(['Seminar Proposal']);
+});
