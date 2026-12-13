@@ -828,7 +828,7 @@ final class LecturerDashboardService
                 $dbStages = DB::table('stages')
                     ->where('study_program_id', $summary->studyProgramId)
                     ->where('academic_period_id', $summary->periodId)
-                    ->where('is_active', true)
+                    ->where('is_active', true)->whereNull('parent_stage_id') /* sub-tahap Modul 1 bukan kegiatan asesmen */
                     ->whereRaw('lower(name) <> ?', ['artefak akhir']) /* tahap checklist M11, bukan kegiatan asesmen */
                     ->orderBy('order')
                     ->pluck('name', 'id')

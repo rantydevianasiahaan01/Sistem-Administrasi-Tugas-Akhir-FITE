@@ -117,7 +117,7 @@ final class ExamRoomWorkspace
                     $stageQuery = DB::table('stages')
                         ->where('study_program_id', $group->study_program_id)
                         ->where('academic_period_id', $group->academic_period_id)
-                        ->where('is_active', true)
+                        ->where('is_active', true)->whereNull('parent_stage_id') // sub-tahap Modul 1 bukan kegiatan asesmen
                         ->whereRaw('lower(name) <> ?', ['artefak akhir']); // tahap checklist M11, bukan kegiatan asesmen
 
                     $stage = $preferredStageId !== null
@@ -293,7 +293,7 @@ final class ExamRoomWorkspace
                 if ($group !== null) {
                     $dbStages = DB::table('stages')
                         ->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)
-                        ->where('is_active', true)->whereRaw('lower(name) <> ?', ['artefak akhir'])->orderBy('order')->get(['id', 'name'])
+                        ->where('is_active', true)->whereNull('parent_stage_id')->whereRaw('lower(name) <> ?', ['artefak akhir'])->orderBy('order')->get(['id', 'name'])
                         ->map(fn (object $row): array => ['id' => (int) $row->id, 'name' => (string) $row->name])->all();
                 }
             } catch (\Throwable) {
