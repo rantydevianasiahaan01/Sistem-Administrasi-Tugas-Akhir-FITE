@@ -129,6 +129,21 @@ class Modul2SubmissionDemoSeeder extends Seeder
                 );
             }
         }
+
+        // Minimal satu LA mingguan tervalidasi Koordinator TA (syarat kesiapan maju Modul 1 sejak 12 Des 2026).
+        if (! DB::table('weekly_activity_reports')->where('ta_group_id', self::GROUP_ID)->where('status', 'approved')->exists()) {
+            $start = now()->subWeek()->startOfWeek();
+            DB::table('weekly_activity_reports')->insert([
+                'ta_group_id' => self::GROUP_ID,
+                'week_number' => (int) DB::table('weekly_activity_reports')->where('ta_group_id', self::GROUP_ID)->max('week_number') + 1,
+                'period_start' => $start->toDateString(), 'period_end' => $start->copy()->addDays(6)->toDateString(),
+                'file_id' => $this->file('LA_TAIF-1.pdf', $members[0], null), 'status' => 'approved',
+                'submitted_by' => $members[0], 'submitted_at' => $start->copy()->addDays(4),
+                'approved_by' => S::D1, 'approved_at' => $start->copy()->addDays(5),
+                'validated_by' => S::K1, 'validated_at' => $start->copy()->addDays(6),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
     }
 
     /** @param  list<int>  $members */
