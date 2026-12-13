@@ -83,6 +83,25 @@ final class SubmissionDatabaseMirror
         );
     }
 
+    /**
+     * Pasangan (kelompok, tahap) yang punya pengajuan di assessment_submissions (13 Des 2026), untuk SubmissionStore::all().
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    public function keysFromDatabase(): array
+    {
+        if (! config('modul2.mirror_submissions', true)) {
+            return [];
+        }
+
+        try {
+            return DB::table('assessment_submissions')->select('ta_group_id', 'stage_id')->distinct()->get()
+                ->map(fn ($r) => [(int) $r->ta_group_id, (int) $r->stage_id])->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     /** Cerminkan satu pengajuan; galat dicatat tetapi tidak menggagalkan alur pengguna. */
     public function sync(AssessmentSubmissionRecord $record): bool
     {
