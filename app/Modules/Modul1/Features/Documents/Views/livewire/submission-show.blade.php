@@ -1,11 +1,16 @@
 <div class="space-y-6">
-    <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-        <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
-    </a>
-
+    {{-- 13 Des 2026: jejak navigasi "Dokumen › <nama>" (sebelumnya "Kembali ke dokumen", ambigu karena tab Dokumen sedang aktif). --}}
     <div>
-        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $d['name'] }}</h2>
-        <p class="mt-1 text-[13px] text-fite-text-secondary">{{ ($d['student'] ? $d['student']['name'].' · ' : '').$d['status_label'] }}</p>
+        <nav class="flex items-center gap-1.5 text-[13px]" aria-label="Jejak navigasi">
+            <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="font-medium text-fite-primary hover:underline">Daftar dokumen</a>
+            <flux:icon.chevron-right variant="micro" class="size-4 text-fite-text-secondary" aria-hidden="true" />
+            <span class="text-fite-text-secondary" aria-current="page">{{ $d['name'] }}</span>
+        </nav>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $d['name'] }}</h2>
+            <x-ui.badge-status status="x" dot :tone="['approved' => 'success', 'revision_needed' => 'danger', 'pending_review' => 'warning', 'pending_coordinator' => 'warning'][$d['status']] ?? 'neutral'">{{ $d['status_label'] }}</x-ui.badge-status>
+        </div>
+        @if ($d['student'])<p class="mt-1 text-[13px] text-fite-text-secondary">{{ $d['student']['name'] }}</p>@endif
     </div>
 
     @if ($notice)

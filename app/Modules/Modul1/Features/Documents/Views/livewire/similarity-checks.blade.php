@@ -7,7 +7,7 @@
 <div class="space-y-6">
     @unless ($tertanam)
         <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-            <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
+            <flux:icon.arrow-left variant="micro" class="size-4" /> Daftar dokumen
         </a>
     @endunless
 
