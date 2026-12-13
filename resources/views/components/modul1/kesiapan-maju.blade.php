@@ -162,7 +162,6 @@
                                     @php([$judul, $ket] = $judulKolom($c))
                                     <th class="w-[19%] px-4 py-3">
                                         <span class="block font-semibold">{{ $judul }}</span>
-                                        @if ($ket)<span class="mt-0.5 block text-[12.5px] font-normal text-fite-text-secondary">{{ $ket }}</span>@endif
                                     </th>
                                 @endforeach
                                 <th class="w-32 px-4 py-3 font-semibold">Status</th>
