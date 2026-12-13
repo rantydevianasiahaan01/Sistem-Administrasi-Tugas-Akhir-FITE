@@ -375,7 +375,7 @@ describe('halaman web', function () {
         Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
             ->call('kirim', $id)->assertHasNoErrors()->assertSee('Menunggu review')->assertSee('Tarik ke draf');
 
-        $this->actingAs($this->p1)->get("/kelompok/{$this->group}/dokumen/$id")->assertOk()->assertSee('Review pembimbing');
+        $this->actingAs($this->p1)->get("/kelompok/{$this->group}/dokumen/$id")->assertOk()->assertSee('Keputusan pembimbing')->assertSee('Setujui dokumen');
         Livewire::actingAs($this->p1)->test(SubmissionShow::class, ['groupId' => $this->group, 'submissionId' => $id])
             ->set('decision', 'revision_needed')->call('review')->assertHasErrors('comment')
             ->set('comment', 'Tambah metodologi.')->call('review')->assertHasNoErrors()->assertSee('Tambah metodologi.');
