@@ -146,8 +146,8 @@ describe('tampilan antrean, detail 7 berkas, setujui, tolak bercatatan, & riwaya
             ->assertSee('Slide Presentasi (EN)')
             ->assertSee('Hasil Turnitin (similarity)')
             ->assertSee('Hasil deteksi GenAI')
-            ->assertSee('Formulir bimbingan TA-I')
-            ->assertSee('Buka dan tandai setiap berkas (0/7).');
+            ->assertDontSee('Formulir bimbingan TA-I')
+            ->assertSee('Buka dan tandai setiap berkas (0/6).');
 
         // Uji modal pratinjau berkas ("Lihat")
         $lw->call('bukaPratinjauBerkas', 'proposal_ta')
@@ -257,7 +257,7 @@ describe('tampilan antrean, detail 7 berkas, setujui, tolak bercatatan, & riwaya
             ->assertOk()
             ->assertSee('Kembali ke daftar')
             ->assertSee('Berkas pengajuan')
-            ->assertSee('Buka dan tandai setiap berkas (0/7).');
+            ->assertSee('Buka dan tandai setiap berkas (0/6).');
 
         $this->actingAs($pembimbing1)
             ->get(route('m2.submissions.approvals', ['simulasi' => 'kosong']))
@@ -307,7 +307,6 @@ describe('tampilan antrean, detail 7 berkas, setujui, tolak bercatatan, & riwaya
                 'slide_presentasi' => 'setujui',
                 'turnitin' => 'setujui',
                 'genai' => 'setujui',
-                'formulir_bimbingan' => 'setujui',
             ]);
 
             $decisions = (new SubmissionStore)->supervisorDecisionsFor(S::D1, S::STAGE_SEMPRO);

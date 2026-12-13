@@ -63,7 +63,7 @@ function ajukanSampaiKoordinator(): void
     $service->submit(1, S::STAGE_SEMPRO, buatAkunUjiKoordinator(S::M1, AccountType::Student), null);
 
     $marks = [];
-    foreach (['proposal_ta', 'la_mom', 'surat_siap_maju', 'slide_presentasi', 'turnitin', 'genai', 'formulir_bimbingan'] as $key) {
+    foreach (['proposal_ta', 'la_mom', 'surat_siap_maju', 'slide_presentasi', 'turnitin', 'genai'] as $key) {
         $marks[$key] = 'setujui';
     }
     $service->approveBySupervisor(1, S::STAGE_SEMPRO, buatAkunUjiKoordinator(S::D1, AccountType::Lecturer), $marks);
@@ -156,8 +156,8 @@ describe('daftar antrean, detail 7 berkas, setujui, tolak bercatatan, & riwayat'
             ->assertSee('Slide Presentasi (EN)')
             ->assertSee('Hasil Turnitin (similarity)')
             ->assertSee('Hasil deteksi GenAI')
-            ->assertSee('Formulir bimbingan TA-I')
-            ->assertSee('Buka dan tandai setiap berkas (0/7).');
+            ->assertDontSee('Formulir bimbingan TA-I')
+            ->assertSee('Buka dan tandai setiap berkas (0/6).');
 
         // Modal pratinjau berkas ("Lihat").
         $lw->call('bukaPratinjauBerkas', 'turnitin')
@@ -167,7 +167,7 @@ describe('daftar antrean, detail 7 berkas, setujui, tolak bercatatan, & riwayat'
 
         // Belum semua berkas Lengkap: modal Setujui tidak terbuka.
         $lw->call('tandaiBerkas', 'proposal_ta', 'lengkap')
-            ->assertSee('Buka dan tandai setiap berkas (1/7).')
+            ->assertSee('Buka dan tandai setiap berkas (1/6).')
             ->call('bukaModalSetujui')
             ->assertSet('modalKeputusan', null);
 
@@ -306,7 +306,7 @@ describe('daftar antrean, detail 7 berkas, setujui, tolak bercatatan, & riwayat'
             ->assertSee('Kembali ke daftar')
             ->assertSee('Menunggu Approval Koordinator')
             ->assertSee('Berkas pengajuan')
-            ->assertSee('Buka dan tandai setiap berkas (0/7).');
+            ->assertSee('Buka dan tandai setiap berkas (0/6).');
 
         $this->actingAs($koordinator)
             ->get(route('m2.submissions.queue', ['simulasi' => 'kosong']))

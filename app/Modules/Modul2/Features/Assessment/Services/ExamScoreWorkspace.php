@@ -105,7 +105,7 @@ final class ExamScoreWorkspace
      * Hanya dibaca untuk ditampilkan kepada pembimbing; tidak memengaruhi nilai.
      *
      * @param  list<array{id: int, name: string}>  $students
-     * @return list<array{id: int, name: string, valid: int, minimum: int, validated: bool}>
+     * @return list<array{id: int, name: string, valid: int, minimum: int, la: int}>
      */
     public function guidance(int $groupId, int $stageId, array $students): array
     {
@@ -115,16 +115,15 @@ final class ExamScoreWorkspace
             ->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)->value('parameters');
         $minimum = (int) (is_string($parameters) ? (json_decode($parameters, true)['min_guidance']['count'] ?? 0) : 0);
 
-        return array_map(function (array $student) use ($groupId, $phase, $minimum): array {
+        // 13 Des 2026: Formulir bimbingan tidak dipakai lagi; yang ditampilkan LA mingguan kelompok yang tervalidasi.
+        $la = DB::table('weekly_activity_reports')->where('ta_group_id', $groupId)->where('status', 'approved')->count();
+
+        return array_map(function (array $student) use ($groupId, $minimum, $la): array {
             $valid = DB::table('mom_attendances as a')->join('minutes_of_meetings as m', 'm.id', '=', 'a.mom_id')
                 ->where('m.ta_group_id', $groupId)->where('m.status', 'approved')
                 ->where('a.user_id', $student['id'])->where('a.attendance_status', 'present')->count();
 
-            $validated = DB::table('guidance_forms')->where('ta_group_id', $groupId)->where('phase', $phase)
-                ->where(fn ($q) => $q->where('student_id', $student['id'])->orWhereNull('student_id'))
-                ->where('status', 'approved')->exists();
-
-            return $student + ['valid' => $valid, 'minimum' => $minimum, 'validated' => $validated];
+            return $student + ['valid' => $valid, 'minimum' => $minimum, 'la' => $la];
         }, $students);
     }
 

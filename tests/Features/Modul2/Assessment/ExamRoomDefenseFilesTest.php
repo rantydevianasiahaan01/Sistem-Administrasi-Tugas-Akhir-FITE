@@ -199,7 +199,6 @@ describe('Kondisi 1 & Kondisi 2 pada tab Berkas sidang Ruang Ujian', function ()
             'slide_presentasi' => 'setujui',
             'turnitin' => 'setujui',
             'genai' => 'setujui',
-            'formulir_bimbingan' => 'setujui',
         ]);
 
         Livewire::actingAs($pembimbing2)

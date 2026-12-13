@@ -50,7 +50,6 @@ class Modul2SubmissionDemoSeeder extends Seeder
             $this->accounts($members);
             $this->examiners();
             $this->guidance($members);
-            $this->guidanceForms($members);
             $this->documents($members);
         });
 
@@ -146,26 +145,6 @@ class Modul2SubmissionDemoSeeder extends Seeder
         }
     }
 
-    /** @param  list<int>  $members */
-    private function guidanceForms(array $members): void
-    {
-        foreach ($members as $i => $studentId) {
-            $form = DB::table('guidance_forms')->where('ta_group_id', self::GROUP_ID)->where('student_id', $studentId)->where('phase', 'ta_1');
-            $values = ['status' => 'approved', 'validated_by' => S::K1, 'validated_at' => now(), 'revision_note' => null, 'updated_at' => now()];
-
-            if ($form->exists()) {
-                $form->update($values);
-
-                continue;
-            }
-
-            DB::table('guidance_forms')->insert($values + [
-                'ta_group_id' => self::GROUP_ID, 'student_id' => $studentId, 'phase' => 'ta_1',
-                'file_id' => $this->file('Formulir_Bimbingan_TAIF-1_TA1_'.($i + 1).'.pdf', $studentId, null), 'created_at' => now(),
-            ]);
-        }
-    }
-
     /**
      * Checklist Seminar Proposal: seluruh dokumen disetujui pembimbing, Turnitin dan GenAI lulus.
      * Konfigurasi dokumen wajib berlaku per prodi, jadi kelompok lain prodi ini ikut melihat item barunya.
@@ -175,9 +154,6 @@ class Modul2SubmissionDemoSeeder extends Seeder
     private function documents(array $members): void
     {
         $stageId = S::STAGE_SEMPRO;
-
-        DB::table('required_documents')->where('stage_id', $stageId)->where('name', 'Lembar Bimbingan')
-            ->update(['name' => 'Formulir bimbingan TA-I', 'updated_at' => now()]);
 
         foreach (['LA MoM Sempro', 'Surat Pernyataan Siap Maju', 'Slide Presentasi (EN)'] as $name) {
             if (! DB::table('required_documents')->where('stage_id', $stageId)->where('name', $name)->exists()) {

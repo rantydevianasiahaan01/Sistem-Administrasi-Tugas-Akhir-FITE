@@ -292,8 +292,8 @@ describe('template form (FR-M04-10)', function () {
             'ta_registration_id' => Seed::registration($this->mhs->id, $this->period, [], 'eligible'),
         ]);
 
-        // Belum ada template prodi → berkas bawaan .docx untuk semua jenis, termasuk lembar bimbingan.
-        foreach (['mom', 'la', 'lembar_bimbingan', 'spm_sempro'] as $jenis) {
+        // Belum ada template prodi → berkas bawaan .docx untuk semua jenis.
+        foreach (['mom', 'la', 'spm_sempro'] as $jenis) {
             $res = $this->actingAs($this->mhs)->get("/template-form/$jenis/unduh?kelompok=$group")->assertOk();
             expect($res->headers->get('Content-Disposition'))->toContain(FormTemplateDownloadController::NAMA_BAWAAN[$jenis]);
             expect(is_file(FormTemplateDownloadController::berkasBawaan($jenis)))->toBeTrue();
@@ -314,11 +314,12 @@ describe('template form (FR-M04-10)', function () {
 
         // Template prodi diunggah → diarahkan ke unduhan bertanda tangan berkas prodi.
         Sanctum::actingAs($this->koor, ['modul1:*']);
-        $this->post(cp($this).'/form-templates', ['type' => 'lembar_bimbingan', 'file' => realDocx('Lembar Prodi.docx')], ['Accept' => 'application/json'])->assertCreated();
-        $this->actingAs($this->mhs)->get("/template-form/lembar_bimbingan/unduh?kelompok=$group")
+        $this->post(cp($this).'/form-templates', ['type' => 'spm_sempro', 'file' => realDocx('SPM Prodi.docx')], ['Accept' => 'application/json'])->assertCreated();
+        $this->actingAs($this->mhs)->get("/template-form/spm_sempro/unduh?kelompok=$group")
             ->assertRedirect()->assertRedirectContains('signature=');
         // ?bawaan=1 tetap memberi berkas bawaan; jenis tak dikenal 404; kelompok orang lain 403.
-        $this->actingAs($this->mhs)->get('/template-form/lembar_bimbingan/unduh?bawaan=1')->assertOk();
+        $this->actingAs($this->mhs)->get('/template-form/spm_sempro/unduh?bawaan=1')->assertOk();
+        $this->actingAs($this->mhs)->get('/template-form/lembar_bimbingan/unduh')->assertNotFound(); // formulir bimbingan tidak dipakai lagi
         $this->actingAs($this->mhs)->get('/template-form/rahasia/unduh')->assertNotFound();
         $this->actingAs(Seed::user(AccountType::Student, $this->if))->get("/template-form/mom/unduh?kelompok=$group")->assertForbidden();
     });

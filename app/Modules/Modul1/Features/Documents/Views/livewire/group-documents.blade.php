@@ -187,10 +187,6 @@
                                             @endif
                                             @if ($canUpload && $mine && in_array($d['status'], ['not_uploaded', 'draft', 'revision_needed'], true))
                                                 <div class="w-64 space-y-2 text-start">
-                                                    {{-- Dokumen yang diisi dari formulir resmi (mis. "Lembar Bimbingan"): tautan unduh templatenya. --}}
-                                                    @if (str_contains(mb_strtolower($d['name']), 'bimbingan'))
-                                                        <x-modul1.unduh-template jenis="lembar_bimbingan" :group-id="$group->id" />
-                                                    @endif
                                                     <x-ui.unggah-berkas model="uploads.{{ $rid }}" :id="'unggah-dok-'.$rid" ringkas
                                                         :accept="collect($d['allowed_formats'])->map(fn ($f) => '.'.$f)->implode(',')" :maks-mb="$d['max_size_mb']" />
                                                     <x-ui.button size="sm" class="w-full justify-center" wire:click="unggah({{ $rid }})" wire:loading.attr="disabled" wire:target="unggah({{ $rid }}),uploads.{{ $rid }}"

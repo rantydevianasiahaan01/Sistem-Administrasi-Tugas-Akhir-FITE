@@ -106,14 +106,15 @@ it('menampilkan data proses pembimbingan dari Modul 1 untuk pembimbing', functio
         DB::table('mom_attendances')->insert(['mom_id' => $mom, 'user_id' => $ruang['students'][0], 'participant_type' => 'member', 'attendance_status' => 'present']);
         DB::table('mom_attendances')->insert(['mom_id' => $mom, 'user_id' => $ruang['students'][1], 'participant_type' => 'member', 'attendance_status' => $minggu === 1 ? 'present' : 'absent']);
     }
-    DB::table('guidance_forms')->insert([
-        'ta_group_id' => $ruang['r']['groupId'], 'student_id' => $ruang['students'][0], 'phase' => 'ta_1', 'file_id' => $berkas, 'status' => 'approved',
-        'validated_by' => $dosen, 'validated_at' => now(),
+    DB::table('weekly_activity_reports')->insert([
+        'ta_group_id' => $ruang['r']['groupId'], 'week_number' => 1, 'period_start' => now()->subWeek()->toDateString(),
+        'period_end' => now()->subDay()->toDateString(), 'file_id' => $berkas, 'status' => 'approved',
+        'submitted_by' => $ruang['students'][0], 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
     ]);
 
     halamanNilai($ruang, 'supervisor_1')
         ->assertSee('Data proses pembimbingan dari Modul 1')
-        ->assertSee('2/10')->assertSee('1/10')->assertSee('>Ya<', false)->assertSee('>Belum<', false);
+        ->assertSee('2/10')->assertSee('1/10')->assertSee('LA mingguan tervalidasi')->assertDontSee('LA MoM');
 });
 
 it('mengirim nilai sidang dan bimbingan pembimbing sebagai dua jenis lembar terkunci', function (): void {

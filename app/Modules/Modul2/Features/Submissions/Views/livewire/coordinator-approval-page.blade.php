@@ -506,7 +506,8 @@
                 @if ($tinjauDecision->files !== [])
                     <p class="mt-5 text-sm font-medium text-fite-text">Berkas yang diperiksa</p>
                     <div class="mt-2.5 space-y-2">
-                        @foreach ($tinjauDecision->files as $file)
+                        {{-- Formulir bimbingan tidak dipakai lagi (13 Des 2026): baris lamanya tidak ditampilkan di riwayat. --}}
+                        @foreach (collect($tinjauDecision->files)->reject(fn ($f) => $f->key === 'formulir_bimbingan') as $file)
                             @php
                                 $wasComplete = ($tinjauDecision->fileMarks[$file->key] ?? Koor::MARK_COMPLETE) !== Koor::MARK_INCOMPLETE;
                             @endphp
