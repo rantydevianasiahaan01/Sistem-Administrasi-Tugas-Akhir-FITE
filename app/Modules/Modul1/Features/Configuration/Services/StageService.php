@@ -137,8 +137,8 @@ final class StageService
         if ($mom < 0 || $mom > 50) {
             $errors['min_mom'] = 'Minimum MoM 0–50.';
         }
-        if ($la < 0 || $la > 30) {
-            $errors['min_la'] = 'Minimum LA mingguan 0–30.';
+        if ($la < 1 || $la > 30) {
+            $errors['min_la'] = 'Minimum LA mingguan 1–30.';
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);

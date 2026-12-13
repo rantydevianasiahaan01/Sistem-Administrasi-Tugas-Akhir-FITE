@@ -58,7 +58,7 @@ final class Settings extends Component
     public ?int $dokumenTahapId = null;
 
     /** Syarat kesiapan maju tahap utama terpilih: minimum MoM disetujui dan minimum LA mingguan tervalidasi. */
-    public array $syarat = ['mom' => 0, 'la' => 0];
+    public array $syarat = ['mom' => 0, 'la' => 1];
 
     /** Kartu yang sedang disunting (id tahap); null + $tambah = kartu baru. */
     public ?int $ubahId = null;
@@ -192,10 +192,10 @@ final class Settings extends Component
         }
         $this->validate([
             'syarat.mom' => ['required', 'integer', 'min:0', 'max:50'],
-            'syarat.la' => ['required', 'integer', 'min:0', 'max:30'],
+            'syarat.la' => ['required', 'integer', 'min:1', 'max:30'],
         ], [
             'syarat.mom.*' => 'Minimum MoM 0–50.',
-            'syarat.la.*' => 'Minimum LA mingguan 0–30.',
+            'syarat.la.*' => 'Minimum LA mingguan 1–30.',
         ]);
         $stages->setMinimums($utama, (int) $this->syarat['mom'], (int) $this->syarat['la']);
         $this->notice = "Syarat kesiapan maju {$utama->name} disimpan: minimal {$this->syarat['mom']} MoM dan {$this->syarat['la']} LA mingguan.";
@@ -206,7 +206,7 @@ final class Settings extends Component
         $utama = $this->tahapUtama();
         $this->syarat = [
             'mom' => $utama?->min_mom ?? (int) ($this->p['min_guidance']['count'] ?? 8),
-            'la' => $utama?->min_la ?? 0,
+            'la' => max(1, $utama?->min_la ?? 1),
         ];
     }
 

@@ -26,7 +26,7 @@ use DateTimeImmutable;
  * Syarat per anggota (Surat Pernyataan Siap Maju):
  *  1. pembimbing kelompok sudah dipublikasikan (syarat kelompok),
  *  2. bimbingan valid mahasiswa ≥ minimum MoM tahap (MoM disetujui + hadir, FR-M04-05),
- *  2b. LA mingguan kelompok yang divalidasi Koordinator TA ≥ minimum LA tahap (0 = tidak disyaratkan).
+ *  2b. LA mingguan kelompok yang divalidasi Koordinator TA ≥ minimum LA tahap (paling sedikit 1).
  *     Minimum ditentukan Koordinator TA per tahap utama (Konfigurasi Prodi › Tahapan TA) dan dihitung sejak tahap utama
  *     sebelumnya dilaksanakan (Modul 2) atau, bila belum ada, sejak jadwalnya ditutup di Timeline; tahap pertama: sejak awal.
  *     Formulir bimbingan tidak lagi menjadi syarat (12 Des 2026): digantikan LA mingguan tervalidasi.
@@ -53,7 +53,7 @@ final class DatabaseReadinessService implements ReadinessService
         [$min, $minLa, $since, $sebelum] = $this->syaratTahap($groupId, $stageId, (int) ($snapshot->parameters['min_guidance']['count'] ?? self::DEFAULT_MINIMUM));
         $sejak = $sebelum !== null ? " sejak $sebelum" : '';
         $la = app()->bound(WeeklyReportReader::class) ? app(WeeklyReportReader::class)->validatedCount($groupId, $since) : 0;
-        $laOk = $minLa === 0 || $la >= $minLa;
+        $laOk = $la >= $minLa;
         $docs = $this->documents->forStage($groupId, $stageId);
         $limitedIds = [];
         foreach ($this->config->requiredDocumentsForStage($groupId, $stageId) as $rd) {
@@ -96,9 +96,7 @@ final class DatabaseReadinessService implements ReadinessService
                 ready: $group->supervisorsPublished && $guidanceOk && $laOk && $docsOk && $simOk,
                 checks: [
                     new ReadinessCheck('guidance_minimum', "MoM disetujui minimal $min", $guidanceOk, "$valid dari $min".$sejak),
-                    $minLa > 0
-                        ? new ReadinessCheck('la_minimum', "LA mingguan tervalidasi minimal $minLa", $laOk, "$la dari $minLa".$sejak)
-                        : new ReadinessCheck('la_minimum', 'LA mingguan tervalidasi', true, "$la tervalidasi$sejak · tidak ada minimum"),
+                    new ReadinessCheck('la_minimum', "LA mingguan tervalidasi minimal $minLa", $laOk, "$la dari $minLa".$sejak),
                     new ReadinessCheck('documents_approved', 'Dokumen tahap disetujui pembimbing', $docsOk,
                         $mine === [] ? 'Belum ada dokumen wajib untuk tahap ini.' : null,
                         array_values(array_filter(array_map(fn ($d) => $d->fileId, $mine)))),
@@ -161,6 +159,7 @@ final class DatabaseReadinessService implements ReadinessService
             }
         }
 
-        return [$ref->minMom ?? $momBawaan, $ref->minLa ?? 0, $since, $since !== null ? $sebelum->name : null];
+        // LA mingguan selalu disyaratkan minimal 1 tervalidasi (12 Des 2026), walau Koordinator belum mengisi minimum.
+        return [$ref->minMom ?? $momBawaan, max(1, $ref->minLa ?? 1), $since, $since !== null ? $sebelum->name : null];
     }
 }

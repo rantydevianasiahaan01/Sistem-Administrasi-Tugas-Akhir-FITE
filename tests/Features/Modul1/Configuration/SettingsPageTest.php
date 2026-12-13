@@ -140,14 +140,15 @@ it('Syarat kesiapan maju per tahap utama: minimum MoM dan LA mingguan berbeda un
     Livewire::test(Settings::class)->assertDontSee('Minimum LA mingguan')->assertDontSee('Bimbingan per semester')->assertDontSee('Minimum MoM per semester');
 
     $lw = Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')->call('buatTahapUtama')
-        ->assertSee('Syarat kesiapan maju · Seminar Proposal')->assertSet('syarat', ['mom' => 8, 'la' => 0]);
+        ->assertSee('Syarat kesiapan maju · Seminar Proposal')->assertSet('syarat', ['mom' => 8, 'la' => 1]);
     $id = fn (string $n) => (int) DB::table('stages')->where('study_program_id', $this->if)->where('name', $n)->value('id');
 
     $lw->set('syarat.mom', 8)->set('syarat.la', 5)->call('simpanSyarat')->assertHasNoErrors()
         ->assertSee('Syarat kesiapan maju Seminar Proposal disimpan: minimal 8 MoM dan 5 LA mingguan.')
         ->set('tahapId', $id('Sidang TA-I'))->assertSee('Syarat kesiapan maju · Sidang TA-I')
         ->set('syarat.mom', 5)->set('syarat.la', 5)->call('simpanSyarat')
-        ->set('syarat.la', 31)->call('simpanSyarat')->assertHasErrors(['syarat.la']);
+        ->set('syarat.la', 31)->call('simpanSyarat')->assertHasErrors(['syarat.la'])
+        ->set('syarat.la', 0)->call('simpanSyarat')->assertHasErrors(['syarat.la']); // LA mingguan minimal 1
 
     expect(DB::table('stages')->where('id', $id('Seminar Proposal'))->first(['min_mom', 'min_la']))->toEqual((object) ['min_mom' => 8, 'min_la' => 5])
         ->and(DB::table('stages')->where('id', $id('Sidang TA-I'))->first(['min_mom', 'min_la']))->toEqual((object) ['min_mom' => 5, 'min_la' => 5])

@@ -51,6 +51,16 @@ function momDisetujui($test, int $n): void
     }
 }
 
+/** Satu LA mingguan kelompok yang sudah divalidasi Koordinator TA (syarat minimal 1). */
+function laTervalidasi($test, int $hariLalu = 7): void
+{
+    DB::table('weekly_activity_reports')->insert([
+        'ta_group_id' => $test->group, 'week_number' => 1, 'period_start' => now()->subDays($hariLalu)->toDateString(),
+        'period_end' => now()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($test->mhs1->id, $test->group),
+        'status' => 'approved', 'submitted_by' => $test->mhs1->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+}
+
 beforeEach(function () {
     Seed::bindRealReaders();
     app()->bind(DocumentReader::class, DatabaseDocumentReader::class);
@@ -127,6 +137,9 @@ it('siap maju setelah bimbingan cukup, dokumen disetujui, dan similarity lulus (
         'status' => 'passed', 'validated_by' => $this->koor->id, 'validated_at' => now(), 'created_at' => now(), 'updated_at' => now(),
     ]);
 
+    expect(app(ReadinessService::class)->evaluate($this->group, $this->stage)->ready)->toBeFalse(); // belum ada LA tervalidasi
+    laTervalidasi($this);
+
     $r = app(ReadinessService::class)->evaluate($this->group, $this->stage);
     $proposal = collect(app(DocumentReader::class)->forStage($this->group, $this->stage))->firstWhere('requiredDocumentId', $this->proposal);
 
@@ -194,7 +207,9 @@ it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dih
     ]);
     $cek = fn (int $stage) => app(ReadinessService::class)->evaluate($this->group, $stage);
     $check = fn ($r, string $code) => collect($r->members[0]->checks)->firstWhere('code', $code);
-    expect($cek($this->stage)->ready)->toBeTrue()->and($check($cek($this->stage), 'la_minimum'))->passed->toBeTrue()->label->toBe('LA mingguan tervalidasi')
+    // Minimum LA belum diisi Koordinator: tetap minimal 1 LA tervalidasi.
+    expect($cek($this->stage)->ready)->toBeFalse()->and($check($cek($this->stage), 'la_minimum'))->passed->toBeFalse()->label->toBe('LA mingguan tervalidasi minimal 1')
+        ->and($check($cek($this->stage), 'la_minimum')->detail)->toBe('0 dari 1')
         ->and(collect($cek($this->stage)->members[0]->checks)->pluck('code')->all())->toBe(['guidance_minimum', 'la_minimum', 'documents_approved', 'similarity_validated']);
 
     $la = function (int $minggu, int $hariLalu, string $status = 'approved') {

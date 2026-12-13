@@ -76,7 +76,7 @@
         preg_match('/minimal (\d+)/', $c->label, $m);
         return match ($c->code) {
             'guidance_minimum' => ['MoM disetujui', isset($m[1]) ? 'min. '.$m[1] : null],
-            'la_minimum' => ['LA mingguan', isset($m[1]) ? 'tervalidasi · min. '.$m[1] : 'tervalidasi · tanpa minimum'],
+            'la_minimum' => ['LA mingguan', isset($m[1]) && (int) $m[1] > 1 ? 'tervalidasi · min. '.$m[1] : 'tanpa minimum'],
             'documents_approved' => ['Dokumen tahap', 'disetujui pembimbing'],
             'similarity_validated' => ['Turnitin & GenAI', 'divalidasi Koordinator'],
             default => [$c->label, null],
@@ -85,6 +85,10 @@
     $isiSel = function ($c): array {
         $teks = (string) ($c->detail ?? ($c->passed ? 'Terpenuhi' : 'Belum'));
         $teks = str_replace(' · tidak ada minimum', '', $teks);
+        // LA mingguan minimal 1 (12 Des 2026): "0 dari 1" → "Belum divalidasi", "N dari 1" → "N tervalidasi".
+        if ($c->code === 'la_minimum' && preg_match('/^(\d+) dari 1\b(.*)$/u', $teks, $la)) {
+            $teks = ((int) $la[1] === 0 ? 'Belum divalidasi' : $la[1].' tervalidasi').$la[2];
+        }
         if (preg_match('/^(.*?) (sejak .+)$/u', $teks, $m)) {
             return [$m[1], $m[2]];
         }
