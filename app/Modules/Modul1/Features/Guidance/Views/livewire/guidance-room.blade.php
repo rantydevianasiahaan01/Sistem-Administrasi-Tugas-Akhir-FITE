@@ -22,6 +22,34 @@
             <x-ui.empty-state icon="lock-closed" title="Bimbingan belum aktif" description="Aktif setelah Koordinator TA memublikasikan pembimbing." />
         @else
             <div class="space-y-6">
+                {{-- 13 Des 2026: Progres bimbingan valid (FR-M04-05), dipindah dari Ringkasan. --}}
+                @if ($progres !== [])
+                    <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-progres">
+                        <div class="px-5 py-4">
+                            <h2 id="judul-progres" class="text-base font-semibold text-fite-heading">Progres bimbingan valid</h2>
+                            <p class="mt-0.5 text-[13px] text-fite-text-secondary">MoM tervalidasi yang dihadiri anggota.</p>
+                        </div>
+                        <ul class="grid border-t border-fite-divider sm:grid-cols-2 lg:grid-cols-3 sm:divide-x sm:divide-fite-divider">
+                            @foreach ($progres as $m)
+                                @php
+                                    $cukup = $m['valid_count'] >= $m['minimum'];
+                                @endphp
+                                <li class="px-5 py-4">
+                                    <div class="flex items-baseline justify-between gap-3">
+                                        <span class="truncate text-sm font-medium text-fite-text">{{ $m['name'] }}</span>
+                                        <span @class(['inline-flex shrink-0 items-center gap-1 text-[13px] tabular-nums', 'font-semibold text-[#166534]' => $cukup, 'font-medium text-fite-text' => ! $cukup])>
+                                            @if ($cukup)<flux:icon.check-circle variant="micro" class="size-4" aria-hidden="true" />@endif{{ $m['valid_count'] }} dari {{ $m['minimum'] }}
+                                        </span>
+                                    </div>
+                                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-fite-subtle" aria-hidden="true">
+                                        <div @class(['h-full rounded-full', 'bg-[#16A34A]' => $cukup, 'bg-fite-primary' => ! $cukup]) style="width: {{ $m['minimum'] > 0 ? min(100, round($m['valid_count'] / $m['minimum'] * 100)) : 100 }}%"></div>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
                 {{-- ===== Jadwal bimbingan (FR-M04-01): satu kartu. Permintaan untuk dosen ditandai di tabel (tidak ditampilkan dua kali). ===== --}}
                 @php
                     $untukSaya = fn ($s) => $actor->isSupervisor() && $s->status === 'pending' && $s->lecturer_id === $actor->userId;

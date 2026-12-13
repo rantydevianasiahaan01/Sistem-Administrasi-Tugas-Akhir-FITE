@@ -2,7 +2,7 @@
     /kelompok/{group} · tab Ringkasan (FR-M03-11; HTML v6 RTabRingkasan). Kepala kelompok dan tab memakai
     x-modul1.ruang-kelompok seperti semua halaman ruang kelompok. Data dari WorkspaceBuilder (sama dengan
     GET /api/v1/groups/{group}/workspace), progres bimbingan dan sesi berikutnya dari kontrak Guidance.
-    - Tahap C: progres bimbingan valid · sesi berikutnya · kesiapan maju fase aktif · dosen penguji (bila dipublikasikan).
+    - Tahap C: kesiapan maju fase aktif · dosen penguji (bila dipublikasikan).
     - Tahap A/B: tahap ruang · langkah berikutnya (mahasiswa) · anggota.
 --}}
 @php
@@ -23,73 +23,8 @@
             @endif
 
             @if ($progres !== [])
-                {{-- 12 Des 2026: kalimat diringkas; bilah per anggota berdampingan; tombol template dipindah ke kaki kartu sesi. --}}
-                <div class="grid gap-6 lg:grid-cols-3">
-                    {{-- Progres bimbingan valid (FR-M04-05) --}}
-                    <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card lg:col-span-2" aria-labelledby="judul-progres">
-                        <div class="px-5 py-4">
-                            <h2 id="judul-progres" class="text-base font-semibold text-fite-heading">Progres bimbingan valid</h2>
-                            <p class="mt-0.5 text-[13px] text-fite-text-secondary">Dihitung dari MoM yang divalidasi Koordinator TA dan dihadiri anggota.</p>
-                        </div>
-                        <ul class="divide-y divide-fite-divider border-t border-fite-divider">
-                            @foreach ($progres as $m)
-                                <li class="px-5 py-4">
-                                    <p class="text-sm font-medium text-fite-text">{{ $m['name'] }}</p>
-                                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                                        @foreach ([['Fase TA-I', $m['minimum']]] as [$lbl, $mx])
-                                            @continue($mx === null)
-                                            @php
-                                                $cukup = $m['valid_count'] >= $mx;
-                                            @endphp
-                                            <div>
-                                                <div class="flex items-baseline justify-between gap-3 text-[13px]">
-                                                    <span class="text-fite-text-secondary">{{ $lbl }}</span>
-                                                    <span @class(['inline-flex items-center gap-1 tabular-nums', 'font-semibold text-[#166534]' => $cukup, 'font-medium text-fite-text' => ! $cukup])>
-                                                        @if ($cukup)<flux:icon.check-circle variant="micro" class="size-4" aria-hidden="true" />@endif{{ $m['valid_count'] }} dari {{ $mx }}
-                                                    </span>
-                                                </div>
-                                                <div class="mt-1.5 h-2 rounded-full bg-[#F1F5F9]" role="progressbar" aria-label="Bimbingan valid {{ $m['name'] }} · {{ $lbl }}"
-                                                     aria-valuenow="{{ $m['valid_count'] }}" aria-valuemin="0" aria-valuemax="{{ $mx }}">
-                                                    <div @class(['h-2 rounded-full', 'bg-[#16A34A]' => $cukup, 'bg-fite-primary' => ! $cukup])
-                                                         style="width: {{ min(100, $mx > 0 ? $m['valid_count'] / $mx * 100 : 100) }}%"></div>
-                                                </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </section>
-
-                    {{-- Sesi berikutnya + hal yang perlu tindakan --}}
-                    <section class="flex flex-col overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-sesi">
-                        <div class="px-5 py-4">
-                            <h2 id="judul-sesi" class="text-base font-semibold text-fite-heading">Sesi berikutnya</h2>
-                        </div>
-                        <div class="border-t border-fite-divider px-5 py-4">
-                            @if ($sesiBerikutnya)
-                                <p class="text-sm font-semibold text-fite-text">{{ TanggalWib::singkat($sesiBerikutnya['scheduled_at']) }}</p>
-                                <p class="mt-0.5 break-all text-[13px] text-fite-text-secondary">{{ $sesiBerikutnya['mode'] }}{{ $sesiBerikutnya['location'] !== '' ? ' · '.$sesiBerikutnya['location'] : '' }}</p>
-                                <p class="mt-2 text-sm text-fite-text">{{ $sesiBerikutnya['agenda'] }}</p>
-                            @else
-                                <p class="text-sm text-fite-text-secondary">Belum ada sesi terkonfirmasi.</p>
-                                @if ($actor->isStudent())
-                                    <a href="{{ route('m1.groups.sessions', ['group' => $group->id]) }}" wire:navigate class="mt-2 inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-                                        Ajukan jadwal <flux:icon.arrow-right variant="micro" class="size-4" aria-hidden="true" />
-                                    </a>
-                                @endif
-                            @endif
-
-                            @if ($perluTindakan > 0)
-                                <p class="mt-4 rounded-lg bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-[#991B1B]">
-                                    <span class="font-semibold">{{ $perluTindakan }} hal perlu tindakan Anda.</span> Lihat tab bertanda merah.
-                                </p>
-                            @endif
-                        </div>
-
-                        {{-- Tautan "Unduh template form" dihapus (12 Des 2026): ambigu; template diunduh langsung di tempat unggah MoM/LA. --}}
-                    </section>
-                </div>
+                {{-- 13 Des 2026: kartu Progres bimbingan valid dipindah ke tab Bimbingan & MoM. --}}
+                {{-- 13 Des 2026: kartu Sesi berikutnya dihapus; jadwal bimbingan ada di tab Bimbingan & MoM, tindakan ditandai lencana tab. --}}
 
                 <x-modul1.kesiapan-maju :group="$group" />
 
