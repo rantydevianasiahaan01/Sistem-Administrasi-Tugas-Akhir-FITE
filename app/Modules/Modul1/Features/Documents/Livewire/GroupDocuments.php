@@ -9,6 +9,7 @@ use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul2\Assessment\AssessmentPhase;
 use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
+use App\Modules\Modul1\Contracts\Configuration\RequiredDocumentTemplates;
 use App\Modules\Modul1\Contracts\Configuration\StageDirectory;
 use App\Modules\Modul1\Features\Documents\Models\DocumentSubmission;
 use App\Modules\Modul1\Features\Documents\Services\DocumentPresenter;
@@ -237,6 +238,10 @@ final class GroupDocuments extends Component
             'canValidate' => $access->isCoordinator($group->id, $user->id) && $group->supervisorsPublished,
             'canKelola' => $access->isCoordinator($group->id, $user->id),
             'userId' => $user->id,
+            // 13 Des 2026: template per dokumen wajib yang diunggah Koordinator TA (kontrak internal Configuration).
+            'templates' => app()->bound(RequiredDocumentTemplates::class)
+                ? app(RequiredDocumentTemplates::class)->forIds(array_values(array_unique(array_map(fn ($d) => (int) $d['required_document_id'], $items))))
+                : [],
         ]);
     }
 }

@@ -69,7 +69,7 @@
                                     <td class="px-5 py-3.5">
                                         <p class="font-medium text-fite-text">{{ $d->name }}@if ($d->is_required)<span class="text-fite-danger"> *</span>@endif</p>
                                         @php
-                                            $ket = array_filter([$d->is_required ? null : 'Opsional', $d->requires_coordinator_validation ? 'Divalidasi Koordinator TA' : null]);
+                                            $ket = array_filter([$d->is_required ? null : 'Opsional', $d->requires_coordinator_validation ? 'Divalidasi Koordinator TA' : null, $d->template_file_id ? 'Ada template' : null]);
                                         @endphp
                                         @if ($ket !== [])<p class="mt-0.5 text-[13px] text-fite-text-secondary">{{ implode(' · ', $ket) }}</p>@endif
                                     </td>
@@ -127,10 +127,23 @@
                 <flux:checkbox wire:model="isRequired" label="Wajib dikumpulkan" />
                 <flux:checkbox wire:model="needsCoordinator" label="Divalidasi Koordinator TA setelah disetujui pembimbing" />
             </div>
+            {{-- 13 Des 2026: template dokumen (opsional) yang diunduh mahasiswa di tab Dokumen kelompok. --}}
+            <div class="space-y-2 border-t border-fite-divider pt-4 sm:col-span-2">
+                <p class="text-sm font-medium text-fite-text">Template dokumen <span class="font-normal text-fite-text-secondary">(opsional)</span></p>
+                @if ($templateNama)
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-fite-border px-3 py-2 text-[13px]">
+                        <span @class(['min-w-0 truncate', 'text-fite-text' => ! $hapusTemplate, 'text-fite-text-secondary line-through' => $hapusTemplate])>{{ $templateNama }}</span>
+                        <flux:checkbox wire:model.live="hapusTemplate" label="Hapus template" />
+                    </div>
+                @endif
+                <x-ui.unggah-berkas model="template" id="template-dokumen-wajib" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" :maks-mb="\App\Modules\Modul1\Features\Configuration\Services\RequiredDocumentTemplateService::MAX_SIZE_MB" :label="$templateNama ? 'Ganti template' : 'Unggah template'" ringkas />
+                @error('template')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                <p class="text-xs text-fite-text-secondary">Tampil sebagai tautan unduh di tab Dokumen kelompok.</p>
+            </div>
         </div>
         <x-slot:footer>
             <x-ui.button variant="secondary" wire:loading.attr="disabled" wire:target="cancel" wire:click="cancel" x-on:click="$dispatch('tutup-modal', 'form-dokumen-wajib')">Batal</x-ui.button>
-            <x-ui.button wire:loading.attr="disabled" wire:target="save" wire:click="save">Simpan</x-ui.button>
+            <x-ui.button wire:loading.attr="disabled" wire:target="save,template" wire:click="save">Simpan</x-ui.button>
         </x-slot:footer>
     </x-ui.modal>
 </div>

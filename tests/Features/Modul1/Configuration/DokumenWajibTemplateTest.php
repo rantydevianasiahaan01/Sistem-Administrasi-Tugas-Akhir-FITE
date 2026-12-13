@@ -8,11 +8,13 @@ declare(strict_types=1);
 
 use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Files\FileAccessService;
+use App\Contracts\Modul1\Files\FileAction;
 use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\FormTemplateDownloadController;
 use App\Modules\Modul1\Features\Configuration\Livewire\FormTemplates;
 use App\Modules\Modul1\Features\Configuration\Livewire\RequiredDocuments;
+use App\Modules\Modul1\Features\Configuration\Services\RequiredDocumentTemplateFileAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -320,4 +322,27 @@ describe('template form (FR-M04-10)', function () {
         $this->actingAs($this->mhs)->get('/template-form/rahasia/unduh')->assertNotFound();
         $this->actingAs(Seed::user(AccountType::Student, $this->if))->get("/template-form/mom/unduh?kelompok=$group")->assertForbidden();
     });
+});
+
+it('template dokumen wajib: Koordinator mengunggah, mengganti, dan menghapus; mahasiswa prodi yang sama boleh mengunduh (13 Des 2026)', function () {
+    $panel = ['studyProgram' => $this->if, 'period' => $this->period, 'stageId' => $this->sempro, 'tertanam' => true];
+    $lw = Livewire::actingAs($this->koor)->test(RequiredDocuments::class, $panel)
+        ->call('create')->set('name', 'Proposal TA')->set('formats', ['pdf'])->set('maxSizeMb', 10)
+        ->set('template', UploadedFile::fake()->createWithContent('Template Proposal.docx', file_get_contents(realDocx()->getRealPath())))->call('save')->assertHasNoErrors()->assertSee('Ada template');
+    $doc = DB::table('required_documents')->where('stage_id', $this->sempro)->where('name', 'Proposal TA')->first();
+    expect($doc->template_file_id)->not->toBeNull();
+
+    // Akses unduh: mahasiswa/dosen prodi yang sama dan BAAF boleh; prodi lain tidak.
+    $akses = app(RequiredDocumentTemplateFileAccess::class);
+    $f = (int) $doc->template_file_id;
+    expect($akses->resolve($f, $this->mhs->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->dosen->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->baaf->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->mhsTe->id, FileAction::View))->toBeFalse();
+
+    // Ubah: nama template tampil; centang Hapus template mengosongkannya; berkas yang salah format ditolak.
+    $lw->call('edit', $doc->id)->assertSet('templateNama', 'Template Proposal.docx')
+        ->set('template', UploadedFile::fake()->create('virus.exe', 5))->call('save')->assertHasErrors('template');
+    $lw->call('edit', $doc->id)->set('hapusTemplate', true)->call('save')->assertHasNoErrors();
+    expect(DB::table('required_documents')->where('id', $doc->id)->value('template_file_id'))->toBeNull();
 });

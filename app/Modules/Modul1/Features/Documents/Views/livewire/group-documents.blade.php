@@ -134,6 +134,12 @@
                                             @if ($d['turnitin_limit'] !== null) · Turnitin ≤ {{ $d['turnitin_limit'] }}% @endif
                                             @if ($d['genai_limit'] !== null) · GenAI ≤ {{ $d['genai_limit'] }}% @endif
                                         </p>
+                                        @if ($tpl = ($templates[$d['required_document_id']] ?? null))
+                                            <div class="mt-1 flex items-center gap-1 text-[13px] text-fite-text-secondary">
+                                                <flux:icon.document-arrow-down variant="micro" class="size-4 text-fite-primary" aria-hidden="true" />Template:
+                                                <livewire:modul1-files::file-link :file-id="$tpl" variant="tautan" label-pratinjau="Lihat" :preview="true" :key="'tpl-'.$d['required_document_id'].'-'.$tpl" />
+                                            </div>
+                                        @endif
                                     </td>
                                     <td class="px-5 py-4 text-[13px]">
                                         {{ $d['scope'] === 'per_group' ? 'Per kelompok' : 'Per mahasiswa' }}

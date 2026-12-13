@@ -10,11 +10,14 @@ use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
 use App\Modules\Modul1\Features\Configuration\Services\ConfigurationScope;
 use App\Modules\Modul1\Features\Configuration\Services\RequiredDocumentService;
+use App\Modules\Modul1\Features\Configuration\Services\RequiredDocumentTemplateService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Halaman /konfigurasi/{studyProgram}/{period}/dokumen-wajib (FR-M01-04). Koordinator prodi
@@ -26,6 +29,16 @@ use Livewire\Component;
  */
 final class RequiredDocuments extends Component
 {
+    use WithFileUploads;
+
+    /** Template berkas dokumen wajib (13 Des 2026), opsional. */
+    public $template = null;
+
+    /** Nama berkas template yang sedang aktif (formulir Ubah). */
+    public ?string $templateNama = null;
+
+    public bool $hapusTemplate = false;
+
     public int $studyProgram;
 
     public int $period;
@@ -96,6 +109,7 @@ final class RequiredDocuments extends Component
         $this->needsCoordinator = $doc->requires_coordinator_validation;
         $this->turnitinLimit = $doc->turnitin_limit === null ? '' : (string) $doc->turnitin_limit;
         $this->genaiLimit = $doc->genai_limit === null ? '' : (string) $doc->genai_limit;
+        $this->templateNama = $doc->template_file_id ? (DB::table('files')->where('id', $doc->template_file_id)->value('original_name') ?? 'Template') : null;
         $this->showForm = true;
         $this->dispatch('buka-modal', 'form-dokumen-wajib');
     }
@@ -105,7 +119,7 @@ final class RequiredDocuments extends Component
         $this->resetForm();
     }
 
-    public function save(RequiredDocumentService $service): void
+    public function save(RequiredDocumentService $service, RequiredDocumentTemplateService $templates): void
     {
         $this->authorizeEdit();
         $this->notice = $this->problem = null;
@@ -117,14 +131,21 @@ final class RequiredDocuments extends Component
         ];
 
         try {
-            if ($this->editingId === null) {
-                $service->create($this->stage(), $input);
-            } else {
-                $doc = $this->doc($this->editingId);
-                $service->update($doc, $this->stage($doc->stage_id), $input);
-            }
+            DB::transaction(function () use ($service, $templates, $input): void {
+                if ($this->editingId === null) {
+                    $doc = $service->create($this->stage(), $input);
+                } else {
+                    $doc = $this->doc($this->editingId);
+                    $doc = $service->update($doc, $this->stage($doc->stage_id), $input);
+                }
+                if ($this->template !== null) {
+                    $templates->store($doc, $this->template, Auth::user());
+                } elseif ($this->hapusTemplate) {
+                    $templates->remove($doc);
+                }
+            });
         } catch (ValidationException $e) {
-            $map = ['allowed_formats' => 'formats', 'max_size_mb' => 'maxSizeMb', 'is_required' => 'isRequired', 'requires_coordinator_validation' => 'needsCoordinator',
+            $map = ['template' => 'template', 'allowed_formats' => 'formats', 'max_size_mb' => 'maxSizeMb', 'is_required' => 'isRequired', 'requires_coordinator_validation' => 'needsCoordinator',
                 'turnitin_limit' => 'turnitinLimit', 'genai_limit' => 'genaiLimit'];
             foreach ($e->errors() as $key => $messages) {
                 $this->addError($map[explode('.', $key)[0]] ?? $key, $messages[0]);
@@ -213,7 +234,7 @@ final class RequiredDocuments extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['showForm', 'editingId', 'name', 'formats', 'maxSizeMb', 'scope', 'isRequired', 'needsCoordinator', 'turnitinLimit', 'genaiLimit']);
+        $this->reset(['showForm', 'editingId', 'name', 'formats', 'maxSizeMb', 'scope', 'isRequired', 'needsCoordinator', 'turnitinLimit', 'genaiLimit', 'template', 'templateNama', 'hapusTemplate']);
         $this->resetErrorBag();
     }
 }
