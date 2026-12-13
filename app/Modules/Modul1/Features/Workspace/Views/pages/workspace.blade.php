@@ -36,7 +36,7 @@
                                 <li class="px-5 py-4">
                                     <p class="text-sm font-medium text-fite-text">{{ $m['name'] }}</p>
                                     <div class="mt-3 grid gap-4 sm:grid-cols-2">
-                                        @foreach ([['Fase TA-I', $m['minimum']], [$m['semester_label'] ?? 'Semester berjalan', $m['semester_minimum'] ?? null]] as [$lbl, $mx])
+                                        @foreach ([['Fase TA-I', $m['minimum']]] as [$lbl, $mx])
                                             @continue($mx === null)
                                             @php
                                                 $cukup = $m['valid_count'] >= $mx;
