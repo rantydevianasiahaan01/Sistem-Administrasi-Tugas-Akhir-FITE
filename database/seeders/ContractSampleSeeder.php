@@ -335,6 +335,17 @@ class ContractSampleSeeder extends Seeder
                     ['mom_id' => $id, 'user_id' => $g['primary'], 'participant_type' => 'lecturer', 'attendance_status' => 'present'],
                 ], timestamps: false);
             }
+            // Satu LA mingguan tervalidasi Koordinator TA untuk kelompok yang bimbingannya mencukupi (syarat kesiapan maju
+            // minimal 1 LA, 13 Des 2026; menggantikan formulir bimbingan).
+            if ($g['guidance'] >= 8) {
+                $fileId = 6000 + $groupId;
+                $this->file($fileId, $g['members'][0], $groupId, null, "LA_{$g['code']}_1.pdf", 'la', 1);
+                $this->insert('weekly_activity_reports', [[
+                    'ta_group_id' => $groupId, 'week_number' => 4, 'period_start' => '2026-09-07', 'period_end' => '2026-09-13',
+                    'file_id' => $fileId, 'status' => 'approved', 'submitted_by' => $g['members'][0], 'submitted_at' => '2026-09-11 10:00:00',
+                    'approved_by' => $g['primary'], 'approved_at' => '2026-09-12 10:00:00', 'validated_by' => S::K1, 'validated_at' => '2026-09-13 10:00:00',
+                ]]);
+            }
         }
     }
 
