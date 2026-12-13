@@ -71,9 +71,6 @@
                                 @endif
                             </div>
                         </div>
-                        @if ($bisaUnggah && $ctx['moms'] !== [])
-                            <p class="mt-2 text-[13px] text-fite-text-secondary">Rujukan MoM disetujui: <span class="font-medium text-fite-text">{{ implode(', ', $ctx['moms']) }}</span></p>
-                        @endif
                         @if ($l)
                             <div class="mt-3 divide-y divide-fite-divider rounded-lg border border-fite-border">
                                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
