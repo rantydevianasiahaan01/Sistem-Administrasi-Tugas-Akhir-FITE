@@ -6,3 +6,4 @@ import './realtime';
 import './sesi';
 import './navigasi';
 import './lencana-menu';
+import './salin';

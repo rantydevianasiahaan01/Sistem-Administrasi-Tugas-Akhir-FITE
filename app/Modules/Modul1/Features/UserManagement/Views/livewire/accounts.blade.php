@@ -22,7 +22,7 @@
 
     {{-- Kata sandi awal satu akun (akun baru / reset): tersamar sampai dibuka, tampil sekali. Sama seperti hasil impor. --}}
     @if ($credential)
-        <x-ui.card class="!border-[#F0B100] !bg-[#FFFBEB] p-5" x-data="{ lihat: false, salin: false }">
+        <x-ui.card class="!border-[#F0B100] !bg-[#FFFBEB] p-5" wire:key="kredensial-{{ md5($credential['username'].$credential['password']) }}" x-data="{ lihat: false, salin: false }">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-[#7B3306]">{{ $credential['title'] }} · kata sandi awal hanya tampil sekali</p>
@@ -36,12 +36,12 @@
                         <dd class="font-mono text-fite-text">{{ $credential['username'] }}</dd>
                         <dt class="text-fite-text-secondary">Kata sandi awal</dt>
                         <dd class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <span x-show="lihat" x-cloak class="font-mono font-semibold text-fite-text">{{ $credential['password'] }}</span>
+                            <span x-show="lihat" x-cloak x-ref="sandi" class="font-mono font-semibold text-fite-text">{{ $credential['password'] }}</span>
                             <span x-show="! lihat" aria-label="Kata sandi disamarkan" class="font-mono tracking-widest text-fite-text-secondary">••••••••••</span>
                             <span class="flex gap-1">
                                 <x-ui.button size="sm" variant="ghost" icon="eye" x-on:click="lihat = ! lihat"><span x-text="lihat ? 'Sembunyikan' : 'Lihat'">Lihat</span></x-ui.button>
                                 <x-ui.button size="sm" variant="ghost" icon="clipboard-document"
-                                    x-on:click="navigator.clipboard.writeText(@js($credential['password'])).then(() => { salin = true; setTimeout(() => salin = false, 2000) })">
+                                    x-on:click="salinTeks($refs.sandi.textContent.trim()).then((ok) => { if (ok) { salin = true; setTimeout(() => salin = false, 2000) } })">
                                     <span x-text="salin ? 'Disalin' : 'Salin'">Salin</span>
                                 </x-ui.button>
                             </span>
@@ -309,7 +309,7 @@
         {{-- Hasil impor: kata sandi awal tiap akun, tersamar (••••) sampai dibuka per baris. Tampil sekali, lalu hilang permanen. --}}
         @if ($importCredentials)
             @php($teksSandi = collect($importCredentials)->map(fn ($c) => implode("\t", [$c['username'], $c['name'], $c['role'] ?? '', $c['program'] ?? '', $c['class'] ?? '', $c['password']]))->prepend("NIM/NIP\tNama\tPeran\tProdi\tKelas\tKata sandi awal")->implode("\n"))
-            <x-ui.card class="!border-[#F0B100] p-6" x-data="{ semua: false, disalin: false, teks: @js($teksSandi) }">
+            <x-ui.card class="!border-[#F0B100] p-6" wire:key="impor-{{ md5($teksSandi) }}" x-data="{ semua: false, disalin: false, teks: {{ \Illuminate\Support\Js::from($teksSandi) }} }">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
                         <p class="text-[17px] font-semibold text-fite-text">Kata sandi awal · {{ count($importCredentials) }} akun dibuat</p>
@@ -321,7 +321,7 @@
                             <span x-text="semua ? 'Samarkan semua' : 'Tampilkan semua'">Tampilkan semua</span>
                         </x-ui.button>
                         <x-ui.button size="sm" variant="secondary" icon="clipboard-document"
-                            x-on:click="navigator.clipboard.writeText(teks).then(() => { disalin = true; setTimeout(() => disalin = false, 2000) })">
+                            x-on:click="salinTeks(teks).then((ok) => { if (ok) { disalin = true; setTimeout(() => disalin = false, 2000) } })">
                             <span x-text="disalin ? 'Disalin' : 'Salin semua'">Salin semua</span>
                         </x-ui.button>
                     </div>
@@ -335,14 +335,14 @@
                             <td>{{ ($c['program'] ?? '') ?: '—' }}</td>
                             <td>{{ ($c['class'] ?? '') ?: '—' }}</td>
                             <td class="font-mono text-sm font-semibold">
-                                <span x-show="lihat || semua" x-cloak>{{ $c['password'] }}</span>
+                                <span x-show="lihat || semua" x-cloak x-ref="sandi">{{ $c['password'] }}</span>
                                 <span x-show="! (lihat || semua)" aria-label="Kata sandi disamarkan" class="tracking-widest text-fite-text-secondary">••••••••••</span>
                             </td>
                             <td class="whitespace-nowrap text-end">
                                 <x-ui.button size="sm" variant="ghost" x-on:click="lihat = ! lihat">
                                     <span x-text="(lihat || semua) ? 'Sembunyikan' : 'Lihat'">Lihat</span>
                                 </x-ui.button>
-                                <x-ui.button size="sm" variant="ghost" x-on:click="navigator.clipboard.writeText(@js($c['password'])).then(() => { salin = true; setTimeout(() => salin = false, 2000) })">
+                                <x-ui.button size="sm" variant="ghost" x-on:click="salinTeks($refs.sandi.textContent.trim()).then((ok) => { if (ok) { salin = true; setTimeout(() => salin = false, 2000) } })">
                                     <span x-text="salin ? 'Disalin' : 'Salin'">Salin</span>
                                 </x-ui.button>
                             </td>
