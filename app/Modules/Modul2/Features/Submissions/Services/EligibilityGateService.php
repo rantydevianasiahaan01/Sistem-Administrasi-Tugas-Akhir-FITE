@@ -82,10 +82,6 @@ final class EligibilityGateService
             'guidance_minimum',
         ]);
 
-        $formApproved = $this->checkPassed($groupReadiness, 'guidance_form', [
-            'guidance_form_missing',
-        ]);
-
         $examinersAssigned = $this->examinersAssigned($groupId);
 
         $docDetailOverride = null;
@@ -148,14 +144,7 @@ final class EligibilityGateService
                 passed: $guidanceSufficient,
                 detail: $bimDetailOverride ?? $this->describeGuidance($groupReadiness, $guidanceSufficient),
             ),
-            new GateCheckItem(
-                code: 'guidance_form',
-                label: 'Formulir bimbingan disetujui',
-                passed: $formApproved,
-                detail: $formApproved
-                    ? 'Formulir bimbingan seluruh anggota telah disetujui Koordinator TA.'
-                    : $this->reasonMessage($missing, 'guidance_form_missing', 'Formulir bimbingan belum disetujui Koordinator TA.'),
-            ),
+            // Formulir bimbingan tidak lagi disyaratkan (Modul 1, 13 Des 2026); diganti LA mingguan pada kesiapan maju.
             new GateCheckItem(
                 code: 'examiners_assigned',
                 label: 'Dosen penguji ditetapkan',
@@ -175,10 +164,6 @@ final class EligibilityGateService
         if (! $guidanceSufficient && ! $this->hasReasonCode($missing, ['guidance_minimum'])) {
             $missing[] = new Reason('guidance_minimum', 'Jumlah bimbingan valid mahasiswa belum memenuhi batas minimum.');
         }
-
-        if (! $formApproved && ! $this->hasReasonCode($missing, ['guidance_form_missing'])) {
-            $missing[] = new Reason('guidance_form_missing', 'Formulir bimbingan belum disetujui Koordinator TA.');
-        }
         if (! $examinersAssigned) {
             $missing[] = new Reason('examiners_not_assigned', 'Koordinator TA belum menetapkan dan mempublikasikan dosen penguji.');
         }
@@ -187,7 +172,6 @@ final class EligibilityGateService
             && $documentsComplete
             && $similarityPassed
             && $guidanceSufficient
-            && $formApproved
             && $examinersAssigned
             && $missing === [];
 

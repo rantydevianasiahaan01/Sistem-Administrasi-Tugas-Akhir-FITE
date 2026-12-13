@@ -72,7 +72,7 @@ describe('route & otorisasi halaman pengajuan seminar/sidang', function () {
             ->assertSee('Jadwal pelaksanaan')
             ->assertSee('Belum dijadwalkan')
             ->assertSee('Dokumen wajib Seminar Proposal')
-            ->assertSee('Formulir bimbingan TA-I')
+            ->assertDontSee('Formulir bimbingan TA-I')
             ->assertSee('Dosen penguji ditetapkan')
             ->assertSee('Berkas yang ikut diajukan');
 

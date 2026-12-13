@@ -391,7 +391,6 @@
                                 'documents_complete' => 'Dokumen wajib '.$selectedStage->name,
                                 'similarity_passed' => 'Similarity lolos batas',
                                 'guidance_sufficient' => 'Bimbingan valid cukup',
-                                'guidance_form' => 'Formulir bimbingan '.$selectedStage->phaseLabel,
                                 'examiners_assigned' => 'Dosen penguji ditetapkan',
                             ];
 
