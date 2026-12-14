@@ -72,6 +72,10 @@ Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_
 | [docs/FRONTEND.md](docs/FRONTEND.md) | Panduan frontend; turunannya DESIGN-SYSTEM.md, COMPONENTS.md, PAGES.md |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Struktur fitur, lapisan, aturan R1–R13, Livewire |
 | [docs/SCHEMA.md](docs/SCHEMA.md) | Database, konvensi, migrasi, indeks unik parsial |
+| [docs/ERD.md](docs/ERD.md), [docs/ERD-modul2.md](docs/ERD-modul2.md) | Diagram tabel Modul 1 dan Modul 2 (`ERD-modul2.dbml` untuk dbdiagram.io) |
+| [docs/BACKUP.md](docs/BACKUP.md) | Cadangan dan pemulihan database serta berkas |
+| [docs/PERFORMA-LOKAL.md](docs/PERFORMA-LOKAL.md) | Mempercepat aplikasi di laptop Windows |
+| [docs/PRD_Modul_2_M06-M12_v2.md](docs/PRD_Modul_2_M06-M12_v2.md) | Kebutuhan produk Modul 2 (Kelompok 5) |
 | [docs/adr/](docs/adr/) | Keputusan arsitektur |
 | [CHANGELOG-kontrak.md](CHANGELOG-kontrak.md) | Riwayat versi kontrak publik Modul 1 |
 | [docs/architect.md](docs/architect.md) | Rancangan arsitektur lengkap |

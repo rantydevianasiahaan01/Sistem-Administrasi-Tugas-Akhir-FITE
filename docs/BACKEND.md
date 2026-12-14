@@ -121,6 +121,24 @@ API mengembalikannya sebagai 409.
     Jangan menaruh data pribadi di URL atau log.
 12. **Modul 2 milik Kelompok 5.** Jangan mengubah `app/Modules/Modul2` atau `tests/Features/Modul2`.
 
+## Memo baca per request
+
+`App\Shared\Support\RequestMemo` (scoped, satu per request) menyimpan hasil baca yang sering diulang dalam satu
+halaman: hak akses kelompok (`GroupAccessGate`), periode dan prodi (`PeriodReader`), snapshot konfigurasi, dokumen
+wajib, lencana menu, usulan judul aktif. `SharedServiceProvider` mengosongkan seluruh memo setiap ada query tulis atau
+rollback, jadi data tidak pernah basi. Hasilnya (7 Des 2026): halaman daftar kelompok Koordinator turun dari 227 ke 24
+query, ruang kelompok tab LA dari 154 ke 30.
+
+Saat menambah pembaca baru:
+
+1. Baca yang diulang dalam satu halaman → `$memo->remember('namespace.kunci', fn () => …)`.
+2. Data per kelompok yang dipanggil di dalam loop daftar → `$memo->perGroup('namespace', $groupId, fn (array $ids) => peta id → nilai)`;
+   `GroupReader::groupIdsInProgram()` menandai kelompok yang tampil sehingga semuanya dimuat dalam satu putaran query.
+3. Jangan memo data yang ditulis lewat jalur selain koneksi database Laravel (mis. berkas di disk).
+
+Di produksi: `CACHE_LIMITER_STORE=file` (atau `redis`) agar throttle tidak menulis ke tabel `cache` setiap request;
+saat deploy jalankan `composer install --no-dev --optimize-autoloader`, `php artisan optimize`, dan aktifkan OPcache.
+
 ## Daftar fitur Modul 1
 
 Lapis menentukan arah ketergantungan: fitur lapis atas boleh memakai kontrak lapis bawah, tidak sebaliknya.
@@ -137,9 +155,9 @@ Lapis menentukan arah ketergantungan: fitur lapis atas boleh memakai kontrak lap
 | Grading | L1 | assessment_components, component_assessor_shares, grade_scales, result_classifications | 4 | Komponen penilaian, bobot, skala nilai |
 | Configuration | L2 | program_configurations, stages, stage_approval_steps, required_documents, form_templates | 19 | Profil konfigurasi per prodi/periode, tahapan, dokumen wajib, template form, snapshot per kelompok |
 | Registration | L2 | eligibility_requirements, ta_registrations, registration_requirement_items | 16 | Syarat kelayakan, pendaftaran, verifikasi Koordinator |
-| Grouping | L3 | ta_groups, group_members, group_lecturers, group_change_requests, examiner_drafts | 13 | Kelompok, pembimbing, penetapan penguji, pengajuan perubahan |
+| Grouping | L3 | ta_groups, group_members, group_lecturers, group_change_requests, examiner_drafts | 14 | Kelompok, pembimbing, penetapan penguji, pengajuan perubahan |
 | Titles | L4 | title_proposals, title_change_requests, topics | 9 | Usulan judul, topik dosen, perubahan judul |
-| Guidance | L4 | guidance_schedules, minutes_of_meetings, mom_attendances, action_items, guidance_forms | — | Jadwal bimbingan, MoM, tindak lanjut, formulir bimbingan |
+| Guidance | L4 | guidance_schedules, minutes_of_meetings, mom_attendances, action_items, guidance_forms | — | Jadwal bimbingan, MoM, tindak lanjut, progres bimbingan valid. Formulir bimbingan sudah dihapus (13 Des 2026); tabel `guidance_forms` masih ada di skema tetapi tidak dipakai |
 | WeeklyReports | L4 | weekly_activity_reports, la_feedbacks | — | Laporan Kegiatan mingguan, feedback terenkripsi, pengingat |
 | Documents | L4 | document_submissions, document_reviews, similarity_checks | 8 | Unggah dokumen per tahap, review, Turnitin/GenAI |
 | Readiness | L5 | — | — | Status siap maju untuk Modul 2 |

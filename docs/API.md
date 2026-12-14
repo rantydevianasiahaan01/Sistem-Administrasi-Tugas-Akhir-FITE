@@ -11,9 +11,9 @@ daftar di bawah adalah yang **sudah terdaftar di kode**. Bila berbeda, yang berl
 |---|---|
 | Alamat dasar | `http://127.0.0.1:8000/api/v1` (lokal) |
 | Format | JSON; kirim header `Accept: application/json` |
-| Jumlah route | 128 (Modul 1), nama route `api.v1.m1.*` |
-| Cakupan rancangan v3.1 | 127 dari 179 endpoint Modul 1. Belum ada: bimbingan (jadwal, MoM, formulir), Laporan Kegiatan (LA), pemantauan, kesiapan maju; semuanya sudah bisa dipakai lewat web |
-| Batas laju | API 60 permintaan/menit per pengguna; unggah berkas 20/menit; login dan ganti kata sandi 5/menit |
+| Jumlah route | 129 (Modul 1), nama route `api.v1.m1.*` |
+| Cakupan rancangan v3.1 | Sekitar 128 dari 179 endpoint Modul 1. Belum ada: bimbingan (jadwal, MoM), Laporan Kegiatan (LA), pemantauan, kesiapan maju; semuanya sudah bisa dipakai lewat web |
+| Batas laju | API 60 permintaan/menit per pengguna; unggah berkas 20/menit; impor pengguna dan impor timeline 3/menit; login dan ganti kata sandi 5/menit |
 
 ## Autentikasi
 
@@ -224,7 +224,7 @@ Path relatif terhadap `/api/v1`.
 | POST | `/registrations/{registration}/submit` | `api.v1.m1.registrations.submit` |
 | POST | `/registrations/{registration}/verify` | `api.v1.m1.registrations.verify` |
 
-### Grouping — kelompok, pembimbing, penguji (13)
+### Grouping — kelompok, pembimbing, penguji (14)
 
 | Metode | Path | Nama route |
 | --- | --- | --- |
@@ -234,6 +234,7 @@ Path relatif terhadap `/api/v1`.
 | GET | `/groups/next-name` | `api.v1.m1.groups.next-name` |
 | GET | `/groups/{group}` | `api.v1.m1.groups.show` |
 | PUT | `/groups/{group}` | `api.v1.m1.groups.update` |
+| POST | `/groups/{group}/publish` | `api.v1.m1.groups.publish` (draf kelompok dipublikasikan ke anggota) |
 | DELETE | `/groups/{group}` | `api.v1.m1.groups.destroy` |
 | PUT | `/groups/{group}/supervisors` | `api.v1.m1.groups.supervisors.assign` |
 | POST | `/groups/{group}/supervisors/publish` | `api.v1.m1.groups.supervisors.publish` |
