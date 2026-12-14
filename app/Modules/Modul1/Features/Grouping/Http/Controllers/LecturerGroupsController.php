@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Grouping\Http\Controllers;
 
+use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Models\AccountType;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Grouping\Services\LecturerGroupsService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Anak bimbingan (FR-M03-12) dan Anak penguji (FR-M03-13, Should; baca saja) untuk akun Dosen
@@ -43,13 +48,39 @@ final class LecturerGroupsController
     public function supervisedPage(Request $request): View
     {
         $user = $this->lecturer($request);
+        $groups = $this->groups->forLecturer($user->id, LecturerGroupsService::SUPERVISOR_ROLES);
 
         return view('modul1-grouping::pages.lecturer-groups', [
             'title' => 'Anak Bimbingan',
-            'description' => 'Kelompok TA yang Anda bimbing setelah pemetaan pembimbing dipublikasikan.',
+            'description' => 'Kelompok TA yang Anda bimbing.',
             'empty' => 'Belum ada kelompok bimbingan yang dipublikasikan.',
-            'groups' => $this->groups->forLecturer($user->id, LecturerGroupsService::SUPERVISOR_ROLES),
+            'groups' => $groups,
+            'tindakan' => $this->tindakan($user, array_map(fn ($g) => (int) $g['id'], $groups)),
         ]);
+    }
+
+    /**
+     * 13 Des 2026: per kelompok, yang menunggu tindakan pembimbing (dokumen menunggu review, MoM dan LA menunggu
+     * persetujuan), sama dengan lencana menu Kelompok Bimbingan.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int>
+     */
+    private function tindakan(User $user, array $ids): array
+    {
+        $gate = app(GroupAccessGate::class);
+        $out = [];
+        foreach ($ids as $id) {
+            $group = $gate->summary($id);
+            if (! $group->supervisorsPublished) {
+                continue;
+            }
+            $actor = RoomActor::of($gate, $group, $user);
+            $out[$id] = app(GuidanceProgressReader::class)->pendingFor($actor) + app(WeeklyReportReader::class)->pendingFor($actor)
+                + DB::table('document_submissions')->where('ta_group_id', $id)->where('status', 'pending_review')->count();
+        }
+
+        return $out;
     }
 
     /** /anak-penguji (baca saja). */

@@ -42,7 +42,7 @@ final class SendLaReminders extends Command
                 continue;
             }
             $notifications->notifyGroup($g->id, [GroupRole::Member], new NotificationData(
-                type: 'la_reminder', title: "Pengingat LA minggu ke-$week", body: 'Tenggat '.TanggalWib::singkat($deadline).'. Unggah Form LA terisi.',
+                type: 'la_reminder', title: 'Pengingat '.$reports->label($g, $week), body: 'Tenggat '.TanggalWib::singkat($deadline).'. Unggah Form LA terisi.',
                 routeName: 'm1.groups.weekly-reports', routeParams: ['group' => $g->id], groupId: $g->id, dedupeKey: "la-reminder:{$g->id}:$week",
             ));
             $sent++;

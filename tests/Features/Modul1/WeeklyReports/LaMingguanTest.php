@@ -13,8 +13,10 @@ use App\Models\User;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
+use App\Modules\Modul1\Features\Configuration\Services\ProfileService;
 use App\Modules\Modul1\Features\Monitoring\Livewire\GroupMonitoring;
 use App\Modules\Modul1\Features\Monitoring\Services\InactivityService;
+use App\Modules\Modul1\Features\WeeklyReports\Livewire\LaValidationQueue;
 use App\Modules\Modul1\Features\WeeklyReports\Livewire\WeeklyReportRoom;
 use App\Modules\Modul1\Features\WeeklyReports\Models\WeeklyReport;
 use App\Modules\Modul1\Features\WeeklyReports\Services\WeeklyReportFileAccess;
@@ -103,7 +105,7 @@ it('hanya Pembimbing Utama menyetujui / mengembalikan; dikembalikan dapat diungg
     $svc = app(WeeklyReportService::class);
     $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
 
-    expect(fn () => $svc->approve(laActor($this, $this->p2), $la))->toThrow(RuleViolationException::class);
+    expect(fn () => $svc->approve(laActor($this, $this->p2), $la, laPdf('TTD.pdf')))->toThrow(RuleViolationException::class);
     expect(fn () => $svc->return(laActor($this, $this->p1), $la, ' '))->toThrow(ValidationException::class);
     $svc->return(laActor($this, $this->p1), $la, 'Lengkapi bagian kendala.');
     expect($la->fresh()->status)->toBe('returned');
@@ -111,25 +113,34 @@ it('hanya Pembimbing Utama menyetujui / mengembalikan; dikembalikan dapat diungg
     $baru = $svc->submit(laActor($this, $this->mhs2), 3, laPdf('LA2.pdf'));
     expect($baru->id)->toBe($la->id)->and($baru->status)->toBe('pending')->and($baru->return_note)->toBeNull();
 
-    $svc->approve(laActor($this, $this->p1), $baru);
-    expect($baru->fresh()->status)->toBe('pending_coordinator')->and($baru->fresh()->approved_by)->toBe($this->p1->id);
-    expect(fn () => $svc->approve(laActor($this, $this->p1), $baru->fresh()))->toThrow(RuleViolationException::class);
+    // Pembimbing 1 wajib mengunggah LA bertanda tangan (bagan alur 12 Des 2026).
+    expect(fn () => $svc->approve(laActor($this, $this->p1), $baru, null))->toThrow(ValidationException::class);
+    expect($baru->fresh()->status)->toBe('pending');
+    $svc->approve(laActor($this, $this->p1), $baru, laPdf('LA-TTD.pdf'));
+    expect($baru->fresh()->status)->toBe('pending_coordinator')->and($baru->fresh()->approved_by)->toBe($this->p1->id)
+        ->and($baru->fresh()->signed_file_id)->not->toBeNull()->not->toBe($baru->fresh()->file_id);
+    expect(fn () => $svc->approve(laActor($this, $this->p1), $baru->fresh(), laPdf('TTD.pdf')))->toThrow(RuleViolationException::class);
 
     // Validasi berjenjang (prototipe v6): Koordinator memvalidasi atau mengembalikan; pembimbing tidak.
-    expect(fn () => $svc->validate(laActor($this, $this->p1), $baru->fresh()))->toThrow(RuleViolationException::class)
+    expect(fn () => $svc->validate(laActor($this, $this->p1), $baru->fresh(), 'evaluation', 'Baik.'))->toThrow(RuleViolationException::class)
         ->and($svc->pendingFor(laActor($this, $this->koor)))->toBe(1);
     $svc->returnByCoordinator(laActor($this, $this->koor), $baru->fresh(), 'Periode salah.');
     expect($baru->fresh()->status)->toBe('returned')->and($baru->fresh()->returned_by_coordinator)->toBeTrue();
     $ketiga = $svc->submit(laActor($this, $this->mhs1), 3, laPdf('LA3.pdf'));
-    $svc->approve(laActor($this, $this->p1), $ketiga);
-    $svc->validate(laActor($this, $this->koor), $ketiga->fresh());
-    expect($ketiga->fresh()->status)->toBe('approved')->and($ketiga->fresh()->validated_by)->toBe($this->koor->id);
+    expect($ketiga->signed_file_id)->toBeNull(); // unggah ulang menghapus tanda tangan lama
+    $svc->approve(laActor($this, $this->p1), $ketiga, laPdf('LA3-TTD.pdf'));
+    // Validasi wajib disertai feedback (bagan alur 12 Des 2026).
+    expect(fn () => $svc->validate(laActor($this, $this->koor), $ketiga->fresh(), '', ''))->toThrow(ValidationException::class);
+    expect($ketiga->fresh()->status)->toBe('pending_coordinator');
+    $svc->validate(laActor($this, $this->koor), $ketiga->fresh(), 'evaluation', 'Capaian minggu ini sudah jelas.');
+    expect($ketiga->fresh()->status)->toBe('approved')->and($ketiga->fresh()->validated_by)->toBe($this->koor->id)
+        ->and($ketiga->fresh()->feedbacks()->sole()->content)->toBe('Capaian minggu ini sudah jelas.');
 });
 
 it('Koordinator membatalkan LA (alasan wajib) lalu kelompok unggah ulang (M04-14)', function () {
     $svc = app(WeeklyReportService::class);
     $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
-    $svc->approve(laActor($this, $this->p1), $la);
+    $svc->approve(laActor($this, $this->p1), $la, laPdf('TTD.pdf'));
 
     expect(fn () => $svc->cancel(laActor($this, $this->p1), $la->fresh(), 'x'))->toThrow(RuleViolationException::class);
     expect(fn () => $svc->cancel(laActor($this, $this->koor), $la->fresh(), ''))->toThrow(ValidationException::class);
@@ -163,11 +174,18 @@ it('akses berkas LA: anggota, pembimbing, Koordinator; mahasiswa lain dan dosen 
         ->and($acc->resolve($la->file_id, $this->koor->id, FileAction::View))->toBeTrue()
         ->and($acc->resolve($la->file_id, $this->mhsLain->id, FileAction::View))->toBeFalse()
         ->and($acc->resolve($la->file_id, $this->luar->id, FileAction::View))->toBeFalse();
+
+    app(WeeklyReportService::class)->approve(laActor($this, $this->p1), $la, laPdf('TTD.pdf'));
+    $ttd = (int) $la->fresh()->signed_file_id;
+    expect($acc->resolve($ttd, $this->mhs1->id, FileAction::View))->toBeTrue()
+        ->and($acc->resolve($ttd, $this->koor->id, FileAction::View))->toBeTrue()
+        ->and($acc->resolve($ttd, $this->mhsLain->id, FileAction::View))->toBeFalse();
 });
 
 it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail mengarah ke minggu', function () {
     $this->actingAs($this->mhs1)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))
-        ->assertOk()->assertSee('LA minggu ke-3')->assertSee('Tenggat setiap Jumat, 23.59 WIB');
+        ->assertOk()->assertSee('LA ke-3')->assertSee('Minggu ke-3 periode')->assertDontSee('Mulai minggu ke-')
+        ->assertSee('Tenggat setiap Jumat, 23.59 WIB');
     $this->actingAs($this->mhsLain)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
     $this->actingAs($this->luar)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))->assertForbidden();
 
@@ -180,12 +198,17 @@ it('halaman LA: anggota melihat & unggah lewat Livewire; luar 403; tautan detail
         ->assertRedirect(route('m1.groups.weekly-reports', ['group' => $this->group, 'w' => 3]));
     $this->actingAs($this->p1);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Setujui')
-        ->call('buka', $la->id, 'setujui-la')->call('setujui')->assertHasNoErrors()->assertSee('Menunggu validasi Koordinator TA.');
+        ->call('buka', $la->id, 'setujui-la')->assertSee('Unggah LA bertanda tangan.')
+        ->call('setujui')->assertHasErrors('berkasTtd')
+        ->set('berkasTtd', laPdf('TTD.pdf'))->call('setujui')->assertHasNoErrors()->assertSee('Menunggu Validasi Koordinator')
+        ->assertSee('LA bertanda tangan');
     expect($la->fresh()->status)->toBe('pending_coordinator');
 
     $this->actingAs($this->koor);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])->assertSee('Validasi')
-        ->call('buka', $la->id, 'validasi-la')->call('validasi')->assertHasNoErrors()->assertSee('Tervalidasi');
+        ->call('buka', $la->id, 'validasi-la')->call('validasi')->assertHasErrors(['fbTipe', 'fbIsi'])
+        ->set('fbTipe', 'direction')->set('fbIsi', 'Lanjutkan pengujian sensor.')->call('validasi')->assertHasNoErrors()
+        ->assertSee('Tervalidasi')->assertSee('Lanjutkan pengujian sensor.');
     expect($la->fresh()->status)->toBe('approved');
 });
 
@@ -229,12 +252,16 @@ it('kelompok yang baru dibimbing di tengah periode: LA mulai minggu publikasi, m
 
     $this->actingAs($this->mhs1);
     Livewire::test(WeeklyReportRoom::class, ['groupId' => $this->group])
-        ->assertSee('LA minggu ke-3')->assertDontSee('LA minggu ke-2')->assertDontSee('LA minggu ke-1');
+        ->assertSee('Mulai minggu ke-3 periode')->assertSeeInOrder(['LA ke-1', 'Minggu ke-3 periode'])
+        ->assertDontSee('LA ke-2')->assertDontSee('Minggu ke-2 periode')->assertDontSee('Minggu ke-1 periode');
+    // Notifikasi memakai urutan LA kelompok, dengan minggu periode sebagai keterangan.
+    $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+    expect(DB::table('notifications')->where('notifiable_id', $this->p1->id)->where('data', 'like', '%LA ke-1 (minggu ke-3 periode) TAIF-3 menunggu persetujuan%')->exists())->toBeTrue();
 });
 
 it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {
     $this->actingAs($this->koor)->get(route('m1.monitoring.index'))->assertOk()->assertSee('Pemantauan Kelompok')->assertSee('TAIF-3')->assertSee('Tidak aktif');
-    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()->assertSee('LA mingguan');
+    $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertDontSee('LA mingguan');
     $this->actingAs($this->p1)->get(route('m1.monitoring.index'))->assertForbidden();
     $this->actingAs($this->mhs1)->get(route('m1.validasi-mom.index'))->assertForbidden();
 
@@ -258,6 +285,40 @@ it('Pemantauan tanpa kotak "Aturan aktif"; kartu ringkasan menyaring status; ten
 it('Beranda Koordinator formal dan sederhana: ringkasan, tabel tindakan, tabel Seminar & Sidang (revisi 9 Des 2026)', function () {
     $this->actingAs($this->koor)->get('/dashboard')->assertOk()
         ->assertSee('Beranda · Koordinator TA')->assertSee('Tugas menunggu')->assertSee('Mahasiswa Layak')->assertSee('Perlu perhatian')
-        ->assertSee('Perlu tindakan Anda')->assertSee('Validasi MoM &amp; LA MoM', false)->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
+        ->assertSee('Perlu tindakan Anda')->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertSee('Seminar &amp; Sidang · perlu tindakan', false)
         ->assertDontSee('Kesehatan bimbingan')->assertDontSee('Tidak ada antrean');
+});
+
+it('Validasi LA Mingguan: menu Bimbingan Koordinator, lencana merah, validasi dari antrean (12 Des 2026)', function () {
+    $svc = app(WeeklyReportService::class);
+    $la = $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
+    $svc->approve(laActor($this, $this->p1), $la, laPdf('TTD.pdf'));
+
+    $this->actingAs($this->koor)->get(route('m1.validasi-la.index'))->assertOk()
+        ->assertSee('Validasi LA Mingguan')->assertSee('LA bertanda tangan Pembimbing 1 yang perlu divalidasi.')->assertSee('LA ke-3')->assertSee('Minggu ke-3 periode')
+        ->assertDontSee('Alur: mahasiswa mengunggah LA')->assertSeeInOrder(['Menunggu validasi', 'Kelompok', 'LA', 'Pembimbing 1', 'Aksi', 'Pratinjau', 'Riwayat validasi', 'Belum ada riwayat validasi.'])
+        ->assertSee('href="'.route('m1.validasi-la.index').'"', false);
+    expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-la.index' => 1]);
+    $this->actingAs($this->p1)->get(route('m1.validasi-la.index'))->assertForbidden();
+    $this->actingAs($this->mhs1)->get(route('m1.validasi-la.index'))->assertForbidden();
+
+    $this->actingAs($this->koor);
+    Livewire::test(LaValidationQueue::class)->assertSee('Pratinjau')
+        ->call('buka', $la->id, 'q-validasi-la')->call('validasi')->assertHasErrors(['fbTipe', 'fbIsi'])
+        ->set('fbTipe', 'evaluation')->set('fbIsi', 'LA lengkap.')->call('validasi')->assertHasNoErrors()
+        ->assertSee('LA ke-3 (minggu ke-3 periode) TAIF-3 divalidasi dan feedback terkirim.')->assertSee('Tervalidasi')->assertSee('Terkirim');
+    expect($la->fresh()->status)->toBe('approved');
+    expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-la.index' => 0]);
+});
+
+it('tenggat LA dari Konfigurasi Prodi berlaku langsung untuk kelompok yang sudah terbentuk (12 Des 2026)', function () {
+    $profiles = app(ProfileService::class);
+    $params = $profiles->find($this->if, $this->period)->parameters;
+    $params['la_deadline'] = ['day' => 'wed', 'time' => '12:00'];
+    $profiles->save($this->if, $this->period, $params);
+
+    $this->actingAs($this->mhs1)->get(route('m1.groups.weekly-reports', ['group' => $this->group]))
+        ->assertOk()->assertSee('Tenggat setiap Rabu, 12.00 WIB');
+    // Kamis minggu ke-3 sudah lewat tenggat Rabu 12.00 → Terlambat.
+    expect(app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf())->is_late)->toBeTrue();
 });

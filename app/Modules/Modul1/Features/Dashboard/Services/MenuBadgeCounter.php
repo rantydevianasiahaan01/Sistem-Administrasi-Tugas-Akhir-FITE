@@ -7,9 +7,13 @@ namespace App\Modules\Modul1\Features\Dashboard\Services;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\MasterData\PeriodReader;
 use App\Models\User;
+use App\Modules\Modul1\Contracts\Documents\CoordinatorDocumentQueue;
 use App\Modules\Modul1\Contracts\Grouping\GroupReader;
+use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
 use App\Modules\Modul1\Contracts\Registration\RegistrationQueueReader;
 use App\Modules\Modul1\Contracts\Titles\TitleProposalReader;
+use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
+use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul2\Features\Graduation\Services\ArtifactWorkspace;
 use App\Modules\Modul2\Features\Graduation\Services\BaafArtifactVerification;
 use App\Modules\Modul2\Features\Graduation\Services\GraduationOverview;
@@ -25,6 +29,7 @@ use App\Shared\Navigation\MenuBadgeSource;
 use App\Shared\Support\DataVersion;
 use App\Shared\Support\RequestMemo;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -34,6 +39,9 @@ use Throwable;
  * - koordinator.pendaftaran : pendaftaran Menunggu Verifikasi periode aktif
  * - koordinator.topik       : topik usulan dosen prodi yang menunggu verifikasi Koordinator TA
  * - koordinator.pembimbing  : usulan dipilih dosen (perlu validasi) + kelompok siap publikasi pembimbing
+ * - koordinator.validasi_mom : MoM yang disetujui Pembimbing Utama dan menunggu validasi Koordinator TA
+ * - koordinator.validasi_la : LA yang disetujui Pembimbing 1 dan menunggu validasi Koordinator TA
+ * - koordinator.validasi_dokumen : hasil Turnitin & GenAI dan dokumen asesmen yang menunggu Koordinator TA
  * - koordinator.penjadwalan : pengajuan seminar/sidang prodi yang menunggu jadwal Koordinator (Modul 2 M07,
  *                             CoordinatorScheduleService::pendingCount)
  * - baaf.ruang_zoom         : jadwal dari Koordinator yang menunggu ruang & tautan Zoom BAAF, seluruh prodi
@@ -80,6 +88,32 @@ final class MenuBadgeCounter implements MenuBadgeSource
         });
     }
 
+    /**
+     * Menu Kelompok Bimbingan (13 Des 2026): yang menunggu tindakan dosen di kelompok bimbingannya, yaitu dokumen
+     * menunggu review pembimbing, serta MoM dan LA mingguan menunggu persetujuan (sama dengan lencana tab ruang kelompok).
+     */
+    private function kelompokBimbingan(User $user): int
+    {
+        if ($user->study_program_id === null) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($this->groups->groupIdsInProgram((int) $user->study_program_id) as $id) {
+            if (! $this->gate->isPrimarySupervisor($id, $user->id) && ! $this->gate->isSecondarySupervisor($id, $user->id)) {
+                continue;
+            }
+            $group = $this->gate->summary($id);
+            if (! $group->supervisorsPublished) {
+                continue;
+            }
+            $actor = RoomActor::of($this->gate, $group, $user);
+            $n += app(GuidanceProgressReader::class)->pendingFor($actor) + app(WeeklyReportReader::class)->pendingFor($actor)
+                + DB::table('document_submissions')->where('ta_group_id', $id)->where('status', 'pending_review')->count();
+        }
+
+        return $n;
+    }
+
     /** @return array<string, int> */
     private function compute(User $user, string $role): array
     {
@@ -89,7 +123,7 @@ final class MenuBadgeCounter implements MenuBadgeSource
                 + ['approval' => $this->approval($user), 'penjadwalan' => $this->penjadwalan($user)],
                 'dosen' => ($user->study_program_id === null ? [] : [
                     'usulan' => $this->titles->countPendingForLecturer($this->groups->groupIdsInProgram($user->study_program_id), $user->id),
-                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user)],
+                ]) + ['persetujuan' => $this->persetujuan($user), 'revisi_dosen' => $this->revisiDosen($user), 'bimbingan' => $this->kelompokBimbingan($user)],
                 'mahasiswa' => $this->student($user),
                 'baaf' => ['ruang_zoom' => $this->ruangZoom($user)] + $this->kelulusanBaaf(),
                 default => [],
@@ -112,7 +146,58 @@ final class MenuBadgeCounter implements MenuBadgeSource
         return [
             'pendaftaran' => $this->registrations->pendingCount($period->id),
             'pembimbing' => $this->titles->countByStatus($ids, 'selected') + $ready,
+            'validasi_mom' => $this->validasiMom($ids),
+            'validasi_la' => $this->validasiLa($ids),
+            'validasi_dokumen' => $this->validasiDokumen($ids),
         ];
+    }
+
+    /**
+     * MoM yang menunggu validasi Koordinator TA, hanya kelompok yang pembimbingnya sudah dipublikasikan
+     * (sama dengan antrean halaman Validasi MoM).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiMom(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return (int) array_sum(array_column(app(GuidanceProgressReader::class)->coordinatorQueue($ids), 'moms_waiting'));
+    }
+
+    /**
+     * LA yang menunggu validasi Koordinator TA (sama dengan antrean halaman Validasi LA Mingguan).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiLa(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === [] || ! app()->bound(WeeklyReportReader::class)) {
+            return 0;
+        }
+
+        return (int) array_sum(array_column(app(WeeklyReportReader::class)->coordinatorQueue($ids), 'waiting'));
+    }
+
+    /**
+     * Hasil Turnitin & GenAI dan dokumen asesmen bertanda "divalidasi Koordinator TA" yang menunggu
+     * (jumlah tab halaman Validasi Dokumen).
+     *
+     * @param  list<int>  $ids
+     */
+    private function validasiDokumen(array $ids): int
+    {
+        $ids = array_values(array_filter($ids, fn ($id) => $this->gate->summary($id)->supervisorsPublished));
+        if ($ids === []) {
+            return 0;
+        }
+
+        return app(CoordinatorDocumentQueue::class)->similarityWaitingCount($ids)
+            + (int) array_sum(app(CoordinatorDocumentQueue::class)->waitingCounts($ids));
     }
 
     /** @return array<string, int> */

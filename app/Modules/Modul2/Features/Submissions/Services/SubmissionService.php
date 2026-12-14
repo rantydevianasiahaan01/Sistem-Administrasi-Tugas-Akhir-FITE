@@ -1051,7 +1051,6 @@ final class SubmissionService
                 new SupervisorReviewFileRow('slide_presentasi', 'Slide Presentasi (EN)', "TA2_Slide_Presentasi_{$code}.pdf", '1 KB'),
                 new SupervisorReviewFileRow('turnitin', 'Hasil Turnitin (similarity)', "Turnitin_Laporan_TA_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('turnitin', $group->id, 3)),
                 new SupervisorReviewFileRow('genai', 'Hasil deteksi GenAI', "GenAI_Laporan_TA_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('genai', $group->id, 3)),
-                new SupervisorReviewFileRow('formulir_bimbingan', "Formulir bimbingan {$formPhase}", "Formulir_Bimbingan_{$code}_{$formCode}.pdf", '1 KB'),
             ];
         }
 
@@ -1062,7 +1061,6 @@ final class SubmissionService
             new SupervisorReviewFileRow('slide_presentasi', 'Slide Presentasi (EN)', "Sempro_Slide_Presentasi_{$code}.pdf", '1 KB'),
             new SupervisorReviewFileRow('turnitin', 'Hasil Turnitin (similarity)', "Turnitin_Proposal_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('turnitin', $group->id, 1)),
             new SupervisorReviewFileRow('genai', 'Hasil deteksi GenAI', "GenAI_Proposal_{$code}_v3.pdf", '1 KB', SampleData::proofFileId('genai', $group->id, 1)),
-            new SupervisorReviewFileRow('formulir_bimbingan', "Formulir bimbingan {$formPhase}", "Formulir_Bimbingan_{$code}_{$formCode}.pdf", '1 KB'),
         ];
     }
 

@@ -1,11 +1,16 @@
 <div class="space-y-6">
-    <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="inline-flex items-center gap-1 text-sm font-medium text-fite-primary hover:underline">
-        <flux:icon.arrow-left variant="micro" class="size-4" /> Kembali ke dokumen
-    </a>
-
+    {{-- 13 Des 2026: jejak navigasi "Dokumen › <nama>" (sebelumnya "Kembali ke dokumen", ambigu karena tab Dokumen sedang aktif). --}}
     <div>
-        <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $d['name'] }}</h2>
-        <p class="mt-1 text-[13px] text-fite-text-secondary">{{ ($d['student'] ? $d['student']['name'].' · ' : '').$d['status_label'] }}</p>
+        <nav class="flex items-center gap-1.5 text-[13px]" aria-label="Jejak navigasi">
+            <a href="{{ route('m1.groups.documents', $groupId) }}" wire:navigate class="font-medium text-fite-primary hover:underline">Daftar dokumen</a>
+            <flux:icon.chevron-right variant="micro" class="size-4 text-fite-text-secondary" aria-hidden="true" />
+            <span class="text-fite-text-secondary" aria-current="page">{{ $d['name'] }}</span>
+        </nav>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+            <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">{{ $d['name'] }}</h2>
+            <x-ui.badge-status status="x" dot :tone="['approved' => 'success', 'revision_needed' => 'danger', 'pending_review' => 'warning', 'pending_coordinator' => 'warning'][$d['status']] ?? 'neutral'">{{ $d['status_label'] }}</x-ui.badge-status>
+        </div>
+        @if ($d['student'])<p class="mt-1 text-[13px] text-fite-text-secondary">{{ $d['student']['name'] }}</p>@endif
     </div>
 
     @if ($notice)
@@ -30,15 +35,43 @@
     </section>
 
     @if ($canReview)
-        <section class="space-y-4 rounded-xl border border-fite-border bg-white p-5">
-            <h2 class="text-base font-semibold text-fite-text">Review pembimbing</h2>
-            <flux:radio.group wire:model.live="decision">
-                <flux:radio value="approved" label="Setujui" />
-                <flux:radio value="revision_needed" label="Perlu revisi" />
-            </flux:radio.group>
-            <flux:textarea wire:model="comment" :label="$decision === 'revision_needed' ? 'Komentar (wajib)' : 'Komentar (opsional)'" rows="3" />
-            @error('comment') <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
-            <x-ui.button wire:loading.attr="disabled" wire:target="review" wire:click="review">Simpan review</x-ui.button>
+        {{-- 13 Des 2026: keputusan berupa dua kartu berikon; catatan dan tombol menyesuaikan keputusan. --}}
+        @php($revisi = $decision === 'revision_needed')
+        <section class="overflow-hidden rounded-xl border border-fite-border bg-white" aria-labelledby="judul-review">
+            <div class="border-b border-fite-divider px-5 py-4">
+                <h2 id="judul-review" class="text-base font-semibold text-fite-heading">Keputusan pembimbing</h2>
+                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Periksa berkas di atas, lalu pilih keputusan.</p>
+            </div>
+            <div class="space-y-4 p-5">
+                <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Keputusan review">
+                    @foreach ([
+                        'approved' => ['check-circle', 'Setujui', 'Dokumen sesuai dan dilanjutkan ke tahap berikutnya.', 'border-[#16A34A] bg-[#F0FDF4] ring-1 ring-[#16A34A]', 'text-[#16A34A]'],
+                        'revision_needed' => ['arrow-uturn-left', 'Perlu revisi', 'Dikembalikan ke kelompok dengan catatan perbaikan.', 'border-[#D97706] bg-[#FFFBEB] ring-1 ring-[#D97706]', 'text-[#D97706]'],
+                    ] as $nilai => [$ikon, $judul, $ket, $aktif, $warnaIkon])
+                        <label wire:key="keputusan-{{ $nilai }}" @class(['flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition', $aktif => $decision === $nilai, 'border-fite-border hover:border-fite-primary/40 hover:bg-fite-subtle' => $decision !== $nilai])>
+                            <input type="radio" wire:model.live="decision" value="{{ $nilai }}" class="sr-only">
+                            <span @class(['flex size-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm', $warnaIkon => $decision === $nilai, 'text-fite-text-secondary' => $decision !== $nilai])>
+                                <flux:icon :icon="$ikon" variant="mini" class="size-5" />
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block text-sm font-semibold text-fite-text">{{ $judul }}</span>
+                                <span class="mt-0.5 block text-[13px] text-fite-text-secondary">{{ $ket }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                <div>
+                    <flux:textarea wire:model="comment" :label="$revisi ? 'Catatan perbaikan (wajib)' : 'Catatan untuk kelompok (opsional)'" rows="3"
+                        :placeholder="$revisi ? 'Contoh: Lengkapi Bab 3 dengan rancangan pengujian.' : 'Contoh: Sudah baik, lanjutkan ke tahap berikutnya.'" />
+                    @error('comment') <p class="mt-1 text-sm text-fite-danger">{{ $message }}</p> @enderror
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 border-t border-fite-divider pt-4">
+                    <p class="text-xs text-fite-text-secondary">Keputusan dan catatan terlihat oleh kelompok.</p>
+                    <x-ui.button :variant="$revisi ? 'secondary' : 'success'" :icon="$revisi ? 'arrow-uturn-left' : 'check'" wire:loading.attr="disabled" wire:target="review" wire:click="review">
+                        {{ $revisi ? 'Kembalikan untuk revisi' : 'Setujui dokumen' }}
+                    </x-ui.button>
+                </div>
+            </div>
         </section>
     @endif
 

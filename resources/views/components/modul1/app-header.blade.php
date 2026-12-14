@@ -24,12 +24,13 @@
         {{-- Saat sidebar diciutkan (desktop), area judul ikut menyempit ke lebar rail 72 px: hanya logo Del yang tampil
              dan tombol menu bergeser ke tepi rail (masukan 7 Des 2026 no. 2). --}}
         <a href="{{ route('m1.dashboard') }}" wire:navigate
-            class="flex min-w-0 items-center gap-3 overflow-hidden transition-[width] duration-200 lg:w-[227px] lg:shrink-0"
+            class="flex shrink-0 items-center gap-2.5 overflow-hidden transition-[width] duration-200 lg:w-[227px]"
             :class="ciut && 'lg:w-[40px]! lg:gap-0'">
+            {{-- 12 Des 2026: judul dua baris rapi (sebelumnya terpotong menjadi tiga baris); logo Del tetap apa adanya. --}}
             <x-modul1.logo class="h-9 shrink-0 lg:h-11" />
-            <span class="truncate text-sm font-semibold leading-tight transition-opacity duration-150 lg:whitespace-normal lg:text-[17px] lg:leading-[21px]"
-                :class="ciut && 'lg:w-0 lg:opacity-0'">
-                Sistem Administrasi<br class="hidden lg:block"> TA FITE
+            <span class="leading-tight transition-opacity duration-150" :class="ciut && 'lg:w-0 lg:opacity-0'">
+                <span class="block whitespace-nowrap text-[14px] font-semibold tracking-[-0.01em]">Sistem Administrasi TA</span>
+                <span class="mt-0.5 block whitespace-nowrap text-[11px] font-medium text-white/75">FITE · Institut Teknologi Del</span>
             </span>
         </a>
 
@@ -107,44 +108,56 @@
                 <flux:icon.chevron-down variant="outline" class="hidden size-5 shrink-0 lg:block" />
             </button>
 
-            <flux:menu class="w-60">
-                <div class="px-3 py-1 text-xs text-fite-text-secondary">Akun pengguna</div>
+            {{-- 12 Des 2026: menu akun ditata ulang: kepala berisi avatar + nama + identitas, pilihan tampilan berjajar,
+                 warna bilah atas berupa lingkaran bertanda centang, Logout berwarna merah. --}}
+            <flux:menu class="w-72">
+                <div class="flex items-center gap-3 px-3 pb-3 pt-2">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#E6F0FB] text-sm font-semibold text-fite-primary" aria-hidden="true">{{ $initials }}</span>
+                    <span class="min-w-0">
+                        <span class="block truncate text-sm font-semibold text-fite-text">{{ $user->name }}</span>
+                        <span class="block truncate text-xs text-fite-text-secondary">{{ $identitas }}</span>
+                    </span>
+                </div>
                 <flux:menu.item icon="user" :href="$profilUrl" wire:navigate>Profil Saya</flux:menu.item>
                 <flux:menu.separator />
-                <div class="px-3 pt-1 pb-2" x-data="{ t: window.FiteTema?.get() ?? 'light' }" x-on:fite-tema.window="t = $event.detail">
-                    <p class="mb-2 text-xs text-fite-text-secondary">Tampilan</p>
-                    <div class="grid grid-cols-2 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
-                        @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap']] as $nilai => [$ikon, $label])
-                            {{-- Bukan <button>: Flux menjadikan setiap tombol di dalam menu "menuitem" yang menutup menu saat diklik. --}}
-                            <div role="radio" tabindex="0" x-on:click.stop="window.FiteTema.set('{{ $nilai }}')"
-                                x-on:keydown.enter.prevent.stop="window.FiteTema.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteTema.set('{{ $nilai }}')"
-                                :aria-checked="t === '{{ $nilai }}'"
-                                :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"
-                                class="flex cursor-pointer select-none flex-col items-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-fite-primary">
-                                <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
-                            </div>
-                        @endforeach
+                <div class="space-y-3 px-3 pb-3 pt-2">
+                    <div x-data="{ t: window.FiteTema?.get() ?? 'light' }" x-on:fite-tema.window="t = $event.detail">
+                        <p class="mb-1.5 text-xs font-medium text-fite-text-secondary">Tampilan</p>
+                        <div class="grid grid-cols-2 gap-1 rounded-lg bg-fite-subtle p-1" role="radiogroup" aria-label="Tampilan">
+                            @foreach (['light' => ['sun', 'Terang'], 'dark' => ['moon', 'Gelap']] as $nilai => [$ikon, $label])
+                                {{-- Bukan <button>: Flux menjadikan setiap tombol di dalam menu "menuitem" yang menutup menu saat diklik. --}}
+                                <div role="radio" tabindex="0" x-on:click.stop="window.FiteTema.set('{{ $nilai }}')"
+                                    x-on:keydown.enter.prevent.stop="window.FiteTema.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteTema.set('{{ $nilai }}')"
+                                    :aria-checked="t === '{{ $nilai }}'"
+                                    :class="t === '{{ $nilai }}' ? 'bg-fite-card text-fite-primary shadow-fite-card' : 'text-fite-text-secondary hover:text-fite-text'"
+                                    class="flex cursor-pointer select-none items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-fite-primary">
+                                    <flux:icon :icon="$ikon" variant="micro" class="size-4" />{{ $label }}
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
-                {{-- Warna bilah atas (9 Des 2026), seperti pilihan warna di CIS IT Del. --}}
-                <div class="px-3 pb-2" x-data="{ w: window.FiteWarnaKepala?.get() ?? 'biru' }" x-on:fite-warna-kepala.window="w = $event.detail">
-                    <p class="mb-2 text-xs text-fite-text-secondary">Warna bilah atas</p>
-                    <div class="flex items-center gap-2" role="radiogroup" aria-label="Warna bilah atas">
-                        @foreach (['biru' => ['#0066CC', 'Biru'], 'merah' => ['#C0392B', 'Merah'], 'hitam' => ['#1F2937', 'Hitam'], 'hijau' => ['#0F7A5C', 'Hijau'], 'ungu' => ['#5B4B9E', 'Ungu']] as $nilai => [$hex, $label])
-                            <div role="radio" tabindex="0" title="{{ $label }}" aria-label="{{ $label }}"
-                                x-on:click.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
-                                x-on:keydown.enter.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
-                                :aria-checked="w === '{{ $nilai }}'"
-                                :class="w === '{{ $nilai }}' ? 'ring-2 ring-offset-2 ring-fite-text dark:ring-offset-fite-card' : 'hover:scale-110'"
-                                class="size-7 cursor-pointer rounded-md transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary" style="background-color: {{ $hex }}"></div>
-                        @endforeach
+                    {{-- Warna bilah atas (9 Des 2026), seperti pilihan warna di CIS IT Del. --}}
+                    <div x-data="{ w: window.FiteWarnaKepala?.get() ?? 'biru' }" x-on:fite-warna-kepala.window="w = $event.detail">
+                        <p class="mb-1.5 text-xs font-medium text-fite-text-secondary">Warna bilah atas</p>
+                        <div class="flex items-center justify-between" role="radiogroup" aria-label="Warna bilah atas">
+                            @foreach (['biru' => ['#0066CC', 'Biru'], 'merah' => ['#C0392B', 'Merah'], 'hitam' => ['#1F2937', 'Hitam'], 'hijau' => ['#0F7A5C', 'Hijau'], 'ungu' => ['#5B4B9E', 'Ungu']] as $nilai => [$hex, $label])
+                                <div role="radio" tabindex="0" title="{{ $label }}" aria-label="{{ $label }}"
+                                    x-on:click.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
+                                    x-on:keydown.enter.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')" x-on:keydown.space.prevent.stop="window.FiteWarnaKepala.set('{{ $nilai }}')"
+                                    :aria-checked="w === '{{ $nilai }}'"
+                                    :class="w === '{{ $nilai }}' ? 'ring-2 ring-offset-2 ring-fite-primary/60 dark:ring-offset-fite-card' : 'hover:scale-110'"
+                                    class="flex size-8 cursor-pointer items-center justify-center rounded-full text-white shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fite-primary" style="background-color: {{ $hex }}">
+                                    <flux:icon.check variant="micro" class="size-4" x-show="w === '{{ $nilai }}'" />
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
                 <flux:menu.separator />
                 @if ($logoutUrl)
                     <form method="POST" action="{{ $logoutUrl }}" class="w-full">
                         @csrf
-                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">Logout</flux:menu.item>
+                        <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" variant="danger" class="w-full">Logout</flux:menu.item>
                     </form>
                 @else
                     <flux:menu.item icon="arrow-right-start-on-rectangle" disabled>Logout</flux:menu.item>

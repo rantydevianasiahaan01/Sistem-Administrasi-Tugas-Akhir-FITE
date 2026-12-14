@@ -11,7 +11,7 @@ use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
-/** Halaman web M04 Route API §8 (Bimbingan): /kelompok/{group}/jadwal, /mom, /formulir-bimbingan. */
+/** Halaman web M04 Route API §8 (Bimbingan): /kelompok/{group}/jadwal, /mom. */
 final class GuidancePageController
 {
     public function __construct(private readonly GroupAccessGate $groups) {}
@@ -21,13 +21,6 @@ final class GuidancePageController
         $this->authorize($request, $group);
 
         return view('modul1-guidance::pages.room', ['group' => $group]);
-    }
-
-    public function forms(Request $request, GroupSummary $group): View
-    {
-        $this->authorize($request, $group);
-
-        return view('modul1-guidance::pages.forms', ['group' => $group]);
     }
 
     private function authorize(Request $request, GroupSummary $group): void

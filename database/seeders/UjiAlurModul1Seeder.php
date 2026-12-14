@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
  * Membuat mahasiswa "Mahasiswa Uji" (11S26100, kata sandi: password) lalu menjalankan alur lewat layanan aplikasi
  * yang sama dengan antarmuka: pendaftaran → Layak → kelompok → topik dosen + proposal → diambil dosen →
  * pembimbing ditetapkan & dipublikasikan → 1 jadwal bimbingan dikonfirmasi → MoM disetujui Pembimbing Utama.
- * Lanjutkan uji coba dari LA mingguan, formulir bimbingan, dokumen, similarity, dan kesiapan maju.
+ * Lanjutkan uji coba dari LA mingguan, dokumen, similarity, dan kesiapan maju.
  *
  * Membutuhkan akun bawaan DatabaseSeeder: baaf.fite, koordinator.if, rina.siregar (atau rosni.panjaitan), andreas.hutabarat.
  */

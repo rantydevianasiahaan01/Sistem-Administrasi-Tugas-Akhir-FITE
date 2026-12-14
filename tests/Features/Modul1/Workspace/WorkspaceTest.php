@@ -10,9 +10,11 @@ use App\Contracts\Modul2\Assessment\AssessmentPhase;
 use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Contracts\Modul2\Assessment\StageAssessmentStatus;
 use App\Models\AccountType;
+use App\Modules\Modul1\Features\Documents\Livewire\GroupDocuments;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Sanctum;
+use Livewire\Livewire;
 use Tests\Features\Modul1\Support\Seed;
 
 beforeEach(function () {
@@ -142,7 +144,7 @@ describe('tahap ruang kelompok (AC1–AC2)', function () {
             ->assertJsonPath('data.lecturers.1.name', $this->d2->name);
 
         $f = featuresOf($res);
-        foreach (['guidance_schedules' => 'jadwal', 'meeting_minutes' => 'mom', 'guidance_forms' => 'formulir-bimbingan', 'documents' => 'dokumen', 'similarity' => 'similarity', 'readiness' => 'kesiapan'] as $key => $path) {
+        foreach (['guidance_schedules' => 'jadwal', 'meeting_minutes' => 'mom', 'documents' => 'dokumen', 'similarity' => 'similarity', 'readiness' => 'kesiapan'] as $key => $path) {
             expect($f[$key]['open'])->toBeTrue()
                 ->and($f[$key]['url'])->toEndWith("/kelompok/{$this->group}/$path")
                 ->and($f[$key]['locked_reason'])->toBeNull();
@@ -250,14 +252,16 @@ it('mahasiswa (HTML v6): submenu Kelompok TA di sidebar, judul memuat tab aktif,
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     // Sebelum pembimbing dipublikasikan: Ringkasan & Usulan Judul terbuka, tab tahap c tergembok di submenu.
     expect($html)->toContain('href="'.route('m1.groups.title', ['group' => $this->group]).'"')
-        ->not->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"');
+        ->not->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"')
+        ->not->toContain('href="'.route('m1.groups.weekly-reports', ['group' => $this->group]).'"');
 
     publishGroup($this);
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     expect($html)->toContain('href="'.route('m1.groups.sessions', ['group' => $this->group]).'"')
+        ->toContain('href="'.route('m1.groups.weekly-reports', ['group' => $this->group]).'"')->toContain('LA Mingguan')
         ->toContain(' · Ringkasan</span>')
-        ->toContain('Fase aktif:')
-        ->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I')->toContain('Seminar Hasil')->toContain('Sidang TA-II')
+        ->toContain('Kesiapan maju')
+        ->toContain('Seminar Proposal · aktif')->toMatch('/title="\d+ dari \d+ syarat terpenuhi"/')->toContain('Sidang TA-I')->toContain('Seminar Hasil')->toContain('Sidang TA-II')
         ->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus');
 
     // API /me tetap memuat satu tujuan "Kelompok TA" (rute m1.kelompok.index), bukan tab per kelompok.
@@ -266,7 +270,7 @@ it('mahasiswa (HTML v6): submenu Kelompok TA di sidebar, judul memuat tab aktif,
     expect($routes)->toContain('m1.kelompok.index')->not->toContain('m1.groups.workspace');
 });
 
-it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di Modul 2, bukan sekadar siap maju; tab LA Mingguan dihapus (12 Des 2026)', function () {
+it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di Modul 2, bukan sekadar siap maju', function () {
     // Snapshot konfigurasi diambil saat kelompok dibentuk: tambahkan Sidang TA-I dulu, lalu bentuk kelompok baru (mhs[2]).
     Seed::stage($this->if, $this->period, 'Sidang TA-I', 2, 'ta_1');
     Sanctum::actingAs($this->koor, ['modul1:*']);
@@ -279,7 +283,13 @@ it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di 
     // Modul 2 belum melaporkan apa pun (fallback kosong): Seminar Proposal tetap aktif, Sidang TA-I tergembok.
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     expect($html)->toContain('Seminar Proposal · aktif')->toContain('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus')
-        ->not->toContain('Sidang TA-I · aktif')->not->toContain('LA Mingguan');
+        ->not->toContain('Sidang TA-I · aktif');
+
+    // Tab Dokumen memakai gembok yang sama; tahap tergembok tidak dapat dipilih (12 Des 2026).
+    $ta1 = (int) DB::table('stages')->where('name', 'Sidang TA-I')->value('id');
+    Livewire::actingAs($this->mhs[0])->test(GroupDocuments::class, ['groupId' => $this->group])
+        ->assertSee('Seminar Proposal · aktif')->assertSee('Sidang TA-I terbuka setelah Seminar Proposal dinyatakan lulus')
+        ->set('stageId', $ta1)->assertSet('stageId', $this->sempro);
 
     // Seminar Proposal selesai (lulus, revisi tuntas) → Sidang TA-I menjadi kegiatan aktif.
     $selesai = new StageAssessmentStatus($this->group, $this->sempro, AssessmentPhase::Completed, null, 'Lulus');

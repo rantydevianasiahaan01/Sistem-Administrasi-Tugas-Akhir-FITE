@@ -402,7 +402,7 @@ final class LetterIssuance
     /** Tahap Sidang TA-II prodi/periode: menurut nama, lalu tahap TA-II (selain Artefak Akhir) dengan urutan terakhir. */
     private function sidangStageId(int $programId, int $periodId): ?int
     {
-        $stages = DB::table('stages')->where('study_program_id', $programId)->where('academic_period_id', $periodId)
+        $stages = DB::table('stages')->where('study_program_id', $programId)->where('academic_period_id', $periodId)->whereNull('parent_stage_id')
             ->orderByDesc('order')->get(['id', 'name', 'phase']);
 
         foreach ($stages as $stage) {

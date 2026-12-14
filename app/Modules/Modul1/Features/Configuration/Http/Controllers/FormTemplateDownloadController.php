@@ -31,7 +31,6 @@ final class FormTemplateDownloadController
     public const NAMA_BAWAAN = [
         'mom' => 'Template-MoM-TA-2026.docx',
         'la' => 'Template-LA-TAIF-2026-2027.docx',
-        'lembar_bimbingan' => 'Template-Lembar-Bimbingan-TA.docx',
         'spm_sempro' => 'Surat-Pernyataan-Siap-Maju-SEMPRO-2026-2027.docx',
     ];
 

@@ -109,7 +109,17 @@ final class SubmissionStore
      */
     public function all(): array
     {
-        return array_values($this->readRecords());
+        $records = $this->readRecords();
+        // 13 Des 2026: basis data adalah sumber kebenaran (temuan demo 41). Pengajuan yang hanya ada di database
+        // (mis. cache dibersihkan) tetap ikut, supaya antrean Koordinator dan lencana Persetujuan tidak kosong.
+        foreach (app(SubmissionDatabaseMirror::class)->keysFromDatabase() as [$groupId, $stageId]) {
+            $found = $this->find($groupId, $stageId);
+            if ($found !== null) {
+                $records[$this->key($groupId, $stageId)] = $found;
+            }
+        }
+
+        return array_values($records);
     }
 
     public function save(AssessmentSubmissionRecord $record): AssessmentSubmissionRecord

@@ -24,7 +24,6 @@ final class EncryptedText implements CastsAttributes
         'mom_feedbacks' => ['content'],
         'weekly_activity_reports' => ['return_note', 'cancel_reason'],
         'minutes_of_meetings' => ['return_note', 'cancel_reason'],
-        'guidance_forms' => ['revision_note'],
         'document_reviews' => ['comment'],
         'similarity_checks' => ['note'],
     ];

@@ -50,7 +50,6 @@ class Modul2SubmissionDemoSeeder extends Seeder
             $this->accounts($members);
             $this->examiners();
             $this->guidance($members);
-            $this->guidanceForms($members);
             $this->documents($members);
         });
 
@@ -129,24 +128,19 @@ class Modul2SubmissionDemoSeeder extends Seeder
                 );
             }
         }
-    }
 
-    /** @param  list<int>  $members */
-    private function guidanceForms(array $members): void
-    {
-        foreach ($members as $i => $studentId) {
-            $form = DB::table('guidance_forms')->where('ta_group_id', self::GROUP_ID)->where('student_id', $studentId)->where('phase', 'ta_1');
-            $values = ['status' => 'approved', 'validated_by' => S::K1, 'validated_at' => now(), 'revision_note' => null, 'updated_at' => now()];
-
-            if ($form->exists()) {
-                $form->update($values);
-
-                continue;
-            }
-
-            DB::table('guidance_forms')->insert($values + [
-                'ta_group_id' => self::GROUP_ID, 'student_id' => $studentId, 'phase' => 'ta_1',
-                'file_id' => $this->file('Formulir_Bimbingan_TAIF-1_TA1_'.($i + 1).'.pdf', $studentId, null), 'created_at' => now(),
+        // Minimal satu LA mingguan tervalidasi Koordinator TA (syarat kesiapan maju Modul 1 sejak 12 Des 2026).
+        if (! DB::table('weekly_activity_reports')->where('ta_group_id', self::GROUP_ID)->where('status', 'approved')->exists()) {
+            $start = now()->subWeek()->startOfWeek();
+            DB::table('weekly_activity_reports')->insert([
+                'ta_group_id' => self::GROUP_ID,
+                'week_number' => (int) DB::table('weekly_activity_reports')->where('ta_group_id', self::GROUP_ID)->max('week_number') + 1,
+                'period_start' => $start->toDateString(), 'period_end' => $start->copy()->addDays(6)->toDateString(),
+                'file_id' => $this->file('LA_TAIF-1.pdf', $members[0], null), 'status' => 'approved',
+                'submitted_by' => $members[0], 'submitted_at' => $start->copy()->addDays(4),
+                'approved_by' => S::D1, 'approved_at' => $start->copy()->addDays(5),
+                'validated_by' => S::K1, 'validated_at' => $start->copy()->addDays(6),
+                'created_at' => now(), 'updated_at' => now(),
             ]);
         }
     }
@@ -160,9 +154,6 @@ class Modul2SubmissionDemoSeeder extends Seeder
     private function documents(array $members): void
     {
         $stageId = S::STAGE_SEMPRO;
-
-        DB::table('required_documents')->where('stage_id', $stageId)->where('name', 'Lembar Bimbingan')
-            ->update(['name' => 'Formulir bimbingan TA-I', 'updated_at' => now()]);
 
         foreach (['LA MoM Sempro', 'Surat Pernyataan Siap Maju', 'Slide Presentasi (EN)'] as $name) {
             if (! DB::table('required_documents')->where('stage_id', $stageId)->where('name', $name)->exists()) {

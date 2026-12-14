@@ -91,12 +91,18 @@ final class ConfigurationCopier
 
         $stageMap = [];
         foreach ($scope('stages') as $s) {
-            $stageMap[$s->id] = DB::table('stages')->insertGetId($clone($s, ['academic_period_id' => $to, 'created_at' => $now, 'updated_at' => $now]));
+            $stageMap[$s->id] = DB::table('stages')->insertGetId($clone($s, ['academic_period_id' => $to, 'parent_stage_id' => null, 'created_at' => $now, 'updated_at' => $now]));
             foreach (DB::table('stage_approval_steps')->where('stage_id', $s->id)->get() as $st) {
                 DB::table('stage_approval_steps')->insert($clone($st, ['stage_id' => $stageMap[$s->id], 'created_at' => $now, 'updated_at' => $now]));
             }
             foreach (DB::table('required_documents')->where('stage_id', $s->id)->get() as $d) {
                 DB::table('required_documents')->insert($clone($d, ['stage_id' => $stageMap[$s->id], 'created_at' => $now, 'updated_at' => $now]));
+            }
+        }
+        // Sub-tahap: induk dipetakan ke tahap salinannya.
+        foreach ($scope('stages') as $s) {
+            if (($s->parent_stage_id ?? null) !== null && isset($stageMap[$s->parent_stage_id])) {
+                DB::table('stages')->where('id', $stageMap[$s->id])->update(['parent_stage_id' => $stageMap[$s->parent_stage_id]]);
             }
         }
         $count['stages'] = count($stageMap);

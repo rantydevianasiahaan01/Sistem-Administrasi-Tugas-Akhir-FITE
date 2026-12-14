@@ -28,27 +28,33 @@ it('mahasiswa membaca timeline prodinya tanpa tombol ubah', function () {
         ->assertSee('Pendaftaran peserta TA')->assertSee('Hanya-baca')->assertDontSee('Tambah kegiatan');
 });
 
-it('Koordinator menambah, mengubah, menghapus kegiatan; minggu tanpa tanggal memakai rentang minggunya', function () {
+it('Koordinator menyunting langsung di tabel: Tambah kegiatan, Simpan timeline, hapus; minggu dihitung dari tanggal buka (12 Des 2026)', function () {
     $this->actingAs($this->koor);
-    Livewire::test(PeriodTimeline::class)->assertSee('Tambah kegiatan')
-        ->call('tambah')->set('form.name', 'Bimbingan')->set('form.week_number', '4')->call('simpan')->assertHasNoErrors()
-        ->assertSee('Kegiatan ditambahkan');
+    $lw = Livewire::test(PeriodTimeline::class)->assertSee('Tambah kegiatan')->assertSee('Simpan timeline')
+        ->assertDontSee('Minggu ke-')->assertDontSee('Tanggal minggu')
+        ->call('tambahBaris')->assertSee('Belum disimpan')
+        ->call('simpanTimeline')->assertHasErrors(['baris.1.name' => 'required', 'baris.1.normal_open' => 'required'])
+        ->set('baris.1.name', 'Bimbingan')->set('baris.1.normal_open', '2026-09-08')->set('baris.1.normal_close', '2026-09-30')
+        ->call('simpanTimeline')->assertHasNoErrors()->assertSee('Timeline disimpan: 2 kegiatan.')->assertDontSee('Belum disimpan');
     $a = TimelineActivity::query()->where('name', 'Bimbingan')->sole();
-    expect($a->normal_open_at->setTimezone('Asia/Jakarta')->format('Y-m-d'))->toBe('2026-09-07');
+    expect($a->week_number)->toBe(4)
+        ->and($a->normal_open_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i'))->toBe('2026-09-08 00:00')
+        ->and($a->normal_close_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i'))->toBe('2026-09-30 23:59');
 
-    Livewire::test(PeriodTimeline::class)->call('ubah', $a->id)->set('form.extra_open_at', '2026-09-20T08:00')->call('simpan')
-        ->assertHasErrors('form.extra_open_at');
-    Livewire::test(PeriodTimeline::class)->call('ubah', $a->id)->set('form.name', 'Bimbingan rutin')->call('simpan')->assertHasNoErrors();
-    expect($a->fresh()->name)->toBe('Bimbingan rutin');
+    $i = collect($lw->get('baris'))->search(fn ($r) => $r['id'] === $a->id);
+    $lw->set("baris.$i.extra_open", '2026-09-20')->set("baris.$i.extra_close", '2026-10-05')->call('simpanTimeline')
+        ->assertHasErrors("baris.$i.extra_open");
+    $lw->set("baris.$i.extra_open", '')->set("baris.$i.extra_close", '')->set("baris.$i.name", 'Bimbingan rutin')->call('simpanTimeline')->assertHasNoErrors();
+    expect($a->fresh()->name)->toBe('Bimbingan rutin')
+        ->and($a->fresh()->normal_open_at->setTimezone('Asia/Jakarta')->format('Y-m-d H:i'))->toBe('2026-09-08 00:00');
 
-    Livewire::test(PeriodTimeline::class)->call('hapus', $a->id);
+    $lw->call('hapusBaris', $i)->assertSee('Kegiatan dihapus.');
     expect(TimelineActivity::query()->whereKey($a->id)->exists())->toBeFalse();
 });
-
 it('BAAF memilih prodi dan hanya membaca; Koordinator prodi lain tidak dapat mengubah', function () {
     $this->actingAs($this->baaf);
     Livewire::test(PeriodTimeline::class)->set('prodi', $this->if)->assertSee('Pendaftaran peserta TA')->assertDontSee('Tambah kegiatan')
-        ->call('tambah')->assertForbidden();
+        ->call('tambahBaris')->assertForbidden();
 
     $this->actingAs($this->koorTe);
     Livewire::test(PeriodTimeline::class)->set('prodi', $this->if)->assertForbidden();

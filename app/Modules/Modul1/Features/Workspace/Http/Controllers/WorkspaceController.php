@@ -9,7 +9,6 @@ use App\Contracts\Modul1\Groups\GroupSummary;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Guidance\GuidanceProgressReader;
-use App\Modules\Modul1\Contracts\WeeklyReports\WeeklyReportReader;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Workspace\Services\WorkspaceBuilder;
 use Illuminate\Contracts\View\View;
@@ -28,7 +27,6 @@ final class WorkspaceController
         private readonly WorkspaceBuilder $workspace,
         private readonly GroupAccessGate $gate,
         private readonly GuidanceProgressReader $guidance,
-        private readonly WeeklyReportReader $reports,
     ) {}
 
     /** GET /api/v1/groups/{group}/workspace */
@@ -56,14 +54,12 @@ final class WorkspaceController
         $actor = RoomActor::of($this->gate, $group, $request->user());
         $open = $group->supervisorsPublished && $actor->canView();
 
-        // Tab Ringkasan (HTML v6 PageRoom tab "ringkasan"): progres bimbingan valid, sesi berikutnya, hal yang perlu tindakan.
+        // Tab Ringkasan: $progres hanya penanda tahap C terbuka (13 Des 2026: kartu progres dan sesi berikutnya dipindah/dihapus).
         return view('modul1-workspace::pages.workspace', [
             'ws' => $this->workspace->build($group, $request->user()),
             'group' => $group,
             'actor' => $actor,
             'progres' => $open ? $this->guidance->groupProgress($group) : [],
-            'sesiBerikutnya' => $open ? $this->guidance->nextSession($group->id) : null,
-            'perluTindakan' => $open ? $this->guidance->pendingFor($actor) + $this->reports->pendingFor($actor) : 0,
         ]);
     }
 

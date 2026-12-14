@@ -32,6 +32,9 @@ interface WeeklyReportReader
      */
     public function coordinatorQueue(array $groupIds): array;
 
+    /** Jumlah LA kelompok yang sudah divalidasi Koordinator TA (syarat kesiapan maju); $since: hanya minggu yang dimulai setelahnya. */
+    public function validatedCount(int $groupId, ?\DateTimeImmutable $since = null): int;
+
     /** Jumlah LA yang menunggu tindakan aktor (lencana tab LA Mingguan di ruang kelompok). */
     public function pendingFor(RoomActor $actor): int;
 }

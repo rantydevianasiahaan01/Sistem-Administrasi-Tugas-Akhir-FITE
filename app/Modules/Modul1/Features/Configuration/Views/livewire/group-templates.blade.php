@@ -2,7 +2,7 @@
     {{-- Kepala kelompok dan tab ada di x-modul1.ruang-kelompok (pages/group-templates). --}}
     <div>
         <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Template form</h2>
-        <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Unduh template, isi di komputer Anda (Word/LibreOffice), simpan sebagai PDF atau DOCX, lalu unggah kembali di menu terkait: MoM di Bimbingan & MoM, LA di LA Mingguan, lembar bimbingan di Dokumen/Formulir bimbingan, SPM saat pengajuan seminar.</p>
+        <p class="mt-1 max-w-3xl text-[13px] text-fite-text-secondary">Unduh template, isi di komputer Anda (Word/LibreOffice), simpan sebagai PDF atau DOCX, lalu unggah kembali di menu terkait: MoM di Bimbingan & MoM, LA di LA Mingguan, SPM saat pengajuan seminar.</p>
     </div>
 
     <div class="space-y-3">

@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-ui.page-header title="Pengumuman" description="Pengumuman dari fakultas, BAAF, dan Koordinator TA untuk prodi Anda. Pengumuman yang disematkan tampil paling atas.">
+    <x-ui.page-header title="Pengumuman" description="Dari fakultas, BAAF, dan Koordinator TA.">
         @if ($canManage)
             <x-ui.button variant="secondary" icon="pencil-square" href="{{ route('m1.announcements.manage') }}">Kelola pengumuman</x-ui.button>
         @endif
@@ -15,7 +15,7 @@
     </div>
 
     @if ($rows === [])
-        <x-ui.empty-state icon="megaphone" title="Belum ada pengumuman" description="Pengumuman yang berlaku untuk Anda akan muncul di sini." />
+        <x-ui.empty-state icon="megaphone" title="Belum ada pengumuman" />
     @else
         <div class="space-y-3">
             @foreach ($rows as $p)

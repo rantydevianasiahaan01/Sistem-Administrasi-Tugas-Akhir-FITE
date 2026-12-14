@@ -64,7 +64,7 @@ describe('route & otorisasi halaman pengajuan seminar/sidang', function () {
             ->assertOk()
             ->assertSee('Sistem Administrasi')
             ->assertSee('TA FITE')
-            ->assertSee('NIM 11S22001 · Peserta TA 2026/2027')
+            ->assertSee('11S22001 · Peserta TA 2026/2027')
             ->assertSee('Seminar & Sidang')
             ->assertSee('Ringkasan Asesmen')
             ->assertSee('Pengajuan Seminar/Sidang')
@@ -72,7 +72,7 @@ describe('route & otorisasi halaman pengajuan seminar/sidang', function () {
             ->assertSee('Jadwal pelaksanaan')
             ->assertSee('Belum dijadwalkan')
             ->assertSee('Dokumen wajib Seminar Proposal')
-            ->assertSee('Formulir bimbingan TA-I')
+            ->assertDontSee('Formulir bimbingan TA-I')
             ->assertSee('Dosen penguji ditetapkan')
             ->assertSee('Berkas yang ikut diajukan');
 

@@ -59,7 +59,8 @@ final class ParameterRules
         return [
             'max_group_members' => (int) $p['max_group_members'],
             'co_supervisor_count' => (int) $p['co_supervisor_count'],
-            'min_guidance' => ['count' => (int) $p['min_guidance']['count'], 'per' => (string) $p['min_guidance']['per']],
+            'min_guidance' => ['count' => (int) $p['min_guidance']['count'], 'per' => (string) $p['min_guidance']['per']]
+                + (isset($p['min_guidance']['semester']) ? ['semester' => (int) $p['min_guidance']['semester']] : []),
             'lecturer_quota' => empty($p['lecturer_quota']) ? null : [
                 'count' => (int) $p['lecturer_quota']['count'],
                 'per' => (string) $p['lecturer_quota']['per'],

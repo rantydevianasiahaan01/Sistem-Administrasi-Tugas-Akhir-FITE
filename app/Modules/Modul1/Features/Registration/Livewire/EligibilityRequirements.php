@@ -23,6 +23,9 @@ final class EligibilityRequirements extends Component
 
     public int $period;
 
+    /** Ditanam di tab Syarat Konfigurasi Prodi: tanpa judul halaman. */
+    public bool $tertanam = false;
+
     public bool $showForm = false;
 
     public ?int $editingId = null;
@@ -42,12 +45,13 @@ final class EligibilityRequirements extends Component
 
     public ?string $problem = null;
 
-    public function mount(RegistrationScope $scope, int $studyProgram, int $period): void
+    public function mount(RegistrationScope $scope, int $studyProgram, int $period, bool $tertanam = false): void
     {
         $scope->configPeriod($studyProgram, $period);
         $scope->authorizeConfigEdit(Auth::user(), $studyProgram);
         $this->studyProgram = $studyProgram;
         $this->period = $period;
+        $this->tertanam = $tertanam;
     }
 
     public function create(): void

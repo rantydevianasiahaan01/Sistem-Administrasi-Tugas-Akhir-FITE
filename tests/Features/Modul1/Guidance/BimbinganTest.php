@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Guidance M04-01..05, -07 (Route API §8.1, §8.2, §8.5): jadwal bimbingan, MoM, persetujuan Pembimbing Utama,
-// pembatalan Koordinator, bimbingan valid per mahasiswa, formulir bimbingan, halaman ruang kelompok.
+// pembatalan Koordinator, bimbingan valid per mahasiswa, halaman ruang kelompok.
 
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Files\FileAction;
@@ -17,7 +17,6 @@ use App\Modules\Modul1\Features\Guidance\Livewire\MomValidationQueue;
 use App\Modules\Modul1\Features\Guidance\Models\GuidanceSchedule;
 use App\Modules\Modul1\Features\Guidance\Models\MeetingMinute;
 use App\Modules\Modul1\Features\Guidance\Services\GuidanceFileAccess;
-use App\Modules\Modul1\Features\Guidance\Services\GuidanceFormService;
 use App\Modules\Modul1\Features\Guidance\Services\GuidanceProgressService;
 use App\Modules\Modul1\Features\Guidance\Services\MeetingMinuteService;
 use App\Modules\Modul1\Features\Guidance\Services\ScheduleService;
@@ -231,27 +230,6 @@ it('bimbingan valid per mahasiswa: anggota izin tidak dihitung (M04-05)', functi
         ->and($rows[$this->mhs1->id]['minimum'])->toBe(8);
 });
 
-it('formulir bimbingan: per kelompok per fase, diunggah Pembimbing 1, divalidasi Koordinator; revisi wajib catatan (M04-07, v6)', function () {
-    $svc = app(GuidanceFormService::class);
-    expect(fn () => $svc->submit(bimActor($this, $this->mhs1), 'ta_1', bimPdf('Form.pdf')))->toThrow(RuleViolationException::class)
-        ->and(fn () => $svc->submit(bimActor($this, $this->p2), 'ta_1', bimPdf('Form.pdf')))->toThrow(RuleViolationException::class);
-    $f = $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form.pdf'));
-    expect($f->status)->toBe('pending')->and($f->student_id)->toBeNull()
-        ->and(fn () => $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form2.pdf')))->toThrow(RuleViolationException::class)
-        ->and(fn () => $svc->approve(bimActor($this, $this->p1), $f))->toThrow(RuleViolationException::class)
-        ->and(fn () => $svc->requestRevision(bimActor($this, $this->koor), $f, ''))->toThrow(ValidationException::class);
-
-    $svc->requestRevision(bimActor($this, $this->koor), $f, 'Tanda tangan kurang');
-    expect($f->fresh()->status)->toBe('revision_requested');
-
-    $f2 = $svc->submit(bimActor($this, $this->p1), 'ta_1', bimPdf('Form3.pdf'));
-    expect($f2->id)->toBe($f->id)->and($f2->status)->toBe('pending');
-    $svc->approve(bimActor($this, $this->koor), $f2->fresh());
-    expect($svc->approvedFor($this->group, $this->mhs1->id, 'ta_1'))->toBeTrue()
-        ->and($svc->approvedFor($this->group, $this->mhs2->id, 'ta_1'))->toBeTrue()
-        ->and($svc->approvedFor($this->group, $this->mhs1->id, 'ta_2'))->toBeFalse();
-});
-
 it('sebelum pembimbing dipublikasikan semua aksi ditolak (403 "Pembimbing belum dipublikasikan")', function () {
     DB::table('ta_groups')->where('id', $this->group)->update(['is_published' => false, 'published_at' => null]);
 
@@ -262,12 +240,13 @@ it('sebelum pembimbing dipublikasikan semua aksi ditolak (403 "Pembimbing belum 
 
 it('halaman ruang bimbingan: anggota, pembimbing, Koordinator boleh; mahasiswa lain dan dosen luar 403', function () {
     foreach ([$this->mhs1, $this->p1, $this->p2, $this->koor] as $u) {
-        $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertOk()->assertSee('Jadwal bimbingan')->assertSee('MoM (notulen sesi)');
+        $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertOk()->assertSee('Jadwal bimbingan')->assertSee('id="judul-mom"', false);
     }
     foreach ([$this->mhsLain, $this->luar] as $u) {
         $this->actingAs($u)->get("/kelompok/{$this->group}/jadwal")->assertForbidden();
     }
-    $this->actingAs($this->mhs1)->get("/kelompok/{$this->group}/formulir-bimbingan")->assertOk()->assertSee('Formulir bimbingan TA-I');
+    // Formulir bimbingan dihapus (12 Des 2026); digantikan LA mingguan.
+    $this->actingAs($this->mhs1)->get("/kelompok/{$this->group}/formulir-bimbingan")->assertNotFound();
 });
 
 it('Livewire: anggota mengajukan jadwal, Pembimbing 1 mengonfirmasi, anggota mengunggah MoM, Pembimbing 1 menyetujui', function () {
@@ -296,7 +275,7 @@ it('Livewire: anggota mengajukan jadwal, Pembimbing 1 mengonfirmasi, anggota men
 
     $this->actingAs($this->koor);
     Livewire::test(GuidanceRoom::class, ['groupId' => $this->group])
-        ->assertSee('Validasi MoM yang sudah disetujui Pembimbing 1')
+        ->assertSee('Validasi MoM yang telah disetujui Pembimbing Utama')
         ->set('targetId', $mom->id)->set('fbTipe', 'evaluation')->call('validasiMom')->assertHasErrors('fbIsi')
         ->set('fbIsi', 'Rapi.')->call('validasiMom')->assertHasNoErrors()->assertSee('MoM divalidasi dan feedback dikirim.')
         ->assertSee('Tervalidasi')->assertSee('Feedback · Evaluasi');
@@ -344,7 +323,9 @@ it('halaman Validasi MoM & LA (Koordinator): MoM menunggu validasi tampil dan da
     $svc->approve(bimActor($this, $this->p1), $mom);
 
     $this->actingAs($this->koor)->get(route('m1.validasi-mom.index'))->assertOk()
-        ->assertSee('MoM menunggu validasi')->assertSee('LA MoM per kegiatan')->assertSee('MoM '.$mom->code());
+        ->assertSee('Validasi MoM')->assertDontSee('LA MoM')->assertSee('MoM '.$mom->code());
+    // Lencana merah menu Validasi MoM (12 Des 2026).
+    expect($this->actingAs($this->koor)->getJson(route('m1.menu.badges'))->assertOk()->json())->toMatchArray(['m1.validasi-mom.index' => 1]);
     Livewire::actingAs($this->koor)->test(MomValidationQueue::class)
         ->assertSee('Menunggu validasi (1)')
         ->call('buka', $mom->id, 'q-validasi-mom')->call('validasi')->assertHasNoErrors()->assertSee('divalidasi.')

@@ -11,8 +11,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Hak akses file Form MoM (minutes_of_meetings.file_id) dan formulir bimbingan (guidance_forms.file_id):
- * anggota, pembimbing kelompok, Koordinator prodi; BAAF untuk formulir bimbingan (Route API §8.5).
+ * Hak akses file Form MoM (minutes_of_meetings.file_id):
+ * anggota, pembimbing kelompok, Koordinator prodi.
  */
 final class GuidanceFileAccess implements FileAccessResolver
 {
@@ -21,11 +21,6 @@ final class GuidanceFileAccess implements FileAccessResolver
     public function resolve(int $fileId, int $userId, FileAction $action): ?bool
     {
         $groupId = DB::table('minutes_of_meetings')->where('file_id', $fileId)->value('ta_group_id');
-        $isForm = false;
-        if ($groupId === null) {
-            $groupId = DB::table('guidance_forms')->where('file_id', $fileId)->value('ta_group_id');
-            $isForm = $groupId !== null;
-        }
         if ($groupId === null) {
             return null;
         }
@@ -34,9 +29,6 @@ final class GuidanceFileAccess implements FileAccessResolver
             return false;
         }
         $g = (int) $groupId;
-        if ($isForm && $user->isBaaf()) {
-            return true;
-        }
 
         return $this->groups->isMember($g, $userId) || $this->groups->isPrimarySupervisor($g, $userId)
             || $this->groups->isSecondarySupervisor($g, $userId) || $this->groups->isCoordinatorOf($g, $userId);

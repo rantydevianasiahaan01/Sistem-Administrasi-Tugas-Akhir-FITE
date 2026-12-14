@@ -8,11 +8,13 @@ declare(strict_types=1);
 
 use App\Contracts\Modul1\Configuration\ConfigurationReader;
 use App\Contracts\Modul1\Files\FileAccessService;
+use App\Contracts\Modul1\Files\FileAction;
 use App\Models\AccountType;
 use App\Modules\Modul1\Contracts\Configuration\ConfigurationSnapshotBuilder;
 use App\Modules\Modul1\Features\Configuration\Http\Controllers\FormTemplateDownloadController;
 use App\Modules\Modul1\Features\Configuration\Livewire\FormTemplates;
 use App\Modules\Modul1\Features\Configuration\Livewire\RequiredDocuments;
+use App\Modules\Modul1\Features\Configuration\Services\RequiredDocumentTemplateFileAccess;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -143,15 +145,17 @@ describe('dokumen wajib (FR-M01-04)', function () {
             ->and($snap['required_documents'][0]['turnitin_limit'])->toEqual(25.0);
     });
 
-    it('hapus: 204 bila belum dipakai; 409 bila periode sudah punya kelompok', function () {
+    it('hapus: dokumen wajib terhapus beserta unggahan kelompoknya, walau periode sudah punya kelompok (13 Des 2026)', function () {
         Sanctum::actingAs($this->koor, ['modul1:*']);
         $a = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'A']))->json('data.id');
         $b = $this->postJson(cp($this)."/stages/{$this->sempro}/required-documents", docInput(['name' => 'B']))->json('data.id');
+        $group = Seed::group($this->if, $this->period, $this->koor->id, ['version' => 1]);
 
         $this->deleteJson(cp($this)."/required-documents/$a")->assertNoContent();
-        Seed::group($this->if, $this->period, $this->koor->id, ['version' => 1]);
-        $this->deleteJson(cp($this)."/required-documents/$b")->assertStatus(409)
-            ->assertJsonPath('reasons.0.code', 'required_document_in_use');
+        DB::table('document_submissions')->insert(['ta_group_id' => $group, 'required_document_id' => $b, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()]);
+        $this->deleteJson(cp($this)."/required-documents/$b")->assertNoContent();
+        expect(DB::table('required_documents')->where('id', $b)->exists())->toBeFalse()
+            ->and(DB::table('document_submissions')->where('required_document_id', $b)->exists())->toBeFalse();
     });
 
     it('halaman dokumen wajib: Koordinator menambah lewat Livewire; MHS 403', function () {
@@ -288,8 +292,8 @@ describe('template form (FR-M04-10)', function () {
             'ta_registration_id' => Seed::registration($this->mhs->id, $this->period, [], 'eligible'),
         ]);
 
-        // Belum ada template prodi → berkas bawaan .docx untuk semua jenis, termasuk lembar bimbingan.
-        foreach (['mom', 'la', 'lembar_bimbingan', 'spm_sempro'] as $jenis) {
+        // Belum ada template prodi → berkas bawaan .docx untuk semua jenis.
+        foreach (['mom', 'la', 'spm_sempro'] as $jenis) {
             $res = $this->actingAs($this->mhs)->get("/template-form/$jenis/unduh?kelompok=$group")->assertOk();
             expect($res->headers->get('Content-Disposition'))->toContain(FormTemplateDownloadController::NAMA_BAWAAN[$jenis]);
             expect(is_file(FormTemplateDownloadController::berkasBawaan($jenis)))->toBeTrue();
@@ -310,12 +314,36 @@ describe('template form (FR-M04-10)', function () {
 
         // Template prodi diunggah → diarahkan ke unduhan bertanda tangan berkas prodi.
         Sanctum::actingAs($this->koor, ['modul1:*']);
-        $this->post(cp($this).'/form-templates', ['type' => 'lembar_bimbingan', 'file' => realDocx('Lembar Prodi.docx')], ['Accept' => 'application/json'])->assertCreated();
-        $this->actingAs($this->mhs)->get("/template-form/lembar_bimbingan/unduh?kelompok=$group")
+        $this->post(cp($this).'/form-templates', ['type' => 'spm_sempro', 'file' => realDocx('SPM Prodi.docx')], ['Accept' => 'application/json'])->assertCreated();
+        $this->actingAs($this->mhs)->get("/template-form/spm_sempro/unduh?kelompok=$group")
             ->assertRedirect()->assertRedirectContains('signature=');
         // ?bawaan=1 tetap memberi berkas bawaan; jenis tak dikenal 404; kelompok orang lain 403.
-        $this->actingAs($this->mhs)->get('/template-form/lembar_bimbingan/unduh?bawaan=1')->assertOk();
+        $this->actingAs($this->mhs)->get('/template-form/spm_sempro/unduh?bawaan=1')->assertOk();
+        $this->actingAs($this->mhs)->get('/template-form/lembar_bimbingan/unduh')->assertNotFound(); // formulir bimbingan tidak dipakai lagi
         $this->actingAs($this->mhs)->get('/template-form/rahasia/unduh')->assertNotFound();
         $this->actingAs(Seed::user(AccountType::Student, $this->if))->get("/template-form/mom/unduh?kelompok=$group")->assertForbidden();
     });
+});
+
+it('template dokumen wajib: Koordinator mengunggah, mengganti, dan menghapus; mahasiswa prodi yang sama boleh mengunduh (13 Des 2026)', function () {
+    $panel = ['studyProgram' => $this->if, 'period' => $this->period, 'stageId' => $this->sempro, 'tertanam' => true];
+    $lw = Livewire::actingAs($this->koor)->test(RequiredDocuments::class, $panel)
+        ->call('create')->set('name', 'Proposal TA')->set('formats', ['pdf'])->set('maxSizeMb', 10)
+        ->set('template', UploadedFile::fake()->createWithContent('Template Proposal.docx', file_get_contents(realDocx()->getRealPath())))->call('save')->assertHasNoErrors()->assertSee('Ada template');
+    $doc = DB::table('required_documents')->where('stage_id', $this->sempro)->where('name', 'Proposal TA')->first();
+    expect($doc->template_file_id)->not->toBeNull();
+
+    // Akses unduh: mahasiswa/dosen prodi yang sama dan BAAF boleh; prodi lain tidak.
+    $akses = app(RequiredDocumentTemplateFileAccess::class);
+    $f = (int) $doc->template_file_id;
+    expect($akses->resolve($f, $this->mhs->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->dosen->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->baaf->id, FileAction::View))->toBeTrue()
+        ->and($akses->resolve($f, $this->mhsTe->id, FileAction::View))->toBeFalse();
+
+    // Ubah: nama template tampil; centang Hapus template mengosongkannya; berkas yang salah format ditolak.
+    $lw->call('edit', $doc->id)->assertSet('templateNama', 'Template Proposal.docx')
+        ->set('template', UploadedFile::fake()->create('virus.exe', 5))->call('save')->assertHasErrors('template');
+    $lw->call('edit', $doc->id)->set('hapusTemplate', true)->call('save')->assertHasNoErrors();
+    expect(DB::table('required_documents')->where('id', $doc->id)->value('template_file_id'))->toBeNull();
 });

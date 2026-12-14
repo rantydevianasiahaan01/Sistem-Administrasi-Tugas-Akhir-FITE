@@ -4,13 +4,11 @@
 @endphp
 
 <div class="space-y-6">
-    <x-ui.page-header title="Komponen Penilaian" description="Komponen nilai berpohon per fase: bobot tiap tingkat harus 100%, penanggung jawab, porsi penilai, dan rubrik. Perubahan berlaku untuk kelompok yang dibentuk setelahnya.">
+    <x-ui.page-header title="Komponen Penilaian" :description="$programName.' · Periode '.$periodName.'. Bobot tiap tingkat harus berjumlah 100%.'">
         @if ($canEdit && $current)
             <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="addComponent" wire:click="addComponent('')">Tambah komponen utama</x-ui.button>
         @endif
     </x-ui.page-header>
-
-    <p class="text-sm text-fite-text-secondary">{{ $programName }} · Periode {{ $periodName }}</p>
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>
@@ -22,19 +20,16 @@
     @if (count($stages) === 0)
         <x-ui.empty-state title="Belum ada tahap" description="Buat tahapan periode ini lebih dulu (Konfigurasi → Tahapan)." />
     @else
-        <div class="flex flex-wrap items-end gap-4">
-            <div class="w-64">
+        <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+            <div class="w-60">
                 <flux:select wire:model.live="stageId" label="Tahap">
                     @foreach ($stages as $s)
-                        <flux:select.option value="{{ $s->id }}">{{ $s->order }}. {{ $s->name }} ({{ $s->phase === 'ta_1' ? 'TA-1' : 'TA-2' }})</flux:select.option>
+                        <flux:select.option value="{{ $s->id }}">{{ $s->name }}</flux:select.option>
                     @endforeach
                 </flux:select>
             </div>
             @if ($current && count($phaseStages) > 1)
-                <p class="text-sm text-fite-text-secondary">
-                    Komponen berlaku per fase {{ $current->phase === 'ta_1' ? 'TA-1' : 'TA-2' }}, dipakai bersama tahap:
-                    {{ collect($phaseStages)->pluck('name')->implode(', ') }}.
-                </p>
+                <p class="pb-2.5 text-sm text-fite-text-secondary">Dipakai juga oleh {{ collect($phaseStages)->reject(fn ($s) => $s->id === $current->id)->pluck('name')->implode(', ') }} (fase {{ $current->phase === 'ta_1' ? 'TA-1' : 'TA-2' }}).</p>
             @endif
         </div>
 
@@ -42,7 +37,7 @@
             @forelse ($components as $i => $node)
                 @include('modul1-grading::livewire.partials.component-node', ['node' => $node, 'path' => (string) $i, 'depth' => 1])
             @empty
-                <x-ui.empty-state title="Belum ada komponen penilaian" description="Tambahkan komponen utama fase ini, misalnya Nilai Sidang, Nilai Bimbingan, dan Nilai Administrasi." />
+                <x-ui.empty-state title="Belum ada komponen penilaian" description="Mis. Nilai Sidang, Nilai Bimbingan, Nilai Administrasi." />
             @endforelse
 
             @if (count($components) > 0)

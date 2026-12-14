@@ -1,11 +1,23 @@
-<div class="space-y-6">
-    <x-ui.page-header title="Syarat Kelayakan" description="Syarat yang diperiksa saat mahasiswa mendaftar TA. Alternatif setara (mis. TOEFL atau IELTS) boleh punya minimum sendiri.">
-        @unless ($showForm)
-            <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah syarat</x-ui.button>
-        @endunless
-    </x-ui.page-header>
+<div @class(['space-y-6' => ! $tertanam, 'space-y-4' => $tertanam])>
+    @if ($tertanam)
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="text-base font-semibold text-fite-heading">Syarat kelayakan · {{ $periodName }}</h2>
+                <p class="mt-0.5 text-[13px] text-fite-text-secondary">Diperiksa saat mahasiswa mendaftar TA.</p>
+            </div>
+            @unless ($showForm)
+                <x-ui.button size="sm" icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah syarat</x-ui.button>
+            @endunless
+        </div>
+    @else
+        <x-ui.page-header title="Syarat Kelayakan" description="Syarat yang diperiksa saat mahasiswa mendaftar TA. Alternatif setara (mis. TOEFL atau IELTS) boleh punya minimum sendiri.">
+            @unless ($showForm)
+                <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="create" wire:click="create">Tambah syarat</x-ui.button>
+            @endunless
+        </x-ui.page-header>
 
-    <p class="text-sm text-fite-text-secondary">Periode {{ $periodName }}</p>
+        <p class="text-sm text-fite-text-secondary">Periode {{ $periodName }}</p>
+    @endif
 
     @if ($notice)
         <x-ui.alert variant="success">{{ $notice }}</x-ui.alert>

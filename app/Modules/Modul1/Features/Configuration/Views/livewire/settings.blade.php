@@ -1,11 +1,9 @@
 {{-- Konfigurasi Prodi (Figma K19). --}}
 @php
-    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'lainnya' => 'Syarat · Dokumen · Template'];
-    $phase = ['ta_1' => 'TA-I', 'ta_2' => 'TA-II'];
+    $tabs = ['profil' => 'Profil prodi', 'tahapan' => 'Tahapan TA', 'syarat' => 'Syarat', 'dokumen' => 'Dokumen Wajib'];
 @endphp
 <div class="space-y-4">
-    <x-ui.page-header title="Konfigurasi Prodi" description="Aturan pedoman prodi yang dipakai seluruh fitur, tanpa mengubah kode program.">
-        @if ($config) <x-ui.badge-status status="v" tone="info">Konfigurasi v{{ $config->version }}</x-ui.badge-status> @endif
+    <x-ui.page-header title="Konfigurasi Prodi" description="Aturan prodi untuk periode aktif.">
         @if ($period && $sourcePeriods !== [])
             <x-ui.button size="sm" variant="secondary" icon="document-duplicate" x-on:click="$dispatch('buka-modal', 'salin-konfigurasi')">Salin dari periode lain</x-ui.button>
         @endif
@@ -25,9 +23,9 @@
         </x-slot:footer>
     </x-ui.modal>
 
-    <x-ui.card class="flex flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 text-xs text-fite-text-secondary">
-        <span>Prodi <strong class="text-sm text-fite-text">{{ $programCode }}</strong> (akun Koordinator prodi)</span>
-        <span>Periode aktif <strong class="text-sm text-fite-text">{{ $period ? $period->name.' '.($period->semester === 'odd' ? 'Ganjil' : 'Genap') : 'belum ada' }}</strong></span>
+    <x-ui.card class="flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-3 text-[13px] text-fite-text-secondary">
+        <span>Prodi <strong class="ms-1 text-[15px] text-fite-text">{{ $programCode }}</strong></span>
+        <span>Periode aktif <strong class="ms-1 text-[15px] text-fite-text">{{ $period ? $period->name.' '.($period->semester === 'odd' ? 'Ganjil' : 'Genap') : 'belum ada' }}</strong></span>
         <a href="{{ route('m1.master.periods') }}" wire:navigate class="ms-auto text-sm text-fite-primary">Kelola periode di Master Data</a>
     </x-ui.card>
 
@@ -35,7 +33,7 @@
     @if ($problem) <x-ui.alert variant="danger">{{ $problem }}</x-ui.alert> @endif
     @if (! $period) <x-ui.alert variant="warning">Prodi belum punya periode aktif. Konfigurasi disimpan per periode; aktifkan periode dulu.</x-ui.alert> @endif
 
-    <div class="flex gap-1 overflow-x-auto border-b border-fite-divider" role="tablist">
+    <div class="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-fite-divider" role="tablist">
         @foreach ($tabs as $key => $label)
             <button type="button" role="tab" wire:click="$set('tab', '{{ $key }}')" @class(['-mb-px h-12 shrink-0 whitespace-nowrap border-b-2 px-4 text-sm', 'border-fite-primary font-medium text-fite-primary' => $tab === $key, 'border-transparent text-fite-neutral hover:text-fite-text' => $tab !== $key])>{{ $label }}</button>
         @endforeach
@@ -46,9 +44,8 @@
             @foreach ([
                 'Kelompok mahasiswa' => [['p.max_group_members', 'Maksimum anggota per kelompok', '1–10 (pedoman SI/TE: maks. 3).', 'number']],
                 'Kuota dosen pembimbing' => [['p.co_supervisor_count', 'Jumlah pembimbing pendamping', '0–1 (0 = hanya Pembimbing Utama).', 'number']],
-                'Minimum bimbingan valid' => [['p.min_guidance.count', 'Jumlah sesi minimum', 'Syarat kesiapan maju. 1–50 sesi.', 'number'], ['p.min_guidance.semester', 'Per semester', 'Batas minimal sesi sah dalam satu semester (ditampilkan di Ringkasan). 1–40 sesi.', 'number']],
                 'Pemantauan tidak aktif' => [['p.inactive_weeks_n', 'N minggu tidak aktif', '1–22 minggu tanpa MoM disetujui atau LA.', 'number']],
-                'LA mingguan & kode kelompok' => [['p.la_deadline.time', 'Jam tenggat LA', 'Format 24 jam, mis. 23:59.', 'text'], ['p.group_code_format', 'Format kode kelompok', 'Wajib memuat {seq} atau {seq:02}. Hasil mis. TAIF-2026/2027-01.', 'text']],
+                'Kode kelompok' => [['p.group_code_format', 'Format kode kelompok', 'Wajib memuat {seq} atau {seq:02}. Hasil mis. TAIF-2026/2027-01.', 'text']],
             ] as $judul => $fields)
                 <x-ui.card class="grid gap-6 p-5 lg:grid-cols-2">
                     <div class="space-y-4">
@@ -69,12 +66,6 @@
                                 </div>
                             @endif
                         @endif
-                        @if ($judul === 'Minimum bimbingan valid')
-                            <flux:select wire:model="p.min_guidance.per" label="Dihitung per"><flux:select.option value="phase">fase (TA-I / TA-II)</flux:select.option><flux:select.option value="semester">semester</flux:select.option></flux:select>
-                        @endif
-                        @if ($judul === 'LA mingguan & kode kelompok')
-                            <flux:select wire:model="p.la_deadline.day" label="Hari tenggat LA">@foreach ($days as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach</flux:select>
-                        @endif
                     </div>
                     <div class="self-start rounded-lg bg-fite-subtle px-4 py-3 text-xs text-fite-text-secondary">
                         <p class="font-medium text-fite-primary">ⓘ Cara kerja aturan ini</p>
@@ -87,67 +78,166 @@
     @endif
 
     @if ($tab === 'tahapan')
+        @php
+            $pilihanRantai = ['sv_co' => 'Pembimbing → Koordinator TA', 'sv' => 'Pembimbing saja', 'co' => 'Koordinator TA saja', 'co_sv' => 'Koordinator TA → Pembimbing'];
+            $langkahRantai = ['sv_co' => ['Pembimbing', 'Koordinator TA'], 'sv' => ['Pembimbing'], 'co' => ['Koordinator TA'], 'co_sv' => ['Koordinator TA', 'Pembimbing']];
+            $tgl = fn (?string $d) => $d ? \Illuminate\Support\Carbon::parse($d)->locale('id')->translatedFormat('j M Y') : null;
+        @endphp
         @if (! $config)
             <x-ui.alert variant="warning">Simpan tab Profil prodi dulu; tahapan baru bisa dibuat setelah profil ada.</x-ui.alert>
         @endif
-        <x-ui.table :headers="['Urutan', 'Tahap', 'Fase', 'Mode', 'Rantai approval', 'Status', '']" :empty="$stages->isEmpty()" empty-title="Belum ada tahapan" empty-description="Tambahkan tahap seperti Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II.">
-            @foreach ($stages as $s)
-                <tr wire:key="s-{{ $s->id }}">
-                    <td class="whitespace-nowrap">
-                        {{ $s->order }}
-                        <button type="button" wire:click="moveStage({{ $s->id }}, -1)" class="ms-2 text-fite-text-secondary hover:text-fite-primary" aria-label="Naik">▲</button>
-                        <button type="button" wire:click="moveStage({{ $s->id }}, 1)" class="text-fite-text-secondary hover:text-fite-primary" aria-label="Turun">▼</button>
-                    </td>
-                    <td class="font-medium">{{ $s->name }}</td>
-                    <td>{{ $phase[$s->phase] ?? $s->phase }}</td>
-                    <td>{{ $s->mode === 'approval_chain' ? 'Rantai approval' : 'Timeline saja' }}</td>
-                    <td class="text-xs">{{ $s->approvalSteps->sortBy('order')->map(fn ($a) => $a->role === 'supervisor' ? 'Pembimbing' : 'Koordinator')->implode(' → ') ?: '—' }}</td>
-                    <td><x-ui.badge-status :status="$s->is_active ? 'aktif' : 'nonaktif'" /></td>
-                    <td class="whitespace-nowrap">
-                        <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleStage" wire:click="toggleStage({{ $s->id }})">{{ $s->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
-                        <x-ui.button size="sm" variant="ghost-danger" wire:loading.attr="disabled" wire:target="deleteStage" wire:click="deleteStage({{ $s->id }})" wire:confirm="Hapus tahap {{ $s->name }}?">Hapus</x-ui.button>
-                    </td>
-                </tr>
-            @endforeach
-        </x-ui.table>
-        <x-ui.card class="p-5">
-            <h2 class="text-[17px] font-semibold text-fite-text">Tambah tahap</h2>
-            <form wire:submit="addStage" class="mt-4 grid items-end gap-4 md:grid-cols-[1fr_130px_180px_auto]">
-                <flux:input wire:model="stageName" label="Nama tahap" placeholder="mis. Seminar Proposal" />
-                <flux:select wire:model="stagePhase" label="Fase"><flux:select.option value="ta_1">TA-I</flux:select.option><flux:select.option value="ta_2">TA-II</flux:select.option></flux:select>
-                <flux:select wire:model.live="stageMode" label="Mode"><flux:select.option value="approval_chain">Rantai approval</flux:select.option><flux:select.option value="timeline_only">Timeline saja</flux:select.option></flux:select>
-                <x-ui.button type="submit" :disabled="! $config">Tambah</x-ui.button>
-                @if ($stageMode === 'approval_chain')
-                    <div class="flex gap-4 text-sm md:col-span-4">
-                        <span class="text-fite-text-secondary">Approval:</span>
-                        <label class="flex items-center gap-2"><input type="checkbox" wire:model="stageSteps" value="supervisor" class="accent-fite-primary"> Pembimbing</label>
-                        <label class="flex items-center gap-2"><input type="checkbox" wire:model="stageSteps" value="coordinator" class="accent-fite-primary"> Koordinator</label>
+        <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-tahapan">
+            <div class="px-5 py-4">
+                <h2 id="judul-tahapan" class="text-[17px] font-semibold text-fite-heading">Tahapan TA{{ $period ? ' · '.$period->name : '' }}</h2>
+                <p class="mt-0.5 text-sm text-fite-text-secondary">Tahapan menuju setiap tahap utama.</p>
+            </div>
+
+            @if ($config)
+                <div class="border-t border-fite-divider px-5 py-5">
+                    <h3 class="text-base font-semibold text-fite-heading">LA mingguan</h3>
+                    <div class="mt-3 grid gap-6 lg:grid-cols-2 lg:divide-x lg:divide-fite-divider">
+                        <form wire:submit="simpanLa" class="space-y-2" aria-labelledby="judul-la">
+                            <p id="judul-la" class="text-sm font-medium text-fite-text">Tenggat pengumpulan</p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="w-36">
+                                    <flux:select wire:model="p.la_deadline.day" aria-label="Hari tenggat">
+                                        @foreach (['mon' => 'Senin', 'tue' => 'Selasa', 'wed' => 'Rabu', 'thu' => 'Kamis', 'fri' => 'Jumat', 'sat' => 'Sabtu', 'sun' => 'Minggu'] as $v => $l)<flux:select.option value="{{ $v }}">{{ $l }}</flux:select.option>@endforeach
+                                    </flux:select>
+                                </div>
+                                <div class="w-24"><flux:input wire:model="p.la_deadline.time" aria-label="Jam tenggat" placeholder="23:59" /></div>
+                                <span class="text-sm text-fite-text-secondary">WIB</span>
+                                <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanLa">Simpan</x-ui.button>
+                            </div>
+                            @error('p.la_deadline.day')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                            @error('p.la_deadline.time')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                        </form>
+                        <div class="space-y-2 lg:ps-6" aria-labelledby="judul-template-la">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p id="judul-template-la" class="text-sm font-medium text-fite-text">Template LA</p>
+                                <a href="{{ route('m1.form-templates.unduh', ['jenis' => 'la']) }}" download data-reload class="text-[13px] font-medium text-fite-primary hover:underline">Unduh</a>
+                            </div>
+                            <p class="text-[13px] text-fite-text-secondary">
+                                @if ($templateLaAktif)
+                                    <span class="font-medium text-fite-text">{{ $templateLaAktif['file']['original_name'] ?? 'Template prodi' }}</span> · {{ \App\Shared\Support\TanggalWib::pendek($templateLaAktif['uploaded_at']) }}
+                                @else
+                                    Memakai template bawaan sistem.
+                                @endif
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="min-w-[220px] flex-1">
+                                    <x-ui.unggah-berkas model="templateLa" id="template-la" accept=".doc,.docx" :maks-mb="5" ringkas />
+                                </div>
+                                <x-ui.button variant="secondary" wire:click="unggahTemplateLa" wire:loading.attr="disabled" wire:target="templateLa,unggahTemplateLa" x-bind:disabled="! $wire.$get('templateLa')">Unggah</x-ui.button>
+                            </div>
+                            @error('templateLa')<p class="text-xs text-fite-danger">{{ $message }}</p>@enderror
+                        </div>
                     </div>
-                @endif
-                @error('stageName') <p class="text-xs text-fite-danger md:col-span-4">{{ $message }}</p> @enderror
-            </form>
-        </x-ui.card>
+                </div>
+            @endif
+
+            @if ($utamaList->isEmpty())
+                <div class="flex flex-col items-center gap-3 border-t border-fite-divider px-5 py-10 text-center">
+                    <p class="text-sm text-fite-text-secondary">Belum ada tahap utama.</p>
+                    @if ($config)
+                        <x-ui.button icon="plus" wire:loading.attr="disabled" wire:target="buatTahapUtama" wire:click="buatTahapUtama">Buat Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II</x-ui.button>
+                    @endif
+                </div>
+            @else
+                <nav class="flex flex-wrap gap-1 border-t border-fite-divider px-5 py-3" aria-label="Tahap utama">
+                    @foreach ($utamaList as $u)
+                        <button type="button" wire:click="$set('tahapId', {{ $u->id }})" aria-pressed="{{ $tahapUtama?->id === $u->id ? 'true' : 'false' }}"
+                            @class([
+                                'rounded-lg px-3 py-1.5 text-sm transition focus-visible:outline-2 focus-visible:outline-fite-primary',
+                                'bg-[#E6F0FB] font-semibold text-fite-primary-dark' => $tahapUtama?->id === $u->id,
+                                'text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-text' => $tahapUtama?->id !== $u->id,
+                            ])>{{ $u->name }}@unless ($u->is_active) <span class="text-xs font-normal">(nonaktif)</span>@endunless</button>
+                    @endforeach
+                </nav>
+
+                <form wire:submit="simpanSyarat" class="flex flex-wrap items-end gap-x-4 gap-y-3 border-t border-fite-divider px-5 py-4" aria-labelledby="judul-syarat">
+                    <div class="min-w-[220px] flex-1">
+                        <h3 id="judul-syarat" class="text-base font-semibold text-fite-heading">Syarat kesiapan maju · {{ $tahapUtama?->name }}</h3>
+                        <p class="text-[13px] text-fite-text-secondary">Dihitung sejak tahap utama sebelumnya.</p>
+                    </div>
+                    <div class="w-44"><flux:input type="number" min="0" max="50" wire:model="syarat.mom" label="Minimum MoM disetujui" /></div>
+                    <div class="w-44"><flux:input type="number" min="1" max="30" wire:model="syarat.la" label="Minimum LA mingguan" /></div>
+                    <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanSyarat">Simpan</x-ui.button>
+                    @error('syarat.mom')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
+                    @error('syarat.la')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
+                </form>
+
+                <div class="grid gap-4 border-t border-fite-divider bg-[#F8FAFC] p-5 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach ($kartu as $i => $k)
+                        @if ($ubahId === $k['id'])
+                            @include('modul1-configuration::partials.form-tahap', ['judulForm' => 'Ubah tahap', 'pilihanRantai' => $pilihanRantai, 'kunci' => 'ubah-'.$k['id']])
+                        @else
+                            <article wire:key="kartu-{{ $k['id'] }}" @class(['flex flex-col rounded-xl border border-fite-border bg-white shadow-fite-card', 'opacity-70' => ! $k['is_active']])>
+                                <div class="flex items-start gap-3 px-4 pt-4">
+                                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#E6F0FB] text-xs font-semibold text-fite-primary">{{ $i + 1 }}</span>
+                                    <div class="min-w-0 flex-1 pt-0.5">
+                                        <h3 class="break-words text-[15px] font-semibold leading-snug text-fite-text">{{ $k['name'] }}</h3>
+                                        @unless ($k['is_active'])<x-ui.badge-status status="x" tone="neutral" class="mt-1">Nonaktif</x-ui.badge-status>@endunless
+                                    </div>
+                                    <div class="-me-1 flex shrink-0">
+                                        <button type="button" wire:click="pindahTahap({{ $k['id'] }}, -1)" @disabled($i === 0) class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary disabled:invisible" aria-label="Geser {{ $k['name'] }} ke kiri"><flux:icon.chevron-left class="size-4" /></button>
+                                        <button type="button" wire:click="pindahTahap({{ $k['id'] }}, 1)" @disabled($i === count($kartu) - 1) class="rounded p-1 text-fite-text-secondary hover:bg-fite-subtle hover:text-fite-primary disabled:invisible" aria-label="Geser {{ $k['name'] }} ke kanan"><flux:icon.chevron-right class="size-4" /></button>
+                                    </div>
+                                </div>
+
+                                <dl class="mx-4 mb-0 mt-4 flex-1 space-y-2.5 border-t border-fite-divider pt-3 text-[13px]">
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Syarat dimulai</dt>
+                                        <dd @class(['font-medium', 'text-fite-text' => $k['syarat'], 'text-fite-text-secondary' => ! $k['syarat']])>{{ $k['syarat'] ?: 'Tidak ada' }}</dd>
+                                    </div>
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Approval</dt>
+                                        <dd class="flex flex-wrap items-center gap-1">
+                                            @if ($k['mode'] === 'approval_chain')
+                                                @foreach ($langkahRantai[$k['rantai']] as $n => $peran)
+                                                    @if ($n > 0)<span class="text-fite-text-secondary" aria-hidden="true">→</span>@endif
+                                                    <span class="rounded-md bg-fite-subtle px-2 py-0.5 text-xs font-medium text-fite-text">{{ $peran }}</span>
+                                                @endforeach
+                                            @else
+                                                <span class="text-fite-text-secondary">Cukup timeline (tidak perlu approval)</span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                    <div class="grid grid-cols-[104px_1fr] gap-2">
+                                        <dt class="text-fite-text-secondary">Timeline</dt>
+                                        <dd @class(['font-medium', 'text-fite-text' => $k['buka'], 'text-[#B45309]' => ! $k['buka']])>
+                                            {{ $k['buka'] ? $tgl($k['buka']).' – '.($tgl($k['tutup']) ?? '…') : 'Belum dijadwalkan' }}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                <div class="mx-4 mt-3 flex items-center gap-1 border-t border-fite-divider py-2">
+                                    <x-ui.button size="sm" variant="ghost" icon="pencil-square" wire:click="ubahTahap({{ $k['id'] }})">Ubah</x-ui.button>
+                                    <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleAktif" wire:click="toggleAktif({{ $k['id'] }})">{{ $k['is_active'] ? 'Nonaktifkan' : 'Aktifkan' }}</x-ui.button>
+                                    <x-ui.button size="sm" variant="ghost-danger" class="ms-auto" wire:loading.attr="disabled" wire:target="hapusTahap" wire:click="hapusTahap({{ $k['id'] }})" wire:confirm="Hapus tahap {{ $k['name'] }} beserta jadwalnya?">Hapus</x-ui.button>
+                                </div>
+                            </article>
+                        @endif
+                    @endforeach
+
+                    @if ($tambah)
+                        @include('modul1-configuration::partials.form-tahap', ['judulForm' => 'Tahap baru · '.$tahapUtama?->name, 'pilihanRantai' => $pilihanRantai, 'kunci' => 'tambah'])
+                    @else
+                        <button type="button" wire:click="tambahTahap" class="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-fite-border bg-white text-sm font-medium text-fite-primary transition hover:border-fite-primary hover:bg-[#F0F7FF] focus-visible:outline-2 focus-visible:outline-fite-primary">
+                            <flux:icon.plus class="size-6" />
+                            Tambah tahap
+                            <span class="text-xs font-normal text-fite-text-secondary">ke {{ $tahapUtama?->name }}</span>
+                        </button>
+                    @endif
+                </div>
+            @endif
+        </section>
     @endif
 
-    @if ($tab === 'lainnya')
-        @php
-            $tautan = [
-                ['m1.config.eligibility.home', 'check-badge', 'Syarat kelayakan', 'Syarat sks, IPK, nilai perilaku, dan bahasa Inggris untuk pendaftaran TA (FR-M01-05).'],
-                ['m1.config.required-documents.home', 'document-check', 'Dokumen wajib per tahap', 'Dokumen yang harus diunggah kelompok pada setiap tahap (FR-M01-04).'],
-                ['m1.config.form-templates.home', 'document-duplicate', 'Template form resmi', 'Template MoM, LA, dan form lain yang diunduh mahasiswa (FR-M04-10).'],
-            ];
-        @endphp
-        <div class="grid gap-4 md:grid-cols-3">
-            @foreach ($tautan as [$route, $icon, $judul, $isi])
-                <x-ui.card class="flex flex-col gap-3 p-5">
-                    <flux:icon :icon="$icon" variant="outline" class="size-6 text-fite-primary" />
-                    <h2 class="text-[15px] font-semibold text-fite-text">{{ $judul }}</h2>
-                    <p class="flex-1 text-sm text-fite-text-secondary">{{ $isi }}</p>
-                    @if (Route::has($route))
-                        <x-ui.button variant="outline" size="sm" :href="route($route)" wire:navigate class="self-start">Buka</x-ui.button>
-                    @endif
-                </x-ui.card>
-            @endforeach
-        </div>
+    @if ($tab === 'syarat' && $period)
+        <livewire:modul1-registration::eligibility-requirements :study-program="$programId" :period="$period->id" :tertanam="true" key="tab-syarat" />
+    @endif
+
+    @if ($tab === 'dokumen' && $period)
+        <livewire:modul1-configuration::required-documents :study-program="$programId" :period="$period->id" :stage-id="$dokumenTahapId" :tanpa-judul="true" :key="'tab-dokumen-'.($dokumenTahapId ?? 0)" />
     @endif
 </div>

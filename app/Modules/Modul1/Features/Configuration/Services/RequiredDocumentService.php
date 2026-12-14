@@ -6,12 +6,10 @@ namespace App\Modules\Modul1\Features\Configuration\Services;
 
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
-use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
 use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
 use App\Shared\Validation\ValidUploadedFile;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -36,7 +34,6 @@ final class RequiredDocumentService
 
     public function __construct(
         private readonly ConfigurationVersion $version,
-        private readonly GroupConfigSource $groups,
     ) {}
 
     /** @return Collection<int, RequiredDocument> */
@@ -90,23 +87,43 @@ final class RequiredDocumentService
         });
     }
 
-    public function delete(RequiredDocument $doc, Stage $stage): void
+    /** Hapus hanya selama periode belum punya kelompok; setelah itu cukup dinonaktifkan. */
+    /**
+     * Jumlah unggahan kelompok per dokumen wajib, untuk konfirmasi hapus (13 Des 2026).
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int> id dokumen wajib => jumlah unggahan
+     */
+    public function uploadCounts(array $ids): array
     {
-        if ($this->groups->periodHasGroups($stage->academic_period_id)) {
-            throw $this->inUse();
+        return $ids === [] ? [] : DB::table('document_submissions')->whereIn('required_document_id', $ids)
+            ->selectRaw('required_document_id, count(*) as n')->groupBy('required_document_id')
+            ->pluck('n', 'required_document_id')->map(fn ($v) => (int) $v)->all();
+    }
+
+    /**
+     * Hapus dokumen wajib beserta unggahan kelompoknya (13 Des 2026): unggahan, review pembimbing (cascade), dan hasil
+     * Turnitin/GenAI ikut dihapus. Ditolak bila dokumen dipakai artefak akhir kelulusan (data Modul 2).
+     *
+     * @return int jumlah unggahan yang ikut dihapus
+     */
+    public function delete(RequiredDocument $doc, Stage $stage): int
+    {
+        if (DB::table('final_artifacts')->where('required_document_id', $doc->id)->exists()) {
+            throw $this->inUse('Dokumen ini dipakai artefak akhir kelulusan. Nonaktifkan sebagai gantinya.');
         }
 
-        try {
-            DB::transaction(function () use ($doc, $stage) {
-                $doc->delete();
-                $this->version->bump($stage->study_program_id, $stage->academic_period_id);
-            });
-        } catch (QueryException $e) {
-            if (($e->errorInfo[0] ?? null) === '23503') { // sudah ada document_submissions
-                throw $this->inUse();
+        return DB::transaction(function () use ($doc, $stage): int {
+            $subs = DB::table('document_submissions')->where('required_document_id', $doc->id)->pluck('id')->all();
+            if ($subs !== []) {
+                DB::table('similarity_checks')->whereIn('document_submission_id', $subs)->delete();
+                DB::table('document_submissions')->whereIn('id', $subs)->delete(); // document_reviews ikut (cascade)
             }
-            throw $e;
-        }
+            $doc->delete();
+            $this->version->bump($stage->study_program_id, $stage->academic_period_id);
+
+            return count($subs);
+        });
     }
 
     /** @return list<string> ekstensi yang boleh dipilih */
@@ -186,11 +203,11 @@ final class RequiredDocumentService
         }
     }
 
-    private function inUse(): RuleViolationException
+    private function inUse(string $alasan): RuleViolationException
     {
         return new RuleViolationException(
-            'Dokumen wajib sudah dipakai dan tidak dapat dihapus.',
-            [new Reason('required_document_in_use', 'Periode ini sudah punya kelompok atau unggahan. Nonaktifkan dokumen ini sebagai gantinya.')],
+            'Dokumen wajib tidak dapat dihapus.',
+            [new Reason('required_document_in_use', $alasan)],
         );
     }
 }

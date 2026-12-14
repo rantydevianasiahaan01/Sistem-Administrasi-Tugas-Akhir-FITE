@@ -26,14 +26,14 @@
         </div>
         @if ($canEdit)
             <div class="flex items-end justify-end gap-1 sm:col-span-2">
-                <x-ui.button size="sm" variant="danger" wire:loading.attr="disabled" wire:target="removeComponent" wire:click="removeComponent('{{ $path }}')" wire:confirm="Hapus komponen {{ $node['name'] ?: 'ini' }} beserta subkomponennya?">Hapus</x-ui.button>
+                <x-ui.button size="sm" variant="ghost-danger" icon="trash" wire:loading.attr="disabled" wire:target="removeComponent" wire:click="removeComponent('{{ $path }}')" wire:confirm="Hapus komponen {{ $node['name'] ?: 'ini' }} beserta subkomponennya?">Hapus</x-ui.button>
             </div>
         @endif
     </div>
 
     <div>
-        <p class="text-sm font-medium text-fite-text">Porsi penilai (%)</p>
-        <p class="text-xs text-fite-text-secondary">Kosongkan semua untuk komponen yang dinilai dari subkomponennya; komponen tanpa subkomponen otomatis 100% untuk penanggung jawab.</p>
+        <p class="text-sm font-semibold text-fite-text">Porsi penilai (%)</p>
+        <p class="text-[13px] text-fite-text-secondary">Kosongkan bila dinilai dari subkomponen.</p>
         <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
             @foreach ($roles as $value => $label)
                 <flux:input wire:model="{{ $base }}.shares.{{ $value }}" type="number" step="0.01" min="0" max="100" label="{{ $label }}" :disabled="! $canEdit" />
@@ -44,7 +44,7 @@
 
     <div>
         <div class="flex items-center justify-between">
-            <p class="text-sm font-medium text-fite-text">Rubrik</p>
+            <p class="text-sm font-semibold text-fite-text">Rubrik</p>
             @if ($canEdit)
                 <x-ui.button size="sm" variant="ghost" icon="plus" wire:loading.attr="disabled" wire:target="addRubric" wire:click="addRubric('{{ $path }}')">Butir rubrik</x-ui.button>
             @endif
@@ -64,7 +64,7 @@
                 @error("$base.rubric.$r.$field") <p class="text-sm text-fite-danger">{{ $message }}</p> @enderror
             @endforeach
         @empty
-            <p class="mt-1 text-xs text-fite-text-secondary">Belum ada butir rubrik.</p>
+            <p class="mt-1 text-[13px] text-fite-text-secondary">Belum ada butir rubrik.</p>
         @endforelse
         @error("$base.rubric") <p class="mt-1 text-sm text-fite-danger">{{ $message }}</p> @enderror
     </div>

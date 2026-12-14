@@ -60,8 +60,8 @@ return [
     // tanpa email). Dibuat oleh Database\Seeders\DemoUserSeeder (S-10.6). Akun
     // koordinator demo dilewati bila prodinya sudah punya Koordinator aktif.
     'demo_accounts' => [
-        '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => 'NIM 11322001'],
-        'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => 'NIP/NIDN 0987654321'],
+        '11322001' => ['role' => 'mahasiswa', 'name' => 'Nadia Siregar', 'identitas' => '11322001'],
+        'dosen.demo' => ['role' => 'dosen', 'name' => 'Dr. Rina Siregar, S.T., M.T.', 'identitas' => '0987654321'],
         'koordinator.demo' => ['role' => 'koordinator', 'name' => 'Koordinator TA IF', 'identitas' => 'Koordinator TA · Informatika'],
         'baaf.demo' => ['role' => 'baaf', 'name' => 'Maya Simanjuntak', 'identitas' => 'Biro Administrasi Akademik FITE'],
     ],
@@ -93,6 +93,7 @@ return [
                 ['label' => 'Ringkasan', 'route' => 'm1.groups.workspace', 'requires' => 'kelompok', 'ruang' => true],
                 ['label' => 'Usulan Judul', 'route' => 'm1.groups.title', 'requires' => 'kelompok', 'ruang' => true],
                 ['label' => 'Bimbingan & MoM', 'route' => 'm1.groups.sessions', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
+                ['label' => 'LA Mingguan', 'route' => 'm1.groups.weekly-reports', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
                 ['label' => 'Dokumen', 'route' => 'm1.groups.documents', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
                 ['label' => 'Pengajuan Perubahan', 'route' => 'm1.groups.changes', 'requires' => 'kelompok', 'ruang' => true, 'tahap_c' => true],
             ]],
@@ -119,7 +120,7 @@ return [
         'dosen' => [
             ['label' => 'Beranda', 'icon' => 'home', 'route' => 'm1.dashboard'],
             ['label' => 'Usulan Judul', 'icon' => 'document-text', 'route' => 'm1.title-proposals.index', 'badge' => 'usulan'],
-            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised'],
+            ['label' => 'Kelompok Bimbingan', 'icon' => 'users', 'route' => 'm1.lecturer.supervised', 'badge' => 'bimbingan'],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 // Urutan hasil demo M06 (10 Des 2026): Ringkasan Asesmen, Persetujuan, Anak Penguji, Anak Bimbingan, Jadwal.
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
@@ -150,8 +151,9 @@ return [
             ]],
             ['label' => 'Bimbingan', 'icon' => 'book-open', 'children' => [
                 ['label' => 'Pemantauan', 'route' => 'm1.monitoring.index'],
-                ['label' => 'Validasi MoM & LA', 'route' => 'm1.validasi-mom.index'],
-                ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index'],
+                ['label' => 'Validasi MoM', 'route' => 'm1.validasi-mom.index', 'badge' => 'validasi_mom'],
+                ['label' => 'Validasi LA Mingguan', 'route' => 'm1.validasi-la.index', 'badge' => 'validasi_la'],
+                ['label' => 'Validasi Dokumen', 'route' => 'm1.validasi-dokumen.index', 'badge' => 'validasi_dokumen'],
             ]],
             ['label' => 'Seminar & Sidang', 'icon' => 'paper-airplane', 'children' => [
                 ['label' => 'Ringkasan Asesmen', 'route' => 'm2.overview'],
@@ -171,7 +173,6 @@ return [
             ['label' => 'Pengaturan', 'icon' => 'adjustments-horizontal', 'children' => [
                 ['label' => 'Konfigurasi Prodi', 'route' => 'm1.konfigurasi.index'],
                 ['label' => 'Periode', 'route' => 'm1.master.periods'],
-                ['label' => 'Template Form', 'route' => 'm1.config.form-templates.home'],
                 ['label' => 'Komponen Penilaian', 'route' => 'm1.config.assessment.home'],
                 ['label' => 'Skala Nilai', 'route' => 'm1.config.grade-scale.home'],
             ]],

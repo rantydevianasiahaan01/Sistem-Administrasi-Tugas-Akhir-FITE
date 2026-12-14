@@ -4,7 +4,7 @@
 --}}
 <x-layouts::app :title="__('Profil Saya')">
     {{-- Figma "figma-proyek" > M14/D15/K23/B14 · Profil Saya --}}
-    <x-ui.page-header title="Profil Saya" description="Peran akun bersifat tetap (BR-16). Data akun dikelola BAAF." />
+    <x-ui.page-header title="Profil Saya" />
 
     <div class="space-y-4">
         <x-ui.alert />
@@ -15,7 +15,7 @@
             <dl class="mt-4 grid gap-3 sm:grid-cols-3">
                 @foreach (array_filter([
                     'Nama' => $profile['name'],
-                    $profile['role'] === 'mahasiswa' ? 'NIM / Nama pengguna' : 'Nama pengguna' => $profile['username'],
+                    match ($profile['role']) { 'mahasiswa' => 'NIM', 'dosen' => 'NIP', default => 'ID akun' } => $profile['username'],
                     'Peran' => $profile['role_label'],
                     'Program studi' => $profile['study_program']['name'] ?? 'Semua prodi FITE',
                     'Kelas' => $profile['class'],

@@ -224,7 +224,7 @@ final class FinalGradeWorkspace
             $cards[] = [
                 'phase' => $grade->phase,
                 'stages' => $group === null ? '' : DB::table('stages')->where('study_program_id', $group->study_program_id)->where('academic_period_id', $group->academic_period_id)
-                    ->where('phase', $grade->phase->value)->where('is_active', true)->whereRaw('lower(name) <> ?', ['artefak akhir'])->orderBy('order')->pluck('name')->implode(' + '),
+                    ->where('phase', $grade->phase->value)->where('is_active', true)->whereNull('parent_stage_id')->whereRaw('lower(name) <> ?', ['artefak akhir'])->orderBy('order')->pluck('name')->implode(' + '),
                 'score' => $this->converter->displayScore((float) $grade->final_score),
                 'letter' => (string) $grade->letter,
                 'passed' => $band === null || $minPass === null ? null : $band->minScore >= $minPass->minScore,
@@ -469,7 +469,7 @@ final class FinalGradeWorkspace
         $current = null;
 
         // Tahap checklist "Artefak Akhir" (M11) bukan kegiatan asesmen, jadi tidak menentukan "kegiatan terakhir".
-        foreach (DB::table('stages')->where('study_program_id', $studyProgramId)->where('academic_period_id', $periodId)->where('is_active', true)
+        foreach (DB::table('stages')->where('study_program_id', $studyProgramId)->where('academic_period_id', $periodId)->where('is_active', true)->whereNull('parent_stage_id')
             ->whereRaw('lower(name) <> ?', ['artefak akhir'])->orderBy('order')->get(['id', 'name', 'phase']) as $stage) {
             $submission = DB::table('assessment_submissions')->where('ta_group_id', $groupId)->where('stage_id', $stage->id)->orderByDesc('attempt_no')->first(['id', 'status']);
             $result = $submission === null ? null : DB::table('assessment_results as r')

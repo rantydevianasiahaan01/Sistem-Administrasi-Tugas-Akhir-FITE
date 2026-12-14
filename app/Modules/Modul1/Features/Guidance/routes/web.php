@@ -11,5 +11,4 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->controller(GuidancePageController::class)->group(function () {
     Route::get('kelompok/{group}/jadwal', 'sessions')->whereNumber('group')->name('groups.sessions');
     Route::get('kelompok/{group}/mom', 'sessions')->whereNumber('group')->name('groups.moms');
-    Route::get('kelompok/{group}/formulir-bimbingan', 'forms')->whereNumber('group')->name('groups.guidance-forms');
 });
