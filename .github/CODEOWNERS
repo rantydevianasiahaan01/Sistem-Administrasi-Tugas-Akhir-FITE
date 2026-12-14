@@ -1,0 +1,22 @@
+# CODEOWNERS — kepemilikan kode (Panduan v4 §11.4, Spesifikasi Kontrak §6.3).
+#
+# BELUM AKTIF: repo masih milik akun pribadi, belum ada organisasi + team GitHub.
+# Setelah organisasi dan team `maintainers`, `kelompok-4`, `kelompok-5` dibuat (S-12.2):
+#   1. ganti NAMA-ORG dengan nama organisasi,
+#   2. hapus tanda `#` di depan setiap aturan di bawah,
+#   3. aktifkan "Require review from Code Owners" pada proteksi branch (butuh paket GitHub yang mendukung, Q-13).
+# Baris yang lebih bawah menang atas baris di atasnya.
+#
+# *                                      @NAMA-ORG/maintainers
+# /.github/                              @NAMA-ORG/maintainers
+# /app/Modules/Modul1/                   @NAMA-ORG/kelompok-4
+# /app/Modules/Modul2/                   @NAMA-ORG/kelompok-5
+# /app/Contracts/                        @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5
+# /app/Contracts/Modul1/                 @NAMA-ORG/kelompok-4
+# /app/Contracts/Modul2/                 @NAMA-ORG/kelompok-5
+# /app/Shared/                           @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5
+# /schema/                               @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5
+# /tests/Arch/                           @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5
+# /tests/Contracts/surface.lock.json     @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5
+# /CHANGELOG-kontrak.md                  @NAMA-ORG/kelompok-4
+# /docs/                                 @NAMA-ORG/kelompok-4 @NAMA-ORG/kelompok-5

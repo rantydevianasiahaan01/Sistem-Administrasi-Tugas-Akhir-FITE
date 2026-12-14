@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -12,46 +13,64 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
- * Satu-satunya model Eloquent lintas fitur (Keputusan Struktur Repo 30 Nov).
+ * Satu-satunya model Eloquent lintas fitur (Keputusan Struktur Repo 30 Nov; R2).
+ * Kolom mengikuti ERD v1.8.1 tabel users (schema/migrations/...-m00-platform-akun-master.js).
+ * Tanpa kolom email (BR-15). Username disimpan huruf kecil (CHECK users_username_lowercase_check).
  *
- * Kolom mengikuti ERD v1.8 Part 1: tabel `users` TIDAK memakai `email`
- * maupun kolom verifikasi email. Username disimpan huruf kecil.
- *
- * TODO(ERD): berkas ERD v1.8 Part 1 belum ada di repo ini. Daftar kolom di
- * bawah disusun dari Rancangan Route API v3 (`POST /admin/users`, `GET /me`).
- * Samakan dengan ERD sebelum migrasi `users` ditulis di schema/.
+ * @property int $id
+ * @property string $username
+ * @property string $name
+ * @property AccountType $account_type
+ * @property int|null $study_program_id
+ * @property string|null $class
+ * @property bool $is_active
+ * @property bool $must_change_password
  */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
 
-    /** @var list<string> */
     protected $fillable = [
-        'name',
-        'username',
-        'password',
-        'study_program_id',
-        'class',
-        'is_active',
-        'must_change_password',
+        'username', 'name', 'account_type', 'password', 'study_program_id', 'class',
+        'is_active', 'must_change_password', 'password_reset_by', 'password_reset_at',
+        'password_reset_identity',
     ];
 
-    /** @var list<string> */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $hidden = ['password', 'remember_token'];
 
-    /**
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
+            'account_type' => AccountType::class,
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'password_reset_at' => 'immutable_datetime',
         ];
+    }
+
+    /** NIM/NIP disimpan persis seperti didaftarkan (mis. 11S24028); hanya spasi di tepi yang dibuang (revisi 9 Des 2026). */
+    protected function username(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value) => trim($value),
+        );
+    }
+
+    public function isBaaf(): bool
+    {
+        return $this->account_type === AccountType::Baaf;
+    }
+
+    public function isCoordinator(): bool
+    {
+        return $this->account_type === AccountType::Coordinator;
+    }
+
+    /** Koordinator TA aktif untuk prodi tertentu (batas prodi, Route API R3). */
+    public function isCoordinatorOf(int $studyProgramId): bool
+    {
+        return $this->isCoordinator() && $this->is_active && $this->study_program_id === $studyProgramId;
     }
 }

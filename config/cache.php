@@ -18,6 +18,12 @@ return [
     'default' => env('CACHE_STORE', 'database'),
 
     /*
+    | Store khusus pembatas laju (throttle). Tanpa ini setiap request web menulis ke tabel `cache`
+    | (SELECT … FOR UPDATE + UPDATE). Isi `file` atau `redis` di .env untuk memindahkannya dari database.
+    */
+    'limiter' => env('CACHE_LIMITER_STORE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------

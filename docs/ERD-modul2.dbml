@@ -1,0 +1,812 @@
+// ERD Modul 2 v2.1 — Sistem Administrasi TA FITE (Kelompok 5)
+// Dibuat dari spesifikasi yang sama dengan ERD-modul2.md. CHECK dan partial unique index ditulis di note tabel.
+Project SATA_FITE_Modul_2 {
+  database_type: 'PostgreSQL'
+  Note: '''ERD Modul 2 v2.1 (5 Desember 2026). 28 tabel Modul 2, 4 view (lihat ERD-modul2.md), 11 tabel Modul 1 yang dirujuk. Sumber: pembagian modul baru, Product Backlog baru, User Story, Use Case Diagram, Use Case Scenario, dan Class Diagram Modul 2 v2.0.'''
+}
+
+// ===================== Modul 1 (dirujuk) =====================
+Table academic_periods {
+  id bigint [pk, increment, not null]
+  name varchar(50) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: —. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table assessment_components {
+  id bigint [pk, increment, not null]
+  study_program_id bigint [not null]
+  type varchar(30) [not null, note: 'defense, supervision, examination, administration']
+  name varchar(150) [not null]
+  weight numeric(5,2) [not null]
+  min_score numeric(5,2) [not null]
+  max_score numeric(5,2) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: KonfigurasiRubrik. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table files {
+  id bigint [pk, increment, not null]
+  path varchar(500) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: —. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table grade_scales {
+  id bigint [pk, increment, not null]
+  study_program_id bigint [not null]
+  letter varchar(2) [not null]
+  lower_bound numeric(5,2) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: SkalaNilai. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table group_lecturers {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null]
+  user_id bigint [not null]
+  role varchar(30) [not null, note: 'supervisor_1 (Ketua Sidang), supervisor_2, examiner_1, examiner_2']
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: PembimbingKelompok, DewanPenguji. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table required_documents {
+  id bigint [pk, increment, not null]
+  study_program_id bigint [not null]
+  name varchar(150) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: ItemChecklistArtefak. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table rooms {
+  id bigint [pk, increment, not null]
+  name varchar(100) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: —. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table stages {
+  id bigint [pk, increment, not null]
+  name varchar(50) [not null, note: 'Seminar Proposal, Sidang TA-I, Seminar Hasil, Sidang TA-II']
+  phase varchar(10) [not null, note: 'ta_1, ta_2']
+  sort_order smallint [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: TahapAsesmen. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table study_programs {
+  id bigint [pk, increment, not null]
+  code varchar(10) [not null, note: 'S1IF, S1SI, S1TE']
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: —. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table ta_groups {
+  id bigint [pk, increment, not null]
+  study_program_id bigint [not null]
+  academic_period_id bigint [not null]
+  title varchar(300) [not null]
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: KelompokTA. Hanya kolom yang dirujuk Modul 2.'
+}
+
+Table users {
+  id bigint [pk, increment, not null]
+  name varchar(150) [not null]
+  email varchar(150) [not null]
+  role varchar(30) [not null, note: 'mahasiswa, dosen, koordinator, baaf']
+  Note: 'Tabel Modul 1 (Kelompok 4). Kelas: Pengguna. Hanya kolom yang dirujuk Modul 2.'
+}
+
+// ===================== M06 Pengajuan dan Approval Seminar/Sidang =====================
+Table assessment_submissions {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  stage_id bigint [not null, note: 'FK→stages(id); kegiatan asesmen']
+  attempt_no smallint [not null, note: 'Percobaan ke-n untuk kegiatan yang sama; mulai 1']
+  cycle smallint [not null, note: 'Siklus pengajuan; bertambah setiap pengajuan ulang setelah ditolak; mulai 1']
+  status varchar(30) [not null, note: 'CHECK: submitted, gate_failed, gate_passed, supervisor_approved, ready_to_schedule, rejected, scheduled, completed, retake_required']
+  submitted_by bigint [not null, note: 'FK→users(id); mahasiswa pengaju']
+  submitted_at timestamptz [not null, note: 'Waktu kirim siklus terakhir']
+  completed_at timestamptz [null, note: 'Waktu kegiatan selesai']
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (ta_group_id, stage_id, attempt_no) [unique]
+    status
+    stage_id
+  }
+  Note: '''Kelas: PengajuanAsesmen · M06 · UC-01, UC-05, UC-06. Pengajuan seminar/sidang satu kelompok untuk satu kegiatan asesmen tahap aktif. Pengajuan ulang setelah ditolak memakai baris yang sama (cycle bertambah); pengajuan ulang setelah keputusan Tidak Lulus Dengan Seminar Ulang membuat baris baru (attempt_no bertambah).
+
+Constraint:
+- UNIQUE (ta_group_id, stage_id) WHERE status <> 'retake_required'  -- satu pengajuan hidup per kelompok per kegiatan (BR-02)
+- CHECK (attempt_no >= 1 AND cycle >= 1)
+- CHECK (status <> 'completed' OR completed_at IS NOT NULL)'''
+}
+
+Table submission_files {
+  id bigint [pk, increment, not null]
+  assessment_submission_id bigint [not null, note: 'FK→assessment_submissions(id) ON DELETE CASCADE']
+  cycle smallint [not null, note: 'Siklus saat diunggah']
+  file_id bigint [not null, note: 'FK→files(id)']
+  label varchar(150) [not null, note: 'Jenis berkas (mis. proposal, laporan)']
+  uploaded_by bigint [not null, note: 'FK→users(id)']
+  uploaded_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_submission_id, cycle, file_id) [unique]
+  }
+  Note: '''Kelas: PengajuanAsesmen (atribut berkas) · M06 · UC-01, UC-11. Berkas yang diunggah mahasiswa pada pengajuan (normalisasi atribut berkas). Berkas siklus lama tetap tersimpan; berkas ini yang dibuka pembimbing dan penguji (F08.1).'''
+}
+
+Table submission_gate_checks {
+  id bigint [pk, increment, not null]
+  assessment_submission_id bigint [not null, note: 'FK→assessment_submissions(id) ON DELETE CASCADE']
+  cycle smallint [not null, note: 'Siklus yang diperiksa']
+  documents_complete boolean [not null, note: 'Dokumen lengkap']
+  similarity_passed boolean [not null, note: 'Hasil similarity lolos']
+  guidance_sufficient boolean [not null, note: 'Jumlah bimbingan cukup']
+  passed boolean [not null, note: 'Lolos bila ketiga syarat true']
+  source varchar(10) [not null, note: 'CHECK: api, mock']
+  missing_requirements jsonb [not null, note: 'Daftar syarat yang kurang; default \'[]\'']
+  checked_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_submission_id, cycle) [unique]
+  }
+  Note: '''Kelas: HasilGate · M06 · UC-02. Hasil gate otomatis dari API kesiapan maju Modul 1 (F05.9), satu baris per pemeriksaan sehingga gate ulang tercatat.
+
+Constraint:
+- CHECK (passed = (documents_complete AND similarity_passed AND guidance_sufficient))'''
+}
+
+Table submission_approvals {
+  id bigint [pk, increment, not null]
+  assessment_submission_id bigint [not null, note: 'FK→assessment_submissions(id) ON DELETE CASCADE']
+  cycle smallint [not null, note: 'Siklus saat keputusan dibuat']
+  step varchar(20) [not null, note: 'CHECK: supervisor, coordinator']
+  step_order smallint [not null, note: '1 = pembimbing, 2 = Koordinator']
+  decision varchar(20) [not null, note: 'CHECK: approved, rejected']
+  "note" text [null, note: 'Wajib bila rejected (BR-05)']
+  decided_by bigint [not null, note: 'FK→users(id); pembimbing kelompok atau Koordinator prodi']
+  decided_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_submission_id, cycle, step) [unique]
+    decided_by
+  }
+  Note: '''Kelas: LangkahApproval · M06 · UC-03, UC-04, UC-05. Keputusan setiap langkah alur approval asesmen TA (Dosen Pembimbing lalu Koordinator TA) per siklus. Tidak ada langkah BAAF.
+
+Constraint:
+- CHECK ((step = 'supervisor' AND step_order = 1) OR (step = 'coordinator' AND step_order = 2))
+- CHECK (decision = 'approved' OR length(btrim(coalesce(note, ''))) > 0)'''
+}
+
+// ===================== M07 Penjadwalan dan Penetapan Penguji =====================
+Table assessment_schedules {
+  id bigint [pk, increment, not null]
+  assessment_submission_id bigint [not null, note: 'FK→assessment_submissions(id); UNIQUE']
+  exam_date date [not null, note: 'Tanggal pelaksanaan; nama hari diturunkan dari tanggal']
+  start_time time [not null, note: 'Jam mulai']
+  end_time time [null, note: 'Jam selesai (opsional)']
+  time_set_by bigint [not null, note: 'FK→users(id); Koordinator TA']
+  time_set_at timestamptz [not null]
+  room_id bigint [null, note: 'FK→rooms(id); ruangan']
+  meeting_url varchar(500) [null, note: 'Tautan daring']
+  venue_set_by bigint [null, note: 'FK→users(id); BAAF']
+  venue_set_at timestamptz [null]
+  status varchar(30) [not null, note: 'CHECK: drafted, venue_set, published']
+  published_by bigint [null, note: 'FK→users(id); BAAF']
+  published_at timestamptz [null, note: 'Waktu terbit dan undangan dikirim']
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    assessment_submission_id [unique]
+    exam_date
+    status
+  }
+  Note: '''Kelas: Jadwal · M07 · UC-07, UC-08, UC-09. Jadwal satu pengajuan: hari (tanggal) dan jam disusun Koordinator TA; ruangan atau tautan daring ditetapkan BAAF; lalu BAAF mempublikasikan. Dewan penguji dibaca dari group_lecturers (Modul 1).
+
+Constraint:
+- CHECK (end_time IS NULL OR end_time > start_time)
+- CHECK (status = 'drafted' OR (room_id IS NOT NULL OR meeting_url IS NOT NULL))  -- ruangan atau tautan wajib (BR-07)
+- CHECK (status = 'drafted' OR venue_set_by IS NOT NULL)
+- CHECK (status <> 'published' OR (published_by IS NOT NULL AND published_at IS NOT NULL))'''
+}
+
+Table schedule_changes {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id) ON DELETE CASCADE']
+  previous_value jsonb [not null, note: '{exam_date, start_time, end_time, room_id, meeting_url}']
+  new_value jsonb [not null, note: '{exam_date, start_time, end_time, room_id, meeting_url}']
+  reason text [not null, note: 'Alasan wajib']
+  changed_by bigint [not null, note: 'FK→users(id); BAAF']
+  changed_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    assessment_schedule_id
+  }
+  Note: '''Kelas: RiwayatJadwal · M07 · UC-10 (Should). Riwayat penjadwalan ulang oleh BAAF: nilai lama, nilai baru, dan alasan (F07.4, Should).
+
+Constraint:
+- CHECK (length(btrim(reason)) > 0)'''
+}
+
+// ===================== M08 Pelaksanaan Sidang, Penilaian, dan Keamanan Dokumen =====================
+Table attendance_sheets {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id) ON DELETE CASCADE']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  file_id bigint [not null, note: 'FK→files(id); PDF, JPG, atau PNG maksimal 10 MB']
+  uploaded_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  uploaded_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_schedule_id, version) [unique]
+  }
+  Note: '''Kelas: DaftarHadir · M08 · UC-12. Pindaian daftar hadir berversi yang diunggah Ketua Sidang.
+
+Constraint:
+- CHECK (version >= 1)'''
+}
+
+Table feedback_sheets {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  lecturer_id bigint [not null, note: 'FK→users(id)']
+  lecturer_role varchar(30) [not null, note: 'CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2']
+  content text [null, note: 'Isi masukan']
+  feedback_file_id bigint [null, note: 'FK→files(id); file feedback PDF atau DOCX']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  status varchar(20) [not null, note: 'CHECK: draft, submitted']
+  submitted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_schedule_id, lecturer_id, version) [unique]
+  }
+  Note: '''Kelas: LembarMasukan · M08 · UC-13. Lembar masukan satu dosen (pembimbing atau penguji) untuk kelompok pada satu jadwal, beserta file feedback yang menjadi sumber daftar revisi (F09.1).
+
+Constraint:
+- CHECK (version >= 1)
+- CHECK (status = 'draft' OR submitted_at IS NOT NULL)
+- CHECK (status = 'draft' OR content IS NOT NULL OR feedback_file_id IS NOT NULL)'''
+}
+
+Table score_sheets {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  student_id bigint [not null, note: 'FK→users(id)']
+  assessor_id bigint [not null, note: 'FK→users(id)']
+  assessor_role varchar(30) [not null, note: 'CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2']
+  component varchar(20) [not null, note: 'CHECK: defense (SIDANG), supervision (PEMBIMBINGAN), examination (PENGUJIAN)']
+  total_score numeric(6,3) [null, note: 'Dihitung sistem dari score_items dan bobot konfigurasi (F08.5)']
+  status varchar(20) [not null, note: 'CHECK: draft, locked, unlocked']
+  submitted_at timestamptz [null, note: 'Waktu kirim terakhir']
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_schedule_id, student_id, assessor_id, component) [unique]
+    (assessor_id, status)
+  }
+  Note: '''Kelas: Penilaian · M08 · UC-14, UC-15, UC-17, UC-18, UC-19. Nilai satu penilai untuk satu mahasiswa: rubrik sidang (F08.4), proses pembimbingan (F08.7), atau proses pengujian (F08.8). Terkunci saat dikirim (F08.9); tanpa hash.
+
+Constraint:
+- CHECK (status = 'draft' OR submitted_at IS NOT NULL)
+- CHECK (component <> 'supervision' OR assessor_role IN ('supervisor_1','supervisor_2'))
+- CHECK (component <> 'examination' OR assessor_role IN ('examiner_1','examiner_2'))'''
+}
+
+Table score_items {
+  id bigint [pk, increment, not null]
+  score_sheet_id bigint [not null, note: 'FK→score_sheets(id) ON DELETE CASCADE']
+  assessment_component_id bigint [not null, note: 'FK→assessment_components(id)']
+  score numeric(5,2) [null, note: 'Boleh kosong selama draf; rentang divalidasi terhadap min_score–max_score rubrik']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (score_sheet_id, assessment_component_id) [unique]
+  }
+  Note: '''Kelas: DetailNilai · M08 · UC-14, UC-17, UC-18. Skor per komponen rubrik dari konfigurasi prodi (assessment_components).
+
+Constraint:
+- CHECK (score IS NULL OR score >= 0)'''
+}
+
+Table score_unlocks {
+  id bigint [pk, increment, not null]
+  score_sheet_id bigint [not null, note: 'FK→score_sheets(id) ON DELETE CASCADE']
+  unlocked_by bigint [not null, note: 'FK→users(id); Koordinator TA']
+  reason text [not null, note: 'Alasan wajib']
+  unlocked_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    score_sheet_id
+  }
+  Note: '''Kelas: RiwayatBukaKunci · M08 · UC-19. Pembukaan kunci nilai oleh Koordinator TA beserta alasan wajib.
+
+Constraint:
+- CHECK (length(btrim(reason)) > 0)'''
+}
+
+Table minutes_submissions {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  minutes_number varchar(80) [not null, note: 'Nomor berita acara, diisi manual']
+  outcome varchar(40) [not null, note: 'CHECK: passed_without_revision, passed_with_revision, failed_retake']
+  file_id bigint [not null, note: 'FK→files(id); PDF maksimal 10 MB']
+  submitted_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  submitted_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (assessment_schedule_id, version) [unique]
+  }
+  Note: '''Kelas: BeritaAcara · M08 · UC-16. Berita acara berversi yang diunggah Ketua Sidang.
+
+Constraint:
+- CHECK (version >= 1)
+- CHECK (length(btrim(minutes_number)) > 0)'''
+}
+
+Table minutes_confirmations {
+  id bigint [pk, increment, not null]
+  minutes_submission_id bigint [not null, note: 'FK→minutes_submissions(id) ON DELETE CASCADE']
+  lecturer_id bigint [not null, note: 'FK→users(id)']
+  lecturer_role varchar(30) [not null, note: 'CHECK: supervisor_2, examiner_1, examiner_2']
+  confirmed_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (minutes_submission_id, lecturer_id) [unique]
+  }
+  Note: '''Kelas: KonfirmasiBeritaAcara · M08 · UC-16. Konfirmasi dosen atas satu versi berita acara.'''
+}
+
+Table assessment_results {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id)']
+  minutes_submission_id bigint [not null, note: 'FK→minutes_submissions(id)']
+  outcome varchar(40) [not null, note: 'CHECK: passed_without_revision, passed_with_revision, failed_retake']
+  minutes_number varchar(80) [not null, note: 'Nomor berita acara']
+  decided_by bigint [not null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  decided_at timestamptz [not null, note: 'Waktu konfirmasi lengkap']
+  status_sent_at timestamptz [null, note: 'Waktu status hasil dikirim ke Modul 1']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    assessment_schedule_id [unique]
+    minutes_submission_id [unique]
+    minutes_number [unique]
+    outcome
+  }
+  Note: '''Kelas: HasilAsesmen · M08 · UC-16. Hasil resmi satu jadwal, dibuat setelah berita acara dikonfirmasi lengkap.'''
+}
+
+Table online_sessions {
+  id bigint [pk, increment, not null]
+  assessment_schedule_id bigint [not null, note: 'FK→assessment_schedules(id); UNIQUE']
+  meeting_url varchar(500) [not null, note: 'Tautan rapat']
+  recording_url varchar(500) [null, note: 'Tautan rekaman, diisi setelah sidang']
+  updated_by bigint [not null, note: 'FK→users(id); BAAF']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    assessment_schedule_id [unique]
+  }
+  Note: '''Kelas: SidangDaring · M08 · UC-20 (dihapus). Tautan rapat dan rekaman sidang daring. Fitur F08.10 dihapus dari lingkup (PRD v2.2, 9 Des 2026); tabel dipertahankan karena tampilan tautan Zoom masih memakainya.'''
+}
+
+// ===================== M09 Revisi Pasca Sidang =====================
+Table revisions {
+  id bigint [pk, increment, not null]
+  assessment_result_id bigint [not null, note: 'FK→assessment_results(id); UNIQUE']
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  due_date date [null, note: 'Ditetapkan Ketua Sidang; minimal tanggal pelaksanaan']
+  due_set_by bigint [null, note: 'FK→users(id); Ketua Sidang (Pembimbing 1)']
+  due_set_at timestamptz [null]
+  status varchar(20) [not null, note: 'CHECK: in_progress, returned, completed']
+  completed_at timestamptz [null]
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    assessment_result_id [unique]
+    (status, due_date)
+  }
+  Note: '''Kelas: DaftarRevisi · M09 · UC-21, UC-24. Daftar revisi wajib kelompok setelah keputusan Lulus Dengan Perbaikan. Isinya adalah file feedback pada feedback_sheets jadwal yang sama. Tenggat ditetapkan dan dapat diubah Ketua Sidang.
+
+Constraint:
+- CHECK (status <> 'completed' OR completed_at IS NOT NULL)
+- CHECK (num_nulls(due_date, due_set_by, due_set_at) IN (0, 3))'''
+}
+
+Table revision_submissions {
+  id bigint [pk, increment, not null]
+  revision_id bigint [not null, note: 'FK→revisions(id) ON DELETE CASCADE']
+  version smallint [not null, note: 'Versi ke-n, mulai 1']
+  file_id bigint [not null, note: 'FK→files(id)']
+  "note" text [null, note: 'Catatan umum (opsional)']
+  submitted_by bigint [not null, note: 'FK→users(id)']
+  submitted_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (revision_id, version) [unique]
+  }
+  Note: '''Kelas: DokumenRevisi · M09 · UC-22. Dokumen revisi berversi beserta catatan umum opsional; tanggapan di revision_responses. Versi lama tetap tersimpan.'''
+}
+
+Table revision_responses {
+  id bigint [pk, increment, not null]
+  revision_submission_id bigint [not null, note: 'FK→revision_submissions(id) ON DELETE CASCADE']
+  feedback_sheet_id bigint [not null, note: 'FK→feedback_sheets(id)']
+  response text [not null, note: 'Tanggapan wajib']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (revision_submission_id, feedback_sheet_id) [unique]
+  }
+  Note: '''Kelas: TanggapanRevisi · M09 · UC-22. Tanggapan mahasiswa per lembar masukan.
+
+Constraint:
+- CHECK (length(btrim(response)) > 0)'''
+}
+
+Table revision_approvals {
+  id bigint [pk, increment, not null]
+  revision_submission_id bigint [not null, note: 'FK→revision_submissions(id) ON DELETE CASCADE']
+  lecturer_id bigint [not null, note: 'FK→users(id)']
+  lecturer_role varchar(30) [not null, note: 'CHECK: supervisor_1, supervisor_2, examiner_1, examiner_2']
+  decision varchar(20) [not null, note: 'CHECK: approved, returned']
+  "note" text [null, note: 'Wajib bila returned']
+  decided_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (revision_submission_id, lecturer_id) [unique]
+  }
+  Note: '''Kelas: PersetujuanRevisi · M09 · UC-23. Keputusan setiap penguji dan pembimbing atas satu versi dokumen revisi (pengganti Formulir Revisi/Perbaikan).
+
+Constraint:
+- CHECK (decision = 'approved' OR length(btrim(coalesce(note, ''))) > 0)'''
+}
+
+Table revision_notifications {
+  id bigint [pk, increment, not null]
+  revision_id bigint [not null, note: 'FK→revisions(id) ON DELETE CASCADE']
+  type varchar(20) [not null, note: 'CHECK: reminder, escalation']
+  recipient_id bigint [not null, note: 'FK→users(id); mahasiswa (reminder) atau Ketua Sidang (escalation)']
+  status varchar(20) [not null, note: 'CHECK: sent, failed; failed dicoba lagi pada pemeriksaan berikutnya']
+  sent_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    status
+  }
+  Note: '''Kelas: NotifikasiTenggat · M09 · UC-24. Pengingat tenggat ke mahasiswa dan eskalasi ke Ketua Sidang yang dikirim penjadwal waktu lewat layanan notifikasi Modul 1 (F00.7).
+
+Constraint:
+- UNIQUE (revision_id, type, recipient_id) WHERE status = 'sent'  -- tidak mengirim ganda'''
+}
+
+// ===================== M10 Nilai Akhir =====================
+Table administration_scores {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  student_id bigint [not null, note: 'FK→users(id)']
+  phase varchar(10) [not null, note: 'CHECK: ta_1, ta_2']
+  assessment_component_id bigint [not null, note: 'FK→assessment_components(id); komponen rubrik administrasi']
+  score numeric(5,2) [not null, note: 'Divalidasi terhadap rentang rubrik']
+  note varchar(500) [null, note: 'Catatan alasan (opsional) dari Koordinator TA']
+  entered_by bigint [not null, note: 'FK→users(id); Koordinator TA']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (student_id, phase, assessment_component_id) [unique]
+  }
+  Note: '''Kelas: NilaiAdministrasi · M10 · UC-26. Nilai administrasi per mahasiswa per fase per komponen rubrik administrasi, diinput Koordinator TA. Dapat diubah sampai nilai akhir difinalisasi.
+
+Constraint:
+- CHECK (score >= 0)'''
+}
+
+Table final_grades {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  student_id bigint [not null, note: 'FK→users(id)']
+  academic_period_id bigint [not null, note: 'FK→academic_periods(id)']
+  phase varchar(10) [not null, note: 'CHECK: ta_1, ta_2']
+  defense_score numeric(6,3) [null, note: 'Rincian: komponen sidang']
+  supervision_score numeric(6,3) [null, note: 'Rincian: komponen pembimbingan']
+  examination_score numeric(6,3) [null, note: 'Rincian: komponen pengujian (baru, F08.8)']
+  administration_score numeric(6,3) [null, note: 'Rincian: komponen administrasi']
+  final_score numeric(6,3) [null, note: 'Nilai akhir angka']
+  letter varchar(2) [null, note: 'Huruf dari grade_scales prodi']
+  status varchar(20) [not null, note: 'CHECK: draft, finalized, published']
+  finalized_by bigint [null, note: 'FK→users(id); Koordinator TA']
+  finalized_at timestamptz [null]
+  published_at timestamptz [null]
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (student_id, phase) [unique]
+    (academic_period_id, status)
+  }
+  Note: '''Kelas: NilaiAkhir · M10 · UC-27, UC-28, UC-29, UC-30. Rekap nilai akhir fase TA-I atau TA-II sesuai bobot konfigurasi prodi, huruf dari grade_scales, finalisasi dan publikasi oleh Koordinator. Tanpa hash.
+
+Constraint:
+- CHECK (status = 'draft' OR (final_score IS NOT NULL AND letter IS NOT NULL AND finalized_at IS NOT NULL))
+- CHECK (status <> 'published' OR published_at IS NOT NULL)'''
+}
+
+Table grade_appeals {
+  id bigint [pk, increment, not null]
+  final_grade_id bigint [not null, note: 'FK→final_grades(id)']
+  submitted_by bigint [not null, note: 'FK→users(id); mahasiswa']
+  reason text [not null, note: 'Alasan wajib']
+  status varchar(20) [not null, note: 'CHECK: pending, accepted, rejected']
+  decision_note text [null, note: 'Catatan Koordinator']
+  decided_by bigint [null, note: 'FK→users(id); Koordinator TA']
+  decided_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  Note: '''Kelas: SanggahanNilai · M10 · UC-31 (Should). Sanggahan mahasiswa atas nilai yang dipublikasikan dan keputusan Koordinator (F10.6, Should).
+
+Constraint:
+- CHECK (length(btrim(reason)) > 0)
+- CHECK (status = 'pending' OR (decided_by IS NOT NULL AND length(btrim(coalesce(decision_note, ''))) > 0))'''
+}
+
+// ===================== M11 Artefak Akhir dan Kelulusan =====================
+Table final_artifacts {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  student_id bigint [not null, note: 'FK→users(id)']
+  required_document_id bigint [not null, note: 'FK→required_documents(id); item checklist']
+  file_id bigint [null, note: 'FK→files(id)']
+  link_url varchar(500) [null, note: 'Untuk item berupa tautan']
+  round smallint [not null, note: 'Putaran unggah; mulai 1']
+  status varchar(20) [not null, note: 'CHECK: uploaded, approved, returned']
+  "note" text [null, note: 'Catatan pembimbing; wajib bila returned']
+  reviewed_by bigint [null, note: 'FK→users(id); pembimbing']
+  reviewed_at timestamptz [null]
+  uploaded_at timestamptz [not null]
+  decision_history jsonb [not null, default: `'[]'::jsonb`, note: 'Riwayat aksi [{at, by, action, note, from, to}]; default \'[]\' (BR-23)']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (student_id, required_document_id) [unique]
+    status
+  }
+  Note: '''Kelas: ArtefakAkhir · M11 · UC-32, UC-33. Artefak akhir per item checklist prodi yang diunggah mahasiswa dan disetujui atau dikembalikan pembimbing. Tidak ada verifikasi BAAF.
+
+Constraint:
+- CHECK (file_id IS NOT NULL OR link_url IS NOT NULL)
+- CHECK (status <> 'returned' OR length(btrim(coalesce(note, ''))) > 0)
+- CHECK (status = 'uploaded' OR reviewed_by IS NOT NULL)'''
+}
+
+Table graduation_letters {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  student_id bigint [not null, note: 'FK→users(id)']
+  type varchar(10) [not null, note: 'CHECK: stms, skl']
+  letter_number varchar(80) [not null, note: 'Nomor surat; UNIQUE']
+  file_id bigint [not null, note: 'FK→files(id); PDF surat']
+  assessment_result_id bigint [null, note: 'FK→assessment_results(id); syarat STMS (Sidang TA-II minimal Lulus Dengan Perbaikan)']
+  final_grade_id bigint [null, note: 'FK→final_grades(id); syarat SKL (nilai final dipublikasikan)']
+  is_yudisium_ready boolean [not null, note: 'Default false; true hanya untuk SKL']
+  issued_by bigint [not null, note: 'FK→users(id); BAAF']
+  issued_on date [not null, note: 'Tanggal terbit']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (student_id, type) [unique]
+    letter_number [unique]
+  }
+  Note: '''Kelas: SuratKelulusan · M11 · UC-34, UC-35. STMS dan SKL per mahasiswa yang diterbitkan BAAF sebagai PDF bernomor (F00.8 Modul 1). SKL sekaligus menandai siap yudisium.
+
+Constraint:
+- CHECK (type <> 'stms' OR assessment_result_id IS NOT NULL)
+- CHECK (type <> 'skl' OR final_grade_id IS NOT NULL)
+- CHECK (NOT is_yudisium_ready OR type = 'skl')'''
+}
+
+Table repository_entries {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id); UNIQUE']
+  title varchar(300) [not null]
+  abstract text [not null]
+  year smallint [not null]
+  is_published boolean [not null, note: 'Default false']
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    ta_group_id [unique]
+  }
+  Note: '''Kelas: RepositoriTA · M11 · UC-36 (Should). Judul dan abstrak TA yang dapat dicari pengguna yang login (F11.5, Should); tanpa data nilai.
+
+Constraint:
+- GIN (to_tsvector('simple', title || ' ' || abstract))  -- pencarian'''
+}
+
+// ===================== M12 Dashboard, Monitoring, dan Laporan =====================
+Table report_exports {
+  id bigint [pk, increment, not null]
+  requested_by bigint [not null, note: 'FK→users(id)']
+  type varchar(20) [not null, note: 'CHECK: ta_recap_sk (BAAF), final_grades (Koordinator)']
+  academic_period_id bigint [null, note: 'FK→academic_periods(id); filter periode']
+  study_program_id bigint [null, note: 'FK→study_programs(id); filter prodi']
+  file_id bigint [null, note: 'FK→files(id); hasil .xlsx']
+  status varchar(20) [not null, note: 'CHECK: queued, done, failed']
+  finished_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  indexes {
+    (requested_by, created_at)
+  }
+  Note: '''Kelas: EksporRekap · M12 · UC-40, UC-30. Log ekspor Excel: rekap TA dan SK oleh BAAF tanpa kolom nilai (F12.4) dan ekspor nilai oleh Koordinator (F10.5). Hak per jenis dijaga Policy.'''
+}
+
+Table early_warnings {
+  id bigint [pk, increment, not null]
+  ta_group_id bigint [not null, note: 'FK→ta_groups(id)']
+  type varchar(30) [not null, note: 'CHECK: behind_timeline, low_guidance']
+  message text [not null]
+  detected_at timestamptz [not null]
+  resolved_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  updated_at timestamptz [not null, default: `now()`, note: 'Default now()']
+  Note: '''Kelas: PeringatanDini · M12 · UC-41 (Should). Peringatan dini kelompok tertinggal timeline atau kurang bimbingan, dihitung penjadwal waktu (F12.5, Should).
+
+Constraint:
+- UNIQUE (ta_group_id, type) WHERE resolved_at IS NULL  -- satu peringatan aktif per jenis'''
+}
+
+// ===================== Relasi =====================
+Ref: assessment_submissions.ta_group_id > ta_groups.id
+Ref: assessment_submissions.stage_id > stages.id
+Ref: assessment_submissions.submitted_by > users.id
+Ref: submission_files.assessment_submission_id > assessment_submissions.id
+Ref: submission_files.file_id > files.id
+Ref: submission_files.uploaded_by > users.id
+Ref: submission_gate_checks.assessment_submission_id > assessment_submissions.id
+Ref: submission_approvals.assessment_submission_id > assessment_submissions.id
+Ref: submission_approvals.decided_by > users.id
+Ref: assessment_schedules.assessment_submission_id - assessment_submissions.id
+Ref: assessment_schedules.time_set_by > users.id
+Ref: assessment_schedules.room_id > rooms.id
+Ref: assessment_schedules.venue_set_by > users.id
+Ref: assessment_schedules.published_by > users.id
+Ref: schedule_changes.assessment_schedule_id > assessment_schedules.id
+Ref: schedule_changes.changed_by > users.id
+Ref: attendance_sheets.assessment_schedule_id > assessment_schedules.id
+Ref: attendance_sheets.file_id > files.id
+Ref: attendance_sheets.uploaded_by > users.id
+Ref: feedback_sheets.assessment_schedule_id > assessment_schedules.id
+Ref: feedback_sheets.ta_group_id > ta_groups.id
+Ref: feedback_sheets.lecturer_id > users.id
+Ref: feedback_sheets.feedback_file_id > files.id
+Ref: score_sheets.assessment_schedule_id > assessment_schedules.id
+Ref: score_sheets.student_id > users.id
+Ref: score_sheets.assessor_id > users.id
+Ref: score_items.score_sheet_id > score_sheets.id
+Ref: score_items.assessment_component_id > assessment_components.id
+Ref: score_unlocks.score_sheet_id > score_sheets.id
+Ref: score_unlocks.unlocked_by > users.id
+Ref: assessment_results.assessment_schedule_id - assessment_schedules.id
+Ref: assessment_results.minutes_submission_id - minutes_submissions.id
+Ref: minutes_submissions.assessment_schedule_id > assessment_schedules.id
+Ref: minutes_submissions.file_id > files.id
+Ref: minutes_submissions.submitted_by > users.id
+Ref: minutes_confirmations.minutes_submission_id > minutes_submissions.id
+Ref: minutes_confirmations.lecturer_id > users.id
+Ref: assessment_results.decided_by > users.id
+Ref: online_sessions.assessment_schedule_id - assessment_schedules.id
+Ref: online_sessions.updated_by > users.id
+Ref: revisions.assessment_result_id - assessment_results.id
+Ref: revisions.ta_group_id > ta_groups.id
+Ref: revisions.due_set_by > users.id
+Ref: revision_responses.revision_submission_id > revision_submissions.id
+Ref: revision_responses.feedback_sheet_id > feedback_sheets.id
+Ref: revision_submissions.revision_id > revisions.id
+Ref: revision_submissions.file_id > files.id
+Ref: revision_submissions.submitted_by > users.id
+Ref: revision_approvals.revision_submission_id > revision_submissions.id
+Ref: revision_approvals.lecturer_id > users.id
+Ref: revision_notifications.revision_id > revisions.id
+Ref: revision_notifications.recipient_id > users.id
+Ref: administration_scores.ta_group_id > ta_groups.id
+Ref: administration_scores.student_id > users.id
+Ref: administration_scores.assessment_component_id > assessment_components.id
+Ref: administration_scores.entered_by > users.id
+Ref: final_grades.ta_group_id > ta_groups.id
+Ref: final_grades.student_id > users.id
+Ref: final_grades.academic_period_id > academic_periods.id
+Ref: final_grades.finalized_by > users.id
+Ref: grade_appeals.final_grade_id > final_grades.id
+Ref: grade_appeals.submitted_by > users.id
+Ref: grade_appeals.decided_by > users.id
+Ref: final_artifacts.ta_group_id > ta_groups.id
+Ref: final_artifacts.student_id > users.id
+Ref: final_artifacts.required_document_id > required_documents.id
+Ref: final_artifacts.file_id > files.id
+Ref: final_artifacts.reviewed_by > users.id
+Ref: graduation_letters.ta_group_id > ta_groups.id
+Ref: graduation_letters.student_id > users.id
+Ref: graduation_letters.file_id > files.id
+Ref: graduation_letters.assessment_result_id > assessment_results.id
+Ref: graduation_letters.final_grade_id > final_grades.id
+Ref: graduation_letters.issued_by > users.id
+Ref: repository_entries.ta_group_id - ta_groups.id
+Ref: report_exports.requested_by > users.id
+Ref: report_exports.academic_period_id > academic_periods.id
+Ref: report_exports.study_program_id > study_programs.id
+Ref: report_exports.file_id > files.id
+Ref: early_warnings.ta_group_id > ta_groups.id
+Ref: ta_groups.study_program_id > study_programs.id
+Ref: ta_groups.academic_period_id > academic_periods.id
+Ref: group_lecturers.ta_group_id > ta_groups.id
+Ref: group_lecturers.user_id > users.id
+Ref: assessment_components.study_program_id > study_programs.id
+Ref: grade_scales.study_program_id > study_programs.id
+Ref: required_documents.study_program_id > study_programs.id
+
+TableGroup M06_Pengajuan {
+  assessment_submissions
+  submission_files
+  submission_gate_checks
+  submission_approvals
+}
+TableGroup M07_Penjadwalan {
+  assessment_schedules
+  schedule_changes
+}
+TableGroup M08_Pelaksanaan {
+  attendance_sheets
+  feedback_sheets
+  score_sheets
+  score_items
+  score_unlocks
+  minutes_submissions
+  minutes_confirmations
+  assessment_results
+  online_sessions
+}
+TableGroup M09_Revisi {
+  revisions
+  revision_submissions
+  revision_responses
+  revision_approvals
+  revision_notifications
+}
+TableGroup M10_Nilai {
+  administration_scores
+  final_grades
+  grade_appeals
+}
+TableGroup M11_Artefak {
+  final_artifacts
+  graduation_letters
+  repository_entries
+}
+TableGroup M12_Dashboard {
+  report_exports
+  early_warnings
+}
+TableGroup Modul_1 {
+  academic_periods
+  assessment_components
+  files
+  grade_scales
+  group_lecturers
+  required_documents
+  rooms
+  stages
+  study_programs
+  ta_groups
+  users
+}

@@ -2,10 +2,22 @@
 
 declare(strict_types=1);
 
-// Implementasi kontrak yang disediakan fitur ini.
-// 'bind'        => [Kontrak::class => Implementasi::class]
-// 'file_access' => [ResolverHakUnduh::class]   (bila fitur ini memiliki file_id)
+// Fitur Files (L0): tabel files. FR-M00-05, FR-M05-05 (+ pratinjau M05-06).
+// Files tidak mengenal fitur lain: hak akses datang dari FileAccessResolver yang didaftarkan
+// fitur pemilik file_id ('file_access' di bindings.php masing-masing, tag modul1.file_access).
+use App\Contracts\Modul1\Files\FileAccessService;
+use App\Contracts\Modul1\Files\FileStorageService;
+use App\Modules\Modul1\Features\Files\Console\PruneOrphanFiles;
+use App\Modules\Modul1\Features\Files\Services\DatabaseFileAccessService;
+use App\Modules\Modul1\Features\Files\Services\DatabaseFileStorageService;
+
 return [
-    'bind' => [],
+    'bind' => [
+        FileStorageService::class => DatabaseFileStorageService::class, // kontrak publik → semua fitur + Modul 2
+        FileAccessService::class => DatabaseFileAccessService::class,   // kontrak publik → semua fitur + Modul 2
+    ],
+    'commands' => [
+        PruneOrphanFiles::class,
+    ],
     'file_access' => [],
 ];

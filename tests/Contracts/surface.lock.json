@@ -1,0 +1,683 @@
+{
+    "App\\Contracts\\Modul1\\Announcements\\AnnouncementDraft": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $category, string $title, string $body, DateTimeImmutable $expiresAt, array $studyProgramIds = array (\n), bool $pinned = false): mixed"
+        },
+        "properties": {
+            "body": "string",
+            "category": "string",
+            "expiresAt": "DateTimeImmutable",
+            "pinned": "bool",
+            "studyProgramIds": "array",
+            "title": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Announcements\\AnnouncementRef": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $title, DateTimeImmutable $publishedAt): mixed"
+        },
+        "properties": {
+            "id": "int",
+            "publishedAt": "DateTimeImmutable",
+            "title": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Announcements\\AnnouncementService": {
+        "kind": "interface",
+        "methods": {
+            "publish": "(App\\Contracts\\Modul1\\Announcements\\AnnouncementDraft $draft, ?Illuminate\\Http\\UploadedFile $attachment, int $actorId): App\\Contracts\\Modul1\\Announcements\\AnnouncementRef"
+        }
+    },
+    "App\\Contracts\\Modul1\\Common\\ContractException": {
+        "kind": "abstract class extends RuntimeException",
+        "methods": {
+            "__construct": "(string $message, array $reasons = array (\n), ?Throwable $previous = NULL): mixed",
+            "httpStatus": "(): int"
+        },
+        "properties": {
+            "reasons": "array"
+        }
+    },
+    "App\\Contracts\\Modul1\\Common\\NotAuthorizedException": {
+        "kind": "class extends App\\Contracts\\Modul1\\Common\\ContractException",
+        "methods": {
+            "for": "static (string $action): self",
+            "httpStatus": "(): int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Common\\Reason": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $code, string $message, ?int $studentId = NULL): mixed"
+        },
+        "properties": {
+            "code": "string",
+            "message": "string",
+            "studentId": "?int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Common\\ResourceNotFoundException": {
+        "kind": "class extends App\\Contracts\\Modul1\\Common\\ContractException",
+        "methods": {
+            "for": "static (string $resource, string|int $id): self",
+            "httpStatus": "(): int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Common\\RuleViolationException": {
+        "kind": "class extends App\\Contracts\\Modul1\\Common\\ContractException",
+        "methods": {
+            "because": "static (array $reasons, string $message = 'Aksi ditolak oleh aturan yang berlaku.'): self",
+            "httpStatus": "(): int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\ApprovalStep": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $order, string $approverRole): mixed"
+        },
+        "properties": {
+            "approverRole": "string",
+            "order": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\AssessmentComponent": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, ?int $parentId, string $phase, string $name, float $weightPercent, string $responsibleRole, array $shares, array $rubric): mixed"
+        },
+        "properties": {
+            "id": "int",
+            "name": "string",
+            "parentId": "?int",
+            "phase": "string",
+            "responsibleRole": "string",
+            "rubric": "array",
+            "shares": "array",
+            "weightPercent": "float"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\AssessorShare": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $assessorRole, float $percent): mixed"
+        },
+        "properties": {
+            "assessorRole": "string",
+            "percent": "float"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\ConfigurationReader": {
+        "kind": "interface",
+        "methods": {
+            "requiredDocumentsForStage": "(int $groupId, int $stageId): array",
+            "snapshotForGroup": "(int $groupId): App\\Contracts\\Modul1\\Configuration\\GroupConfigSnapshot"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\GradeBand": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $letter, float $gradePoint, float $minScore, float $maxScore, bool $isMinPass, bool $isMaxExtraWindow): mixed"
+        },
+        "properties": {
+            "gradePoint": "float",
+            "isMaxExtraWindow": "bool",
+            "isMinPass": "bool",
+            "letter": "string",
+            "maxScore": "float",
+            "minScore": "float"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\GroupConfigSnapshot": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $groupId, int $version, array $parameters, array $stages, array $gradeScale, array $classifications): mixed",
+            "gradeFor": "(float $score): ?App\\Contracts\\Modul1\\Configuration\\GradeBand",
+            "stage": "(int $stageId): App\\Contracts\\Modul1\\Configuration\\StageConfig"
+        },
+        "properties": {
+            "classifications": "array",
+            "gradeScale": "array",
+            "groupId": "int",
+            "parameters": "array",
+            "stages": "array",
+            "version": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\RequiredDocument": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, int $stageId, string $name, array $allowedFormats, int $maxSizeMb, string $scope, bool $isRequired, ?float $turnitinLimit, ?float $genaiLimit): mixed"
+        },
+        "properties": {
+            "allowedFormats": "array",
+            "genaiLimit": "?float",
+            "id": "int",
+            "isRequired": "bool",
+            "maxSizeMb": "int",
+            "name": "string",
+            "scope": "string",
+            "stageId": "int",
+            "turnitinLimit": "?float"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\ResultClassification": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $name, ?string $description, int $order): mixed"
+        },
+        "properties": {
+            "description": "?string",
+            "id": "int",
+            "name": "string",
+            "order": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\RubricCriterion": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $label, ?string $description, float $maxScore): mixed"
+        },
+        "properties": {
+            "description": "?string",
+            "label": "string",
+            "maxScore": "float"
+        }
+    },
+    "App\\Contracts\\Modul1\\Configuration\\StageConfig": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $name, int $order, string $phase, string $mode, bool $isActive, array $approvalSteps, array $components): mixed"
+        },
+        "properties": {
+            "approvalSteps": "array",
+            "components": "array",
+            "id": "int",
+            "isActive": "bool",
+            "mode": "string",
+            "name": "string",
+            "order": "int",
+            "phase": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Documents\\DocumentReader": {
+        "kind": "interface",
+        "methods": {
+            "forStage": "(int $groupId, int $stageId): array"
+        }
+    },
+    "App\\Contracts\\Modul1\\Documents\\SimilarityResult": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(?float $turnitinPercent, ?float $genaiPercent, bool $exceedsLimit, string $validation, ?int $turnitinProofFileId, ?int $genaiProofFileId): mixed"
+        },
+        "properties": {
+            "exceedsLimit": "bool",
+            "genaiPercent": "?float",
+            "genaiProofFileId": "?int",
+            "turnitinPercent": "?float",
+            "turnitinProofFileId": "?int",
+            "validation": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Documents\\SubmissionStatus": [
+        "NotUploaded=not_uploaded",
+        "PendingReview=pending_review",
+        "Approved=approved",
+        "RevisionNeeded=revision_needed"
+    ],
+    "App\\Contracts\\Modul1\\Documents\\SubmittedDocument": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, int $requiredDocumentId, string $name, ?int $studentId, ?int $fileId, App\\Contracts\\Modul1\\Documents\\SubmissionStatus $status, ?App\\Contracts\\Modul1\\Documents\\SimilarityResult $similarity): mixed"
+        },
+        "properties": {
+            "fileId": "?int",
+            "id": "int",
+            "name": "string",
+            "requiredDocumentId": "int",
+            "similarity": "?App\\Contracts\\Modul1\\Documents\\SimilarityResult",
+            "status": "App\\Contracts\\Modul1\\Documents\\SubmissionStatus",
+            "studentId": "?int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Examiners\\ExaminerAssignment": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $groupId, int $examiner1Id, int $examiner2Id, int $assignedBy, DateTimeImmutable $assignedAt): mixed"
+        },
+        "properties": {
+            "assignedAt": "DateTimeImmutable",
+            "assignedBy": "int",
+            "examiner1Id": "int",
+            "examiner2Id": "int",
+            "groupId": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Examiners\\ExaminerAssignmentService": {
+        "kind": "interface",
+        "methods": {
+            "assign": "(int $groupId, int $examiner1Id, int $examiner2Id, int $actorId): App\\Contracts\\Modul1\\Examiners\\ExaminerAssignment",
+            "current": "(int $groupId): ?App\\Contracts\\Modul1\\Examiners\\ExaminerAssignment"
+        }
+    },
+    "App\\Contracts\\Modul1\\Examiners\\ExaminerCandidate": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $lecturerId, string $name, string $username, int $activeExaminingCount): mixed"
+        },
+        "properties": {
+            "activeExaminingCount": "int",
+            "lecturerId": "int",
+            "name": "string",
+            "username": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Examiners\\ExaminerCandidateProvider": {
+        "kind": "interface",
+        "methods": {
+            "candidatesFor": "(int $groupId): array"
+        }
+    },
+    "App\\Contracts\\Modul1\\Examiners\\ExaminerConflictException": {
+        "kind": "final class extends App\\Contracts\\Modul1\\Common\\RuleViolationException",
+        "methods": []
+    },
+    "App\\Contracts\\Modul1\\Files\\FileAccessResolver": {
+        "kind": "interface",
+        "methods": {
+            "resolve": "(int $fileId, int $userId, App\\Contracts\\Modul1\\Files\\FileAction $action): ?bool"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\FileAccessService": {
+        "kind": "interface",
+        "methods": {
+            "canDownload": "(int $fileId, int $userId): bool",
+            "canView": "(int $fileId, int $userId): bool",
+            "downloadUrl": "(int $fileId, int $userId): App\\Contracts\\Modul1\\Files\\SignedFileUrl",
+            "metadata": "(int $fileId, int $userId): App\\Contracts\\Modul1\\Files\\FileMetadata",
+            "previewUrl": "(int $fileId, int $userId): App\\Contracts\\Modul1\\Files\\SignedFileUrl"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\FileAction": [
+        "View=view",
+        "Download=download"
+    ],
+    "App\\Contracts\\Modul1\\Files\\FileMetadata": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $originalName, string $storedName, string $mimeType, int $size, string $checksumSha256, int $version, bool $isActive, int $uploadedBy, ?int $groupId, ?int $stageId, DateTimeImmutable $uploadedAt): mixed"
+        },
+        "properties": {
+            "checksumSha256": "string",
+            "groupId": "?int",
+            "id": "int",
+            "isActive": "bool",
+            "mimeType": "string",
+            "originalName": "string",
+            "size": "int",
+            "stageId": "?int",
+            "storedName": "string",
+            "uploadedAt": "DateTimeImmutable",
+            "uploadedBy": "int",
+            "version": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\FileRule": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(array $extensions, int $maxSizeMb = 10): mixed",
+            "fromAllowedFormats": "static (string $allowedFormats, int $maxSizeMb): self",
+            "pdfOnly": "static (int $maxSizeMb = 10): self"
+        },
+        "properties": {
+            "extensions": "array",
+            "maxSizeMb": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\FileStorageService": {
+        "kind": "interface",
+        "methods": {
+            "replace": "(int $fileId, Illuminate\\Http\\UploadedFile $file, int $actorId): App\\Contracts\\Modul1\\Files\\FileMetadata",
+            "store": "(Illuminate\\Http\\UploadedFile $file, App\\Contracts\\Modul1\\Files\\FileStoreRequest $request): App\\Contracts\\Modul1\\Files\\FileMetadata",
+            "validate": "(Illuminate\\Http\\UploadedFile $file, App\\Contracts\\Modul1\\Files\\FileRule $rule): void"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\FileStoreRequest": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $uploadedBy, string $kind, App\\Contracts\\Modul1\\Files\\FileRule $rule, ?int $groupId = NULL, ?int $stageId = NULL, ?int $ownerUserId = NULL): mixed"
+        },
+        "properties": {
+            "groupId": "?int",
+            "kind": "string",
+            "ownerUserId": "?int",
+            "rule": "App\\Contracts\\Modul1\\Files\\FileRule",
+            "stageId": "?int",
+            "uploadedBy": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Files\\SignedFileUrl": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $url, DateTimeImmutable $expiresAt): mixed"
+        },
+        "properties": {
+            "expiresAt": "DateTimeImmutable",
+            "url": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Groups\\GroupAccessGate": {
+        "kind": "interface",
+        "methods": {
+            "isCoordinatorOf": "(int $groupId, int $userId): bool",
+            "isExaminer": "(int $groupId, int $userId): bool",
+            "isMember": "(int $groupId, int $userId): bool",
+            "isPrimarySupervisor": "(int $groupId, int $userId): bool",
+            "isSecondarySupervisor": "(int $groupId, int $userId): bool",
+            "rolesIn": "(int $groupId, int $userId): array",
+            "summariesFor": "(int $userId, ?int $periodId = NULL): array",
+            "summary": "(int $groupId): App\\Contracts\\Modul1\\Groups\\GroupSummary"
+        }
+    },
+    "App\\Contracts\\Modul1\\Groups\\GroupLecturer": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $lecturerId, string $name, App\\Contracts\\Modul1\\Groups\\GroupRole $role): mixed"
+        },
+        "properties": {
+            "lecturerId": "int",
+            "name": "string",
+            "role": "App\\Contracts\\Modul1\\Groups\\GroupRole"
+        }
+    },
+    "App\\Contracts\\Modul1\\Groups\\GroupMember": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $studentId, string $name, string $username): mixed"
+        },
+        "properties": {
+            "name": "string",
+            "studentId": "int",
+            "username": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Groups\\GroupRole": [
+        "Member=member",
+        "PrimarySupervisor=primary_supervisor",
+        "SecondarySupervisor=secondary_supervisor",
+        "Examiner1=examiner_1",
+        "Examiner2=examiner_2",
+        "Coordinator=coordinator",
+        "Baaf=baaf"
+    ],
+    "App\\Contracts\\Modul1\\Groups\\GroupSummary": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $name, string $officialCode, int $studyProgramId, int $periodId, ?string $currentTitle, string $roomStage, bool $supervisorsPublished, array $members, array $lecturers): mixed"
+        },
+        "properties": {
+            "currentTitle": "?string",
+            "id": "int",
+            "lecturers": "array",
+            "members": "array",
+            "name": "string",
+            "officialCode": "string",
+            "periodId": "int",
+            "roomStage": "string",
+            "studyProgramId": "int",
+            "supervisorsPublished": "bool"
+        }
+    },
+    "App\\Contracts\\Modul1\\MasterData\\PeriodData": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, int $studyProgramId, string $name, string $semester, DateTimeImmutable $startDate, DateTimeImmutable $endDate, bool $isActive): mixed"
+        },
+        "properties": {
+            "endDate": "DateTimeImmutable",
+            "id": "int",
+            "isActive": "bool",
+            "name": "string",
+            "semester": "string",
+            "startDate": "DateTimeImmutable",
+            "studyProgramId": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\MasterData\\PeriodReader": {
+        "kind": "interface",
+        "methods": {
+            "activePeriod": "(int $studyProgramId): ?App\\Contracts\\Modul1\\MasterData\\PeriodData",
+            "find": "(int $periodId): ?App\\Contracts\\Modul1\\MasterData\\PeriodData",
+            "forStudyProgram": "(int $studyProgramId): array",
+            "studyProgram": "(int $studyProgramId): App\\Contracts\\Modul1\\MasterData\\StudyProgramData",
+            "studyPrograms": "(bool $activeOnly = true): array"
+        }
+    },
+    "App\\Contracts\\Modul1\\MasterData\\RoomData": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $name, string $location, int $capacity, bool $isActive): mixed"
+        },
+        "properties": {
+            "capacity": "int",
+            "id": "int",
+            "isActive": "bool",
+            "location": "string",
+            "name": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\MasterData\\RoomReader": {
+        "kind": "interface",
+        "methods": {
+            "all": "(bool $activeOnly = true): array",
+            "find": "(int $roomId): ?App\\Contracts\\Modul1\\MasterData\\RoomData"
+        }
+    },
+    "App\\Contracts\\Modul1\\MasterData\\StudyProgramData": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $id, string $code, string $name, bool $isActive): mixed"
+        },
+        "properties": {
+            "code": "string",
+            "id": "int",
+            "isActive": "bool",
+            "name": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Notifications\\NotificationData": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $type, string $title, string $body, string $routeName, array $routeParams = array (\n), ?int $groupId = NULL, ?string $dedupeKey = NULL, array $context = array (\n)): mixed"
+        },
+        "properties": {
+            "body": "string",
+            "context": "array",
+            "dedupeKey": "?string",
+            "groupId": "?int",
+            "routeName": "string",
+            "routeParams": "array",
+            "title": "string",
+            "type": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Notifications\\NotificationService": {
+        "kind": "interface",
+        "methods": {
+            "notify": "(int $userId, App\\Contracts\\Modul1\\Notifications\\NotificationData $data): void",
+            "notifyGroup": "(int $groupId, array $roles, App\\Contracts\\Modul1\\Notifications\\NotificationData $data): void",
+            "notifyMany": "(array $userIds, App\\Contracts\\Modul1\\Notifications\\NotificationData $data): void"
+        }
+    },
+    "App\\Contracts\\Modul1\\Progress\\CalendarEvent": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $type, string $title, DateTimeImmutable $startsAt, ?DateTimeImmutable $endsAt, ?int $groupId, string $routeName, array $routeParams = array (\n)): mixed"
+        },
+        "properties": {
+            "endsAt": "?DateTimeImmutable",
+            "groupId": "?int",
+            "routeName": "string",
+            "routeParams": "array",
+            "startsAt": "DateTimeImmutable",
+            "title": "string",
+            "type": "string"
+        }
+    },
+    "App\\Contracts\\Modul1\\Progress\\GroupProgress": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $groupId, string $groupName, string $officialCode, ?string $currentTitle, string $roomStage, bool $supervisorsPublished, App\\Contracts\\Modul1\\Progress\\GuidanceProgress $guidance, ?DateTimeImmutable $lastGuidanceAt, ?DateTimeImmutable $lastWeeklyReportAt, int $missingWeeklyReports, bool $isInactive): mixed"
+        },
+        "properties": {
+            "currentTitle": "?string",
+            "groupId": "int",
+            "groupName": "string",
+            "guidance": "App\\Contracts\\Modul1\\Progress\\GuidanceProgress",
+            "isInactive": "bool",
+            "lastGuidanceAt": "?DateTimeImmutable",
+            "lastWeeklyReportAt": "?DateTimeImmutable",
+            "missingWeeklyReports": "int",
+            "officialCode": "string",
+            "roomStage": "string",
+            "supervisorsPublished": "bool"
+        }
+    },
+    "App\\Contracts\\Modul1\\Progress\\GuidanceProgress": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $validCount, int $minimum): mixed"
+        },
+        "properties": {
+            "minimum": "int",
+            "validCount": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Progress\\ProgressReader": {
+        "kind": "interface",
+        "methods": {
+            "calendarFor": "(int $userId, DateTimeImmutable $from, DateTimeImmutable $to): array",
+            "forCoordinator": "(int $studyProgramId, ?int $periodId = NULL, ?int $stageId = NULL): array",
+            "forLecturer": "(int $userId): array",
+            "forStudent": "(int $userId): ?App\\Contracts\\Modul1\\Progress\\GroupProgress"
+        }
+    },
+    "App\\Contracts\\Modul1\\Readiness\\GroupReadiness": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $groupId, int $stageId, bool $ready, array $members, array $reasons, DateTimeImmutable $evaluatedAt): mixed"
+        },
+        "properties": {
+            "evaluatedAt": "DateTimeImmutable",
+            "groupId": "int",
+            "members": "array",
+            "ready": "bool",
+            "reasons": "array",
+            "stageId": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Readiness\\MemberReadiness": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $studentId, string $name, bool $ready, array $checks): mixed"
+        },
+        "properties": {
+            "checks": "array",
+            "name": "string",
+            "ready": "bool",
+            "studentId": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Readiness\\ReadinessCheck": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(string $code, string $label, bool $passed, ?string $detail, array $evidenceFileIds = array (\n)): mixed"
+        },
+        "properties": {
+            "code": "string",
+            "detail": "?string",
+            "evidenceFileIds": "array",
+            "label": "string",
+            "passed": "bool"
+        }
+    },
+    "App\\Contracts\\Modul1\\Readiness\\ReadinessService": {
+        "kind": "interface",
+        "methods": {
+            "evaluate": "(int $groupId, int $stageId): App\\Contracts\\Modul1\\Readiness\\GroupReadiness"
+        }
+    },
+    "App\\Contracts\\Modul1\\Timeline\\ActivityWindow": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $activityId, string $name, string $activityType, ?int $stageId, int $weekNumber, ?DateTimeImmutable $normalOpenAt, ?DateTimeImmutable $normalCloseAt, ?DateTimeImmutable $extraOpenAt, ?DateTimeImmutable $extraCloseAt, App\\Contracts\\Modul1\\Timeline\\WindowPhase $phase): mixed"
+        },
+        "properties": {
+            "activityId": "int",
+            "activityType": "string",
+            "extraCloseAt": "?DateTimeImmutable",
+            "extraOpenAt": "?DateTimeImmutable",
+            "name": "string",
+            "normalCloseAt": "?DateTimeImmutable",
+            "normalOpenAt": "?DateTimeImmutable",
+            "phase": "App\\Contracts\\Modul1\\Timeline\\WindowPhase",
+            "stageId": "?int",
+            "weekNumber": "int"
+        }
+    },
+    "App\\Contracts\\Modul1\\Timeline\\TimelineWindowService": {
+        "kind": "interface",
+        "methods": {
+            "activitiesForStage": "(int $groupId, int $stageId): array",
+            "assertOpen": "(int $groupId, int $stageId, ?DateTimeImmutable $at = NULL): void",
+            "between": "(int $periodId, DateTimeImmutable $from, DateTimeImmutable $to): array",
+            "isOpen": "(int $groupId, int $stageId, ?DateTimeImmutable $at = NULL): bool",
+            "windowForStage": "(int $groupId, int $stageId, ?DateTimeImmutable $at = NULL): App\\Contracts\\Modul1\\Timeline\\ActivityWindow"
+        }
+    },
+    "App\\Contracts\\Modul1\\Timeline\\WindowClosedException": {
+        "kind": "final class extends App\\Contracts\\Modul1\\Common\\RuleViolationException",
+        "methods": {
+            "__construct": "(App\\Contracts\\Modul1\\Timeline\\ActivityWindow $window, string $message): mixed"
+        },
+        "properties": {
+            "window": "App\\Contracts\\Modul1\\Timeline\\ActivityWindow"
+        }
+    },
+    "App\\Contracts\\Modul1\\Timeline\\WindowPhase": [
+        "NotOpen=not_open",
+        "Normal=normal",
+        "Extra=extra",
+        "Closed=closed"
+    ],
+    "App\\Contracts\\Modul2\\Assessment\\AssessmentPhase": [
+        "NotStarted=not_started",
+        "Submitted=submitted",
+        "Scheduled=scheduled",
+        "Held=held",
+        "Revision=revision",
+        "Completed=completed"
+    ],
+    "App\\Contracts\\Modul2\\Assessment\\AssessmentStatusProvider": {
+        "kind": "interface",
+        "methods": {
+            "forGroup": "(int $groupId): array",
+            "forGroups": "(array $groupIds): array"
+        }
+    },
+    "App\\Contracts\\Modul2\\Assessment\\StageAssessmentStatus": {
+        "kind": "final readonly class",
+        "methods": {
+            "__construct": "(int $groupId, int $stageId, App\\Contracts\\Modul2\\Assessment\\AssessmentPhase $phase, ?DateTimeImmutable $scheduledAt, ?string $resultLabel): mixed"
+        },
+        "properties": {
+            "groupId": "int",
+            "phase": "App\\Contracts\\Modul2\\Assessment\\AssessmentPhase",
+            "resultLabel": "?string",
+            "scheduledAt": "?DateTimeImmutable",
+            "stageId": "int"
+        }
+    }
+}

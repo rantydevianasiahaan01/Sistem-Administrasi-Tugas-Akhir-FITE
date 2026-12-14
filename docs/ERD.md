@@ -1,10 +1,10 @@
 # ERD — Sistem Administrasi TA Paperless FITE (Modul 1)
 
-> **Versi:** v1.8 (30 November 2026) · **DBMS:** PostgreSQL 17
-> **Sumber:** `drawDB_ERD_Modul1_v1.8_Part1–4.sql`, `Perubahan_ERD_v1.8_30Nov.md`
-> **Cakupan:** 54 tabel, 112 relasi FK
+> **Versi:** v1.8.2 (7 Desember 2026) · **DBMS:** PostgreSQL 17
+> **Sumber:** migrasi `schema/migrations/20261127000001…08` (ERD v1.8.1) dan `20261204000009` (draf pengumuman); sebelumnya `drawDB_ERD_Modul1_v1.8_Part1–4.sql`, `ref/Perubahan_ERD_v1.8_30Nov.md`
+> **Cakupan:** 54 tabel, 112 FK (10 di antaranya komposit). Dicocokkan dengan `ta_paperless_test` pada 7 Desember 2026
 
-Dokumen ini merangkum skema basis data Modul 1 dalam bentuk diagram Mermaid per domain, plus catatan aturan integritas. Diagram memakai tipe kolom yang disederhanakan (`varchar`, `bigint`, dst.); panjang/presisi lengkap ada di file SQL drawDB.
+Dokumen ini merangkum skema basis data Modul 1 dalam bentuk diagram Mermaid per domain, plus catatan aturan integritas dan daftar nilai kolom. Diagram memakai tipe kolom yang disederhanakan (`varchar`, `bigint`, dst.) dan tidak menampilkan `created_at`/`updated_at` (ada di hampir semua tabel, boleh NULL). Bila dokumen ini dan migrasi berbeda, **migrasi yang berlaku**; ringkasan migrasi ada di [SCHEMA.md](SCHEMA.md). Tabel Modul 2 (Kelompok 5) ada di [ERD-modul2.md](ERD-modul2.md).
 
 ---
 
@@ -19,7 +19,8 @@ Dokumen ini merangkum skema basis data Modul 1 dalam bentuk diagram Mermaid per 
 7. [Pengumuman, Notifikasi & Impor Pengguna](#7-pengumuman-notifikasi--impor-pengguna)
 8. [Tabel Bawaan Laravel, spatie & Sanctum](#8-tabel-bawaan-laravel-spatie--sanctum)
 9. [Aturan Integritas Penting](#9-aturan-integritas-penting)
-10. [Riwayat Perubahan v1.7 → v1.8](#10-riwayat-perubahan-v17--v18)
+10. [Daftar Nilai Kolom (CHECK)](#10-daftar-nilai-kolom-check)
+11. [Riwayat Perubahan](#11-riwayat-perubahan)
 
 ---
 
@@ -115,7 +116,10 @@ erDiagram
 
 Catatan:
 - **Satu peran global per akun** — spatie dipakai tanpa mode *teams* (`roles.team_id`, `model_has_roles.team_id`, `users.active_team_id` dihapus di v1.8).
-- `coordinator_account_holders` mencatat dosen mana yang memegang akun Koordinator pada rentang waktu tertentu (akun Koordinator bersifat jabatan, bukan personal).
+- `users` tidak punya kolom `email` (login dengan `username`). `username` wajib huruf kecil (`users_username_lowercase_check`) dan unik tanpa memandang huruf (`lower(username)`).
+- `users.account_type` = `student`, `lecturer`, `coordinator`, `baaf`, `service` (enum `AccountType`). Nilainya tidak berubah setelah akun dibuat; pindah peran berarti membuat akun baru. Akun `coordinator` wajib punya `study_program_id`, dan tiap prodi hanya boleh punya satu akun Koordinator aktif.
+- `coordinator_account_holders` mencatat dosen mana yang memegang akun Koordinator pada rentang waktu tertentu (akun Koordinator bersifat jabatan, bukan personal). Satu pemegang aktif (`ended_at IS NULL`) per akun; `ended_at ≥ started_at`.
+- `academic_periods.status` = `draft`/`active`/`inactive`, satu periode `active` per prodi; `semester` = `odd`/`even`; `end_date > start_date`; unik `(study_program_id, name, semester)`.
 
 ---
 
@@ -218,7 +222,7 @@ erDiagram
         bigserial id PK
         bigint ta_group_id FK
         bigint lecturer_id FK
-        varchar role "supervisor / examiner_1 / examiner_2"
+        varchar role "supervisor_1 / supervisor_2 / examiner_1 / examiner_2"
         bigint source_proposal_id FK
         bigint assigned_by FK
         timestamptz assigned_at
@@ -268,7 +272,10 @@ erDiagram
 Catatan:
 - `ta_groups.(academic_period_id, study_program_id)` → FK komposit ke `academic_periods.(id, study_program_id)` agar periode dan prodi kelompok selalu konsisten.
 - `ta_groups.config_snapshot` + `config_version` membekukan konfigurasi prodi saat kelompok dibuat, sehingga perubahan konfigurasi tidak merusak kelompok yang sedang berjalan.
-- `group_lecturers` dimiliki fitur **Grouping** (Modul 1). Baris `examiner_1`/`examiner_2` ditulis Modul 2 **hanya** lewat kontrak `ExaminerAssignmentService` dengan `assigned_by` = akun Koordinator.
+- `group_lecturers` dimiliki fitur **Grouping** (Modul 1). Peran: `supervisor_1` (Pembimbing Utama), `supervisor_2` (Pembimbing Pendamping), `examiner_1`, `examiner_2`. Baris `examiner_1`/`examiner_2` ditulis Modul 2 **hanya** lewat kontrak `ExaminerAssignmentService` dengan `assigned_by` = akun Koordinator.
+- `ta_registrations.status` = `draft`/`pending`/`eligible`/`needs_fix`/`ineligible`; `decision_reason` wajib bila `needs_fix` atau `ineligible`. Satu pendaftaran per mahasiswa per periode.
+- `ta_groups`: `sequence_number ≥ 1`, unik per prodi-periode (dasar nama `TAIF-n`), nama juga unik per prodi-periode; `room_stage` = `a`/`b`/`c` (tahap ruang kelompok, FR-M03-11).
+- `title_proposals`: satu usulan aktif (`pending_lecturer`/`selected`/`approved`) per kelompok.
 
 ---
 
@@ -594,7 +601,9 @@ erDiagram
 
 Catatan:
 - `files` adalah penyimpanan berkas terpusat yang dirujuk oleh semua tabel lain (versi + checksum SHA-256).
-- `similarity_checks` memakai FK komposit ke `ta_groups.(id, study_program_id)` dan ke `users.(id, account_type, study_program_id)` agar validator berasal dari prodi yang sama dan tipe akunnya tercatat.
+- `similarity_checks` memakai FK komposit ke `ta_groups.(id, study_program_id)` dan ke `users.(id, account_type, study_program_id)` agar validator berasal dari prodi yang sama dan tipe akunnya tercatat; `validator_account_type` hanya boleh `coordinator`. `note` wajib bila `status = failed`; persentase 0–100.
+- `document_submissions` unik `(ta_group_id, required_document_id, student_id) NULLS NOT DISTINCT` (dokumen kelompok punya `student_id` NULL). `document_reviews.comment` wajib bila `decision = revision_needed`.
+- `files.checksum_sha256` harus 64 karakter heksadesimal huruf kecil; `size ≥ 0`.
 
 ---
 
@@ -620,7 +629,7 @@ erDiagram
         boolean is_pinned
         date expires_at
         varchar published_place
-        timestamptz published_at
+        timestamptz published_at "NULL = draf (v1.8.2)"
         bigint created_by FK
     }
     announcement_attachments {
@@ -658,7 +667,9 @@ erDiagram
     }
 ```
 
-Catatan: file kredensial hasil impor pengguna dicatat waktu unduh dan waktu pemusnahannya (`credentials_purged_at`) agar password awal tidak tersimpan lebih lama dari perlu.
+Catatan:
+- File kredensial hasil impor pengguna dicatat waktu unduh dan waktu pemusnahannya (`credentials_purged_at`) agar password awal tidak tersimpan lebih lama dari perlu.
+- `announcements.published_at` boleh NULL sejak v1.8.2 (migrasi `20261204000009`): NULL berarti draf. Daftar pengumuman terbit memakai indeks parsial `announcements_published_listing_index (is_pinned DESC, published_at DESC) WHERE published_at IS NOT NULL`.
 
 ---
 
@@ -711,13 +722,79 @@ Tabel infrastruktur tanpa relasi: `sessions`, `cache`, `cache_locks`, `jobs`, `j
 | Satu cek similaritas per submisi | `similarity_checks.document_submission_id` UNIQUE |
 | Satu token kalender per pengguna | `google_calendar_tokens.user_id` UNIQUE |
 | Peran pengguna | Satu peran global per akun (spatie `'teams' => false`) |
-| Lainnya | Partial unique index, `UNIQUE NULLS NOT DISTINCT`, CHECK, dan 66 indeks FK dari v1.7 tetap berlaku |
+| Satu yang aktif | Indeks unik parsial: periode `active` per prodi, akun Koordinator aktif per prodi, pemegang aktif per akun Koordinator, template form aktif per jenis, kelompok aktif per mahasiswa, usulan judul aktif per kelompok, dan dua indeks BR-33 di atas |
+| Satu baris per kombinasi | `UNIQUE NULLS NOT DISTINCT` di `document_submissions` dan `guidance_forms (ta_group_id, phase, student_id)`; unik biasa antara lain `weekly_activity_reports (ta_group_id, week_number)`, `minutes_of_meetings (ta_group_id, week_number, sequence_number)`, `ta_registrations (student_id, academic_period_id)` |
+| Alasan/catatan wajib (v1.8.1) | `ta_registrations.decision_reason` (needs_fix/ineligible), `document_reviews.comment` (revision_needed), `similarity_checks.note` (failed) |
+| Rentang nilai (v1.8.1) | Persentase dan bobot 0–100 (`required_documents` batas Turnitin/GenAI, `similarity_checks`, `assessment_components.weight`, `component_assessor_shares.share`, `grade_scales` dengan `min_score ≤ max_score`); urutan/versi ≥ 1 (`stages.order`, `stage_approval_steps.step_order`, `program_configurations.version`, `ta_groups.sequence_number`); `week_number ≥ 0`; `rooms.capacity > 0`, `required_documents.max_size_mb > 0`; jendela waktu tutup ≥ buka |
 
-> **Catatan drawDB:** file SQL Part 1–4 khusus untuk impor ke drawDB; FK komposit dipecah per kolom supaya setiap garis relasi tergambar. Jangan dipakai sebagai DDL migrasi.
+Pelanggaran di aplikasi dipetakan oleh `bootstrap/app.php`: SQLSTATE `23505` (unik) dan `23503` (FK) → **409**, `23514` (CHECK) → **422**.
+
+> **Catatan drawDB:** file SQL Part 1–4 khusus untuk impor ke drawDB; FK komposit dipecah per kolom supaya setiap garis relasi tergambar. Jangan dipakai sebagai DDL migrasi. File itu belum memuat perubahan v1.8.1 dan v1.8.2.
 
 ---
 
-## 10. Riwayat Perubahan v1.7 → v1.8
+## 10. Daftar Nilai Kolom (CHECK)
+
+Semua kolom berikut bertipe `varchar` dengan `CHECK (kolom IN (...))`.
+
+| Tabel.kolom | Nilai |
+|---|---|
+| `users.account_type` | `student`, `lecturer`, `coordinator`, `baaf`, `service` |
+| `academic_periods.semester` / `.status` | `odd`, `even` / `draft`, `active`, `inactive` |
+| `stages.phase`, `assessment_components.phase`, `guidance_forms.phase` | `ta_1`, `ta_2` |
+| `stages.mode` | `approval_chain`, `timeline_only` |
+| `stage_approval_steps.approver_role` | `supervisor`, `coordinator` |
+| `required_documents.scope` | `per_group`, `per_student` |
+| `timeline_activities.activity_type` | `ta_activity`, `info` |
+| `eligibility_requirements.value_type` | `number`, `letter`, `file_only` |
+| `assessment_components.responsible_role`, `component_assessor_shares.assessor_role` | `supervisor`, `examiner_1`, `examiner_2`, `coordinator` |
+| `form_templates.type` | `mom`, `la`, `spm_sempro` |
+| `ta_registrations.status` | `draft`, `pending`, `eligible`, `needs_fix`, `ineligible` |
+| `registration_requirement_items.check_result` | `met`, `not_met` |
+| `ta_groups.room_stage` | `a`, `b`, `c` |
+| `group_lecturers.role` | `supervisor_1`, `supervisor_2`, `examiner_1`, `examiner_2` |
+| `title_proposals.status` | `pending_lecturer`, `selected`, `rejected`, `approved` |
+| `topics.status` | `pending`, `verified`, `rejected`, `closed` |
+| `title_change_requests.status`, `group_change_requests.status` | `pending`, `approved`, `rejected` |
+| `group_change_requests.type` | `supervisor_change`, `member_change` |
+| `guidance_schedules.mode` / `.status` | `online`, `offline` / `pending`, `confirmed`, `rejected`, `rescheduled` |
+| `minutes_of_meetings.status`, `weekly_activity_reports.status` | `pending`, `approved`, `returned`, `cancelled` |
+| `mom_attendances.participant_type` / `.attendance_status` | `member`, `lecturer` / `present`, `excused`, `absent` |
+| `action_items.status` | `open`, `done` |
+| `la_feedbacks.type` | `evaluation`, `direction`, `progress_note` |
+| `guidance_forms.status` | `pending`, `approved`, `revision_requested` |
+| `document_submissions.status` | `not_uploaded`, `pending_review`, `approved`, `revision_needed` |
+| `document_reviews.decision` | `approved`, `revision_needed` |
+| `similarity_checks.status` | `pending`, `passed`, `failed` |
+| `announcements.category` / `.target_type` | `fite`, `baaf`, `coordinator`, `info` / `all`, `program` |
+| `user_imports.status` | `queued`, `done`, `failed` |
+
+---
+
+## 11. Riwayat Perubahan
+
+### v1.8.1 → v1.8.2 (4 Desember 2026, migrasi `20261204000009`)
+
+| Perubahan | Tabel |
+|---|---|
+| `published_at` boleh NULL (NULL = draf pengumuman, FR-M00-08) + indeks parsial daftar terbit | `announcements` |
+
+### v1.8 → v1.8.1 (27 November 2026, migrasi `20261127000001…08`)
+
+Tidak ada tabel atau kolom baru; v1.8.1 menambahkan constraint yang belum tertulis di v1.8 dan menetapkan daftar nilai (bagian 10).
+
+| Perubahan | Tabel |
+|---|---|
+| Username huruf kecil (`users_username_lowercase_check`) dan unik `lower(username)` | `users` |
+| Daftar `account_type` ditetapkan; akun `coordinator` wajib punya prodi; satu Koordinator aktif per prodi | `users` |
+| `status` periode `draft`/`active`/`inactive`, `semester` `odd`/`even`, `end_date > start_date` | `academic_periods` |
+| Alasan wajib untuk keputusan `needs_fix`/`ineligible` | `ta_registrations` |
+| Komentar wajib untuk keputusan `revision_needed` | `document_reviews` |
+| Catatan wajib untuk hasil `failed`; validator hanya `coordinator` | `similarity_checks` |
+| Daftar nilai `role` ditetapkan `supervisor_1`/`supervisor_2`/`examiner_1`/`examiner_2` (diagram v1.8 menulis `supervisor`) | `group_lecturers` |
+| CHECK rentang 0–100, ≥ 0, ≥ 1, > 0, dan jendela waktu (lihat bagian 9) | konfigurasi, penilaian, file, bimbingan |
+
+### v1.7 → v1.8 (30 November 2026)
 
 | Kode | Perubahan | Tabel |
 |---|---|---|

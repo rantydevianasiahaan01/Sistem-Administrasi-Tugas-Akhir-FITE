@@ -2,11 +2,18 @@
 
 use App\Contracts\Modul1\Common\ContractException;
 use App\Contracts\Modul1\Common\Reason;
+use App\Shared\Http\Middleware\ForceHttps;
+use App\Shared\Http\Middleware\SecurityHeaders;
+use App\Shared\Http\Middleware\WaktuPermintaanLokal;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,11 +26,18 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Global, paling awal (Route API §18.1 langkah 1). Nonaktif sampai S6.
+        $middleware->prepend(ForceHttps::class);
+        // Header keamanan dasar untuk semua respons (NFR-06).
+        $middleware->append(SecurityHeaders::class);
+        // Waktu proses per permintaan di server lokal saja (Server-Timing + baris terminal).
+        $middleware->append(WaktuPermintaanLokal::class);
+
         $middleware->alias([
-            'abilities' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
-            'ability' => \Laravel\Sanctum\Http\Middleware\CheckForAnyAbility::class,
-            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
-            'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
+            'abilities' => CheckAbilities::class,
+            'ability' => CheckForAnyAbility::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -46,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (QueryException $e, Request $request) {
             $status = match ($e->errorInfo[0] ?? null) {
                 '23505' => 409,   // unique_violation
+                '23503' => 409,   // foreign_key_violation (RESTRICT: data masih dipakai)
                 '23514' => 422,   // check_violation
                 default => null,
             };
@@ -54,9 +69,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;      // biarkan handler bawaan
             }
 
-            $message = $status === 409
-                ? 'Data bentrok dengan data yang sudah ada.'
-                : 'Data tidak memenuhi aturan.';
+            $message = match ($e->errorInfo[0]) {
+                '23505' => 'Data bentrok dengan data yang sudah ada.',
+                '23503' => 'Data masih dipakai oleh data lain sehingga tidak dapat diubah atau dihapus.',
+                default => 'Data tidak memenuhi aturan.',
+            };
 
             return $request->expectsJson()
                 ? response()->json(['message' => $message], $status)

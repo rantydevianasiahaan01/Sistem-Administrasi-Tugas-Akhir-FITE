@@ -1,8 +1,5 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Route API tidak ditulis di sini. Setiap fitur mendaftarkan route-nya di
+// app/Modules/Modul1/Features/<Fitur>/routes/api.php (prefix api/v1, ability modul1:*)
+// lewat Modul1ServiceProvider.

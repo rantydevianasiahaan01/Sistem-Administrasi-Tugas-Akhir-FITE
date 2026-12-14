@@ -24,6 +24,8 @@
         </include>
     </source>
     <php>
+        <!-- arch() memindai seluruh app/; 128M bawaan PHP tidak cukup (Fase 8). -->
+        <ini name="memory_limit" value="1G"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -33,8 +35,10 @@
         <env name="DB_URL" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="CACHE_LIMITER_STORE" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="MODUL1_CONTRACTS" value="auto"/>
+        <env name="M2_MIRROR_SUBMISSIONS" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
