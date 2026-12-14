@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2\Features\Submissions\Services</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../../_css/bootstrap.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../_css/billboard.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../_css/style.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../../index.html">D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2</a></li>
+         <li class="breadcrumb-item"><a href="../../index.html">Features</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Submissions</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Services</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classesCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="SubmissionFileAccess.php.html#20">App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess</a></td><td class="text-right">50%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#27">App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService</a></td><td class="text-right">81%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#30">App\Modules\Modul2\Features\Submissions\Services\SubmissionStore</a></td><td class="text-right">82%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#65">App\Modules\Modul2\Features\Submissions\Services\SubmissionService</a></td><td class="text-right">89%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="SubmissionStore.php.html#30">App\Modules\Modul2\Features\Submissions\Services\SubmissionStore</a></td><td class="text-right">82.9%</td><td class="text-right">199</td><td class="text-right">398</td></tr>
+       <tr><td><a href="SubmissionService.php.html#65">App\Modules\Modul2\Features\Submissions\Services\SubmissionService</a></td><td class="text-right">89.7%</td><td class="text-right">278</td><td class="text-right">362</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#27">App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService</a></td><td class="text-right">81.5%</td><td class="text-right">68</td><td class="text-right">97</td></tr>
+       <tr><td><a href="SubmissionFileAccess.php.html#20">App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess</a></td><td class="text-right">50.0%</td><td class="text-right">16</td><td class="text-right">48</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2 style="margin-top: 3rem;">Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodsCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="EligibilityGateService.php.html#227"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::reasonMessage">reasonMessage</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#390"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageWindow">stageWindow</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1537"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::summaryWithLocalFallback">summaryWithLocalFallback</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#125"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::remove">remove</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#248"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::setActiveStageOverride">setActiveStageOverride</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#290"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::resetExamFilePreviews">resetExamFilePreviews</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#477"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeActiveStageMap">writeActiveStageMap</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1511"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::snapshotForGroup">snapshotForGroup</abbr></a></td><td class="text-right">20%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1524"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::summaryForGroup">summaryForGroup</abbr></a></td><td class="text-right">20%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1117"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readExamPreviewAuditLogs">readExamPreviewAuditLogs</abbr></a></td><td class="text-right">25%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#566"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeGateLogs">writeGateLogs</abbr></a></td><td class="text-right">30%</td></tr>
+       <tr><td><a href="SubmissionFileAccess.php.html#64"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess::resolveGroupId">resolveGroupId</abbr></a></td><td class="text-right">30%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#241"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::safeDocuments">safeDocuments</abbr></a></td><td class="text-right">33%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1546"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::gateForGroup">gateForGroup</abbr></a></td><td class="text-right">33%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#376"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::cacheGet">cacheGet</abbr></a></td><td class="text-right">33%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#535"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readGateLogs">readGateLogs</abbr></a></td><td class="text-right">40%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#283"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageDocuments">stageDocuments</abbr></a></td><td class="text-right">42%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#652"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeCoordinatorDecisions">writeCoordinatorDecisions</abbr></a></td><td class="text-right">42%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1078"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readExamFilePreviews">readExamFilePreviews</abbr></a></td><td class="text-right">46%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#81"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::find">find</abbr></a></td><td class="text-right">46%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#371"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::pendingRecord">pendingRecord</abbr></a></td><td class="text-right">50%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#160"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::periodForGroup">periodForGroup</abbr></a></td><td class="text-right">50%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#385"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::cachePut">cachePut</abbr></a></td><td class="text-right">50%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1062"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::parseDate">parseDate</abbr></a></td><td class="text-right">50%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#90"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::authorizeGroup">authorizeGroup</abbr></a></td><td class="text-right">55%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1769"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::safeFileMetadata">safeFileMetadata</abbr></a></td><td class="text-right">57%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#632"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readCoordinatorDecisions">readCoordinatorDecisions</abbr></a></td><td class="text-right">62%</td></tr>
+       <tr><td><a href="SubmissionFileAccess.php.html#38"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess::resolve">resolve</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#89"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::resolveStudentGroup">resolveStudentGroup</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1609"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::lecturerGate">lecturerGate</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1799"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::formatFileSize">formatFileSize</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1105"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeExamFilePreviews">writeExamFilePreviews</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1137"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeExamPreviewAuditLogs">writeExamPreviewAuditLogs</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#354"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::tabFor">tabFor</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#209"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::examinersAssigned">examinersAssigned</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1561"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::effectiveActorId">effectiveActorId</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1591"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::effectiveLecturerId">effectiveLecturerId</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="SchedulingStatusPresenter.php.html#120"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SchedulingStatusPresenter::augmentHistory">augmentHistory</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1459"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::hasStageId">hasStageId</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1685"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageNameFor">stageNameFor</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1751"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::requestSimulationScenario">requestSimulationScenario</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#196"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::findSupervisorDecision">findSupervisorDecision</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#237"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::findCoordinatorDecision">findCoordinatorDecision</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#435"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeJsonPayload">writeJsonPayload</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#457"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readActiveStageMap">readActiveStageMap</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#124"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::authorizeGroupContext">authorizeGroupContext</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#399"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readJsonPayload">readJsonPayload</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#320"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::ensureDemoQueue">ensureDemoQueue</abbr></a></td><td class="text-right">77%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#168"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::detailItem">detailItem</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#344"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeGuidance">describeGuidance</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#983"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::supervisorDetailItem">supervisorDetailItem</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#955"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateHistoryEntry">hydrateHistoryEntry</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="SubmissionWorkflow.php.html#29"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionWorkflow::approve">approve</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#320"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeSimilarity">describeSimilarity</abbr></a></td><td class="text-right">81%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#866"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateGateCheck">hydrateGateCheck</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#70"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::authorizeCoordinator">authorizeCoordinator</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#790"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::authorizeLecturer">authorizeLecturer</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#40"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::evaluate">evaluate</abbr></a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#282"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::reject">reject</abbr></a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#292"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeDocuments">describeDocuments</abbr></a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1178"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::rejectBySupervisor">rejectBySupervisor</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="SubmissionDatabaseMirror.php.html#87"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionDatabaseMirror::sync">sync</abbr></a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#917"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::supervisorPendingCount">supervisorPendingCount</abbr></a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#720"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateRecord">hydrateRecord</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#253"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::checkPassed">checkPassed</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="SubmissionService.php.html#718"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::reject">reject</abbr></a></td><td class="text-right">88%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="SubmissionService.php.html#390"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageWindow">stageWindow</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">5</td><td class="text-right">30</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#40"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::evaluate">evaluate</abbr></a></td><td class="text-right">84.1%</td><td class="text-right">26</td><td class="text-right">28</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#535"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readGateLogs">readGateLogs</abbr></a></td><td class="text-right">40.0%</td><td class="text-right">9</td><td class="text-right">26</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1078"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readExamFilePreviews">readExamFilePreviews</abbr></a></td><td class="text-right">46.2%</td><td class="text-right">10</td><td class="text-right">25</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#720"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateRecord">hydrateRecord</abbr></a></td><td class="text-right">88.2%</td><td class="text-right">24</td><td class="text-right">24</td></tr>
+       <tr><td><a href="SubmissionFileAccess.php.html#64"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess::resolveGroupId">resolveGroupId</abbr></a></td><td class="text-right">30.8%</td><td class="text-right">7</td><td class="text-right">23</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1117"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readExamPreviewAuditLogs">readExamPreviewAuditLogs</abbr></a></td><td class="text-right">25.0%</td><td class="text-right">5</td><td class="text-right">15</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#866"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateGateCheck">hydrateGateCheck</abbr></a></td><td class="text-right">83.0%</td><td class="text-right">14</td><td class="text-right">14</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#227"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::reasonMessage">reasonMessage</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1511"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::snapshotForGroup">snapshotForGroup</abbr></a></td><td class="text-right">20.0%</td><td class="text-right">4</td><td class="text-right">12</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1524"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::summaryForGroup">summaryForGroup</abbr></a></td><td class="text-right">20.0%</td><td class="text-right">4</td><td class="text-right">12</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#477"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeActiveStageMap">writeActiveStageMap</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="SubmissionDatabaseMirror.php.html#87"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionDatabaseMirror::sync">sync</abbr></a></td><td class="text-right">86.1%</td><td class="text-right">10</td><td class="text-right">10</td></tr>
+       <tr><td><a href="SubmissionFileAccess.php.html#38"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionFileAccess::resolve">resolve</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">8</td><td class="text-right">10</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#399"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readJsonPayload">readJsonPayload</abbr></a></td><td class="text-right">76.5%</td><td class="text-right">9</td><td class="text-right">10</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#320"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::ensureDemoQueue">ensureDemoQueue</abbr></a></td><td class="text-right">77.8%</td><td class="text-right">9</td><td class="text-right">9</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#344"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeGuidance">describeGuidance</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">9</td><td class="text-right">9</td></tr>
+       <tr><td><a href="SubmissionService.php.html#283"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageDocuments">stageDocuments</abbr></a></td><td class="text-right">42.9%</td><td class="text-right">5</td><td class="text-right">9</td></tr>
+       <tr><td><a href="SubmissionService.php.html#917"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::supervisorPendingCount">supervisorPendingCount</abbr></a></td><td class="text-right">86.7%</td><td class="text-right">9</td><td class="text-right">9</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#566"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeGateLogs">writeGateLogs</abbr></a></td><td class="text-right">30.0%</td><td class="text-right">4</td><td class="text-right">9</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#354"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::tabFor">tabFor</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">7</td><td class="text-right">8</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#320"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeSimilarity">describeSimilarity</abbr></a></td><td class="text-right">81.8%</td><td class="text-right">8</td><td class="text-right">8</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1546"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::gateForGroup">gateForGroup</abbr></a></td><td class="text-right">33.3%</td><td class="text-right">4</td><td class="text-right">8</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#81"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::find">find</abbr></a></td><td class="text-right">46.7%</td><td class="text-right">5</td><td class="text-right">8</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#90"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::authorizeGroup">authorizeGroup</abbr></a></td><td class="text-right">55.6%</td><td class="text-right">5</td><td class="text-right">7</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#253"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::checkPassed">checkPassed</abbr></a></td><td class="text-right">88.9%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+       <tr><td><a href="SubmissionService.php.html#89"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::resolveStudentGroup">resolveStudentGroup</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">6</td><td class="text-right">7</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1178"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::rejectBySupervisor">rejectBySupervisor</abbr></a></td><td class="text-right">85.4%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#632"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readCoordinatorDecisions">readCoordinatorDecisions</abbr></a></td><td class="text-right">62.5%</td><td class="text-right">6</td><td class="text-right">7</td></tr>
+       <tr><td><a href="SubmissionWorkflow.php.html#29"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionWorkflow::approve">approve</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+       <tr><td><a href="SubmissionService.php.html#124"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::authorizeGroupContext">authorizeGroupContext</abbr></a></td><td class="text-right">76.0%</td><td class="text-right">6</td><td class="text-right">6</td></tr>
+       <tr><td><a href="SubmissionService.php.html#718"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::reject">reject</abbr></a></td><td class="text-right">88.9%</td><td class="text-right">6</td><td class="text-right">6</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1537"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::summaryWithLocalFallback">summaryWithLocalFallback</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">2</td><td class="text-right">6</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#457"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::readActiveStageMap">readActiveStageMap</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">6</td><td class="text-right">6</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1062"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::parseDate">parseDate</abbr></a></td><td class="text-right">50.0%</td><td class="text-right">4</td><td class="text-right">6</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#292"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::describeDocuments">describeDocuments</abbr></a></td><td class="text-right">84.6%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1561"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::effectiveActorId">effectiveActorId</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1751"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::requestSimulationScenario">requestSimulationScenario</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1769"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::safeFileMetadata">safeFileMetadata</abbr></a></td><td class="text-right">57.1%</td><td class="text-right">4</td><td class="text-right">5</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#955"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::hydrateHistoryEntry">hydrateHistoryEntry</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#282"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::reject">reject</abbr></a></td><td class="text-right">84.2%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#371"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::pendingRecord">pendingRecord</abbr></a></td><td class="text-right">50.0%</td><td class="text-right">3</td><td class="text-right">4</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#209"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::examinersAssigned">examinersAssigned</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionService.php.html#160"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::periodForGroup">periodForGroup</abbr></a></td><td class="text-right">50.0%</td><td class="text-right">3</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1591"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::effectiveLecturerId">effectiveLecturerId</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1609"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::lecturerGate">lecturerGate</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1685"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::stageNameFor">stageNameFor</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#196"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::findSupervisorDecision">findSupervisorDecision</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#237"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::findCoordinatorDecision">findCoordinatorDecision</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#435"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeJsonPayload">writeJsonPayload</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#652"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeCoordinatorDecisions">writeCoordinatorDecisions</abbr></a></td><td class="text-right">42.9%</td><td class="text-right">3</td><td class="text-right">4</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#70"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::authorizeCoordinator">authorizeCoordinator</abbr></a></td><td class="text-right">83.3%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="CoordinatorApprovalService.php.html#168"><abbr title="App\Modules\Modul2\Features\Submissions\Services\CoordinatorApprovalService::detailItem">detailItem</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="EligibilityGateService.php.html#241"><abbr title="App\Modules\Modul2\Features\Submissions\Services\EligibilityGateService::safeDocuments">safeDocuments</abbr></a></td><td class="text-right">33.3%</td><td class="text-right">2</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionService.php.html#790"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::authorizeLecturer">authorizeLecturer</abbr></a></td><td class="text-right">83.3%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionService.php.html#983"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::supervisorDetailItem">supervisorDetailItem</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1459"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::hasStageId">hasStageId</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#376"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::cacheGet">cacheGet</abbr></a></td><td class="text-right">33.3%</td><td class="text-right">2</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1105"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeExamFilePreviews">writeExamFilePreviews</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#1137"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::writeExamPreviewAuditLogs">writeExamPreviewAuditLogs</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="SchedulingStatusPresenter.php.html#120"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SchedulingStatusPresenter::augmentHistory">augmentHistory</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+       <tr><td><a href="SubmissionService.php.html#1799"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionService::formatFileSize">formatFileSize</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+       <tr><td><a href="SubmissionStore.php.html#385"><abbr title="App\Modules\Modul2\Features\Submissions\Services\SubmissionStore::cachePut">cachePut</abbr></a></td><td class="text-right">50.0%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 12.5.8</a> using <a href="https://www.php.net/" target="_top">PHP 8.5.12</a> at Mon Dec 14 13:10:04 CET 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../../_js/billboard.pkgd.min.js?v=12.5.8" type="text/javascript"></script>
+  <script type="application/json" id="complexity_class">[[50,16,"SubmissionFileAccess.php.html#20","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionFileAccess","48.00"],[81.5,68,"EligibilityGateService.php.html#27","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService","97.28"],[82.86713286713287,199,"SubmissionStore.php.html#30","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore","398.16"],[89.7131552917903,278,"SubmissionService.php.html#65","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService","362.13"],[90.14084507042254,26,"SubmissionDatabaseMirror.php.html#23","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionDatabaseMirror","26.65"],[91.66666666666666,16,"SubmissionWorkflow.php.html#20","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionWorkflow","16.15"],[91.84549356223177,60,"CoordinatorApprovalService.php.html#38","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService","61.95"],[97.5,17,"SchedulingStatusPresenter.php.html#21","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter","17"]]</script>
+  <script type="application/json" id="complexity_method">[[0,3,"EligibilityGateService.php.html#227","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::reasonMessage","12"],[0,5,"SubmissionService.php.html#390","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::stageWindow","30"],[0,2,"SubmissionService.php.html#1537","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::summaryWithLocalFallback","6"],[0,1,"SubmissionStore.php.html#125","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::remove","2"],[0,1,"SubmissionStore.php.html#248","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::setActiveStageOverride","2"],[0,1,"SubmissionStore.php.html#290","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::resetExamFilePreviews","2"],[0,3,"SubmissionStore.php.html#477","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeActiveStageMap","12"],[20,4,"SubmissionService.php.html#1511","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::snapshotForGroup","12.19"],[20,4,"SubmissionService.php.html#1524","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::summaryForGroup","12.19"],[25,5,"SubmissionStore.php.html#1117","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readExamPreviewAuditLogs","15.55"],[30,4,"SubmissionStore.php.html#566","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeGateLogs","9.49"],[30.76923076923077,7,"SubmissionFileAccess.php.html#64","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionFileAccess::resolveGroupId","23.26"],[33.33333333333333,2,"EligibilityGateService.php.html#241","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::safeDocuments","3.19"],[33.33333333333333,4,"SubmissionService.php.html#1546","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::gateForGroup","8.74"],[33.33333333333333,2,"SubmissionStore.php.html#376","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::cacheGet","3.19"],[40,9,"SubmissionStore.php.html#535","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readGateLogs","26.50"],[42.857142857142854,5,"SubmissionService.php.html#283","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::stageDocuments","9.66"],[42.857142857142854,3,"SubmissionStore.php.html#652","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeCoordinatorDecisions","4.68"],[46.15384615384615,10,"SubmissionStore.php.html#1078","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readExamFilePreviews","25.61"],[46.666666666666664,5,"SubmissionStore.php.html#81","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::find","8.79"],[50,3,"CoordinatorApprovalService.php.html#371","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::pendingRecord","4.12"],[50,3,"SubmissionService.php.html#160","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::periodForGroup","4.12"],[50,2,"SubmissionStore.php.html#385","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::cachePut","2.50"],[50,4,"SubmissionStore.php.html#1062","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::parseDate","6.00"],[55.55555555555556,5,"CoordinatorApprovalService.php.html#90","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::authorizeGroup","7.19"],[57.14285714285714,4,"SubmissionService.php.html#1769","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::safeFileMetadata","5.26"],[62.5,6,"SubmissionStore.php.html#632","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readCoordinatorDecisions","7.90"],[66.66666666666666,8,"SubmissionFileAccess.php.html#38","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionFileAccess::resolve","10.37"],[66.66666666666666,6,"SubmissionService.php.html#89","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::resolveStudentGroup","7.33"],[66.66666666666666,4,"SubmissionService.php.html#1609","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::lecturerGate","4.59"],[66.66666666666666,2,"SubmissionService.php.html#1799","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::formatFileSize","2.15"],[66.66666666666666,3,"SubmissionStore.php.html#1105","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeExamFilePreviews","3.33"],[66.66666666666666,3,"SubmissionStore.php.html#1137","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeExamPreviewAuditLogs","3.33"],[71.42857142857143,7,"CoordinatorApprovalService.php.html#354","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::tabFor","8.14"],[71.42857142857143,4,"EligibilityGateService.php.html#209","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::examinersAssigned","4.37"],[71.42857142857143,5,"SubmissionService.php.html#1561","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::effectiveActorId","5.58"],[71.42857142857143,4,"SubmissionService.php.html#1591","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::effectiveLecturerId","4.37"],[75,2,"SchedulingStatusPresenter.php.html#120","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::augmentHistory","2.06"],[75,3,"SubmissionService.php.html#1459","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::hasStageId","3.14"],[75,4,"SubmissionService.php.html#1685","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::stageNameFor","4.25"],[75,5,"SubmissionService.php.html#1751","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::requestSimulationScenario","5.39"],[75,4,"SubmissionStore.php.html#196","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::findSupervisorDecision","4.25"],[75,4,"SubmissionStore.php.html#237","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::findCoordinatorDecision","4.25"],[75,4,"SubmissionStore.php.html#435","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeJsonPayload","4.25"],[75,6,"SubmissionStore.php.html#457","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readActiveStageMap","6.56"],[76,6,"SubmissionService.php.html#124","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::authorizeGroupContext","6.50"],[76.47058823529412,9,"SubmissionStore.php.html#399","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readJsonPayload","10.06"],[77.77777777777779,9,"CoordinatorApprovalService.php.html#320","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::ensureDemoQueue","9.89"],[80,3,"CoordinatorApprovalService.php.html#168","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::detailItem","3.07"],[80,9,"EligibilityGateService.php.html#344","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::describeGuidance","9.65"],[80,3,"SubmissionService.php.html#983","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorDetailItem","3.07"],[80,5,"SubmissionStore.php.html#955","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::hydrateHistoryEntry","5.20"],[80,7,"SubmissionWorkflow.php.html#29","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionWorkflow::approve","7.39"],[81.81818181818183,8,"EligibilityGateService.php.html#320","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::describeSimilarity","8.38"],[83.01886792452831,14,"SubmissionStore.php.html#866","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::hydrateGateCheck","14.96"],[83.33333333333334,3,"CoordinatorApprovalService.php.html#70","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::authorizeCoordinator","3.04"],[83.33333333333334,3,"SubmissionService.php.html#790","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::authorizeLecturer","3.04"],[84.05797101449275,26,"EligibilityGateService.php.html#40","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::evaluate","28.74"],[84.21052631578947,4,"CoordinatorApprovalService.php.html#282","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::reject","4.06"],[84.61538461538461,5,"EligibilityGateService.php.html#292","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::describeDocuments","5.09"],[85.36585365853658,7,"SubmissionService.php.html#1178","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::rejectBySupervisor","7.15"],[86.11111111111111,10,"SubmissionDatabaseMirror.php.html#87","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionDatabaseMirror::sync","10.27"],[86.66666666666667,9,"SubmissionService.php.html#917","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorPendingCount","9.19"],[88.23529411764706,24,"SubmissionStore.php.html#720","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::hydrateRecord","24.94"],[88.88888888888889,7,"EligibilityGateService.php.html#253","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::checkPassed","7.07"],[88.88888888888889,6,"SubmissionService.php.html#718","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::reject","6.05"],[90.9090909090909,7,"SubmissionStore.php.html#489","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readRecords","7.04"],[90.9090909090909,6,"SubmissionStore.php.html#588","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::readSupervisorDecisions","6.03"],[91.54929577464789,5,"SubmissionService.php.html#1079","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::approveBySupervisor","5.02"],[92.23744292237443,38,"SubmissionService.php.html#435","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::submit","38.68"],[92.3076923076923,4,"SubmissionService.php.html#835","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::authorizePrimarySupervisorForGroup","4.01"],[92.3076923076923,12,"SubmissionService.php.html#1416","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::activeStageFromAssessments","12.07"],[92.85714285714286,9,"SubmissionService.php.html#1382","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::activeStageIdForGroup","9.03"],[93.33333333333333,10,"SubmissionDatabaseMirror.php.html#44","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionDatabaseMirror::recordFromDatabase","10.03"],[93.33333333333333,7,"SubmissionService.php.html#1026","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorReviewFiles","7.01"],[93.33333333333333,5,"SubmissionService.php.html#1334","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::notifySupervisors","5.01"],[94.28571428571428,11,"SubmissionStore.php.html#1015","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::hydrateDecision","11.02"],[94.44444444444444,4,"SubmissionService.php.html#1635","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::buildSupervisorQueueItem","4.00"],[95.45454545454545,3,"CoordinatorApprovalService.php.html#496","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::notify","3"],[96,5,"SubmissionStore.php.html#323","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::clear","5"],[97.10144927536231,7,"SubmissionService.php.html#1243","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::ensureDemoSupervisorQueue","7"],[97.43589743589743,3,"SubmissionService.php.html#1696","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::notifyAfterSupervisorDecision","3"],[100,1,"CoordinatorApprovalService.php.html#57","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::__construct","1"],[100,4,"CoordinatorApprovalService.php.html#119","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::pendingItems","4"],[100,2,"CoordinatorApprovalService.php.html#152","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::countsByTab","2"],[100,1,"CoordinatorApprovalService.php.html#187","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::historyForTab","1"],[100,1,"CoordinatorApprovalService.php.html#200","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::findDecision","1"],[100,3,"CoordinatorApprovalService.php.html#215","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::approve","3"],[100,5,"CoordinatorApprovalService.php.html#383","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::buildItem","5"],[100,2,"CoordinatorApprovalService.php.html#401","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::actorName","2"],[100,1,"CoordinatorApprovalService.php.html#413","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::decisionRecord","1"],[100,3,"CoordinatorApprovalService.php.html#449","App\\Modules\\Modul2\\Features\\Submissions\\Services\\CoordinatorApprovalService::demoRecord","3"],[100,1,"EligibilityGateService.php.html#31","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::__construct","1"],[100,3,"EligibilityGateService.php.html#278","App\\Modules\\Modul2\\Features\\Submissions\\Services\\EligibilityGateService::hasReasonCode","3"],[100,1,"SchedulingStatusPresenter.php.html#30","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::__construct","1"],[100,2,"SchedulingStatusPresenter.php.html#32","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::isSimulation","2"],[100,1,"SchedulingStatusPresenter.php.html#38","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::simulationStageKey","1"],[100,5,"SchedulingStatusPresenter.php.html#48","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::simulationStages","5"],[100,2,"SchedulingStatusPresenter.php.html#71","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::simulationSemesterLabel","2"],[100,1,"SchedulingStatusPresenter.php.html#76","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::simulationProgress","1"],[100,2,"SchedulingStatusPresenter.php.html#89","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::simulationHistory","2"],[100,1,"SchedulingStatusPresenter.php.html#108","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SchedulingStatusPresenter::progressFor","1"],[100,6,"SubmissionDatabaseMirror.php.html#28","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionDatabaseMirror::databaseStatus","6"],[100,1,"SubmissionFileAccess.php.html#32","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionFileAccess::__construct","1"],[100,1,"SubmissionService.php.html#71","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::__construct","1"],[100,10,"SubmissionService.php.html#179","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::stagesForGroup","10"],[100,3,"SubmissionService.php.html#249","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::activeStageForGroup","3"],[100,1,"SubmissionService.php.html#261","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::findSubmission","1"],[100,5,"SubmissionService.php.html#266","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::evaluateGate","5"],[100,14,"SubmissionService.php.html#305","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::documentRows","14"],[100,1,"SubmissionService.php.html#382","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::examinerPairForBanner","1"],[100,1,"SubmissionService.php.html#412","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::historyForStage","1"],[100,4,"SubmissionService.php.html#774","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::lecturerNameByRole","4"],[100,4,"SubmissionService.php.html#811","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisedGroupsFor","4"],[100,8,"SubmissionService.php.html#863","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorStages","8"],[100,4,"SubmissionService.php.html#955","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorQueueForStage","4"],[100,1,"SubmissionService.php.html#1002","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::supervisorHistoryForStage","1"],[100,1,"SubmissionService.php.html#1014","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::findSupervisorDecision","1"],[100,2,"SubmissionService.php.html#1327","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::clearDemoState","2"],[100,5,"SubmissionService.php.html#1470","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::isTwoStageSampleSnapshot","5"],[100,8,"SubmissionService.php.html#1485","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::mapApprovalChain","8"],[100,4,"SubmissionService.php.html#1502","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::formatPhaseLabel","4"],[100,2,"SubmissionService.php.html#1579","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::isLocalDemoStudent","2"],[100,2,"SubmissionService.php.html#1585","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::isLocalDemoLecturer","2"],[100,1,"SubmissionService.php.html#1630","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::reviewItemFor","1"],[100,4,"SubmissionService.php.html#1786","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionService::resolveDisplayFileName","4"],[100,1,"SubmissionStore.php.html#110","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::all","1"],[100,1,"SubmissionStore.php.html#115","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::save","1"],[100,5,"SubmissionStore.php.html#132","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::nextSubmissionId","5"],[100,1,"SubmissionStore.php.html#153","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::appendGateAttemptLog","1"],[100,1,"SubmissionStore.php.html#164","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::gateAttemptLogs","1"],[100,1,"SubmissionStore.php.html#171","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::appendSupervisorDecision","1"],[100,2,"SubmissionStore.php.html#181","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::supervisorDecisionsFor","2"],[100,1,"SubmissionStore.php.html#210","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::appendCoordinatorDecision","1"],[100,1,"SubmissionStore.php.html#222","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::coordinatorDecisionsFor","1"],[100,1,"SubmissionStore.php.html#255","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::activeStageOverride","1"],[100,2,"SubmissionStore.php.html#265","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::markExamFilePreviewed","2"],[100,1,"SubmissionStore.php.html#283","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::previewedExamFileKeys","1"],[100,1,"SubmissionStore.php.html#302","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::appendExamPreviewAuditLog","1"],[100,3,"SubmissionStore.php.html#314","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::examPreviewAuditLogs","3"],[100,1,"SubmissionStore.php.html#361","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::key","1"],[100,1,"SubmissionStore.php.html#366","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::useFileCache","1"],[100,2,"SubmissionStore.php.html#371","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::hasSession","2"],[100,5,"SubmissionStore.php.html#514","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeRecords","5"],[100,3,"SubmissionStore.php.html#613","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::writeSupervisorDecisions","3"],[100,1,"SubmissionStore.php.html#669","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::serializeRecord","1"],[100,1,"SubmissionStore.php.html#815","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::serializeGateCheck","1"],[100,1,"SubmissionStore.php.html#939","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::serializeHistoryEntry","1"],[100,1,"SubmissionStore.php.html#980","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionStore::serializeDecision","1"],[100,3,"SubmissionWorkflow.php.html#61","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionWorkflow::reject","3"],[100,6,"SubmissionWorkflow.php.html#92","App\\Modules\\Modul2\\Features\\Submissions\\Services\\SubmissionWorkflow::resubmit","6"]]</script>
+  <script type="text/javascript" defer>
+  const barLabels = [
+    '0%',
+    '0-10%',
+    '10-20%',
+    '20-30%',
+    '30-40%',
+    '40-50%',
+    '50-60%',
+    '60-70%',
+    '70-80%',
+    '80-90%',
+    '90-100%',
+    '100%'
+  ];
+  const barConfig = (name, fullName, values) => ({
+    axis: {
+      x: {
+        type: "category",
+        categories: barLabels,
+      },
+      y: {
+        label: {
+          text: `#${name}`,
+          position: 'outer-top',
+        },
+      },
+    },
+    bindto: `#${name}CoverageDistribution`,
+    data: {
+      columns: [
+        [fullName].concat(values),
+      ],
+      colors: {
+        [fullName]: "rgba(69, 114, 167, 0.75)",
+      },
+      type: "bar",
+    },
+    bar: {
+      width: {
+        ratio: 0.9,
+      },
+    },
+    grid: {
+      focus: {
+        show: false,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">Coverage ${barLabels[data[0].x]}</th></tr>
+            <tr><td class="value">${data[0].value} ${name}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  bb.generate(
+    barConfig('classes', "Class Coverage", [0,0,0,0,0,0,1,0,0,3,4,0])
+  );
+  bb.generate(
+    barConfig('methods', "Method Coverage", [7,0,0,3,5,5,6,7,15,18,16,69])
+  );
+
+  const scatterConfig = (name, complexityData) => ({
+    axis: {
+      x: {
+        label: {
+          text: 'Code Coverage (in percent)',
+          position: 'outer-right',
+        },
+        tick: {
+          values: [0, 20, 40, 60, 80, 100],
+        },
+      },
+      y: {
+        label: {
+          text: 'Cyclomatic Complexity',
+          position: 'outer-top',
+        },
+        min: 0,
+        padding: {
+          bottom: 0,
+          top: 5,
+        },
+      },
+    },
+    bindto: `#${name}Complexity`,
+    data: {
+      columns: [
+        ["complexity_x"].concat(complexityData.map(d => d[0])),
+        ["complexity"].concat(complexityData.map(d => d[1])),
+      ],
+      onclick: function(data, element) {
+        window.location = complexityData[data.index][2];
+      },
+      type: "scatter",
+      xs: {
+        "complexity": "complexity_x",
+      },
+    },
+    grid: {
+      focus: {
+        show: true,
+        y: true,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        const coverage = Math.round(data[0].x);
+        const complexity = data[0].value;
+        const targetName = complexityData[data[0].index][3];
+        const crap = complexityData[data[0].index][4];
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">${targetName}</th></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Coverage</td><td class="name">${coverage}%</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Complexity</td><td class="value">${complexity}</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Crap</td><td class="value">${crap}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  const classComplexityData = JSON.parse(document.getElementById('complexity_class').textContent);
+  bb.generate(
+    scatterConfig("class", classComplexityData)
+  );
+  const methodComplexityData = JSON.parse(document.getElementById('complexity_method').textContent);
+  bb.generate(
+    scatterConfig("method", methodComplexityData),
+  );
+  </script>
+ </body>
+</html>

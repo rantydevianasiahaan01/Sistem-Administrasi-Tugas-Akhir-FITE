@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2\Features\Assessment</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../_css/bootstrap.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/billboard.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/style.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../index.html">D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Features</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Assessment</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classesCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Data/FeedbackSheetStatus.php.html#10">App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#30">App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace</a></td><td class="text-right">78%</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#19">App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage</a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="Services/ExamDefenseFilesService.php.html#23">App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService</a></td><td class="text-right">81%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#29">App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService</a></td><td class="text-right">81%</td></tr>
+       <tr><td><a href="Livewire/AttendanceOverviewPage.php.html#22">App\Modules\Modul2\Features\Assessment\Livewire\AttendanceOverviewPage</a></td><td class="text-right">82%</td></tr>
+       <tr><td><a href="Models/ScoreUnlock.php.html#11">App\Modules\Modul2\Features\Assessment\Models\ScoreUnlock</a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="Data/ScoreLockStatus.php.html#10">App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus</a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Models/MinutesConfirmation.php.html#12">App\Modules\Modul2\Features\Assessment\Models\MinutesConfirmation</a></td><td class="text-right">85%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#30">App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace</a></td><td class="text-right">78.1%</td><td class="text-right">118</td><td class="text-right">263</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#29">App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService</a></td><td class="text-right">82.0%</td><td class="text-right">99</td><td class="text-right">156</td></tr>
+       <tr><td><a href="Services/ExamDefenseFilesService.php.html#23">App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService</a></td><td class="text-right">81.3%</td><td class="text-right">46</td><td class="text-right">59</td></tr>
+       <tr><td><a href="Livewire/AttendanceOverviewPage.php.html#22">App\Modules\Modul2\Features\Assessment\Livewire\AttendanceOverviewPage</a></td><td class="text-right">82.1%</td><td class="text-right">14</td><td class="text-right">15</td></tr>
+       <tr><td><a href="Data/FeedbackSheetStatus.php.html#10">App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus</a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#19">App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage</a></td><td class="text-right">80.0%</td><td class="text-right">8</td><td class="text-right">8</td></tr>
+       <tr><td><a href="Data/ScoreLockStatus.php.html#10">App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus</a></td><td class="text-right">85.7%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2 style="margin-top: 3rem;">Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodsCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Data/FeedbackSheetStatus.php.html#15"><abbr title="App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus::label">label</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Data/ScoreLockStatus.php.html#21"><abbr title="App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus::canBeLocked">canBeLocked</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/AttendanceOverviewPage.php.html#38"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\AttendanceOverviewPage::pratinjau">pratinjau</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/AttendanceOverviewPage.php.html#61"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\AttendanceOverviewPage::batal">batal</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/ScoreLockPage.php.html#63"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ScoreLockPage::batal">batal</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/AssessmentResult.php.html#32"><abbr title="App\Modules\Modul2\Features\Assessment\Models\AssessmentResult::minutesSubmission">minutesSubmission</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/MinutesConfirmation.php.html#28"><abbr title="App\Modules\Modul2\Features\Assessment\Models\MinutesConfirmation::submission">submission</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/ScoreUnlock.php.html#26"><abbr title="App\Modules\Modul2\Features\Assessment\Models\ScoreUnlock::sheet">sheet</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamDefenseFilesService.php.html#314"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService::resetPreviews">resetPreviews</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#450"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::resetFeedback">resetFeedback</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#456"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::resetAttendance">resetAttendance</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#643"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::resetMinutes">resetMinutes</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamScoreWorkspace.php.html#327"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamScoreWorkspace::reset">reset</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#107"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::groupContext">groupContext</abbr></a></td><td class="text-right">28%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#433"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::buildSimulatedTerisiRows">buildSimulatedTerisiRows</abbr></a></td><td class="text-right">42%</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#874"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::ringkasan">ringkasan</abbr></a></td><td class="text-right">45%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#238"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::lecturerName">lecturerName</abbr></a></td><td class="text-right">60%</td></tr>
+       <tr><td><a href="Services/ExamDefenseFilesService.php.html#69"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService::statusBadge">statusBadge</abbr></a></td><td class="text-right">63%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#275"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::isClosed">isClosed</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#124"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveSupervisorRole">resolveSupervisorRole</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#181"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveActiveExaminerRole">resolveActiveExaminerRole</abbr></a></td><td class="text-right">68%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#186"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::roleOf">roleOf</abbr></a></td><td class="text-right">70%</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#35"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage::render">render</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#834"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::activeSimulasi">activeSimulasi</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#50"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage::activeSimulasi">activeSimulasi</abbr></a></td><td class="text-right">75%</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#99"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::mount">mount</abbr></a></td><td class="text-right">76%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#361"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::formatScheduleText">formatScheduleText</abbr></a></td><td class="text-right">77%</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#432"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::hapusDraf">hapusDraf</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#285"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveDatabaseScheduleContext">resolveDatabaseScheduleContext</abbr></a></td><td class="text-right">82%</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#419"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::lanjutkanDraf">lanjutkanDraf</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="Services/OnlineSessionWorkspace.php.html#56"><abbr title="App\Modules\Modul2\Features\Assessment\Services\OnlineSessionWorkspace::canView">canView</abbr></a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="Services/ScoreCalculatorService.php.html#269"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ScoreCalculatorService::validateShares">validateShares</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Services/ScoreRecapWorkspace.php.html#185"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace::footnote">footnote</abbr></a></td><td class="text-right">87%</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#285"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::stages">stages</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#215"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::buildActualRow">buildActualRow</abbr></a></td><td class="text-right">88%</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#142"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveActualExaminedGroups">resolveActualExaminedGroups</abbr></a></td><td class="text-right">89%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#107"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::groupContext">groupContext</abbr></a></td><td class="text-right">28.6%</td><td class="text-right">16</td><td class="text-right">109</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#99"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::mount">mount</abbr></a></td><td class="text-right">76.3%</td><td class="text-right">25</td><td class="text-right">33</td></tr>
+       <tr><td><a href="Services/ExamDefenseFilesService.php.html#69"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamDefenseFilesService::statusBadge">statusBadge</abbr></a></td><td class="text-right">64.0%</td><td class="text-right">18</td><td class="text-right">33</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#186"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::roleOf">roleOf</abbr></a></td><td class="text-right">70.4%</td><td class="text-right">17</td><td class="text-right">24</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#285"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveDatabaseScheduleContext">resolveDatabaseScheduleContext</abbr></a></td><td class="text-right">82.8%</td><td class="text-right">20</td><td class="text-right">22</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#238"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::lecturerName">lecturerName</abbr></a></td><td class="text-right">60.0%</td><td class="text-right">12</td><td class="text-right">21</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#215"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::buildActualRow">buildActualRow</abbr></a></td><td class="text-right">88.9%</td><td class="text-right">20</td><td class="text-right">20</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#361"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::formatScheduleText">formatScheduleText</abbr></a></td><td class="text-right">77.8%</td><td class="text-right">12</td><td class="text-right">13</td></tr>
+       <tr><td><a href="Data/FeedbackSheetStatus.php.html#15"><abbr title="App\Modules\Modul2\Features\Assessment\Data\FeedbackSheetStatus::label">label</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Livewire/AttendanceOverviewPage.php.html#38"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\AttendanceOverviewPage::pratinjau">pratinjau</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#874"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::ringkasan">ringkasan</abbr></a></td><td class="text-right">45.5%</td><td class="text-right">6</td><td class="text-right">11</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#181"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveActiveExaminerRole">resolveActiveExaminerRole</abbr></a></td><td class="text-right">68.8%</td><td class="text-right">9</td><td class="text-right">11</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#285"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::stages">stages</abbr></a></td><td class="text-right">88.0%</td><td class="text-right">10</td><td class="text-right">10</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#142"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveActualExaminedGroups">resolveActualExaminedGroups</abbr></a></td><td class="text-right">89.5%</td><td class="text-right">9</td><td class="text-right">9</td></tr>
+       <tr><td><a href="Services/ScoreCalculatorService.php.html#269"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ScoreCalculatorService::validateShares">validateShares</abbr></a></td><td class="text-right">85.7%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+       <tr><td><a href="Data/ScoreLockStatus.php.html#21"><abbr title="App\Modules\Modul2\Features\Assessment\Data\ScoreLockStatus::canBeLocked">canBeLocked</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">2</td><td class="text-right">6</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#643"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::resetMinutes">resetMinutes</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">2</td><td class="text-right">6</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#419"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::lanjutkanDraf">lanjutkanDraf</abbr></a></td><td class="text-right">83.3%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#124"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::resolveSupervisorRole">resolveSupervisorRole</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="Services/OnlineSessionWorkspace.php.html#56"><abbr title="App\Modules\Modul2\Features\Assessment\Services\OnlineSessionWorkspace::canView">canView</abbr></a></td><td class="text-right">83.3%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#834"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::activeSimulasi">activeSimulasi</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#50"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage::activeSimulasi">activeSimulasi</abbr></a></td><td class="text-right">75.0%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="Services/ExaminedGroupsService.php.html#433"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExaminedGroupsService::buildSimulatedTerisiRows">buildSimulatedTerisiRows</abbr></a></td><td class="text-right">42.9%</td><td class="text-right">3</td><td class="text-right">4</td></tr>
+       <tr><td><a href="Services/ExamRoomWorkspace.php.html#275"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ExamRoomWorkspace::isClosed">isClosed</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="Livewire/ExamRoomPage.php.html#432"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExamRoomPage::hapusDraf">hapusDraf</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+       <tr><td><a href="Livewire/ExaminedGroupsPage.php.html#35"><abbr title="App\Modules\Modul2\Features\Assessment\Livewire\ExaminedGroupsPage::render">render</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+       <tr><td><a href="Services/ScoreRecapWorkspace.php.html#185"><abbr title="App\Modules\Modul2\Features\Assessment\Services\ScoreRecapWorkspace::footnote">footnote</abbr></a></td><td class="text-right">87.5%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 12.5.8</a> using <a href="https://www.php.net/" target="_top">PHP 8.5.12</a> at Mon Dec 14 13:10:04 CET 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../_js/billboard.pkgd.min.js?v=12.5.8" type="text/javascript"></script>
+  <script type="application/json" id="complexity_class">[[0,3,"Data\/FeedbackSheetStatus.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\FeedbackSheetStatus","12"],[78.11550151975683,118,"Services\/ExamRoomWorkspace.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace","263.94"],[80,8,"Livewire\/ExaminedGroupsPage.php.html#19","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExaminedGroupsPage","8.51"],[81.31868131868131,46,"Services\/ExamDefenseFilesService.php.html#23","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService","59.80"],[81.97879858657244,99,"Services\/ExaminedGroupsService.php.html#29","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService","156.36"],[82.05128205128204,14,"Livewire\/AttendanceOverviewPage.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage","15.13"],[83.33333333333334,2,"Models\/ScoreUnlock.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreUnlock","2.02"],[85.71428571428571,7,"Data\/ScoreLockStatus.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockStatus","7.14"],[85.71428571428571,2,"Models\/MinutesConfirmation.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesConfirmation","2.01"],[90,3,"Models\/AssessmentResult.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AssessmentResult","3.01"],[90.9090909090909,7,"Services\/FeedbackFileAccess.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackFileAccess","7.04"],[91.66666666666666,5,"Services\/AttendanceFileAccess.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AttendanceFileAccess","5.01"],[92.3076923076923,6,"Services\/MinutesFileAccess.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Services\\MinutesFileAccess","6.02"],[93.75,39,"Services\/ScoreCalculatorService.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService","39.37"],[93.83983572895276,163,"Livewire\/ExamRoomPage.php.html#47","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage","169.21"],[95.23809523809523,19,"Livewire\/ScoreLockPage.php.html#21","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage","19"],[95.83333333333334,13,"Services\/AssessmentMinutesService.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AssessmentMinutesService","13"],[96.23655913978494,82,"Services\/ExamScoreWorkspace.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace","82"],[96.42857142857143,8,"Services\/UploadDraftStore.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftStore","8"],[97.43589743589743,25,"Services\/ScoreRecapWorkspace.php.html#20","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace","25"],[98.55072463768117,18,"Services\/OnlineSessionWorkspace.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace","18"],[98.79518072289156,17,"Services\/ScoreUnlockWorkspace.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreUnlockWorkspace","17"],[100,3,"Data\/AssessmentDecision.php.html#13","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentDecision","3"],[100,7,"Data\/AssessmentOutcome.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentOutcome","7"],[100,3,"Data\/AssessorScoreSheetResult.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessorScoreSheetResult","3"],[100,1,"Data\/AttendanceSheet.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AttendanceSheet","1"],[100,3,"Data\/ComponentScoreRecap.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ComponentScoreRecap","3"],[100,3,"Data\/ExamDefenseFileRow.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExamDefenseFileRow","3"],[100,3,"Data\/ExaminedGroupRow.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExaminedGroupRow","3"],[100,1,"Data\/FeedbackSheet.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\FeedbackSheet","1"],[100,1,"Data\/MinutesConfirmation.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmation","1"],[100,2,"Data\/MinutesConfirmationOutcome.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmationOutcome","2"],[100,4,"Data\/MinutesConfirmerRole.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmerRole","4"],[100,1,"Data\/MinutesSubmission.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesSubmission","1"],[100,1,"Data\/ProvisionalStageScore.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ProvisionalStageScore","1"],[100,1,"Data\/RubricItemBreakdown.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\RubricItemBreakdown","1"],[100,1,"Data\/RubricItemScore.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Data\\RubricItemScore","1"],[100,1,"Data\/ScoreLockRecord.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockRecord","1"],[100,1,"Data\/ScoreUnlockRecord.php.html#13","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreUnlockRecord","1"],[100,2,"Http\/Requests\/SubmitAssessmentMinutesRequest.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitAssessmentMinutesRequest","2"],[100,6,"Http\/Requests\/SubmitFeedbackSheetRequest.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitFeedbackSheetRequest","6"],[100,2,"Http\/Requests\/UnlockScoreRequest.php.html#13","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UnlockScoreRequest","2"],[100,2,"Http\/Requests\/UploadAttendanceSheetRequest.php.html#13","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UploadAttendanceSheetRequest","2"],[100,3,"Livewire\/OnlineSessionPage.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\OnlineSessionPage","3"],[100,4,"Livewire\/SupervisedGroupsPage.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\SupervisedGroupsPage","4"],[100,1,"Models\/AttendanceSheet.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AttendanceSheet","1"],[100,2,"Models\/FeedbackSheet.php.html#13","App\\Modules\\Modul2\\Features\\Assessment\\Models\\FeedbackSheet","2"],[100,2,"Models\/MinutesSubmission.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesSubmission","2"],[100,1,"Models\/OnlineSession.php.html#10","App\\Modules\\Modul2\\Features\\Assessment\\Models\\OnlineSession","1"],[100,2,"Models\/ScoreItem.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreItem","2"],[100,3,"Models\/ScoreSheet.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreSheet","3"],[100,5,"Services\/AttendanceSheetService.php.html#20","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AttendanceSheetService","5"],[100,21,"Services\/FeedbackSheetService.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackSheetService","21"],[100,13,"Services\/OnlineSessionService.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionService","13"],[100,9,"Services\/ScoreLockService.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService","9"],[100,4,"Services\/TemplateDokumenAsesmen.php.html#11","App\\Modules\\Modul2\\Features\\Assessment\\Services\\TemplateDokumenAsesmen","4"],[100,2,"Services\/UploadDraftFileAccess.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftFileAccess","2"]]</script>
+  <script type="application/json" id="complexity_method">[[0,3,"Data\/FeedbackSheetStatus.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Data\\FeedbackSheetStatus::label","12"],[0,2,"Data\/ScoreLockStatus.php.html#21","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockStatus::canBeLocked","6"],[0,3,"Livewire\/AttendanceOverviewPage.php.html#38","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::pratinjau","12"],[0,1,"Livewire\/AttendanceOverviewPage.php.html#61","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::batal","2"],[0,1,"Livewire\/ScoreLockPage.php.html#63","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::batal","2"],[0,1,"Models\/AssessmentResult.php.html#32","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AssessmentResult::minutesSubmission","2"],[0,1,"Models\/MinutesConfirmation.php.html#28","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesConfirmation::submission","2"],[0,1,"Models\/ScoreUnlock.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreUnlock::sheet","2"],[0,1,"Services\/ExamDefenseFilesService.php.html#314","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::resetPreviews","2"],[0,1,"Services\/ExamRoomWorkspace.php.html#450","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::resetFeedback","2"],[0,1,"Services\/ExamRoomWorkspace.php.html#456","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::resetAttendance","2"],[0,2,"Services\/ExamRoomWorkspace.php.html#643","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::resetMinutes","6"],[0,1,"Services\/ExamScoreWorkspace.php.html#327","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::reset","2"],[28.57142857142857,16,"Services\/ExamRoomWorkspace.php.html#107","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::groupContext","109.29"],[42.857142857142854,3,"Services\/ExaminedGroupsService.php.html#433","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::buildSimulatedTerisiRows","4.68"],[45.45454545454545,6,"Livewire\/ExamRoomPage.php.html#874","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::ringkasan","11.84"],[60,12,"Services\/ExamRoomWorkspace.php.html#238","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::lecturerName","21.22"],[63.95348837209303,18,"Services\/ExamDefenseFilesService.php.html#69","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::statusBadge","33.18"],[66.66666666666666,3,"Services\/ExamRoomWorkspace.php.html#275","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::isClosed","3.33"],[66.66666666666666,5,"Services\/ExaminedGroupsService.php.html#124","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::resolveSupervisorRole","5.93"],[68.75,9,"Services\/ExaminedGroupsService.php.html#181","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::resolveActiveExaminerRole","11.47"],[70.37037037037037,17,"Services\/ExamRoomWorkspace.php.html#186","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::roleOf","24.52"],[71.42857142857143,2,"Livewire\/ExaminedGroupsPage.php.html#35","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExaminedGroupsPage::render","2.09"],[75,4,"Livewire\/ExamRoomPage.php.html#834","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::activeSimulasi","4.25"],[75,4,"Livewire\/ExaminedGroupsPage.php.html#50","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExaminedGroupsPage::activeSimulasi","4.25"],[76.31578947368422,25,"Livewire\/ExamRoomPage.php.html#99","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::mount","33.30"],[77.77777777777779,12,"Services\/ExaminedGroupsService.php.html#361","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::formatScheduleText","13.58"],[80,2,"Livewire\/ExamRoomPage.php.html#432","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::hapusDraf","2.03"],[82.75862068965517,20,"Services\/ExaminedGroupsService.php.html#285","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::resolveDatabaseScheduleContext","22.05"],[83.33333333333334,5,"Livewire\/ExamRoomPage.php.html#419","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::lanjutkanDraf","5.12"],[83.33333333333334,5,"Services\/OnlineSessionWorkspace.php.html#56","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::canView","5.12"],[85.71428571428571,7,"Services\/ScoreCalculatorService.php.html#269","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::validateShares","7.14"],[87.5,2,"Services\/ScoreRecapWorkspace.php.html#185","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::footnote","2.01"],[88,10,"Services\/ExamRoomWorkspace.php.html#285","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::stages","10.17"],[88.88888888888889,20,"Services\/ExaminedGroupsService.php.html#215","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::buildActualRow","20.55"],[89.47368421052632,9,"Services\/ExaminedGroupsService.php.html#142","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::resolveActualExaminedGroups","9.09"],[90,4,"Services\/ExaminedGroupsService.php.html#104","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::supervisedFor","4.02"],[90.9090909090909,7,"Services\/ExamRoomWorkspace.php.html#69","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::context","7.04"],[90.9090909090909,7,"Services\/FeedbackFileAccess.php.html#19","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackFileAccess::resolve","7.04"],[90.9090909090909,13,"Services\/ScoreCalculatorService.php.html#156","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::calculateProvisionalScore","13.13"],[91.17647058823529,11,"Services\/ScoreCalculatorService.php.html#215","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::evaluateRubricItems","11.08"],[91.66666666666666,5,"Services\/AttendanceFileAccess.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AttendanceFileAccess::resolve","5.01"],[92.3076923076923,6,"Services\/MinutesFileAccess.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Services\\MinutesFileAccess::resolve","6.02"],[92.85714285714286,5,"Services\/ExaminedGroupsService.php.html#402","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::stageMapForGroup","5.01"],[92.85714285714286,5,"Services\/UploadDraftStore.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftStore::find","5.01"],[93.10344827586206,7,"Livewire\/ExamRoomPage.php.html#492","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::konfirmasiBeritaAcara","7.02"],[93.33333333333333,9,"Services\/ExamScoreWorkspace.php.html#46","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::sections","9.02"],[93.61702127659575,7,"Services\/AssessmentMinutesService.php.html#85","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AssessmentMinutesService::confirm","7.01"],[94.11764705882352,21,"Services\/ExamScoreWorkspace.php.html#266","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::saveDraft","21.09"],[94.73684210526315,3,"Livewire\/ExamRoomPage.php.html#297","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::kirim","3.00"],[95,7,"Services\/ExamRoomWorkspace.php.html#400","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::feedbackOverview","7"],[95.45454545454545,7,"Livewire\/ExamRoomPage.php.html#233","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::tandaiSemuaPratinjau","7"],[95.83333333333334,4,"Livewire\/ExamRoomPage.php.html#351","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::kirimFeedback","4"],[95.83333333333334,9,"Services\/ScoreRecapWorkspace.php.html#97","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::components","9"],[96,7,"Services\/ExamDefenseFilesService.php.html#239","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::recordPreview","7"],[96.42857142857143,4,"Livewire\/ExamRoomPage.php.html#444","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::kirimBa","4"],[96.42857142857143,19,"Services\/ExamScoreWorkspace.php.html#199","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::submit","19"],[96.96969696969697,7,"Services\/ScoreUnlockWorkspace.php.html#120","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreUnlockWorkspace::unlock","7"],[100,1,"Data\/AssessmentDecision.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentDecision::__construct","1"],[100,1,"Data\/AssessmentDecision.php.html#23","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentDecision::opensRevision","1"],[100,1,"Data\/AssessmentDecision.php.html#28","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentDecision::requiresResubmission","1"],[100,4,"Data\/AssessmentOutcome.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentOutcome::label","4"],[100,1,"Data\/AssessmentOutcome.php.html#25","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentOutcome::isPassed","1"],[100,1,"Data\/AssessmentOutcome.php.html#31","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentOutcome::opensRevision","1"],[100,1,"Data\/AssessmentOutcome.php.html#37","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessmentOutcome::requiresResubmission","1"],[100,1,"Data\/AssessorScoreSheetResult.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessorScoreSheetResult::__construct","1"],[100,2,"Data\/AssessorScoreSheetResult.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AssessorScoreSheetResult::displayStatus","2"],[100,1,"Data\/AttendanceSheet.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Data\\AttendanceSheet::__construct","1"],[100,1,"Data\/ComponentScoreRecap.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ComponentScoreRecap::__construct","1"],[100,2,"Data\/ComponentScoreRecap.php.html#25","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ComponentScoreRecap::displayStatus","2"],[100,1,"Data\/ExamDefenseFileRow.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExamDefenseFileRow::__construct","1"],[100,1,"Data\/ExamDefenseFileRow.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExamDefenseFileRow::isAvailable","1"],[100,1,"Data\/ExamDefenseFileRow.php.html#29","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExamDefenseFileRow::subtitle","1"],[100,1,"Data\/ExaminedGroupRow.php.html#15","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExaminedGroupRow::__construct","1"],[100,2,"Data\/ExaminedGroupRow.php.html#28","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ExaminedGroupRow::membersJoined","2"],[100,1,"Data\/FeedbackSheet.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Data\\FeedbackSheet::__construct","1"],[100,1,"Data\/MinutesConfirmation.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmation::__construct","1"],[100,1,"Data\/MinutesConfirmationOutcome.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmationOutcome::__construct","1"],[100,1,"Data\/MinutesConfirmationOutcome.php.html#22","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmationOutcome::isComplete","1"],[100,4,"Data\/MinutesConfirmerRole.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesConfirmerRole::label","4"],[100,1,"Data\/MinutesSubmission.php.html#14","App\\Modules\\Modul2\\Features\\Assessment\\Data\\MinutesSubmission::__construct","1"],[100,1,"Data\/ProvisionalStageScore.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ProvisionalStageScore::__construct","1"],[100,1,"Data\/RubricItemBreakdown.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\RubricItemBreakdown::__construct","1"],[100,1,"Data\/RubricItemScore.php.html#12","App\\Modules\\Modul2\\Features\\Assessment\\Data\\RubricItemScore::__construct","1"],[100,1,"Data\/ScoreLockRecord.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockRecord::__construct","1"],[100,1,"Data\/ScoreLockStatus.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockStatus::isLocked","1"],[100,4,"Data\/ScoreLockStatus.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreLockStatus::label","4"],[100,1,"Data\/ScoreUnlockRecord.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Data\\ScoreUnlockRecord::__construct","1"],[100,1,"Http\/Requests\/SubmitAssessmentMinutesRequest.php.html#20","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitAssessmentMinutesRequest::rules","1"],[100,1,"Http\/Requests\/SubmitAssessmentMinutesRequest.php.html#32","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitAssessmentMinutesRequest::messages","1"],[100,1,"Http\/Requests\/SubmitFeedbackSheetRequest.php.html#19","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitFeedbackSheetRequest::rules","1"],[100,1,"Http\/Requests\/SubmitFeedbackSheetRequest.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitFeedbackSheetRequest::messages","1"],[100,4,"Http\/Requests\/SubmitFeedbackSheetRequest.php.html#38","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\SubmitFeedbackSheetRequest::withValidator","4"],[100,1,"Http\/Requests\/UnlockScoreRequest.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UnlockScoreRequest::rules","1"],[100,1,"Http\/Requests\/UnlockScoreRequest.php.html#28","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UnlockScoreRequest::messages","1"],[100,1,"Http\/Requests\/UploadAttendanceSheetRequest.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UploadAttendanceSheetRequest::rules","1"],[100,1,"Http\/Requests\/UploadAttendanceSheetRequest.php.html#28","App\\Modules\\Modul2\\Features\\Assessment\\Http\\Requests\\UploadAttendanceSheetRequest::messages","1"],[100,1,"Livewire\/AttendanceOverviewPage.php.html#33","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::mount","1"],[100,1,"Livewire\/AttendanceOverviewPage.php.html#50","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::ubahRekaman","1"],[100,4,"Livewire\/AttendanceOverviewPage.php.html#67","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::simpanRekaman","4"],[100,1,"Livewire\/AttendanceOverviewPage.php.html#95","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::render","1"],[100,3,"Livewire\/AttendanceOverviewPage.php.html#106","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\AttendanceOverviewPage::baaf","3"],[100,2,"Livewire\/ExamRoomPage.php.html#172","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::pilihTab","2"],[100,5,"Livewire\/ExamRoomPage.php.html#185","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::bukaPratinjauBerkasSidang","5"],[100,1,"Livewire\/ExamRoomPage.php.html#270","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::tutupPratinjauBerkasSidang","1"],[100,1,"Livewire\/ExamRoomPage.php.html#278","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::updatedBerkas","1"],[100,1,"Livewire\/ExamRoomPage.php.html#291","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::batalKonfirmasi","1"],[100,1,"Livewire\/ExamRoomPage.php.html#331","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::updatedBerkasFeedback","1"],[100,1,"Livewire\/ExamRoomPage.php.html#344","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::batalKonfirmasiFeedback","1"],[100,1,"Livewire\/ExamRoomPage.php.html#392","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::updatedBerkasBa","1"],[100,2,"Livewire\/ExamRoomPage.php.html#405","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::updatedHasil","2"],[100,1,"Livewire\/ExamRoomPage.php.html#412","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::batalKonfirmasiBa","1"],[100,6,"Livewire\/ExamRoomPage.php.html#539","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::beritahuKeputusan","6"],[100,4,"Livewire\/ExamRoomPage.php.html#570","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::syaratBeritaAcara","4"],[100,2,"Livewire\/ExamRoomPage.php.html#592","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::kirimNilai","2"],[100,2,"Livewire\/ExamRoomPage.php.html#614","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::simpanDraf","2"],[100,51,"Livewire\/ExamRoomPage.php.html#635","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::render","51"],[100,1,"Livewire\/ExamRoomPage.php.html#781","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::rules","1"],[100,1,"Livewire\/ExamRoomPage.php.html#792","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::messages","1"],[100,7,"Livewire\/ExamRoomPage.php.html#814","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::room","7"],[100,1,"Livewire\/ExamRoomPage.php.html#845","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::role","1"],[100,1,"Livewire\/ExamRoomPage.php.html#851","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::ketuaSidang","1"],[100,1,"Livewire\/ExamRoomPage.php.html#860","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::feedbackSayaDetail","1"],[100,1,"Livewire\/ExamRoomPage.php.html#914","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::simpanDrafUnggahan","1"],[100,1,"Livewire\/ExamRoomPage.php.html#929","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::hasilValid","1"],[100,1,"Livewire\/ExamRoomPage.php.html#934","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExamRoomPage::demoAllowed","1"],[100,2,"Livewire\/ExaminedGroupsPage.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ExaminedGroupsPage::mount","2"],[100,1,"Livewire\/OnlineSessionPage.php.html#20","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\OnlineSessionPage::mount","1"],[100,1,"Livewire\/OnlineSessionPage.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\OnlineSessionPage::render","1"],[100,1,"Livewire\/OnlineSessionPage.php.html#34","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\OnlineSessionPage::jadwal","1"],[100,1,"Livewire\/ScoreLockPage.php.html#37","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::mount","1"],[100,1,"Livewire\/ScoreLockPage.php.html#42","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::pratinjau","1"],[100,1,"Livewire\/ScoreLockPage.php.html#49","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::kembali","1"],[100,1,"Livewire\/ScoreLockPage.php.html#54","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::bukaDialog","1"],[100,4,"Livewire\/ScoreLockPage.php.html#69","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::bukaKunci","4"],[100,6,"Livewire\/ScoreLockPage.php.html#92","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::render","6"],[100,4,"Livewire\/ScoreLockPage.php.html#116","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\ScoreLockPage::koordinator","4"],[100,1,"Livewire\/SupervisedGroupsPage.php.html#19","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\SupervisedGroupsPage::mount","1"],[100,1,"Livewire\/SupervisedGroupsPage.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\SupervisedGroupsPage::render","1"],[100,2,"Livewire\/SupervisedGroupsPage.php.html#37","App\\Modules\\Modul2\\Features\\Assessment\\Livewire\\SupervisedGroupsPage::lecturer","2"],[100,1,"Models\/AssessmentResult.php.html#20","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AssessmentResult::casts","1"],[100,1,"Models\/AssessmentResult.php.html#37","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AssessmentResult::revision","1"],[100,1,"Models\/AttendanceSheet.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Models\\AttendanceSheet::casts","1"],[100,1,"Models\/FeedbackSheet.php.html#19","App\\Modules\\Modul2\\Features\\Assessment\\Models\\FeedbackSheet::casts","1"],[100,1,"Models\/FeedbackSheet.php.html#32","App\\Modules\\Modul2\\Features\\Assessment\\Models\\FeedbackSheet::responses","1"],[100,1,"Models\/MinutesConfirmation.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesConfirmation::casts","1"],[100,1,"Models\/MinutesSubmission.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesSubmission::casts","1"],[100,1,"Models\/MinutesSubmission.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Models\\MinutesSubmission::confirmations","1"],[100,1,"Models\/OnlineSession.php.html#16","App\\Modules\\Modul2\\Features\\Assessment\\Models\\OnlineSession::casts","1"],[100,1,"Models\/ScoreItem.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreItem::casts","1"],[100,1,"Models\/ScoreItem.php.html#26","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreItem::sheet","1"],[100,1,"Models\/ScoreSheet.php.html#18","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreSheet::casts","1"],[100,1,"Models\/ScoreSheet.php.html#31","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreSheet::items","1"],[100,1,"Models\/ScoreSheet.php.html#36","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreSheet::unlocks","1"],[100,1,"Models\/ScoreUnlock.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Models\\ScoreUnlock::casts","1"],[100,4,"Services\/AssessmentMinutesService.php.html#40","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AssessmentMinutesService::submit","4"],[100,2,"Services\/AssessmentMinutesService.php.html#164","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AssessmentMinutesService::assertScoresComplete","2"],[100,3,"Services\/AttendanceSheetService.php.html#27","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AttendanceSheetService::upload","3"],[100,2,"Services\/AttendanceSheetService.php.html#55","App\\Modules\\Modul2\\Features\\Assessment\\Services\\AttendanceSheetService::latest","2"],[100,1,"Services\/ExamDefenseFilesService.php.html#25","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::__construct","1"],[100,5,"Services\/ExamDefenseFilesService.php.html#34","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::hasSubmission","5"],[100,2,"Services\/ExamDefenseFilesService.php.html#59","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::scheduleOpen","2"],[100,12,"Services\/ExamDefenseFilesService.php.html#181","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamDefenseFilesService::filesFor","12"],[100,4,"Services\/ExamRoomWorkspace.php.html#329","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::revisionStatus","4"],[100,4,"Services\/ExamRoomWorkspace.php.html#342","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::latestAttendance","4"],[100,2,"Services\/ExamRoomWorkspace.php.html#362","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::latestAttendanceData","2"],[100,1,"Services\/ExamRoomWorkspace.php.html#370","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::saveAttendance","1"],[100,4,"Services\/ExamRoomWorkspace.php.html#382","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::latestFeedbackData","4"],[100,1,"Services\/ExamRoomWorkspace.php.html#434","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::saveFeedback","1"],[100,1,"Services\/ExamRoomWorkspace.php.html#461","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::toData","1"],[100,2,"Services\/ExamRoomWorkspace.php.html#471","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::feedbackToData","2"],[100,4,"Services\/ExamRoomWorkspace.php.html#485","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::decision","4"],[100,4,"Services\/ExamRoomWorkspace.php.html#511","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::latestMinutes","4"],[100,4,"Services\/ExamRoomWorkspace.php.html#540","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::minutesNumber","4"],[100,2,"Services\/ExamRoomWorkspace.php.html#571","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::pendingAssessorRoles","2"],[100,1,"Services\/ExamRoomWorkspace.php.html#583","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::saveMinutes","1"],[100,2,"Services\/ExamRoomWorkspace.php.html#597","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::saveConfirmation","2"],[100,5,"Services\/ExamRoomWorkspace.php.html#625","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::revisionInfo","5"],[100,1,"Services\/ExamRoomWorkspace.php.html#656","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamRoomWorkspace::minutesToData","1"],[100,1,"Services\/ExamScoreWorkspace.php.html#33","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::__construct","1"],[100,1,"Services\/ExamScoreWorkspace.php.html#95","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::students","1"],[100,3,"Services\/ExamScoreWorkspace.php.html#110","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::guidance","3"],[100,4,"Services\/ExamScoreWorkspace.php.html#136","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::sheets","4"],[100,9,"Services\/ExamScoreWorkspace.php.html#163","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::previewTotals","9"],[100,7,"Services\/ExamScoreWorkspace.php.html#338","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::storeDraftSheet","7"],[100,2,"Services\/ExamScoreWorkspace.php.html#371","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::storeSheet","2"],[100,5,"Services\/ExamScoreWorkspace.php.html#402","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExamScoreWorkspace::items","5"],[100,1,"Services\/ExaminedGroupsService.php.html#41","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::__construct","1"],[100,4,"Services\/ExaminedGroupsService.php.html#54","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::authorizeLecturer","4"],[100,5,"Services\/ExaminedGroupsService.php.html#70","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::forLecturer","5"],[100,1,"Services\/ExaminedGroupsService.php.html#478","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::sampleTaif7Row","1"],[100,1,"Services\/ExaminedGroupsService.php.html#499","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ExaminedGroupsService::samplePenguji2Rows","1"],[100,6,"Services\/FeedbackSheetService.php.html#32","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackSheetService::saveDraft","6"],[100,8,"Services\/FeedbackSheetService.php.html#65","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackSheetService::submit","8"],[100,5,"Services\/FeedbackSheetService.php.html#106","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackSheetService::latestSubmittedPerLecturer","5"],[100,2,"Services\/FeedbackSheetService.php.html#126","App\\Modules\\Modul2\\Features\\Assessment\\Services\\FeedbackSheetService::assertValidRole","2"],[100,8,"Services\/OnlineSessionService.php.html#29","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionService::prepareRecording","8"],[100,5,"Services\/OnlineSessionService.php.html#56","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionService::isValidUrl","5"],[100,1,"Services\/OnlineSessionWorkspace.php.html#27","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::__construct","1"],[100,1,"Services\/OnlineSessionWorkspace.php.html#37","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::schedules","1"],[100,2,"Services\/OnlineSessionWorkspace.php.html#48","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::find","2"],[100,3,"Services\/OnlineSessionWorkspace.php.html#75","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::saveRecording","3"],[100,1,"Services\/OnlineSessionWorkspace.php.html#101","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::query","1"],[100,5,"Services\/OnlineSessionWorkspace.php.html#120","App\\Modules\\Modul2\\Features\\Assessment\\Services\\OnlineSessionWorkspace::present","5"],[100,2,"Services\/ScoreCalculatorService.php.html#38","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::calculateSheetScore","2"],[100,1,"Services\/ScoreCalculatorService.php.html#56","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::calculateComponentFromConfig","1"],[100,5,"Services\/ScoreCalculatorService.php.html#81","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreCalculatorService::calculateComponent","5"],[100,2,"Services\/ScoreLockService.php.html#31","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService::lock","2"],[100,2,"Services\/ScoreLockService.php.html#58","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService::assertEditable","2"],[100,3,"Services\/ScoreLockService.php.html#73","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService::unlock","3"],[100,1,"Services\/ScoreLockService.php.html#105","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService::now","1"],[100,1,"Services\/ScoreLockService.php.html#116","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreLockService::buildHistoryEntry","1"],[100,1,"Services\/ScoreRecapWorkspace.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::__construct","1"],[100,6,"Services\/ScoreRecapWorkspace.php.html#43","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::recap","6"],[100,5,"Services\/ScoreRecapWorkspace.php.html#143","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::lockedSheets","5"],[100,2,"Services\/ScoreRecapWorkspace.php.html#170","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreRecapWorkspace::componentScore","2"],[100,1,"Services\/ScoreUnlockWorkspace.php.html#24","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreUnlockWorkspace::__construct","1"],[100,5,"Services\/ScoreUnlockWorkspace.php.html#35","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreUnlockWorkspace::rows","5"],[100,4,"Services\/ScoreUnlockWorkspace.php.html#87","App\\Modules\\Modul2\\Features\\Assessment\\Services\\ScoreUnlockWorkspace::groups","4"],[100,2,"Services\/TemplateDokumenAsesmen.php.html#30","App\\Modules\\Modul2\\Features\\Assessment\\Services\\TemplateDokumenAsesmen::namaBerkas","2"],[100,2,"Services\/TemplateDokumenAsesmen.php.html#38","App\\Modules\\Modul2\\Features\\Assessment\\Services\\TemplateDokumenAsesmen::url","2"],[100,2,"Services\/UploadDraftFileAccess.php.html#17","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftFileAccess::resolve","2"],[100,1,"Services\/UploadDraftStore.php.html#47","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftStore::put","1"],[100,1,"Services\/UploadDraftStore.php.html#60","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftStore::setOutcome","1"],[100,1,"Services\/UploadDraftStore.php.html#67","App\\Modules\\Modul2\\Features\\Assessment\\Services\\UploadDraftStore::forget","1"]]</script>
+  <script type="text/javascript" defer>
+  const barLabels = [
+    '0%',
+    '0-10%',
+    '10-20%',
+    '20-30%',
+    '30-40%',
+    '40-50%',
+    '50-60%',
+    '60-70%',
+    '70-80%',
+    '80-90%',
+    '90-100%',
+    '100%'
+  ];
+  const barConfig = (name, fullName, values) => ({
+    axis: {
+      x: {
+        type: "category",
+        categories: barLabels,
+      },
+      y: {
+        label: {
+          text: `#${name}`,
+          position: 'outer-top',
+        },
+      },
+    },
+    bindto: `#${name}CoverageDistribution`,
+    data: {
+      columns: [
+        [fullName].concat(values),
+      ],
+      colors: {
+        [fullName]: "rgba(69, 114, 167, 0.75)",
+      },
+      type: "bar",
+    },
+    bar: {
+      width: {
+        ratio: 0.9,
+      },
+    },
+    grid: {
+      focus: {
+        show: false,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">Coverage ${barLabels[data[0].x]}</th></tr>
+            <tr><td class="value">${data[0].value} ${name}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  bb.generate(
+    barConfig('classes', "Class Coverage", [1,0,0,0,0,0,0,0,1,7,13,35])
+  );
+  bb.generate(
+    barConfig('methods', "Method Coverage", [13,0,0,1,0,2,0,5,6,9,22,167])
+  );
+
+  const scatterConfig = (name, complexityData) => ({
+    axis: {
+      x: {
+        label: {
+          text: 'Code Coverage (in percent)',
+          position: 'outer-right',
+        },
+        tick: {
+          values: [0, 20, 40, 60, 80, 100],
+        },
+      },
+      y: {
+        label: {
+          text: 'Cyclomatic Complexity',
+          position: 'outer-top',
+        },
+        min: 0,
+        padding: {
+          bottom: 0,
+          top: 5,
+        },
+      },
+    },
+    bindto: `#${name}Complexity`,
+    data: {
+      columns: [
+        ["complexity_x"].concat(complexityData.map(d => d[0])),
+        ["complexity"].concat(complexityData.map(d => d[1])),
+      ],
+      onclick: function(data, element) {
+        window.location = complexityData[data.index][2];
+      },
+      type: "scatter",
+      xs: {
+        "complexity": "complexity_x",
+      },
+    },
+    grid: {
+      focus: {
+        show: true,
+        y: true,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        const coverage = Math.round(data[0].x);
+        const complexity = data[0].value;
+        const targetName = complexityData[data[0].index][3];
+        const crap = complexityData[data[0].index][4];
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">${targetName}</th></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Coverage</td><td class="name">${coverage}%</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Complexity</td><td class="value">${complexity}</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Crap</td><td class="value">${crap}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  const classComplexityData = JSON.parse(document.getElementById('complexity_class').textContent);
+  bb.generate(
+    scatterConfig("class", classComplexityData)
+  );
+  const methodComplexityData = JSON.parse(document.getElementById('complexity_method').textContent);
+  bb.generate(
+    scatterConfig("method", methodComplexityData),
+  );
+  </script>
+ </body>
+</html>
