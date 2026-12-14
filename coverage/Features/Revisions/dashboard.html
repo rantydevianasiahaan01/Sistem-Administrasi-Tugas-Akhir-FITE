@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Dashboard for D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2\Features\Revisions</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../_css/bootstrap.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/billboard.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/style.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../index.html">D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Features</a></li>
+         <li class="breadcrumb-item"><a href="index.html">Revisions</a></li>
+         <li class="breadcrumb-item active">(Dashboard)</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="row">
+    <div class="col-md-12">
+     <h2>Classes</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="classesCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="classComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Data/RevisionApprovalDecision.php.html#10">App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision</a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Http/Requests/SubmitRevisionRequest.php.html#13">App\Modules\Modul2\Features\Revisions\Http\Requests\SubmitRevisionRequest</a></td><td class="text-right">53%</td></tr>
+       <tr><td><a href="Models/RevisionResponse.php.html#12">App\Modules\Modul2\Features\Revisions\Models\RevisionResponse</a></td><td class="text-right">83%</td></tr>
+       <tr><td><a href="Services/RevisionFileAccess.php.html#17">App\Modules\Modul2\Features\Revisions\Services\RevisionFileAccess</a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="Models/RevisionApproval.php.html#12">App\Modules\Modul2\Features\Revisions\Models\RevisionApproval</a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#33">App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage</a></td><td class="text-right">86%</td></tr>
+       <tr><td><a href="Models/RevisionNotification.php.html#13">App\Modules\Modul2\Features\Revisions\Models\RevisionNotification</a></td><td class="text-right">87%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Class</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#33">App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage</a></td><td class="text-right">86.0%</td><td class="text-right">47</td><td class="text-right">53</td></tr>
+       <tr><td><a href="Data/RevisionApprovalDecision.php.html#10">App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision</a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Services/RevisionFileAccess.php.html#17">App\Modules\Modul2\Features\Revisions\Services\RevisionFileAccess</a></td><td class="text-right">84.6%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12">
+     <h2 style="margin-top: 3rem;">Methods</h2>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3>Coverage Distribution</h3>
+     <div id="methodsCoverageDistribution" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3>Complexity</h3>
+     <div id="methodComplexity" style="height: 300px;">
+       <svg></svg>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Insufficient Coverage</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Data/RevisionApprovalDecision.php.html#15"><abbr title="App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision::label">label</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Http/Requests/SubmitRevisionRequest.php.html#33"><abbr title="App\Modules\Modul2\Features\Revisions\Http\Requests\SubmitRevisionRequest::messages">messages</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#119"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::batalKonfirmasi">batalKonfirmasi</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#298"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::demoAllowed">demoAllowed</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/RevisionApproval.php.html#28"><abbr title="App\Modules\Modul2\Features\Revisions\Models\RevisionApproval::submission">submission</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/RevisionNotification.php.html#30"><abbr title="App\Modules\Modul2\Features\Revisions\Models\RevisionNotification::revision">revision</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/RevisionResponse.php.html#26"><abbr title="App\Modules\Modul2\Features\Revisions\Models\RevisionResponse::submission">submission</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Models/RevisionSubmission.php.html#29"><abbr title="App\Modules\Modul2\Features\Revisions\Models\RevisionSubmission::revision">revision</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/RevisionWorkspace.php.html#509"><abbr title="App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace::resetDemo">resetDemo</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Services/RevisionWorkspace.php.html#530"><abbr title="App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace::clearDueDate">clearDueDate</abbr></a></td><td class="text-right">0%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#53"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::mount">mount</abbr></a></td><td class="text-right">66%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#253"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::tahapTerbuka">tahapTerbuka</abbr></a></td><td class="text-right">71%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#107"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::mintaKonfirmasi">mintaKonfirmasi</abbr></a></td><td class="text-right">80%</td></tr>
+       <tr><td><a href="Services/RevisionFileAccess.php.html#19"><abbr title="App\Modules\Modul2\Features\Revisions\Services\RevisionFileAccess::resolve">resolve</abbr></a></td><td class="text-right">84%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#124"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::kirim">kirim</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#282"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::group">group</abbr></a></td><td class="text-right">85%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#86"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::pilihTahap">pilihTahap</abbr></a></td><td class="text-right">87%</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#211"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::attempt">attempt</abbr></a></td><td class="text-right">89%</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+    <div class="col-md-6">
+     <h3 style="margin-top: 2rem;">Project Risks</h3>
+     <div class="scrollbox">
+      <table class="table">
+       <thead>
+        <tr>
+         <th>Method</th>
+         <th class="text-right">Coverage</th>
+         <th class="text-right">Complexity</th>
+         <th class="text-right"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></th>
+        </tr>
+       </thead>
+       <tbody>
+       <tr><td><a href="Data/RevisionApprovalDecision.php.html#15"><abbr title="App\Modules\Modul2\Features\Revisions\Data\RevisionApprovalDecision::label">label</abbr></a></td><td class="text-right">0.0%</td><td class="text-right">3</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#53"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::mount">mount</abbr></a></td><td class="text-right">66.7%</td><td class="text-right">9</td><td class="text-right">12</td></tr>
+       <tr><td><a href="Services/RevisionFileAccess.php.html#19"><abbr title="App\Modules\Modul2\Features\Revisions\Services\RevisionFileAccess::resolve">resolve</abbr></a></td><td class="text-right">84.6%</td><td class="text-right">7</td><td class="text-right">7</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#211"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::attempt">attempt</abbr></a></td><td class="text-right">89.5%</td><td class="text-right">5</td><td class="text-right">5</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#124"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::kirim">kirim</abbr></a></td><td class="text-right">85.7%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#282"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::group">group</abbr></a></td><td class="text-right">85.7%</td><td class="text-right">4</td><td class="text-right">4</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#86"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::pilihTahap">pilihTahap</abbr></a></td><td class="text-right">87.5%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#253"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::tahapTerbuka">tahapTerbuka</abbr></a></td><td class="text-right">71.4%</td><td class="text-right">3</td><td class="text-right">3</td></tr>
+       <tr><td><a href="Livewire/StudentRevisionPage.php.html#107"><abbr title="App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage::mintaKonfirmasi">mintaKonfirmasi</abbr></a></td><td class="text-right">80.0%</td><td class="text-right">2</td><td class="text-right">2</td></tr>
+
+       </tbody>
+      </table>
+     </div>
+    </div>
+   </div>
+   <footer>
+    <hr/>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 12.5.8</a> using <a href="https://www.php.net/" target="_top">PHP 8.5.12</a> at Mon Dec 14 13:10:04 CET 2026.</small>
+    </p>
+   </footer>
+  </div>
+  <script src="../../_js/billboard.pkgd.min.js?v=12.5.8" type="text/javascript"></script>
+  <script type="application/json" id="complexity_class">[[0,3,"Data\/RevisionApprovalDecision.php.html#10","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionApprovalDecision","12"],[53.333333333333336,2,"Http\/Requests\/SubmitRevisionRequest.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SubmitRevisionRequest","2.41"],[83.33333333333334,3,"Models\/RevisionResponse.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionResponse","3.04"],[84.61538461538461,7,"Services\/RevisionFileAccess.php.html#17","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionFileAccess","7.18"],[85.71428571428571,2,"Models\/RevisionApproval.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionApproval","2.01"],[86.04651162790698,47,"Livewire\/StudentRevisionPage.php.html#33","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage","53.00"],[87.5,2,"Models\/RevisionNotification.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionNotification","2.01"],[90,4,"Models\/RevisionSubmission.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionSubmission","4.02"],[92.62295081967213,54,"Services\/RevisionWorkspace.php.html#34","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace","55.17"],[98.14814814814815,27,"Livewire\/RevisionRoomPanel.php.html#31","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel","27"],[98.30508474576271,12,"Services\/RevisionDeadlineRunner.php.html#24","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineRunner","12"],[100,2,"Console\/CheckRevisionDeadlines.php.html#11","App\\Modules\\Modul2\\Features\\Revisions\\Console\\CheckRevisionDeadlines","2"],[100,3,"Data\/DeadlineEvaluationResult.php.html#10","App\\Modules\\Modul2\\Features\\Revisions\\Data\\DeadlineEvaluationResult","3"],[100,1,"Data\/RevisionApprovalResult.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionApprovalResult","1"],[100,2,"Data\/RevisionDueDateResult.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionDueDateResult","2"],[100,2,"Data\/RevisionNotificationRecord.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationRecord","2"],[100,0,"Data\/RevisionNotificationStatus.php.html#11","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationStatus","0"],[100,3,"Data\/RevisionNotificationType.php.html#10","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationType","3"],[100,1,"Data\/RevisionRecord.php.html#14","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionRecord","1"],[100,1,"Data\/RevisionResponse.php.html#11","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionResponse","1"],[100,4,"Data\/RevisionStatus.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionStatus","4"],[100,1,"Data\/RevisionSubmissionRecord.php.html#12","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionSubmissionRecord","1"],[100,1,"Data\/RevisionSubmissionResult.php.html#10","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionSubmissionResult","1"],[100,2,"Http\/Requests\/ApproveRevisionRequest.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\ApproveRevisionRequest","2"],[100,2,"Http\/Requests\/RequestRevisionChangesRequest.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\RequestRevisionChangesRequest","2"],[100,2,"Http\/Requests\/SetRevisionDueDateRequest.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SetRevisionDueDateRequest","2"],[100,4,"Models\/Revision.php.html#14","App\\Modules\\Modul2\\Features\\Revisions\\Models\\Revision","4"],[100,17,"Services\/RevisionApprovalService.php.html#24","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionApprovalService","17"],[100,25,"Services\/RevisionDeadlineService.php.html#23","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService","25"],[100,5,"Services\/RevisionListService.php.html#24","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionListService","5"],[100,18,"Services\/RevisionSubmissionService.php.html#28","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionSubmissionService","18"]]</script>
+  <script type="application/json" id="complexity_method">[[0,3,"Data\/RevisionApprovalDecision.php.html#15","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionApprovalDecision::label","12"],[0,1,"Http\/Requests\/SubmitRevisionRequest.php.html#33","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SubmitRevisionRequest::messages","2"],[0,1,"Livewire\/StudentRevisionPage.php.html#119","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::batalKonfirmasi","2"],[0,1,"Livewire\/StudentRevisionPage.php.html#298","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::demoAllowed","2"],[0,1,"Models\/RevisionApproval.php.html#28","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionApproval::submission","2"],[0,1,"Models\/RevisionNotification.php.html#30","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionNotification::revision","2"],[0,1,"Models\/RevisionResponse.php.html#26","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionResponse::submission","2"],[0,1,"Models\/RevisionSubmission.php.html#29","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionSubmission::revision","2"],[0,1,"Services\/RevisionWorkspace.php.html#509","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::resetDemo","2"],[0,1,"Services\/RevisionWorkspace.php.html#530","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::clearDueDate","2"],[66.66666666666666,9,"Livewire\/StudentRevisionPage.php.html#53","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::mount","12.00"],[71.42857142857143,3,"Livewire\/StudentRevisionPage.php.html#253","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::tahapTerbuka","3.21"],[80,2,"Livewire\/StudentRevisionPage.php.html#107","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::mintaKonfirmasi","2.03"],[84.61538461538461,7,"Services\/RevisionFileAccess.php.html#19","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionFileAccess::resolve","7.18"],[85.71428571428571,4,"Livewire\/StudentRevisionPage.php.html#124","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::kirim","4.05"],[85.71428571428571,4,"Livewire\/StudentRevisionPage.php.html#282","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::group","4.05"],[87.5,3,"Livewire\/StudentRevisionPage.php.html#86","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::pilihTahap","3.02"],[89.47368421052632,5,"Livewire\/StudentRevisionPage.php.html#211","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::attempt","5.03"],[93.10344827586206,10,"Livewire\/RevisionRoomPanel.php.html#119","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::putuskan","10.03"],[93.33333333333333,3,"Services\/RevisionWorkspace.php.html#224","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::minutes","3.00"],[97.05882352941177,5,"Services\/RevisionWorkspace.php.html#170","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::lecturers","5"],[97.61904761904762,7,"Services\/RevisionDeadlineRunner.php.html#36","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineRunner::run","7"],[100,2,"Console\/CheckRevisionDeadlines.php.html#17","App\\Modules\\Modul2\\Features\\Revisions\\Console\\CheckRevisionDeadlines::handle","2"],[100,1,"Data\/DeadlineEvaluationResult.php.html#15","App\\Modules\\Modul2\\Features\\Revisions\\Data\\DeadlineEvaluationResult::__construct","1"],[100,1,"Data\/DeadlineEvaluationResult.php.html#20","App\\Modules\\Modul2\\Features\\Revisions\\Data\\DeadlineEvaluationResult::shouldSendReminder","1"],[100,1,"Data\/DeadlineEvaluationResult.php.html#25","App\\Modules\\Modul2\\Features\\Revisions\\Data\\DeadlineEvaluationResult::shouldSendEscalation","1"],[100,1,"Data\/RevisionApprovalResult.php.html#19","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionApprovalResult::__construct","1"],[100,1,"Data\/RevisionDueDateResult.php.html#17","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionDueDateResult::__construct","1"],[100,1,"Data\/RevisionDueDateResult.php.html#26","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionDueDateResult::isUpdate","1"],[100,1,"Data\/RevisionNotificationRecord.php.html#14","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationRecord::__construct","1"],[100,1,"Data\/RevisionNotificationRecord.php.html#21","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationRecord::isSent","1"],[100,3,"Data\/RevisionNotificationType.php.html#15","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionNotificationType::label","3"],[100,1,"Data\/RevisionRecord.php.html#19","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionRecord::__construct","1"],[100,1,"Data\/RevisionResponse.php.html#13","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionResponse::__construct","1"],[100,4,"Data\/RevisionStatus.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionStatus::label","4"],[100,1,"Data\/RevisionSubmissionRecord.php.html#17","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionSubmissionRecord::__construct","1"],[100,1,"Data\/RevisionSubmissionResult.php.html#15","App\\Modules\\Modul2\\Features\\Revisions\\Data\\RevisionSubmissionResult::__construct","1"],[100,1,"Http\/Requests\/ApproveRevisionRequest.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\ApproveRevisionRequest::rules","1"],[100,1,"Http\/Requests\/ApproveRevisionRequest.php.html#28","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\ApproveRevisionRequest::messages","1"],[100,1,"Http\/Requests\/RequestRevisionChangesRequest.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\RequestRevisionChangesRequest::rules","1"],[100,1,"Http\/Requests\/RequestRevisionChangesRequest.php.html#28","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\RequestRevisionChangesRequest::messages","1"],[100,1,"Http\/Requests\/SetRevisionDueDateRequest.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SetRevisionDueDateRequest::rules","1"],[100,1,"Http\/Requests\/SetRevisionDueDateRequest.php.html#29","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SetRevisionDueDateRequest::messages","1"],[100,1,"Http\/Requests\/SubmitRevisionRequest.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Http\\Requests\\SubmitRevisionRequest::rules","1"],[100,1,"Livewire\/RevisionRoomPanel.php.html#47","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::mount","1"],[100,5,"Livewire\/RevisionRoomPanel.php.html#54","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::simpanTenggat","5"],[100,2,"Livewire\/RevisionRoomPanel.php.html#102","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::bukaDialog","2"],[100,1,"Livewire\/RevisionRoomPanel.php.html#112","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::tutupDialog","1"],[100,5,"Livewire\/RevisionRoomPanel.php.html#161","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::render","5"],[100,2,"Livewire\/RevisionRoomPanel.php.html#195","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::lecturer","2"],[100,1,"Livewire\/RevisionRoomPanel.php.html#204","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\RevisionRoomPanel::revision","1"],[100,1,"Livewire\/StudentRevisionPage.php.html#102","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::updatedBerkas","1"],[100,6,"Livewire\/StudentRevisionPage.php.html#159","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::render","6"],[100,1,"Livewire\/StudentRevisionPage.php.html#193","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::rules","1"],[100,1,"Livewire\/StudentRevisionPage.php.html#202","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::messages","1"],[100,1,"Livewire\/StudentRevisionPage.php.html#242","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::revision","1"],[100,2,"Livewire\/StudentRevisionPage.php.html#247","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::selectedRevision","2"],[100,3,"Livewire\/StudentRevisionPage.php.html#269","App\\Modules\\Modul2\\Features\\Revisions\\Livewire\\StudentRevisionPage::muatKiriman","3"],[100,1,"Models\/Revision.php.html#20","App\\Modules\\Modul2\\Features\\Revisions\\Models\\Revision::casts","1"],[100,1,"Models\/Revision.php.html#34","App\\Modules\\Modul2\\Features\\Revisions\\Models\\Revision::assessmentResult","1"],[100,1,"Models\/Revision.php.html#39","App\\Modules\\Modul2\\Features\\Revisions\\Models\\Revision::submissions","1"],[100,1,"Models\/Revision.php.html#44","App\\Modules\\Modul2\\Features\\Revisions\\Models\\Revision::notifications","1"],[100,1,"Models\/RevisionApproval.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionApproval::casts","1"],[100,1,"Models\/RevisionNotification.php.html#19","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionNotification::casts","1"],[100,1,"Models\/RevisionResponse.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionResponse::casts","1"],[100,1,"Models\/RevisionResponse.php.html#31","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionResponse::feedbackSheet","1"],[100,1,"Models\/RevisionSubmission.php.html#18","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionSubmission::casts","1"],[100,1,"Models\/RevisionSubmission.php.html#34","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionSubmission::responses","1"],[100,1,"Models\/RevisionSubmission.php.html#39","App\\Modules\\Modul2\\Features\\Revisions\\Models\\RevisionSubmission::approvals","1"],[100,7,"Services\/RevisionApprovalService.php.html#43","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionApprovalService::approve","7"],[100,4,"Services\/RevisionApprovalService.php.html#107","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionApprovalService::requestChanges","4"],[100,5,"Services\/RevisionApprovalService.php.html#165","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionApprovalService::assertCanDecide","5"],[100,1,"Services\/RevisionApprovalService.php.html#200","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionApprovalService::buildHistoryEntry","1"],[100,1,"Services\/RevisionDeadlineRunner.php.html#26","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineRunner::__construct","1"],[100,4,"Services\/RevisionDeadlineRunner.php.html#98","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineRunner::send","4"],[100,8,"Services\/RevisionDeadlineService.php.html#33","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService::setDueDate","8"],[100,9,"Services\/RevisionDeadlineService.php.html#95","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService::evaluate","9"],[100,2,"Services\/RevisionDeadlineService.php.html#152","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService::recordNotificationAttempt","2"],[100,5,"Services\/RevisionDeadlineService.php.html#169","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService::hasSentNotification","5"],[100,1,"Services\/RevisionDeadlineService.php.html#187","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionDeadlineService::toDate","1"],[100,1,"Services\/RevisionListService.php.html#26","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionListService::__construct","1"],[100,3,"Services\/RevisionListService.php.html#37","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionListService::openFromDecision","3"],[100,1,"Services\/RevisionListService.php.html#75","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionListService::activeFeedbackSheets","1"],[100,1,"Services\/RevisionSubmissionService.php.html#38","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionSubmissionService::__construct","1"],[100,4,"Services\/RevisionSubmissionService.php.html#50","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionSubmissionService::submit","4"],[100,4,"Services\/RevisionSubmissionService.php.html#98","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionSubmissionService::assertCanSubmit","4"],[100,9,"Services\/RevisionSubmissionService.php.html#120","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionSubmissionService::matchResponses","9"],[100,4,"Services\/RevisionWorkspace.php.html#59","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::openFromDecision","4"],[100,1,"Services\/RevisionWorkspace.php.html#94","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::find","1"],[100,4,"Services\/RevisionWorkspace.php.html#105","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::blockingStage","4"],[100,1,"Services\/RevisionWorkspace.php.html#117","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::findForStage","1"],[100,6,"Services\/RevisionWorkspace.php.html#138","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::stageOverview","6"],[100,1,"Services\/RevisionWorkspace.php.html#252","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::submissions","1"],[100,2,"Services\/RevisionWorkspace.php.html#277","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::decisions","2"],[100,3,"Services\/RevisionWorkspace.php.html#293","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::needsUpload","3"],[100,2,"Services\/RevisionWorkspace.php.html#299","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::needsUploadForGroup","2"],[100,2,"Services\/RevisionWorkspace.php.html#306","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::latestSubmission","2"],[100,2,"Services\/RevisionWorkspace.php.html#314","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::saveSubmission","2"],[100,1,"Services\/RevisionWorkspace.php.html#350","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::forLecturer","1"],[100,1,"Services\/RevisionWorkspace.php.html#363","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::lecturerRole","1"],[100,1,"Services\/RevisionWorkspace.php.html#377","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::requiredRoles","1"],[100,2,"Services\/RevisionWorkspace.php.html#387","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::decisionsByRole","2"],[100,3,"Services\/RevisionWorkspace.php.html#400","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::awaitsDecisionOf","3"],[100,2,"Services\/RevisionWorkspace.php.html#417","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::lecturerRows","2"],[100,1,"Services\/RevisionWorkspace.php.html#441","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::pendingCountFor","1"],[100,1,"Services\/RevisionWorkspace.php.html#447","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::saveDecision","1"],[100,1,"Services\/RevisionWorkspace.php.html#469","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::examDate","1"],[100,1,"Services\/RevisionWorkspace.php.html#479","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::saveDueDate","1"],[100,1,"Services\/RevisionWorkspace.php.html#494","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::notifications","1"],[100,1,"Services\/RevisionWorkspace.php.html#539","App\\Modules\\Modul2\\Features\\Revisions\\Services\\RevisionWorkspace::fileNames","1"]]</script>
+  <script type="text/javascript" defer>
+  const barLabels = [
+    '0%',
+    '0-10%',
+    '10-20%',
+    '20-30%',
+    '30-40%',
+    '40-50%',
+    '50-60%',
+    '60-70%',
+    '70-80%',
+    '80-90%',
+    '90-100%',
+    '100%'
+  ];
+  const barConfig = (name, fullName, values) => ({
+    axis: {
+      x: {
+        type: "category",
+        categories: barLabels,
+      },
+      y: {
+        label: {
+          text: `#${name}`,
+          position: 'outer-top',
+        },
+      },
+    },
+    bindto: `#${name}CoverageDistribution`,
+    data: {
+      columns: [
+        [fullName].concat(values),
+      ],
+      colors: {
+        [fullName]: "rgba(69, 114, 167, 0.75)",
+      },
+      type: "bar",
+    },
+    bar: {
+      width: {
+        ratio: 0.9,
+      },
+    },
+    grid: {
+      focus: {
+        show: false,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">Coverage ${barLabels[data[0].x]}</th></tr>
+            <tr><td class="value">${data[0].value} ${name}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  bb.generate(
+    barConfig('classes', "Class Coverage", [1,0,0,0,0,0,1,0,0,5,4,20])
+  );
+  bb.generate(
+    barConfig('methods', "Method Coverage", [10,0,0,0,0,0,0,1,1,6,4,88])
+  );
+
+  const scatterConfig = (name, complexityData) => ({
+    axis: {
+      x: {
+        label: {
+          text: 'Code Coverage (in percent)',
+          position: 'outer-right',
+        },
+        tick: {
+          values: [0, 20, 40, 60, 80, 100],
+        },
+      },
+      y: {
+        label: {
+          text: 'Cyclomatic Complexity',
+          position: 'outer-top',
+        },
+        min: 0,
+        padding: {
+          bottom: 0,
+          top: 5,
+        },
+      },
+    },
+    bindto: `#${name}Complexity`,
+    data: {
+      columns: [
+        ["complexity_x"].concat(complexityData.map(d => d[0])),
+        ["complexity"].concat(complexityData.map(d => d[1])),
+      ],
+      onclick: function(data, element) {
+        window.location = complexityData[data.index][2];
+      },
+      type: "scatter",
+      xs: {
+        "complexity": "complexity_x",
+      },
+    },
+    grid: {
+      focus: {
+        show: true,
+        y: true,
+      },
+      x: {
+        show: true,
+      },
+      y: {
+        show: true,
+      },
+    },
+    legend: {
+      show: false,
+    },
+    tooltip: {
+      contents: function (data) {
+        const coverage = Math.round(data[0].x);
+        const complexity = data[0].value;
+        const targetName = complexityData[data[0].index][3];
+        const crap = complexityData[data[0].index][4];
+        return `<table class="bb-tooltip"><tbody>
+            <tr><th colspan="2">${targetName}</th></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Coverage</td><td class="name">${coverage}%</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Complexity</td><td class="value">${complexity}</td></tr>
+            <tr class="bb-tooltip-name-complexity"><td>Crap</td><td class="value">${crap}</td></tr>
+          </tbody></table>`;
+      },
+      grouped: false,
+    },
+  });
+  const classComplexityData = JSON.parse(document.getElementById('complexity_class').textContent);
+  bb.generate(
+    scatterConfig("class", classComplexityData)
+  );
+  const methodComplexityData = JSON.parse(document.getElementById('complexity_method').textContent);
+  bb.generate(
+    scatterConfig("method", methodComplexityData),
+  );
+  </script>
+ </body>
+</html>
