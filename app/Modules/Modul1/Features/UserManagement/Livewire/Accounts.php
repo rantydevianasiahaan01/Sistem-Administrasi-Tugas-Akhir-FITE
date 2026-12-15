@@ -102,7 +102,8 @@ final class Accounts extends Component
 
     public function updating(string $field): void
     {
-        if (in_array($field, ['search', 'role', 'program', 'status'], true)) {
+        if (in_array($field, ['search', 'role', 'program', 'status', 'tab'], true)) {
+            $this->notice = $this->problem = null;
             $this->resetPage();
         }
     }
@@ -167,7 +168,8 @@ final class Accounts extends Component
 
                 return;
             } catch (RuleViolationException $e) {
-                $this->problem = $e->getMessage();
+                $detail = $e->reasons[0]->message ?? $e->getMessage();
+                $this->problem = $detail.' (HTTP 409)';
 
                 return;
             }
@@ -196,7 +198,8 @@ final class Accounts extends Component
 
                 return;
             } catch (RuleViolationException $e) {
-                $this->problem = $e->getMessage();
+                $detail = $e->reasons[0]->message ?? $e->getMessage();
+                $this->problem = $detail.' (HTTP 409)';
 
                 return;
             }
@@ -234,7 +237,11 @@ final class Accounts extends Component
         $this->validate([
             'identityVerified' => ['accepted'],
             'identityType' => ['required', 'in:KTM,KTP,kartu_pegawai'],
-        ], ['identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.']);
+        ], [
+            'identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
+            'identityType.required' => 'Jenis identitas wajib dipilih.',
+            'identityType.in' => 'Jenis identitas yang dipilih tidak valid.',
+        ], ['identityType' => 'jenis identitas']);
 
         $plain = $accounts->resetPassword($user, $this->actor(), $this->identityType);
         $this->credential = ['title' => 'Kata sandi direset', 'name' => $user->name, 'username' => $user->username, 'password' => $plain];
@@ -361,7 +368,7 @@ final class Accounts extends Component
     public function closePanels(bool $keepCredential = false): void
     {
         $this->reset(['showForm', 'editingId', 'name', 'username', 'formRole', 'formProgram', 'formClass',
-            'resetId', 'identityType', 'identityVerified', ]);
+            'resetId', 'identityType', 'identityVerified', 'problem', ]);
         if (! $keepCredential) {
             $this->credential = null;
         }
@@ -425,8 +432,8 @@ final class Accounts extends Component
     protected function messages(): array
     {
         return [
-            'username.regex' => ':Attribute harus 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
-            'formProgram.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
+            'username.regex' => 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'formProgram.required' => 'Pilih prodi untuk peran ini.',
         ];
     }
 

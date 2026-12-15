@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <title>Code Coverage for D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2\Features\Progress\Views\livewire\coordinator-dashboard-page.blade.php</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="../../../../_css/bootstrap.min.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../../_css/octicons.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../../_css/style.css?v=12.5.8" rel="stylesheet" type="text/css">
+  <link href="../../../../_css/custom.css" rel="stylesheet" type="text/css">
+ </head>
+ <body>
+  <header>
+   <div class="container-fluid">
+    <div class="row">
+     <div class="col-md-12">
+      <nav aria-label="breadcrumb">
+       <ol class="breadcrumb">
+         <li class="breadcrumb-item"><a href="../../../../index.html">D:\College\Academic\SEMESTER 5\PROBES\Sistem-Administrasi-Tugas-Akhir-FITE\app\Modules\Modul2</a></li>
+         <li class="breadcrumb-item"><a href="../../../index.html">Features</a></li>
+         <li class="breadcrumb-item"><a href="../../index.html">Progress</a></li>
+         <li class="breadcrumb-item"><a href="../index.html">Views</a></li>
+         <li class="breadcrumb-item"><a href="index.html">livewire</a></li>
+         <li class="breadcrumb-item active">coordinator-dashboard-page.blade.php</li>
+
+       </ol>
+      </nav>
+     </div>
+    </div>
+   </div>
+  </header>
+  <div class="container-fluid">
+   <div class="table-responsive">
+    <table class="table table-bordered">
+     <thead>
+      <tr>
+       <td>&nbsp;</td>
+       <td colspan="10"><div align="center"><strong>Code Coverage</strong></div></td>
+      </tr>
+      <tr>
+       <td>&nbsp;</td>
+       <td colspan="3"><div align="center"><strong>Lines</strong></div></td>
+       <td colspan="4"><div align="center"><strong>Functions and Methods</strong></div></td>
+       <td colspan="3"><div align="center"><strong>Classes and Traits</strong></div></td>
+      </tr>
+     </thead>
+     <tbody>
+      <tr>
+       <td class="danger">Total</td>
+       <td class="danger big">       <div class="progress">
+         <div class="progress-bar bg-danger" role="progressbar" aria-valuenow="0.00" aria-valuemin="0" aria-valuemax="100" style="width: 0.00%">
+           <span class="visually-hidden">0.00% covered (danger)</span>
+         </div>
+       </div>
+</td>
+       <td class="danger small"><div align="right">0.00%</div></td>
+       <td class="danger small"><div align="right">0&nbsp;/&nbsp;81</div></td>
+       <td class=" big"></td>
+       <td class=" small"><div align="right">n/a</div></td>
+       <td class=" small"><div align="right">0&nbsp;/&nbsp;0</div></td>
+       <td class=" small"><abbr title="Change Risk Anti-Patterns (CRAP) Index">CRAP</abbr></td>
+       <td class=" big"></td>
+       <td class=" small"><div align="right">n/a</div></td>
+       <td class=" small"><div align="right">0&nbsp;/&nbsp;0</div></td>
+      </tr>
+
+
+     </tbody>
+    </table>
+   </div>
+<table id="code" class="table table-borderless table-condensed">
+<tbody>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="1" href="#1">1</a></td><td class="col-11 codeLine"><span class="html">{{--&nbsp;F12.3&nbsp;Dashboard&nbsp;Koordinator&nbsp;TA&nbsp;+&nbsp;F12.5&nbsp;peringatan&nbsp;dini.&nbsp;Figma&nbsp;K11.&nbsp;--}}</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="2" href="#2">2</a></td><td class="col-11 codeLine"><span class="html">@php</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="3" href="#3">3</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;$statusWarna&nbsp;=&nbsp;fn&nbsp;(string&nbsp;$key)&nbsp;=&gt;&nbsp;match&nbsp;($key)&nbsp;{</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="4" href="#4">4</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'graduated',&nbsp;'completed',&nbsp;'scheduled'&nbsp;=&gt;&nbsp;'bg-[#F0FDF4]&nbsp;text-[#166534]',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="5" href="#5">5</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'supervisor_approved',&nbsp;'submitted',&nbsp;'gate_passed',&nbsp;'ready_to_schedule'&nbsp;=&gt;&nbsp;'bg-[#FFFBEB]&nbsp;text-[#92400E]',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="6" href="#6">6</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'revision',&nbsp;'rejected'&nbsp;=&gt;&nbsp;'bg-[#FEF2F2]&nbsp;text-[#9F0712]',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="7" href="#7">7</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;default&nbsp;=&gt;&nbsp;'bg-fite-tint&nbsp;text-fite-text-secondary',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="8" href="#8">8</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;};</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="9" href="#9">9</a></td><td class="col-11 codeLine"><span class="html">@endphp</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="10" href="#10">10</a></td><td class="col-11 codeLine"><span class="html">&lt;div&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="11" href="#11">11</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;div&nbsp;class=&quot;flex&nbsp;flex-wrap&nbsp;items-start&nbsp;justify-between&nbsp;gap-4&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="12" href="#12">12</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.page-header&nbsp;class=&quot;flex-1&nbsp;border-b-0!&nbsp;pb-0!&quot;&nbsp;:title=&quot;'Dashboard&nbsp;Koordinator&nbsp;TA&nbsp;·&nbsp;'.$programCode&quot;&nbsp;description=&quot;Progres&nbsp;per&nbsp;kelompok&nbsp;dan&nbsp;tahap,&nbsp;penanda&nbsp;keterlambatan,&nbsp;dan&nbsp;peringatan&nbsp;dini.&quot;&nbsp;/&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="13" href="#13">13</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;pt-1&nbsp;text-[12.5px]&nbsp;text-fite-text-secondary&quot;&gt;Hari&nbsp;ini:&nbsp;&lt;span&nbsp;class=&quot;font-semibold&nbsp;text-fite-text&quot;&gt;{{&nbsp;$todayLabel&nbsp;}}&lt;/span&gt;&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="14" href="#14">14</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/div&gt;</span></td></tr>
+    <tr class=" d-flex"><td  class="col-1 text-end"><a id="15" href="#15">15</a></td><td class="col-11 codeLine"></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="16" href="#16">16</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;@if&nbsp;($stale&nbsp;!==&nbsp;null)</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="17" href="#17">17</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.alert&nbsp;variant=&quot;warning&quot;&nbsp;class=&quot;mb-4&quot;&gt;Data&nbsp;Modul&nbsp;1&nbsp;sedang&nbsp;tidak&nbsp;tersedia.&nbsp;Menampilkan&nbsp;data&nbsp;terakhir&nbsp;yang&nbsp;tersimpan&nbsp;({{&nbsp;$stale&nbsp;}}).&lt;/x-ui.alert&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="18" href="#18">18</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;@endif</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="19" href="#19">19</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;@if&nbsp;($pesan)</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="20" href="#20">20</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.alert&nbsp;class=&quot;mb-4&quot;&gt;{{&nbsp;$pesan&nbsp;}}&lt;/x-ui.alert&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="21" href="#21">21</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;@endif</span></td></tr>
+    <tr class=" d-flex"><td  class="col-1 text-end"><a id="22" href="#22">22</a></td><td class="col-11 codeLine"></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="23" href="#23">23</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;div&nbsp;class=&quot;mb-6&nbsp;grid&nbsp;gap-4&nbsp;sm:grid-cols-2&nbsp;lg:grid-cols-4&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="24" href="#24">24</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@foreach&nbsp;([['Kelompok&nbsp;aktif',&nbsp;$kpis['aktif']],&nbsp;['Menunggu&nbsp;approval',&nbsp;$kpis['menungguApproval']],&nbsp;['Terjadwal',&nbsp;$kpis['terjadwal']],&nbsp;['Terlambat&nbsp;/&nbsp;peringatan',&nbsp;$kpis['peringatan']]]&nbsp;as&nbsp;[$label,&nbsp;$n])</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="25" href="#25">25</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.card&nbsp;class=&quot;px-5&nbsp;py-5&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="26" href="#26">26</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;text-[12.5px]&nbsp;text-fite-text-secondary&quot;&gt;{{&nbsp;$label&nbsp;}}&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="27" href="#27">27</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;mt-2&nbsp;text-2xl&nbsp;font-semibold&nbsp;text-fite-text&quot;&gt;{{&nbsp;$n&nbsp;}}&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="28" href="#28">28</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/x-ui.card&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="29" href="#29">29</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endforeach</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="30" href="#30">30</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/div&gt;</span></td></tr>
+    <tr class=" d-flex"><td  class="col-1 text-end"><a id="31" href="#31">31</a></td><td class="col-11 codeLine"></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="32" href="#32">32</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;div&nbsp;class=&quot;mb-3&nbsp;flex&nbsp;gap-2&quot;&nbsp;role=&quot;group&quot;&nbsp;aria-label=&quot;Saring&nbsp;kelompok&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="33" href="#33">33</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@foreach&nbsp;(['semua'&nbsp;=&gt;&nbsp;'Semua&nbsp;kelompok',&nbsp;'perhatian'&nbsp;=&gt;&nbsp;'Perlu&nbsp;perhatian&nbsp;('.$kpis['peringatan'].')']&nbsp;as&nbsp;$nilai&nbsp;=&gt;&nbsp;$label)</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="34" href="#34">34</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;button&nbsp;type=&quot;button&quot;&nbsp;wire:click=&quot;$set('saring',&nbsp;'{{&nbsp;$nilai&nbsp;}}')&quot;&nbsp;@class(['h-8&nbsp;rounded-full&nbsp;border&nbsp;px-3&nbsp;text-[13px]&nbsp;font-medium',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="35" href="#35">35</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'border-[#0066CC]&nbsp;bg-fite-tint&nbsp;text-[#0066CC]'&nbsp;=&gt;&nbsp;$saring&nbsp;===&nbsp;$nilai,&nbsp;'border-fite-border&nbsp;bg-white&nbsp;text-fite-text-secondary'&nbsp;=&gt;&nbsp;$saring&nbsp;!==&nbsp;$nilai])&gt;{{&nbsp;$label&nbsp;}}&lt;/button&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="36" href="#36">36</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endforeach</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="37" href="#37">37</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/div&gt;</span></td></tr>
+    <tr class=" d-flex"><td  class="col-1 text-end"><a id="38" href="#38">38</a></td><td class="col-11 codeLine"></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="39" href="#39">39</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.panel-table&nbsp;title=&quot;Progres&nbsp;per&nbsp;kelompok&nbsp;dan&nbsp;tahap&quot;&nbsp;:description=&quot;'Data&nbsp;bimbingan&nbsp;dari&nbsp;API&nbsp;Modul&nbsp;1&nbsp;·&nbsp;hanya&nbsp;kelompok&nbsp;'.$programCode&quot;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="40" href="#40">40</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;:headers=&quot;['Kelompok',&nbsp;'Judul',&nbsp;'Pembimbing&nbsp;1',&nbsp;'Tahap',&nbsp;'Status',&nbsp;'Bimbingan&nbsp;valid',&nbsp;'Penanda']&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="41" href="#41">41</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@forelse&nbsp;($tampil&nbsp;as&nbsp;$r)</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="42" href="#42">42</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;tr&nbsp;wire:key=&quot;kelompok-{{&nbsp;$r['groupId']&nbsp;}}&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="43" href="#43">43</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;font-semibold&nbsp;whitespace-nowrap&quot;&gt;{{&nbsp;$r['code']&nbsp;}}&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="44" href="#44">44</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;min-w-[220px]&quot;&gt;&lt;p&gt;{{&nbsp;$r['title']&nbsp;}}&lt;/p&gt;&lt;p&nbsp;class=&quot;mt-1&nbsp;text-xs&nbsp;text-fite-text-secondary&quot;&gt;{{&nbsp;implode(',&nbsp;',&nbsp;$r['members'])&nbsp;}}&lt;/p&gt;&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="45" href="#45">45</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;min-w-[130px]&nbsp;text-[13px]&quot;&gt;{{&nbsp;$r['supervisor']&nbsp;??&nbsp;'—&nbsp;(belum&nbsp;ditetapkan)'&nbsp;}}&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="46" href="#46">46</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;whitespace-nowrap&quot;&gt;{{&nbsp;$r['stage']&nbsp;}}&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="47" href="#47">47</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&gt;&lt;span&nbsp;class=&quot;inline-block&nbsp;rounded-md&nbsp;px-2&nbsp;py-1&nbsp;text-xs&nbsp;font-medium&nbsp;{{&nbsp;$statusWarna($r['statusKey'])&nbsp;}}&quot;&gt;{{&nbsp;$r['status']&nbsp;}}&lt;/span&gt;&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="48" href="#48">48</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;text-end&nbsp;tabular-nums&quot;&gt;{{&nbsp;$r['guidance']&nbsp;}}&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="49" href="#49">49</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;td&nbsp;class=&quot;min-w-[170px]&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="50" href="#50">50</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@if&nbsp;($r['flag'])</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="51" href="#51">51</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;span&nbsp;@class(['inline-block&nbsp;rounded-md&nbsp;px-2&nbsp;py-1&nbsp;text-xs&nbsp;font-semibold&nbsp;leading-4',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="52" href="#52">52</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'bg-[#FFFBEB]&nbsp;text-[#973C00]'&nbsp;=&gt;&nbsp;$r['flag']['level']&nbsp;===&nbsp;'warning',</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="53" href="#53">53</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'bg-[#FEF2F2]&nbsp;text-[#9F0712]'&nbsp;=&gt;&nbsp;$r['flag']['level']&nbsp;===&nbsp;'danger'])&gt;{{&nbsp;$r['flag']['text']&nbsp;}}&lt;/span&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="54" href="#54">54</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@else</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="55" href="#55">55</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="56" href="#56">56</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endif</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="57" href="#57">57</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/td&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="58" href="#58">58</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/tr&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="59" href="#59">59</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@empty</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="60" href="#60">60</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;tr&gt;&lt;td&nbsp;colspan=&quot;7&quot;&nbsp;class=&quot;py-6&nbsp;text-center&nbsp;text-sm&nbsp;text-fite-text-secondary&quot;&gt;{{&nbsp;$saring&nbsp;===&nbsp;'perhatian'&nbsp;?&nbsp;'Tidak&nbsp;ada&nbsp;kelompok&nbsp;yang&nbsp;perlu&nbsp;perhatian.'&nbsp;:&nbsp;'Belum&nbsp;ada&nbsp;kelompok&nbsp;di&nbsp;prodi&nbsp;ini.'&nbsp;}}&lt;/td&gt;&lt;/tr&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="61" href="#61">61</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endforelse</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="62" href="#62">62</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/x-ui.panel-table&gt;</span></td></tr>
+    <tr class=" d-flex"><td  class="col-1 text-end"><a id="63" href="#63">63</a></td><td class="col-11 codeLine"></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="64" href="#64">64</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.card&nbsp;class=&quot;mt-6&nbsp;p-6&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="65" href="#65">65</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;h2&nbsp;class=&quot;text-[17px]&nbsp;font-semibold&nbsp;text-fite-text&quot;&gt;Peringatan&nbsp;dini&nbsp;&amp;amp;&nbsp;eskalasi&lt;/h2&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="66" href="#66">66</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;mt-1&nbsp;text-[12.5px]&nbsp;text-fite-text-secondary&quot;&gt;Kelompok&nbsp;tertinggal&nbsp;timeline,&nbsp;kurang&nbsp;bimbingan,&nbsp;atau&nbsp;lewat&nbsp;tenggat&nbsp;revisi&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="67" href="#67">67</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@if&nbsp;($warnings&nbsp;===&nbsp;[])</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="68" href="#68">68</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;mt-4&nbsp;text-sm&nbsp;text-fite-text-secondary&quot;&gt;Tidak&nbsp;ada&nbsp;peringatan.&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="69" href="#69">69</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@else</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="70" href="#70">70</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;ul&nbsp;class=&quot;mt-4&nbsp;space-y-3&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="71" href="#71">71</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@foreach&nbsp;($warnings&nbsp;as&nbsp;$w)</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="72" href="#72">72</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;li&nbsp;wire:key=&quot;peringatan-{{&nbsp;$w['groupId']&nbsp;}}&quot;&nbsp;class=&quot;flex&nbsp;items-start&nbsp;justify-between&nbsp;gap-4&nbsp;rounded-lg&nbsp;border&nbsp;border-fite-divider&nbsp;px-4&nbsp;py-3&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="73" href="#73">73</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;div&nbsp;class=&quot;flex&nbsp;items-start&nbsp;gap-3&quot;&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="74" href="#74">74</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;flux:icon.exclamation-triangle&nbsp;variant=&quot;solid&quot;&nbsp;@class(['mt-0.5&nbsp;size-5&nbsp;shrink-0',&nbsp;'text-[#F0B100]'&nbsp;=&gt;&nbsp;$w['flag']['level']&nbsp;===&nbsp;'warning',&nbsp;'text-fite-danger'&nbsp;=&gt;&nbsp;$w['flag']['level']&nbsp;===&nbsp;'danger'])&nbsp;/&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="75" href="#75">75</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;div&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="76" href="#76">76</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;text-sm&nbsp;font-semibold&nbsp;text-fite-text&quot;&gt;{{&nbsp;$w['code']&nbsp;}}&nbsp;·&nbsp;{{&nbsp;$w['flag']['text']&nbsp;}}&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="77" href="#77">77</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;p&nbsp;class=&quot;text-xs&nbsp;text-fite-text-secondary&quot;&gt;{{&nbsp;$w['title']&nbsp;}}&lt;/p&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="78" href="#78">78</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/div&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="79" href="#79">79</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/div&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="80" href="#80">80</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;x-ui.button&nbsp;size=&quot;sm&quot;&nbsp;variant=&quot;ghost&quot;&nbsp;class=&quot;text-fite-primary!&quot;&nbsp;wire:click=&quot;kirimPengingat({{&nbsp;$w['groupId']&nbsp;}})&quot;&gt;Kirim&nbsp;pengingat&lt;/x-ui.button&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="81" href="#81">81</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/li&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="82" href="#82">82</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endforeach</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="83" href="#83">83</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/ul&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="84" href="#84">84</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;@endif</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="85" href="#85">85</a></td><td class="col-11 codeLine"><span class="html">&nbsp;&nbsp;&nbsp;&nbsp;&lt;/x-ui.card&gt;</span></td></tr>
+    <tr class="danger d-flex"><td  class="col-1 text-end"><a id="86" href="#86">86</a></td><td class="col-11 codeLine"><span class="html">&lt;/div&gt;</span></td></tr>
+
+</tbody>
+</table>
+
+
+   <footer>
+    <hr/>
+    <h4>Legend</h4>
+    <p><span class="legend covered-by-small-tests">Covered by small (and larger) tests</span><span class="legend covered-by-medium-tests">Covered by medium (and large) tests</span><span class="legend covered-by-large-tests">Covered by large tests (and tests of unknown size)</span><span class="legend not-covered">Not covered</span><span class="legend not-coverable">Not coverable</span></p>
+    <p>
+     <small>Generated by <a href="https://github.com/sebastianbergmann/php-code-coverage" target="_top">php-code-coverage 12.5.8</a> using <a href="https://www.php.net/" target="_top">PHP 8.5.12</a> at Mon Dec 14 13:10:04 CET 2026.</small>
+    </p>
+    <a title="Back to the top" id="toplink" href="#">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="16" viewBox="0 0 12 16"><path fill-rule="evenodd" d="M12 11L6 5l-6 6h12z"/></svg>
+    </a>
+   </footer>
+  </div>
+  <script src="../../../../_js/jquery.min.js?v=12.5.8" type="text/javascript"></script>
+  <script src="../../../../_js/bootstrap.bundle.min.js?v=12.5.8" type="text/javascript"></script>
+  <script src="../../../../_js/file.js?v=12.5.8" type="text/javascript"></script>
+ </body>
+</html>
