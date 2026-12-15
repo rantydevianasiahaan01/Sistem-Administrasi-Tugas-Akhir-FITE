@@ -94,3 +94,20 @@ it('selain BAAF tidak dapat mengimpor (AC6)', function () {
     $this->post('/api/v1/admin/user-imports', ['file' => xlsxUpload([['a1b2c', 'X', 'Mahasiswa', 'IF', '']])], ['Accept' => 'application/json'])
         ->assertForbidden();
 });
+
+it('kode prodi dengan spasi tak terlihat atau tanda hubung dari Excel tetap dikenali', function () {
+    Sanctum::actingAs($this->baaf, ['modul1:*']);
+
+    $id = $this->post('/api/v1/admin/user-imports', ['file' => xlsxUpload([
+        ['11s20101', 'NBSP', 'Mahasiswa', "S1IF\u{00A0}", ''],      // spasi tak putus di belakang
+        ['11s20102', 'Zero width', 'Mahasiswa', "\u{200B}S1SI", ''], // karakter lebar-nol di depan
+        ['11s20103', 'Tanda hubung', 'Mahasiswa', 's1-if', ''],
+        ['11s20104', 'Salah', 'Mahasiswa', 'S1XX', ''],
+    ])], ['Accept' => 'application/json'])->assertStatus(202)->json('data.id');
+
+    $summary = $this->getJson("/api/v1/admin/user-imports/$id")->assertOk()->json('data');
+
+    expect($summary['success_count'])->toBe(3)
+        ->and(array_column($summary['failed_rows'], 'row'))->toBe([5])
+        ->and(implode(' ', $summary['failed_rows'][0]['reasons']))->toContain('Kode prodi yang tersedia: IF, SI');
+});

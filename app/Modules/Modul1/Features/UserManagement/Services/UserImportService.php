@@ -313,11 +313,17 @@ final class UserImportService
      */
     private function preview(array $rows): array
     {
+        // Kunci kode prodi: hanya huruf dan angka, huruf besar. Spasi tak terlihat dari Excel (NBSP, zero-width),
+        // tanda hubung, atau titik tidak lagi membuat "S1IF" ditolak.
+        $kunci = fn (string $s): string => strtoupper(preg_replace('/[^\p{L}\p{N}]+/u', '', $s) ?? '');
         $programs = [];
+        $programCodes = [];
         foreach ($this->periods->studyPrograms(false) as $p) {
-            $programs[strtoupper($p->code)] = $p->id;
-            $programs[strtoupper(preg_replace('/^S1/i', '', $p->code) ?? '')] ??= $p->id; // "IF" = "S1IF"
+            $programCodes[] = $p->code;
+            $programs[$kunci($p->code)] = $p->id;
+            $programs[preg_replace('/^S1/', '', $kunci($p->code)) ?? ''] ??= $p->id; // "IF" = "S1IF"
         }
+        unset($programs['']);
         $pick = function (array $v, string $field): string {
             foreach (self::COLUMN_ALIASES[$field] as $alias) {
                 if (isset($v[$alias]) && trim((string) $v[$alias]) !== '') {
@@ -340,9 +346,13 @@ final class UserImportService
             $username = $pick($v, 'username'); // huruf besar/kecil dipertahankan (revisi 9 Des 2026)
             $name = $pick($v, 'nama');
             $roleText = $pick($v, 'peran');
-            $code = strtoupper($pick($v, 'kode_prodi'));
+            $rawCode = strtoupper($pick($v, 'kode_prodi'));
+            $code = $kunci($rawCode);
             if (! isset($programs[$code]) && isset($programs[preg_replace('/^S1/', '', $code) ?? ''])) {
                 $code = preg_replace('/^S1/', '', $code) ?? $code; // "S1IF" juga cocok dengan kode "IF"
+            }
+            if (! isset($programs[$code])) {
+                $code = $code === '' ? '' : $rawCode; // tidak cocok: tampilkan apa adanya di pesan
             }
             $class = $pick($v, 'kelas');
             $role = AccountRole::fromText($roleText);
@@ -383,7 +393,9 @@ final class UserImportService
                 $reasons[] = 'Prodi belum diisi. Isi kode prodi, mis. S1IF.';
                 $bad[] = 'program';
             } elseif (! isset($programs[$code])) {
-                $reasons[] = "Prodi \"{$code}\" tidak dikenal. Isi kode prodi, mis. S1IF, S1SI, atau S1TE.";
+                $reasons[] = $programCodes === []
+                    ? 'Data prodi belum ada di sistem, jadi kode prodi belum bisa dicocokkan. Minta admin sistem mengisi data prodi, lalu unggah ulang.'
+                    : "Prodi \"{$code}\" tidak dikenal. Kode prodi yang tersedia: ".implode(', ', $programCodes).'.';
                 $bad[] = 'program';
             } elseif ($role === 'koordinator') {
                 if (isset($coordinatorPrograms[$programs[$code]])) {
