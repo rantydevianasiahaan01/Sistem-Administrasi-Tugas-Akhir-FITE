@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Common\RuleViolationException;
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Dashboard\Services\MenuBadgeCounter;
 use App\Modules\Modul2\Features\Graduation\Data\ArtifactReviewFile;
@@ -262,6 +263,29 @@ describe('aksi Setujui dan Kembalikan artefak', function (): void {
 
         $this->actingAs($k['student']);
         Livewire::test(StudentArtifactPage::class)->assertSee('Menunggu verifikasi BAAF');
+    });
+
+    it('memberi tahu BAAF saat seluruh artefak disetujui Pembimbing 1 (DEF-BB-001)', function (): void {
+        $k = kelompokArtefakMenunggu();
+        $baaf = Seed::user(AccountType::Baaf);
+        $notifikasiBaaf = fn (): int => DB::table('notifications')->where('notifiable_id', $baaf->id)
+            ->where('type', 'final_artifacts_awaiting_baaf')->count();
+
+        expect($notifikasiBaaf())->toBe(0);
+
+        app(SupervisorArtifactReview::class)->approve($k['p1'], $k['groupId'], tandaArtefak($k['groupId']));
+
+        expect($notifikasiBaaf())->toBe(1);
+    });
+
+    it('tidak memberi tahu BAAF bila ada butir yang dikembalikan', function (): void {
+        $k = kelompokArtefakMenunggu();
+        $baaf = Seed::user(AccountType::Baaf);
+
+        app(SupervisorArtifactReview::class)->returnForFix($k['p1'], $k['groupId'], tandaArtefak($k['groupId'], 'tolak'), 'Perbaiki abstrak.');
+
+        expect(DB::table('notifications')->where('notifiable_id', $baaf->id)
+            ->where('type', 'final_artifacts_awaiting_baaf')->count())->toBe(0);
     });
 
     it('Kembalikan mewajibkan catatan lalu mengembalikan butir tidak setuju ke mahasiswa', function (): void {
