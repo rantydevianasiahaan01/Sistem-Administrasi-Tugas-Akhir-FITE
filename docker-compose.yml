@@ -1,5 +1,5 @@
 services:
-  postgres:
+  ta-fite-pg:
     image: postgres:17
     container_name: ta-fite-pg
     restart: unless-stopped
@@ -29,7 +29,7 @@ services:
     container_name: ta-fite-app
     restart: unless-stopped
     depends_on:
-      postgres:
+      ta-fite-pg:
         condition: service_healthy
     env_file:
       - path: .env

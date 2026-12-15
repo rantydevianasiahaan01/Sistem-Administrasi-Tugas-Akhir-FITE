@@ -4,10 +4,10 @@
 # hanya dapat diakses dari dalam sdi_network. Saat aplikasi dijalankan langsung
 # di host (php artisan, pest), buka akses lewat localhost saja dengan:
 #
-#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d ta-fite-pg
 #
 # Jangan pakai file ini di server produksi.
 services:
-  postgres:
+  ta-fite-pg:
     ports:
       - "127.0.0.1:${DB_PORT:-5432}:5432"
