@@ -97,7 +97,7 @@ if (Test-Postgres) {
     }
 
     Write-Host 'Menyalakan PostgreSQL (docker compose up -d postgres)...'
-    docker compose -f (Join-Path $root 'docker-compose.yml') up -d postgres
+    docker compose -f (Join-Path $root 'docker-compose.yml') -f (Join-Path $root 'docker-compose.dev.yml') up -d postgres
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up gagal.' }
     Wait-Until { docker exec $container pg_isready -U ta *> $null; $LASTEXITCODE -eq 0 } 60 'PostgreSQL'
     Write-Host 'PostgreSQL siap.'

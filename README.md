@@ -45,7 +45,7 @@ Buka `http://localhost:8001`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_
 Jalankan dari akar repo (PowerShell):
 
 ```powershell
-docker compose up -d postgres              # PostgreSQL 17: ta_fite + ta_fite_test
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres   # PostgreSQL 17: ta_fite + ta_fite_test (port 5432 hanya localhost)
 composer install
 npm install
 Copy-Item .env.example .env
