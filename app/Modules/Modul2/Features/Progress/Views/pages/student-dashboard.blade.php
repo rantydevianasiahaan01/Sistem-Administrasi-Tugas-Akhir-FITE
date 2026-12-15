@@ -84,12 +84,12 @@
         </x-ui.card>
 
         <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-            <x-ui.panel-table title="Status tiap tahap asesmen" :headers="['Tahap', 'Fase', 'Status']">
+            <x-ui.panel-table class="min-w-0" title="Status tiap tahap asesmen" :headers="['Tahap', 'Fase', 'Status']">
                 @foreach ($stages as $tahap)
                     <tr><td class="font-medium">{{ $tahap['name'] }}</td><td>{{ $tahap['phase'] }}</td><td><x-ui.badge-status :tone="$tahap['tone']">{{ $tahap['status'] }}</x-ui.badge-status></td></tr>
                 @endforeach
             </x-ui.panel-table>
-            <x-ui.card class="p-6">
+            <x-ui.card class="min-w-0 p-6">
                 <h2 class="text-[15px] font-semibold text-fite-text">Notifikasi terbaru</h2>
                 @forelse ($notifications as $n)
                     <div class="mt-3 flex items-start gap-3 border-t border-fite-divider pt-3 first-of-type:border-t-0">

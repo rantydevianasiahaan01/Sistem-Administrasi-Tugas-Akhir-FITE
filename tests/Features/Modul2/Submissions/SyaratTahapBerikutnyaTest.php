@@ -85,3 +85,54 @@ it('hasil Tidak Lulus menahan kelompok untuk mengulang tahap yang sama', functio
 
     expect(tahapAktif($k))->toBe($k['sempro']);
 });
+
+/** Status tampilan tiap tahap: nama tahap → completed|active|locked. @return array<string, string> */
+function statusTahap(array $k): array
+{
+    return collect(app(SubmissionService::class)->stagesForGroup(app(GroupAccessGate::class)->summary($k['groupId'])))
+        ->mapWithKeys(fn ($s) => [$s->name => $s->isActive() ? 'active' : ($s->isLocked() ? 'locked' : 'completed')])->all();
+}
+
+/** Pengajuan tahap Sidang TA-I yang sudah completed di database tanpa hasil tercatat (seperti data kelulusan demo). */
+function sidangSatuSelesai(array $k): void
+{
+    $sempro = (array) DB::table('assessment_submissions')->where('ta_group_id', $k['groupId'])->where('stage_id', $k['sempro'])->first();
+    unset($sempro['id']);
+    DB::table('assessment_submissions')->insert(array_merge($sempro, [
+        'stage_id' => $k['sidang1'], 'status' => 'completed', 'completed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+    ]));
+}
+
+it('pengajuan completed dengan revisi yang masih berjalan tetap menahan tahap itu (temuan demo 27)', function (): void {
+    $k = kelompokDuaTahap();
+
+    expect(statusTahap($k))->toBe(['Seminar Proposal' => 'active', 'Sidang TA-I' => 'locked'])
+        ->and(tahapAktif($k))->toBe($k['sempro']);
+});
+
+it('tahap yang selesai di database tampil Selesai walau urutan tahap aktif tertinggal (DEF-BB-003)', function (): void {
+    $k = kelompokDuaTahap();
+    sidangSatuSelesai($k);
+
+    expect(statusTahap($k))->toBe(['Seminar Proposal' => 'active', 'Sidang TA-I' => 'completed'])
+        ->and(tahapAktif($k))->toBe($k['sempro']);
+});
+
+it('seluruh tahap selesai di database tampil Selesai dan tahap acuan adalah tahap terakhir (DEF-BB-003)', function (): void {
+    $k = kelompokDuaTahap();
+    $k['revision']->forceFill(['status' => RevisionStatus::Completed, 'completed_at' => now()])->save();
+    sidangSatuSelesai($k);
+
+    expect(statusTahap($k))->toBe(['Seminar Proposal' => 'completed', 'Sidang TA-I' => 'completed'])
+        ->and(tahapAktif($k))->toBe($k['sidang1']);
+});
+
+it('tahap yang lulus dan revisinya tuntas tampil Selesai walau status pengajuan masih scheduled (DEF-BB-003)', function (): void {
+    $k = kelompokDuaTahap();
+    $k['revision']->forceFill(['status' => RevisionStatus::Completed, 'completed_at' => now()])->save();
+    sidangSatuSelesai($k);
+    DB::table('assessment_submissions')->where('ta_group_id', $k['groupId'])->where('stage_id', $k['sempro'])
+        ->update(['status' => 'scheduled', 'completed_at' => null]);
+
+    expect(statusTahap($k))->toBe(['Seminar Proposal' => 'completed', 'Sidang TA-I' => 'completed']);
+});

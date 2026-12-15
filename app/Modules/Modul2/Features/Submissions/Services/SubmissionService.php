@@ -38,6 +38,8 @@ use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Contracts\Modul1\Progress\ProgressReader;
 use App\Contracts\Modul1\Timeline\ActivityWindow;
 use App\Contracts\Modul1\Timeline\TimelineWindowService;
+use App\Contracts\Modul2\Assessment\AssessmentPhase;
+use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
@@ -202,6 +204,12 @@ final class SubmissionService
                 }
             }
 
+            $states = $this->stageStates(
+                array_map(static fn (array $s): array => ['id' => $s['id'], 'order' => $s['order'], 'name' => $s['name']], $raw),
+                $activeOrder,
+                $this->completedStageIds($group->id),
+            );
+
             return array_map(
                 fn (array $s): StageViewItem => new StageViewItem(
                     id: $s['id'],
@@ -209,7 +217,7 @@ final class SubmissionService
                     order: $s['order'],
                     phaseCode: $s['phase'],
                     phaseLabel: $this->formatPhaseLabel($s['phase']),
-                    state: $s['order'] < $activeOrder ? 'completed' : ($s['order'] === $activeOrder ? 'active' : 'locked'),
+                    state: $states[$s['id']],
                     isBackedByContract: $s['backed'],
                     approvalChain: $s['chain'],
                 ),
@@ -231,6 +239,12 @@ final class SubmissionService
             }
         }
 
+        $states = $this->stageStates(
+            array_map(static fn (StageConfig $s): array => ['id' => $s->id, 'order' => $s->order, 'name' => $s->name], $stages),
+            $activeOrder,
+            $this->completedStageIds($group->id),
+        );
+
         return array_map(
             fn (StageConfig $s): StageViewItem => new StageViewItem(
                 id: $s->id,
@@ -238,7 +252,7 @@ final class SubmissionService
                 order: $s->order,
                 phaseCode: $s->phase,
                 phaseLabel: $this->formatPhaseLabel($s->phase),
-                state: $s->order < $activeOrder ? 'completed' : ($s->order === $activeOrder ? 'active' : 'locked'),
+                state: $states[$s->id],
                 isBackedByContract: true,
                 approvalChain: $this->mapApprovalChain($s->approvalSteps),
             ),
@@ -249,13 +263,81 @@ final class SubmissionService
     public function activeStageForGroup(GroupSummary $group): StageViewItem
     {
         $stages = $this->stagesForGroup($group);
+        $lastCompleted = null;
         foreach ($stages as $stage) {
             if ($stage->isActive()) {
                 return $stage;
             }
+            if ($stage->isCompleted()) {
+                $lastCompleted = $stage;
+            }
         }
 
-        return $stages[0];
+        // Seluruh tahap asesmen selesai: tahap terakhir yang selesai menjadi acuan, bukan tahap pertama.
+        return $lastCompleted ?? $stages[0];
+    }
+
+    /**
+     * DEF-BB-003: status tiap tahap memperhitungkan pengajuan yang sudah `completed` di database. Tahap selesai
+     * tampil Selesai walau urutan tahap aktif tertinggal, dan tahap aktif maju melewati tahap yang sudah selesai.
+     * Tahap "Artefak Akhir" bukan kegiatan asesmen sehingga tidak pernah menjadi tahap aktif hasil pemajuan ini.
+     *
+     * @param  list<array{id: int, order: int, name: string}>  $stages  urut order
+     * @param  array<int, true>  $completed
+     * @return array<int, string> id tahap → completed|active|locked
+     */
+    private function stageStates(array $stages, int $activeOrder, array $completed): array
+    {
+        $isArtifactStage = static fn (array $s): bool => mb_strtolower(trim($s['name'])) === 'artefak akhir';
+
+        foreach ($stages as $stage) {
+            if ($stage['order'] === $activeOrder && isset($completed[$stage['id']])) {
+                $next = null;
+                foreach ($stages as $candidate) {
+                    if ($candidate['order'] > $activeOrder && ! $isArtifactStage($candidate)) {
+                        $next = $candidate;
+                        break;
+                    }
+                }
+                $activeOrder = $next['order'] ?? PHP_INT_MAX;
+            }
+        }
+
+        $states = [];
+        foreach ($stages as $stage) {
+            $states[$stage['id']] = match (true) {
+                isset($completed[$stage['id']]), $stage['order'] < $activeOrder => 'completed',
+                $stage['order'] === $activeOrder => 'active',
+                default => 'locked',
+            };
+        }
+
+        return $states;
+    }
+
+    /**
+     * Tahap yang sudah tuntas, memakai aturan yang sama dengan status yang dilaporkan ke Modul 1.
+     *
+     * @return array<int, true>
+     */
+    private function completedStageIds(int $groupId): array
+    {
+        if (config('modul1.contracts') === 'fake') {
+            return [];
+        }
+
+        try {
+            $completed = [];
+            foreach (app(AssessmentStatusProvider::class)->forGroup($groupId) as $status) {
+                if ($status->phase === AssessmentPhase::Completed) {
+                    $completed[$status->stageId] = true;
+                }
+            }
+
+            return $completed;
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     public function findSubmission(int $groupId, int $stageId): ?AssessmentSubmissionRecord

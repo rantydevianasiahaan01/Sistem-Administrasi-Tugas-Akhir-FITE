@@ -137,6 +137,7 @@ final class SupervisorArtifactReview
 
         $this->notifyMembers($summary, 'final_artifacts_approved', 'Artefak akhir disetujui pembimbing',
             "Artefak akhir kelompok {$summary->officialCode} disetujui Pembimbing 1 dan menunggu verifikasi BAAF.");
+        $this->notifyBaaf($summary);
 
         return count($artifacts);
     }
@@ -563,6 +564,30 @@ final class SupervisorArtifactReview
         $type = $user->account_type;
 
         return is_string($type) ? AccountType::tryFrom($type) : $type;
+    }
+
+    /** DEF-BB-001: seluruh artefak disetujui Pembimbing 1 → semua akun BAAF aktif diberi tahu untuk memverifikasi. */
+    private function notifyBaaf(GroupSummary $summary): void
+    {
+        try {
+            $ids = DB::table('users')->where('account_type', AccountType::Baaf->value)->where('is_active', true)
+                ->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+
+            if ($ids === []) {
+                return;
+            }
+
+            $this->notifications->notifyMany($ids, new NotificationData(
+                type: 'final_artifacts_awaiting_baaf',
+                title: 'Artefak akhir menunggu verifikasi',
+                body: "Artefak akhir kelompok {$summary->officialCode} telah disetujui Pembimbing 1 dan menunggu verifikasi BAAF.",
+                routeName: 'm2.graduation.index',
+                groupId: $summary->id,
+                dedupeKey: "final_artifacts_awaiting_baaf:{$summary->id}:".now()->format('YmdHi'),
+            ));
+        } catch (Throwable $e) {
+            report($e); // notifikasi tidak boleh menggagalkan keputusan pembimbing
+        }
     }
 
     private function notifyMembers(GroupSummary $summary, string $type, string $title, string $body): void
