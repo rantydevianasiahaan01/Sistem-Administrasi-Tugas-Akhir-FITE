@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Configuration\Http\Requests;
 
 use App\Modules\Modul1\Features\Configuration\Services\ConfigurationScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -16,5 +17,10 @@ abstract class ConfigurationEditRequest extends FormRequest
     public function authorize(ConfigurationScope $scope): bool
     {
         return $scope->canEdit($this->user(), (int) $this->route('studyProgram'));
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException('Anda tidak berhak mengubah konfigurasi program studi lain.');
     }
 }
