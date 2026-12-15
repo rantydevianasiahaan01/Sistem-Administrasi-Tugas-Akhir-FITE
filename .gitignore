@@ -36,3 +36,4 @@ Thumbs.db
 
 # Laporan coverage dan hasil tes (dibuat ulang lewat composer test:report)
 /reports
+/coverage
