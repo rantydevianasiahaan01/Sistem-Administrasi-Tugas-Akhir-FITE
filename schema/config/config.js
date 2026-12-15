@@ -13,7 +13,7 @@ const base = {
 };
 
 module.exports = {
-  development: { ...base, database: process.env.DB_DATABASE || 'ta_paperless' },
-  test: { ...base, database: process.env.DB_DATABASE_TEST || 'ta_paperless_test' },
+  development: { ...base, database: process.env.DB_DATABASE || 'ta_fite' },
+  test: { ...base, database: process.env.DB_DATABASE_TEST || 'ta_fite_test' },
   production: { ...base, database: process.env.DB_DATABASE },
 };

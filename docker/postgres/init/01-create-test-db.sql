@@ -1,2 +1,1 @@
--- Pemilik = POSTGRES_USER dari docker-compose (bawaan: postgres).
-CREATE DATABASE ta_paperless_test;
+CREATE DATABASE ta_fite_test OWNER ta;

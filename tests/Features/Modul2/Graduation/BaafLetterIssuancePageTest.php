@@ -78,7 +78,7 @@ it('menampilkan antrean dan rincian kelompok dengan syarat terpenuhi', function 
         ->assertSee('Syarat penerbitan')
         ->assertSee('Hasil Sidang TA-II minimal Lulus Dengan Perbaikan dan revisi disetujui')
         ->assertSee('Artefak akhir diterima BAAF')
-        ->assertSee('Nilai akhir sudah final dan tiap fase minimal BC')
+        ->assertSee('Nilai akhir sudah dipublikasikan dan tiap fase minimal BC')
         ->assertDontSee('Belum terpenuhi')
         ->assertSee('Surat Tanda Telah Menyelesaikan Sidang (STMS)')
         ->assertSee('Surat Keterangan Lulus TA (SKL)')
@@ -88,6 +88,20 @@ it('menampilkan antrean dan rincian kelompok dengan syarat terpenuhi', function 
 
     $detail = app(LetterIssuance::class)->detail($k['baaf'], $k['groupId']);
     expect($detail->resultOk)->toBeTrue()->and($detail->artifactsOk)->toBeTrue()->and($detail->gradesOk)->toBeTrue();
+});
+
+it('menahan SKL selama nilai akhir baru difinalisasi dan belum dipublikasikan (DEF-BB-007)', function (): void {
+    $k = KelulusanBaaf::siapSurat();
+    expect(app(LetterIssuance::class)->detail($k['baaf'], $k['groupId'])->allows('skl'))->toBeTrue();
+
+    DB::table('final_grades')->where('ta_group_id', $k['groupId'])->update(['status' => 'finalized', 'published_at' => null]);
+    $detail = app(LetterIssuance::class)->detail($k['baaf'], $k['groupId']);
+
+    expect($detail->gradesOk)->toBeFalse()
+        ->and($detail->allows('skl'))->toBeFalse()
+        ->and($detail->allows('stms'))->toBeTrue()
+        ->and(fn () => terbitkan($k, 'skl', $k['student']))->toThrow(RuleViolationException::class);
+    expect(DB::table('graduation_letters')->where('student_id', $k['student']->id)->where('type', 'skl')->exists())->toBeFalse();
 });
 
 it('menjaga syarat penerbitan: STMS butuh revisi disetujui, SKL butuh seluruh syarat', function (): void {

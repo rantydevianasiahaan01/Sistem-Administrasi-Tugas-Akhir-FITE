@@ -78,7 +78,7 @@ describe('simpan skala dan klasifikasi (FR-M01-07 AC1)', function () {
             ->assertJsonCount(7, 'data.bands')
             ->assertJsonPath('data.bands.0', ['letter' => 'A', 'grade_point' => 4, 'min_score' => 79.5, 'max_score' => 100, 'is_min_pass' => false, 'is_max_extra_window' => false])
             ->assertJsonPath('data.bands.6.letter', 'E')
-            ->assertJsonPath('data.min_pass_letter', 'C')
+            ->assertJsonPath('data.min_pass_letter', 'BC')
             ->assertJsonPath('data.extra_window_max_letter', 'C')
             ->assertJsonPath('data.classifications.0.name', 'Lulus Tanpa Perbaikan')
             ->assertJsonPath('data.classifications.3.order', 4)
@@ -239,7 +239,7 @@ describe('akses dan pemakaian (R3, BR-36)', function () {
             ->and($snap->gradeFor(57)?->letter)->toBe('BC')
             ->and($snap->gradeFor(0)?->letter)->toBe('E')
             ->and($snap->gradeFor(100)?->letter)->toBe('A')
-            ->and(collect($snap->gradeScale)->firstWhere('isMinPass', true)->letter)->toBe('C')
+            ->and(collect($snap->gradeScale)->firstWhere('isMinPass', true)->letter)->toBe('BC')
             ->and(array_map(fn ($c) => [$c->name, $c->order], $snap->classifications))->toBe([
                 ['Lulus Tanpa Perbaikan', 1], ['Lulus Dengan Perbaikan', 2],
                 ['Tidak Lulus dengan Seminar/Sidang Ulang', 3], ['Tidak Lulus', 4],
@@ -261,7 +261,7 @@ describe('halaman /konfigurasi/{prodi}/{periode}/skala-nilai', function () {
         $lw = Livewire::actingAs($this->koor)->test(GradeScale::class, ['studyProgram' => $this->if, 'period' => $this->period])
             ->assertSet('bands', [])
             ->call('useTemplate')
-            ->assertCount('bands', 7)->assertSet('minPass', 'C')->assertCount('classifications', 4)
+            ->assertCount('bands', 7)->assertSet('minPass', 'BC')->assertCount('classifications', 4)
             ->set('bands.2.max_score', '71.5')                         // B s.d. 71,5 → celah sampai AB (72)
             ->call('save')
             ->assertHasErrors('bands');
@@ -274,7 +274,7 @@ describe('halaman /konfigurasi/{prodi}/{periode}/skala-nilai', function () {
             ->assertSet('notice', 'Skala nilai dan klasifikasi hasil disimpan. Berlaku untuk kelompok yang dibentuk setelah ini.');
 
         expect(DB::table('grade_scales')->count())->toBe(7)
-            ->and(DB::table('grade_scales')->where('is_min_pass', true)->value('letter'))->toBe('C')
+            ->and(DB::table('grade_scales')->where('is_min_pass', true)->value('letter'))->toBe('BC')
             ->and(DB::table('result_classifications')->orderBy('order')->pluck('name')->all())->toBe([
                 'Lulus Tanpa Perbaikan', 'Lulus Dengan Perbaikan', 'Tidak Lulus', 'Tidak Lulus dengan Seminar/Sidang Ulang',
             ]);

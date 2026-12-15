@@ -1,68 +1,48 @@
 services:
-  app:
-    build:
-      context: .
-      target: app
-    image: ta-paperless-app
-    container_name: ta-paperless-app
-    restart: unless-stopped
-    env_file: .env
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-    volumes:
-      - app_storage:/var/www/html/storage/app
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-  web:
-    build:
-      context: .
-      target: web
-    image: ta-paperless-web
-    container_name: ta-paperless-web
-    restart: unless-stopped
-    ports:
-      - "${APP_PORT:-8080}:80"
-    depends_on:
-      - app
-
   postgres:
     image: postgres:17
-    container_name: ta-paperless-pg
+    container_name: ta-fite-pg
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_DATABASE:-ta_paperless}
+      POSTGRES_USER: ${DB_USERNAME:-ta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ta_secret}
+      POSTGRES_DB: ${DB_DATABASE:-ta_fite}
     ports:
-      - "127.0.0.1:${FORWARD_DB_PORT:-5433}:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-ta} -d ${DB_DATABASE:-ta_fite}"]
       interval: 5s
       timeout: 5s
       retries: 20
 
-  schema:
-    image: node:22-alpine
-    profiles: ["tools"]
-    working_dir: /app/schema
-    env_file: .env
-    environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-    volumes:
-      - ./:/app
-      - /app/schema/node_modules
-    command: sh -c "npm ci && npx sequelize-cli db:migrate"
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ta-fite-app
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      APP_PORT: ${APP_PORT:-8001}
+      # Entrypoint menjalankan migrasi skema + seeder dasar sebelum server siap.
+      DB_MIGRATE: ${DB_MIGRATE:-true}
+      DB_SEED: ${DB_SEED:-true}
+    ports:
+      - "${APP_PORT:-8001}:${APP_PORT:-8001}"
+    volumes:
+      - storage_data:/var/www/html/storage
+    command: sh -c "php artisan serve --host=0.0.0.0 --port=${APP_PORT:-8001}"
 
 volumes:
   pg_data:
-  app_storage:
+  storage_data:

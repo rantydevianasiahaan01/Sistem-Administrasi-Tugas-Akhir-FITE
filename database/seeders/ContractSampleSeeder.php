@@ -197,7 +197,7 @@ class ContractSampleSeeder extends Seeder
 
         $bands = [
             ['A', 4.0, 81, 100, false, false], ['AB', 3.5, 76, 80.99, false, false], ['B', 3.0, 71, 75.99, false, false],
-            ['BC', 2.5, 66, 70.99, false, false], ['C', 2.0, 56, 65.99, true, true], ['D', 1.0, 41, 55.99, false, false],
+            ['BC', 2.5, 66, 70.99, true, false], ['C', 2.0, 56, 65.99, false, true], ['D', 1.0, 41, 55.99, false, false],
             ['E', 0.0, 0, 40.99, false, false],
         ];
         foreach ($bands as $i => [$letter, $gp, $min, $max, $minPass, $maxExtra]) {

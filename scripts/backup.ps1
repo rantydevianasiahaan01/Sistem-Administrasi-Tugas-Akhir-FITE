@@ -3,7 +3,7 @@
     Cadangan harian basis data dan berkas unggahan, simpan 30 hari (NFR-21).
 
 .DESCRIPTION
-    1. pg_dump format custom dari kontainer PostgreSQL (docker compose, kontainer ta-paperless-pg)
+    1. pg_dump format custom dari kontainer PostgreSQL (docker compose, kontainer ta-fite-pg)
        ke backups\db-<tanggal-jam>.dump.
     2. Arsip zip berkas unggahan (storage\app\private) ke backups\berkas-<tanggal-jam>.zip.
     3. Menghapus cadangan yang lebih tua dari -Hari (bawaan 30).
@@ -38,9 +38,9 @@ $cap = Get-Date -Format 'yyyyMMdd-HHmm'
 
 Write-Host "1/3 Mencadangkan basis data $db ..."
 $dump = Join-Path $Tujuan "db-$cap.dump"
-docker exec ta-paperless-pg pg_dump -U $user -d $db -Fc -f /tmp/cadangan.dump
-docker cp ta-paperless-pg:/tmp/cadangan.dump $dump | Out-Null
-docker exec ta-paperless-pg rm -f /tmp/cadangan.dump
+docker exec ta-fite-pg pg_dump -U $user -d $db -Fc -f /tmp/cadangan.dump
+docker cp ta-fite-pg:/tmp/cadangan.dump $dump | Out-Null
+docker exec ta-fite-pg rm -f /tmp/cadangan.dump
 if (-not (Test-Path $dump) -or (Get-Item $dump).Length -eq 0) { throw 'pg_dump gagal: berkas cadangan kosong.' }
 
 Write-Host '2/3 Mengarsipkan berkas unggahan ...'
