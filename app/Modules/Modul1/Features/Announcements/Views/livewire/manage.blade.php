@@ -23,7 +23,7 @@
                         <flux:select.option value="{{ $key }}">{{ $label }}</flux:select.option>
                     @endforeach
                 </flux:select>
-                <flux:input wire:model="expiresAt" type="date" min="{{ $today }}" label="Exp. Date (berlaku sampai)" />
+                <flux:input wire:model="expiresAt" type="date" label="Exp. Date (berlaku sampai)" />
 
                 <div class="sm:col-span-2">
                     <flux:input wire:model="title" label="Judul" maxlength="255" />

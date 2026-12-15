@@ -46,7 +46,7 @@ document.addEventListener('alpine:init', () => {
             } else if (berkas.size === 0) {
                 galat = 'Berkas kosong. Pilih berkas lain.';
             } else if (berkas.size > cfg.maksByte) {
-                galat = `Ukuran berkas ${formatUkuran(berkas.size)} melebihi batas ${formatUkuran(cfg.maksByte)}. Perkecil berkas (mis. kompres PDF) lalu pilih lagi.`;
+                galat = `Ukuran file maksimal ${formatUkuran(cfg.maksByte)}.`;
             }
             this.nama = berkas.name;
             this.ukuran = formatUkuran(berkas.size);

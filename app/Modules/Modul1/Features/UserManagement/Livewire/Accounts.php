@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -90,6 +91,8 @@ final class Accounts extends Component
      * @var list<array{username: string, name: string, password: string, role: string, program: string, class: string}>|null
      */
     public ?array $importCredentials = null;
+
+    public bool $importCredentialsDownloaded = false;
 
     public ?string $notice = null;
 
@@ -275,6 +278,11 @@ final class Accounts extends Component
     public function startImport(UserImportService $imports): void
     {
         Gate::authorize('import', User::class);
+        $rateKey = 'modul1:web-imports:'.$this->actor()->id;
+        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+            abort(429, 'Terlalu banyak percobaan impor. Maksimal 3 kali per menit.');
+        }
+        RateLimiter::hit($rateKey, 60);
         $this->notice = $this->problem = null;
         $this->validate([
             'importFile' => ['required', 'file', 'max:5120', 'extensions:xlsx,csv'],
@@ -316,6 +324,7 @@ final class Accounts extends Component
         }
         $this->historyOpen = $import->id;
         $this->importCredentials = null;
+        $this->importCredentialsDownloaded = false;
         if ($import->success_count > 0) {
             try {
                 // Lengkapi tiap kata sandi dengan peran, prodi, dan kelas dari baris draf agar hasil siap dibagikan.
@@ -340,8 +349,8 @@ final class Accounts extends Component
     public function downloadImportResult(SpreadsheetWriter $writer): ?StreamedResponse
     {
         Gate::authorize('import', User::class);
-        if (! $this->importCredentials) {
-            $this->problem = 'Hasil impor sudah ditutup; kata sandi awal tidak dapat diunduh lagi. Gunakan Reset kata sandi bila perlu.';
+        if (! $this->importCredentials || $this->importCredentialsDownloaded) {
+            $this->problem = 'Daftar kata sandi awal sudah diunduh dan tidak dapat ditampilkan ulang.';
 
             return null;
         }
@@ -353,6 +362,7 @@ final class Accounts extends Component
         );
         $content = (string) file_get_contents($path);
         @unlink($path);
+        $this->importCredentialsDownloaded = true;
 
         return response()->streamDownload(fn () => print ($content), 'hasil-impor-akun-'.now()->format('Ymd-His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -364,6 +374,7 @@ final class Accounts extends Component
     public function dismissImportCredentials(): void
     {
         $this->importCredentials = null;
+        $this->importCredentialsDownloaded = false;
     }
 
     public function cancelImport(UserImportService $imports): void
