@@ -47,6 +47,7 @@
                 {{-- Sebelum pembimbing dipublikasikan: Tahap A → B → C (huruf besar, 12 Des 2026). --}}
                 <section class="rounded-xl border border-fite-border bg-white p-5 shadow-fite-card sm:p-6">
                     <h2 class="text-[17px] font-semibold leading-[21px] text-fite-heading">Tahap ruang kelompok</h2>
+                    <p class="mt-1 text-sm text-fite-text-secondary">{{ $ws['room_stage']['description'] }}</p>
                     <ol class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Tahap ruang kelompok">
                         @foreach ($ws['room_stage']['steps'] as $step)
                             @php

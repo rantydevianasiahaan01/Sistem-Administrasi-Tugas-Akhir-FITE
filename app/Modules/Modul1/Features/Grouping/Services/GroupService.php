@@ -288,7 +288,7 @@ final class GroupService
             ->orderBy('users.username')
             ->get(['group_members.student_id', 'users.username', 'ta_groups.name']);
         if ($grouped->isNotEmpty()) {
-            throw new RuleViolationException('Sebagian mahasiswa sudah punya kelompok.', $grouped->map(
+            throw new RuleViolationException('Mahasiswa sudah tergabung di kelompok lain.', $grouped->map(
                 fn ($r) => new Reason('student_already_grouped', "{$r->username} sudah menjadi anggota {$r->name}.", (int) $r->student_id),
             )->all());
         }

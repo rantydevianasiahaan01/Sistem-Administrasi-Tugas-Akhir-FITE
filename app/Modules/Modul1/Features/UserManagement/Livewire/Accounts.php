@@ -265,7 +265,7 @@ final class Accounts extends Component
         ], [
             'identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
             'identityType.required' => 'Jenis identitas wajib dipilih.',
-            'identityType.in' => 'Jenis identitas yang dipilih tidak valid.',
+            'identityType.in' => 'Jenis identitas yang dipilih tidak valid. Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
         ], ['identityType' => 'jenis identitas']);
 
         $plain = $accounts->resetPassword($user, $this->actor(), $this->identityType);

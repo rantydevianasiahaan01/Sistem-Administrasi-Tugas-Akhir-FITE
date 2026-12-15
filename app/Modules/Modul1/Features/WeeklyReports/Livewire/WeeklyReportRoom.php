@@ -64,7 +64,7 @@ final class WeeklyReportRoom extends Component
         $this->run(function () use ($svc) {
             $la = $svc->submit($this->actor(), $this->laWeek, $this->berkas);
             $this->reset('berkas');
-            $this->tutup('unggah-la', $svc->label($this->actor()->group, $la->week_number).' terkirim'.($la->is_late ? ' dengan label Terlambat.' : '.'));
+            $this->tutup('unggah-la', 'LA minggu ke-'.$la->week_number.' terkirim'.($la->is_late ? ' dengan label Terlambat.' : '.'));
         }, ['file' => 'berkas', 'week' => 'berkas']);
     }
 
