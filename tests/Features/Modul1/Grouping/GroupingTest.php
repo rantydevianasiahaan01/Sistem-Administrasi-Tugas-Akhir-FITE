@@ -153,7 +153,7 @@ describe('pembentukan kelompok (M03-02)', function () {
 
         $this->postJson('/api/v1/groups', groupBody([$this->mhs[0]->id, $this->pending->id]))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.member_ids.0', "Mahasiswa belum berstatus Layak di periode ini: {$this->pending->username}.");
+            ->assertJsonPath('errors.member_ids.0', 'Mahasiswa belum dinyatakan layak pada periode ini.');
 
         $this->postJson('/api/v1/groups', groupBody([]))->assertUnprocessable()->assertJsonValidationErrors('member_ids');
 
