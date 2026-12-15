@@ -1,0 +1,20 @@
+# Berkas yang tidak perlu masuk konteks build (mempercepat build dan tidak membocorkan rahasia).
+.git
+.github
+.env
+.env.*
+!.env.example
+!.env.production.example
+node_modules
+schema/node_modules
+vendor
+public/build
+public/hot
+coverage
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*
+*.log
+.DS_Store

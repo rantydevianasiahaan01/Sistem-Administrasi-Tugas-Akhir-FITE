@@ -23,10 +23,29 @@ Modul 2 memakai Modul 1 **hanya** lewat kontrak publik di `app/Contracts/Modul1/
 
 ## Menjalankan pertama kali
 
+Cara tercepat, cukup Docker (tanpa memasang PHP/Composer/Node di mesin):
+
+```powershell
+Copy-Item .env.example .env                # APP_ENV=local, akun demo aktif
+docker compose up -d --build               # PostgreSQL 17 + aplikasi di http://localhost:8001
+```
+
+Kontainer aplikasi menjalankan migrasi skema Sequelize dan seeder dasar secara otomatis
+sebelum server siap (`docker/app-entrypoint.sh`), sehingga database baru tidak lagi
+mengembalikan HTTP 500 `relation "sessions" does not exist`. Ubah `DB_MIGRATE=false` atau
+`DB_SEED=false` pada `docker-compose.yml` bila tidak ingin keduanya berjalan setiap kontainer mulai.
+Untuk mengulang dari database kosong: `docker compose down -v && docker compose up -d --build`.
+
+Buka `http://localhost:8001`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_ENV=local`
+(lihat `config/modul1.php`, kunci `demo_accounts`); kata sandinya `password`. Di luar
+`local/testing`, isi `SEED_BAAF_PASSWORD` agar akun BAAF awal tetap dibuat.
+
+### Menjalankan di mesin tanpa Docker untuk aplikasi
+
 Jalankan dari akar repo (PowerShell):
 
 ```powershell
-docker compose up -d                       # PostgreSQL 17: ta_paperless + ta_paperless_test
+docker compose up -d postgres              # PostgreSQL 17: ta_fite + ta_fite_test
 composer install
 npm install
 Copy-Item .env.example .env
@@ -36,8 +55,6 @@ cd schema; npm install; npm run db:migrate; npm run db:migrate:test; cd ..
 php artisan db:seed                        # prodi, peran, akun demo, data contoh kontrak
 .\scripts\dev.ps1                          # Docker + PostgreSQL + server cepat (OPcache)
 ```
-
-Buka `http://localhost:8000`. Akun demo dibuat `DemoUserSeeder` hanya bila `APP_ENV=local` (lihat `config/modul1.php`, kunci `demo_accounts`).
 
 `scripts\dev.ps1` memakai PostgreSQL yang sudah berjalan (termasuk yang dipasang langsung di Windows tanpa Docker); bila belum berjalan, skrip menyalakan Docker Desktop dan kontainer PostgreSQL, lalu menjalankan server lokal cepat (`composer run serve` → `scripts/serve.php`: OPcache aktif tanpa mengubah `php.ini`, aset hasil build yang otomatis dibangun ulang bila berubah). Sedang mengubah CSS/JS dan butuh muat ulang otomatis? Pakai `.\scripts\dev.ps1 -Vite` (mode lama, lebih lambat). Pakai `.\scripts\dev.ps1 -Test` untuk menjalankan tes (Pint + Pest) setelah database siap. Tips kecepatan di laptop: `docs/PERFORMA-LOKAL.md`.
 

@@ -39,6 +39,10 @@ RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 COPY package.json package-lock.json ./
 RUN npm ci
 
+# Dependensi migrasi skema (Sequelize) dipakai entrypoint saat kontainer mulai
+COPY schema/package.json schema/package-lock.json ./schema/
+RUN npm --prefix schema ci
+
 # Copy application source
 COPY . .
 
@@ -46,7 +50,12 @@ COPY . .
 RUN composer dump-autoload --optimize --no-scripts \
     && npm run build
 
+# Entrypoint: siapkan folder storage, migrasi skema, lalu jalankan perintah
+COPY docker/app-entrypoint.sh /usr/local/bin/app-entrypoint.sh
+RUN chmod +x /usr/local/bin/app-entrypoint.sh
+
 ENV APP_PORT=8001
 EXPOSE 8001
 
+ENTRYPOINT ["/usr/local/bin/app-entrypoint.sh"]
 CMD ["sh", "-c", "php artisan serve --host=0.0.0.0 --port=${APP_PORT:-8001}"]
