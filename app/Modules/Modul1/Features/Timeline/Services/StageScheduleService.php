@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 /**
  * Jadwal tahap dari kartu Tahapan TA (12 Des 2026). Kegiatan utama tahap = kegiatan `ta_activity`
  * pertama pada tahap itu (sama dengan WindowService::windowForStage), jadi Timeline Kegiatan,
- * Timeline Beranda, dan buka-tutup unggahan ikut berubah.
+ * Timeline Beranda, dan buka-tutup unggahan ikut berubah. Sejak halaman Timeline dilepas (15 Des 2026),
+ * jendela Tambahan juga diatur dari sini.
  */
 final class StageScheduleService implements StageSchedule
 {
@@ -33,18 +34,25 @@ final class StageScheduleService implements StageSchedule
             $out[(int) $a->stage_id] ??= [
                 'open' => $a->normal_open_at?->setTimezone($tz)->format('Y-m-d'),
                 'close' => $a->normal_close_at?->setTimezone($tz)->format('Y-m-d'),
+                'extra_open' => $a->extra_open_at?->setTimezone($tz)->format('Y-m-d'),
+                'extra_close' => $a->extra_close_at?->setTimezone($tz)->format('Y-m-d'),
             ];
         }
 
         return $out;
     }
 
-    public function schedule(int $periodId, int $stageId, string $name, ?string $open, ?string $close): void
+    public function schedule(int $periodId, int $stageId, string $name, ?string $open, ?string $close, ?string $extraOpen, ?string $extraClose): void
     {
         $open = $open ?: null;
         $close = $close ?: null;
+        $extraOpen = $extraOpen ?: null;
+        $extraClose = $extraClose ?: null;
         $activity = $this->utama($periodId)->where('stage_id', $stageId)->first();
         if ($open === null && $close === null) {
+            if ($extraOpen !== null || $extraClose !== null) {
+                throw ValidationException::withMessages(['extra_open' => 'Isi tanggal buka jadwal utama sebelum jendela Tambahan.']);
+            }
             $activity?->delete();
 
             return;
@@ -77,6 +85,8 @@ final class StageScheduleService implements StageSchedule
             'normal_open_at' => $waktu($open, $lama($activity?->normal_open_at), false),
             'normal_close_at' => $waktu($close, $lama($activity?->normal_close_at), true)
                 ?? $this->calendar->weekEnd($period->startDate, max(1, $minggu))->format('Y-m-d H:i:s'),
+            'extra_open_at' => $waktu($extraOpen, $lama($activity?->extra_open_at), false),
+            'extra_close_at' => $waktu($extraClose, $lama($activity?->extra_close_at), true),
         ];
         try {
             if ($activity === null) {
@@ -85,8 +95,12 @@ final class StageScheduleService implements StageSchedule
                 $this->timeline->update($period, $activity, $data);
             }
         } catch (ValidationException $e) {
-            $pesan = (string) collect($e->errors())->flatten()->first();
-            throw ValidationException::withMessages([str_contains($pesan, 'tutup') ? 'close' : 'open' => $pesan]);
+            $kunci = ['normal_open_at' => 'open', 'normal_close_at' => 'close', 'extra_open_at' => 'extra_open', 'extra_close_at' => 'extra_close'];
+            $pesan = [];
+            foreach ($e->errors() as $k => $m) {
+                $pesan[$kunci[$k] ?? 'open'] = (string) ($m[0] ?? '');
+            }
+            throw ValidationException::withMessages($pesan);
         }
     }
 
