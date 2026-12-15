@@ -38,6 +38,8 @@ use App\Contracts\Modul1\Notifications\NotificationService;
 use App\Contracts\Modul1\Progress\ProgressReader;
 use App\Contracts\Modul1\Timeline\ActivityWindow;
 use App\Contracts\Modul1\Timeline\TimelineWindowService;
+use App\Contracts\Modul2\Assessment\AssessmentPhase;
+use App\Contracts\Modul2\Assessment\AssessmentStatusProvider;
 use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul2\Features\Submissions\Data\ApprovalStep;
@@ -314,9 +316,7 @@ final class SubmissionService
     }
 
     /**
-     * Tahap yang sudah tuntas menurut pengajuan terakhirnya: hasil Lulus Tanpa Perbaikan, atau Lulus Dengan
-     * Perbaikan yang revisinya sudah disetujui seluruh dosen (status pengajuan boleh masih `scheduled`); atau
-     * pengajuan `completed` tanpa hasil tercatat. Revisi yang masih berjalan atau Tidak Lulus tetap menahan tahap.
+     * Tahap yang sudah tuntas, memakai aturan yang sama dengan status yang dilaporkan ke Modul 1.
      *
      * @return array<int, true>
      */
@@ -327,28 +327,10 @@ final class SubmissionService
         }
 
         try {
-            $latest = DB::table('assessment_submissions')->where('ta_group_id', $groupId)->orderBy('id')
-                ->get(['id', 'stage_id', 'status'])->keyBy('stage_id');
             $completed = [];
-
-            foreach ($latest as $row) {
-                $result = DB::table('assessment_results as ar')
-                    ->join('assessment_schedules as sc', 'sc.id', '=', 'ar.assessment_schedule_id')
-                    ->where('sc.assessment_submission_id', $row->id)
-                    ->orderByDesc('ar.id')
-                    ->first(['ar.id', 'ar.outcome']);
-
-                $cleared = $result === null
-                    ? (string) $row->status === 'completed'
-                    : match ((string) $result->outcome) {
-                        'passed_without_revision' => true,
-                        'passed_with_revision' => DB::table('revisions')
-                            ->where('assessment_result_id', $result->id)->where('status', 'completed')->exists(),
-                        default => false,
-                    };
-
-                if ($cleared) {
-                    $completed[(int) $row->stage_id] = true;
+            foreach (app(AssessmentStatusProvider::class)->forGroup($groupId) as $status) {
+                if ($status->phase === AssessmentPhase::Completed) {
+                    $completed[$status->stageId] = true;
                 }
             }
 
