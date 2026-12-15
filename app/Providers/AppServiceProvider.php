@@ -9,6 +9,7 @@ use App\Shared\Support\ServerLokal;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +27,23 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // TLS diakhiri reverse proxy (lihat TRUSTED_PROXIES di .env). Bila header X-Forwarded-Proto
+        // tidak sampai ke aplikasi atau proxynya belum dipercaya, Laravel menganggap permintaan HTTP
+        // sehingga @vite, @fluxScripts, Livewire, asset(), dan action form menghasilkan URL http.
+        // Browser lalu memblokirnya sebagai mixed content saat halaman dibuka lewat https.
+        // Paksa skema URL ke https; host tetap diambil dari header Host. Petunjuk X-Forwarded-Proto
+        // hanya dipakai untuk memilih skema URL (tidak memberi akses), jadi aman walau proxy belum
+        // terdaftar di TRUSTED_PROXIES.
+        $request = $this->app->bound('request') ? $this->app->make('request') : null;
+        $viaHttps = $request?->isSecure()
+            || str_contains(strtolower((string) $request?->header('X-Forwarded-Proto')), 'https');
+
+        if ($viaHttps
+            || $this->app->environment('production')
+            || str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         // Aturan kata sandi baru (FR-M00-01 AC4, FR-M00-10): minimal 8 karakter, huruf dan angka.
         // Sama dengan halaman ganti kata sandi dan PasswordGenerator (UserManagement).
         Password::defaults(fn () => Password::min(8)->letters()->numbers());

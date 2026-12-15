@@ -28,6 +28,35 @@ cd ..
 
 `.\scripts\dev.ps1 -Migrate` menyalakan Docker + PostgreSQL lalu menjalankan kedua migrasi.
 
+### Produksi (server)
+
+Sebelum migrasi: **buat cadangan** (`scripts/backup.sh`, lihat [BACKUP.md](BACKUP.md)) dan pastikan `.env`
+server berisi `DB_*` yang benar. Migrasi hanya menambah/mengubah objek dan aman dijalankan berulang;
+riwayatnya dicatat di `sequelize_meta`, jadi migrasi yang sudah jalan tidak diulang.
+
+Dengan Docker Compose (kontainer `app` sudah memuat Node + dependensi `schema/`):
+
+```bash
+# cek status tanpa mengubah apa pun
+docker compose exec app npm --prefix schema run db:migrate:status
+# jalankan migrasi yang belum jalan + seeder dasar (idempoten)
+docker compose exec app npm --prefix schema run db:migrate
+docker compose exec app php artisan db:seed --force
+```
+
+Tanpa Docker (Node.js dan dependensi `schema/` tersedia di server):
+
+```bash
+php artisan config:clear
+npm --prefix schema run db:migrate
+php artisan db:seed --force          # hanya bila akun/prodi dasar belum ada
+php artisan optimize
+```
+
+`schema/config/config.js` membaca `schema/.env` bila ada; bila tidak, ia memakai `.env` Laravel di akar
+repo. Alternatif lain: `set -a; . ./.env; set +a` sebelum perintah npm. Setelah migrasi, muat ulang
+konfigurasi: `php artisan config:clear` (atau `php artisan optimize:clear`).
+
 Uji constraint manual: `schema/tests/constraints.sql` (jalankan dengan `psql` ke `ta_paperless_test`).
 
 ## Konvensi

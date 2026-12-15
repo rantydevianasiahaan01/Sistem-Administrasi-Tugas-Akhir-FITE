@@ -193,6 +193,41 @@ Di server, jalankan `php artisan schedule:run` setiap menit lewat cron.
 
 Produksi: `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=database` + `php artisan queue:work`.
 
+### HTTPS di belakang reverse proxy (mixed content)
+
+TLS diakhiri reverse proxy, sedangkan aplikasi menerima HTTP dari proxy. Bila header
+`X-Forwarded-Proto` tidak sampai atau proxynya belum dipercaya (`TRUSTED_PROXIES` kosong), Laravel
+menganggap permintaan berjalan di HTTP. Akibatnya `@vite`, `@fluxScripts`, Livewire, `asset()`, dan
+`action` form menghasilkan URL `http://…`; browser memblokirnya sebagai **mixed content** saat halaman
+dibuka lewat `https://…`.
+
+`AppServiceProvider::boot()` memaksa skema URL menjadi `https` saat `APP_ENV=production` atau
+`APP_URL` diawali `https://`, sehingga URL aset dan form tetap https meskipun proxy tidak meneruskan
+skema. Checklist server:
+
+| Pengaturan | Nilai | Catatan |
+|---|---|---|
+| `APP_URL` | `https://fite-ta.del.ac.id` | Tanpa garis miring di akhir |
+| `TRUSTED_PROXIES` | IP/CIDR proxy, mis. `10.11.0.1` | Pakai `*` hanya bila port aplikasi tidak dapat dijangkau langsung |
+| `SESSION_SECURE_COOKIE` | `true` | Cookie sesi hanya dikirim lewat HTTPS |
+| `MODUL1_FORCE_HTTPS` | `true` hanya bila proxy mengirim `X-Forwarded-Proto` | Tanpa header itu redirect HTTP→HTTPS berputar terus meski `TRUSTED_PROXIES` sudah diisi |
+| `CORS_ALLOWED_ORIGINS`, `SANCTUM_STATEFUL_DOMAINS` | domain https | Harus sama dengan `APP_URL` |
+
+Idealnya reverse proxy juga meneruskan skema asli:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Setelah mengubah `.env`: `php artisan optimize:clear` lalu mulai ulang kontainer/aplikasi
+(`docker compose restart app`). Bila kode berubah, bangun ulang image (`docker compose up -d --build`).
+Periksa dengan membuka **View Source** halaman login: tidak boleh ada
+`http://fite-ta.del.ac.id/...`, dan `curl -sI https://fite-ta.del.ac.id/login` mengembalikan
+`200`/`302` tanpa redirect berulang.
+
 ## Pengujian
 
 | Folder | Isi |
