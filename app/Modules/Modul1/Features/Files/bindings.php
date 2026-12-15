@@ -8,6 +8,7 @@ declare(strict_types=1);
 use App\Contracts\Modul1\Files\FileAccessService;
 use App\Contracts\Modul1\Files\FileStorageService;
 use App\Modules\Modul1\Features\Files\Console\PruneOrphanFiles;
+use App\Modules\Modul1\Features\Files\Console\SignFileChecksums;
 use App\Modules\Modul1\Features\Files\Services\DatabaseFileAccessService;
 use App\Modules\Modul1\Features\Files\Services\DatabaseFileStorageService;
 
@@ -18,6 +19,7 @@ return [
     ],
     'commands' => [
         PruneOrphanFiles::class,
+        SignFileChecksums::class, // K-02
     ],
     'file_access' => [],
 ];

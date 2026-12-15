@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // K-01: token API kedaluwarsa (menit). Bawaan 7 hari; sesi web (SPA) tidak terpengaruh.
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 60 * 24 * 7),
 
     /*
     |--------------------------------------------------------------------------
@@ -65,7 +66,8 @@ return [
     |
     */
 
-    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+    // K-01: prefiks agar token yang bocor ke repo terdeteksi secret scanning.
+    'token_prefix' => env('SANCTUM_TOKEN_PREFIX', 'sita_'),
 
     /*
     |--------------------------------------------------------------------------

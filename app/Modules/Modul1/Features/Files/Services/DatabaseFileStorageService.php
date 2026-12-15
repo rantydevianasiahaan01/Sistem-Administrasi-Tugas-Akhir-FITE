@@ -92,10 +92,11 @@ final class DatabaseFileStorageService implements FileStorageService
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $checksum = (string) hash_file('sha256', (string) $file->getRealPath());
+        $hmac = $this->disk->hmacOfPath((string) $file->getRealPath()); // K-02
         $path = $this->disk->put($file, Str::uuid()->toString().'.'.$extension);
 
         try {
-            return DB::transaction(function () use ($file, $series, $uploadedBy, $groupId, $stageId, $extension, $checksum, $path) {
+            return DB::transaction(function () use ($file, $series, $uploadedBy, $groupId, $stageId, $extension, $checksum, $hmac, $path) {
                 $version = $this->naming->nextVersion($series, $groupId, $stageId);
 
                 return StoredFile::query()->create([
@@ -105,6 +106,7 @@ final class DatabaseFileStorageService implements FileStorageService
                     'mime_type' => (string) ($file->getMimeType() ?? 'application/octet-stream'),
                     'size' => (int) $file->getSize(),
                     'checksum_sha256' => $checksum,
+                    'checksum_hmac' => $hmac,
                     'version' => $version,
                     'is_active' => true,
                     'uploaded_by' => $uploadedBy,

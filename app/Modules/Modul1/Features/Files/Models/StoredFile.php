@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $mime_type
  * @property int $size
  * @property string $checksum_sha256
+ * @property string|null $checksum_hmac HMAC-SHA256 berkunci MODUL1_FILE_HMAC_KEY (K-02)
  * @property int $version
  * @property bool $is_active
  * @property int $uploaded_by
@@ -34,7 +35,7 @@ final class StoredFile extends Model
     protected $table = 'files';
 
     protected $fillable = [
-        'original_name', 'stored_name', 'path', 'mime_type', 'size', 'checksum_sha256',
+        'original_name', 'stored_name', 'path', 'mime_type', 'size', 'checksum_sha256', 'checksum_hmac',
         'version', 'is_active', 'uploaded_by', 'ta_group_id', 'stage_id', 'uploaded_at',
     ];
 

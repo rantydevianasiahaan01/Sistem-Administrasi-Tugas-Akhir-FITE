@@ -8,6 +8,7 @@ use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Enkripsi AES-256 (APP_KEY, cipher aes-256-cbc) untuk kolom catatan bebas (FR-M00-11 AC1).
@@ -45,8 +46,30 @@ final class EncryptedText implements CastsAttributes
         }
         try {
             return Crypt::decryptString($value);
-        } catch (DecryptException) {
+        } catch (DecryptException $e) {
+            // K-03: kunci salah (rotasi keliru) atau MAC rusak (data diubah) harus terlihat di log, bukan diam-diam.
+            // Isi nilai tidak dicatat; ciphertext tetap dikembalikan agar halaman tidak gagal.
+            Log::warning('Dekripsi kolom terenkripsi gagal: kunci tidak cocok atau data diubah.', [
+                'error' => $e->getMessage(), 'length' => strlen($value),
+            ]);
+
             return $value;
+        }
+    }
+
+    /**
+     * Enkripsi ulang nilai dengan APP_KEY saat ini (K-03, rotasi kunci). Nilai yang terbaca oleh kunci
+     * lama (APP_PREVIOUS_KEYS) didekripsi lalu dienkripsi lagi. Null bila nilai tidak dapat didekripsi.
+     */
+    public static function reencrypt(string $value): ?string
+    {
+        if (! self::looksEncrypted($value)) {
+            return Crypt::encryptString($value);
+        }
+        try {
+            return Crypt::encryptString(Crypt::decryptString($value));
+        } catch (DecryptException) {
+            return null;
         }
     }
 

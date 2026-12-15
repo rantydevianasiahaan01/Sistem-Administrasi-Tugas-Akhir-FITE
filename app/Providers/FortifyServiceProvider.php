@@ -38,10 +38,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Route API §18.2: 5 percobaan/menit per username + IP; dipakai /login, /auth/login,
         // /auth/tokens, /me/password, /profil/kata-sandi. Web mendapat pesan di form, API 429.
+        // K-06 (ANALISIS-KRIPTOGRAFI): ditambah batas per akun (20/jam) tanpa memandang IP, agar tebakan kata sandi
+        // dari banyak IP ke satu akun juga terbatasi. Tanpa username (ganti kata sandi) kuncinya id pengguna.
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
-
-            return Limit::perMinute(5)->by($throttleKey)->response(function (Request $request, array $headers) {
+            $username = Str::transliterate(Str::lower((string) $request->input(Fortify::username())));
+            $account = $username !== '' ? 'u:'.$username : 'id:'.($request->user()?->getAuthIdentifier() ?? $request->ip());
+            $response = function (Request $request, array $headers) {
                 $message = 'Terlalu banyak percobaan. Coba lagi dalam '.($headers['Retry-After'] ?? 60).' detik.';
 
                 if ($request->expectsJson()) {
@@ -54,7 +56,12 @@ class FortifyServiceProvider extends ServiceProvider
                     ->withInput($request->only(Fortify::username()))
                     ->withErrors([$field => $message], $field === 'current_password' ? 'password' : 'default')
                     ->withHeaders($headers);
-            });
+            };
+
+            return [
+                Limit::perMinute(5)->by($username.'|'.$request->ip())->response($response),
+                Limit::perHour((int) config('modul1.login_attempts_per_account_hour', 20))->by('akun|'.$account)->response($response),
+            ];
         });
     }
 }

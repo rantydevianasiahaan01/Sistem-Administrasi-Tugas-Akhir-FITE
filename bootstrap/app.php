@@ -27,6 +27,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // K-04 (ANALISIS-KRIPTOGRAFI): di belakang reverse proxy yang mengakhiri TLS, header X-Forwarded-* dari
+        // proxy tepercaya dipakai agar $request->secure() benar (ForceHttps tidak berputar, signed URL ber-skema https).
+        // TRUSTED_PROXIES: kosong = tidak ada; "*" = semua (hanya bila app tidak terjangkau langsung); atau daftar IP/CIDR.
+        $proxies = trim((string) env('TRUSTED_PROXIES', ''));
+        if ($proxies !== '') {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // Global, paling awal (Route API §18.1 langkah 1). Nonaktif sampai S6.
         $middleware->prepend(ForceHttps::class);
         // Header keamanan dasar untuk semua respons (NFR-06).

@@ -27,13 +27,17 @@ final class TokenController
 
         /** @var list<string> $abilities */
         $abilities = array_values(array_unique($request->input('abilities')));
-        $token = $user->createToken($request->string('device_name')->value(), $abilities);
+        // K-01: token berumur terbatas (config sanctum.expiration, menit); dibersihkan harian oleh sanctum:prune-expired.
+        $minutes = (int) config('sanctum.expiration');
+        $expiresAt = $minutes > 0 ? now()->addMinutes($minutes) : null;
+        $token = $user->createToken($request->string('device_name')->value(), $abilities, $expiresAt);
 
         return response()->json(['data' => [
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'name' => $token->accessToken->name,
             'abilities' => $abilities,
+            'expires_at' => $expiresAt?->toIso8601String(),
         ]], Response::HTTP_CREATED);
     }
 

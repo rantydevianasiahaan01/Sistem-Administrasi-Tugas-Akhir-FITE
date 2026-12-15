@@ -97,6 +97,7 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslrootcert' => env('DB_SSLROOTCERT'), // K-08: wajib untuk sslmode=verify-full
             // Sesi basis data selalu UTC, sama dengan config('app.timezone'). Tanpa ini, PostgreSQL yang dipasang di
             // Windows (zona waktu mengikuti OS, mis. Asia/Bangkok) membaca jam UTC dari aplikasi sebagai jam lokal
             // sehingga semua waktu bergeser 7 jam. Tampilan WIB diatur di aplikasi (TanggalWib).

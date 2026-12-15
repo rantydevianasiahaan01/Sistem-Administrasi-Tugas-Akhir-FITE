@@ -8,6 +8,10 @@ return [
     // Impor pengguna massal (T4-32): cost bcrypt khusus impor agar 500 baris < 60 detik (AC1).
     // NFR-25 membolehkan >= 10; akun yang dibuat manual tetap memakai config hashing.
     'import_bcrypt_rounds' => (int) env('MODUL1_IMPORT_BCRYPT_ROUNDS', 10),
+    // K-05: umur maksimum daftar kata sandi awal impor (credentials.enc) yang belum diunduh.
+    'import_credentials_ttl_hours' => (int) env('MODUL1_IMPORT_CREDENTIALS_TTL_HOURS', 72),
+    // K-06: batas percobaan login per akun per jam (di samping 5/menit per username + IP).
+    'login_attempts_per_account_hour' => (int) env('MODUL1_LOGIN_ATTEMPTS_PER_ACCOUNT_HOUR', 20),
 
     // ForceHttps + HSTS (FR-M00-11 AC2, FR-M00-12). Disiapkan S4, aktif S6.
     'https' => [
@@ -24,6 +28,10 @@ return [
         'default_max_mb' => (int) env('MODUL1_FILES_MAX_MB', 10),
         'signed_url_minutes' => 5,                          // BR-42
         'orphan_grace_hours' => 24,                         // berkas tanpa baris `files` dihapus setelah ini
+        // K-02: kunci HMAC-SHA256 isi berkas, TERPISAH dari APP_KEY (buat: php -r "echo bin2hex(random_bytes(32));").
+        // Kosong = HMAC tidak dihitung. require_hmac=true: berkas tanpa HMAC ditolak saat unduh (setelah files:sign-checksums).
+        'hmac_key' => env('MODUL1_FILE_HMAC_KEY'),
+        'require_hmac' => (bool) env('MODUL1_FILE_REQUIRE_HMAC', false),
     ],
 
     // Pendaftaran TA (FR-M02-01…04). Jendela = kegiatan timeline periode yang namanya diawali kata ini (R7);

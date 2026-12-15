@@ -217,6 +217,32 @@ final class UserImportService
     }
 
     /**
+     * K-05 (ANALISIS-KRIPTOGRAFI): daftar kata sandi awal yang tidak diunduh/ditampilkan dalam $hours jam dihapus.
+     * Akun tetap ada; BAAF memakai Reset kata sandi untuk akun yang belum menerima kata sandi awalnya.
+     * Unduhan sesudahnya mendapat 410 (berkas tidak ada). Mengembalikan jumlah impor yang dibersihkan.
+     */
+    public function purgeExpiredCredentials(int $hours): int
+    {
+        $disk = Storage::disk('local');
+        $n = 0;
+        UserImport::query()->whereNull('credentials_purged_at')->where('created_at', '<', CarbonImmutable::now()->subHours($hours))
+            ->orderBy('id')->each(function (UserImport $import) use ($disk, &$n): void {
+                DB::transaction(function () use ($import, $disk, &$n): void {
+                    /** @var UserImport $locked */
+                    $locked = UserImport::query()->lockForUpdate()->findOrFail($import->id);
+                    if ($locked->credentials_purged_at !== null) {
+                        return; // sudah diunduh bersamaan
+                    }
+                    $disk->delete($this->credentialsPath($locked));
+                    $locked->forceFill(['credentials_purged_at' => CarbonImmutable::now()])->save();
+                    $n++;
+                });
+            });
+
+        return $n;
+    }
+
+    /**
      * Daftar kata sandi awal, satu kali saja (AC5). Mengembalikan path .xlsx sementara.
      *
      * @throws GoneHttpException sudah pernah diunduh (410)

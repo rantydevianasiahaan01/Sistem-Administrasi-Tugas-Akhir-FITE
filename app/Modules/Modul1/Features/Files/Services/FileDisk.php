@@ -43,17 +43,68 @@ final class FileDisk
         return $this->filesystem()->exists($file->path);
     }
 
-    /** Checksum ulang isi berkas di disk (AS-05: checksum diverifikasi saat unduh). */
+    /**
+     * Checksum ulang isi berkas di disk (AS-05: checksum diverifikasi saat unduh). SHA-256 mendeteksi kerusakan;
+     * bila kunci HMAC diatur, HMAC-SHA256 (K-02) mendeteksi pemalsuan berkas + checksum oleh pihak tanpa kunci.
+     */
     public function intact(StoredFile $file): bool
     {
         $stream = $this->filesystem()->readStream($file->path);
         if (! is_resource($stream)) {
             return false;
         }
-        $ctx = hash_init('sha256');
+        $key = $this->hmacKey();
+        $sha = hash_init('sha256');
+        $mac = $key !== null ? hash_init('sha256', HASH_HMAC, $key) : null;
+        while (! feof($stream)) {
+            $chunk = (string) fread($stream, 1 << 20);
+            hash_update($sha, $chunk);
+            if ($mac !== null) {
+                hash_update($mac, $chunk);
+            }
+        }
+        fclose($stream);
+
+        if (! hash_equals($file->checksum_sha256, hash_final($sha))) {
+            return false;
+        }
+        if ($mac === null) {
+            return true;
+        }
+        if ($file->checksum_hmac === null) {
+            return ! (bool) config('modul1.files.require_hmac', false); // berkas lama sebelum files:sign-checksums
+        }
+
+        return hash_equals($file->checksum_hmac, hash_final($mac));
+    }
+
+    /** HMAC-SHA256 isi berkas lokal (K-02), atau null bila MODUL1_FILE_HMAC_KEY belum diatur. */
+    public function hmacOfPath(string $localPath): ?string
+    {
+        $key = $this->hmacKey();
+
+        return $key === null ? null : (string) hash_hmac_file('sha256', $localPath, $key);
+    }
+
+    /** HMAC-SHA256 isi berkas yang sudah tersimpan di disk (untuk files:sign-checksums). */
+    public function hmacOfStored(StoredFile $file): ?string
+    {
+        $key = $this->hmacKey();
+        $stream = $key === null ? null : $this->filesystem()->readStream($file->path);
+        if (! is_resource($stream)) {
+            return null;
+        }
+        $ctx = hash_init('sha256', HASH_HMAC, (string) $key);
         hash_update_stream($ctx, $stream);
         fclose($stream);
 
-        return hash_equals($file->checksum_sha256, hash_final($ctx));
+        return hash_final($ctx);
+    }
+
+    private function hmacKey(): ?string
+    {
+        $key = (string) config('modul1.files.hmac_key', '');
+
+        return $key === '' ? null : $key;
     }
 }
