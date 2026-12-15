@@ -32,15 +32,16 @@ function berkasUji(int $uploader, int $group): int
 /** n MoM berstatus approved (masing-masing dengan jadwal terkonfirmasi). */
 function momDisetujui($test, int $n): void
 {
+    $wib = now('Asia/Jakarta');
     for ($i = 1; $i <= $n; $i++) {
         $jadwal = DB::table('guidance_schedules')->insertGetId([
             'ta_group_id' => $test->group, 'requested_by' => $test->mhs1->id, 'lecturer_id' => $test->dosen->id,
-            'scheduled_at' => now()->subDays(30 - $i), 'mode' => 'offline', 'location_or_link' => 'GD 5', 'agenda' => "Bimbingan $i",
-            'status' => 'confirmed', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+            'scheduled_at' => $wib->copy()->subDays(30 - $i), 'mode' => 'offline', 'location_or_link' => 'GD 5', 'agenda' => "Bimbingan $i",
+            'status' => 'confirmed', 'confirmed_at' => $wib, 'created_at' => $wib, 'updated_at' => $wib,
         ]);
         $mom = DB::table('minutes_of_meetings')->insertGetId([
             'ta_group_id' => $test->group, 'guidance_schedule_id' => $jadwal, 'week_number' => $i, 'sequence_number' => 1,
-            'meeting_date' => now()->subDays(30 - $i)->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
+            'meeting_date' => $wib->copy()->subDays(30 - $i)->toDateString(), 'start_time' => '09:00', 'end_time' => '10:00',
             'place_mode' => 'offline', 'file_id' => berkasUji($test->mhs1->id, $test->group), 'status' => 'approved',
             'submitted_by' => $test->mhs1->id, 'approved_by' => $test->dosen->id, 'approved_at' => now(),
             'created_at' => now(), 'updated_at' => now(),
@@ -54,9 +55,10 @@ function momDisetujui($test, int $n): void
 /** Satu LA mingguan kelompok yang sudah divalidasi Koordinator TA (syarat minimal 1). */
 function laTervalidasi($test, int $hariLalu = 7): void
 {
+    $wib = now('Asia/Jakarta');
     DB::table('weekly_activity_reports')->insert([
-        'ta_group_id' => $test->group, 'week_number' => 1, 'period_start' => now()->subDays($hariLalu)->toDateString(),
-        'period_end' => now()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($test->mhs1->id, $test->group),
+        'ta_group_id' => $test->group, 'week_number' => 1, 'period_start' => $wib->copy()->subDays($hariLalu)->toDateString(),
+        'period_end' => $wib->copy()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($test->mhs1->id, $test->group),
         'status' => 'approved', 'submitted_by' => $test->mhs1->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
     ]);
 }
@@ -212,10 +214,11 @@ it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dih
         ->and($check($cek($this->stage), 'la_minimum')->detail)->toBe('0 dari 1')
         ->and(collect($cek($this->stage)->members[0]->checks)->pluck('code')->all())->toBe(['guidance_minimum', 'la_minimum', 'documents_approved', 'similarity_validated']);
 
-    $la = function (int $minggu, int $hariLalu, string $status = 'approved') {
+    $wib = now('Asia/Jakarta');
+    $la = function (int $minggu, int $hariLalu, string $status = 'approved') use ($wib) {
         DB::table('weekly_activity_reports')->insert([
-            'ta_group_id' => $this->group, 'week_number' => $minggu, 'period_start' => now()->subDays($hariLalu)->toDateString(),
-            'period_end' => now()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($this->mhs1->id, $this->group),
+            'ta_group_id' => $this->group, 'week_number' => $minggu, 'period_start' => $wib->copy()->subDays($hariLalu)->toDateString(),
+            'period_end' => $wib->copy()->subDays($hariLalu - 6)->toDateString(), 'file_id' => berkasUji($this->mhs1->id, $this->group),
             'status' => $status, 'submitted_by' => $this->mhs1->id, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
     };

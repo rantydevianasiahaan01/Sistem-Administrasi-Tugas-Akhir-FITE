@@ -83,15 +83,15 @@ it('membaca skala dan batas lulus secara dinamis dari snapshot konfigurasi Modul
     $snapshot = (new FakeConfigurationReader)->snapshotForGroup(1);
     $service = new GradeConverterService;
 
-    // Di FakeConfigurationReader, batas lulus (isMinPass) adalah C (56.0) dengan isMaxExtraWindow = true.
-    $passingC = $service->convertFromSnapshot(56.0, $snapshot);
-    $failingD = $service->convertFromSnapshot(55.0, $snapshot);
+    // Di FakeConfigurationReader, batas lulus (isMinPass) adalah BC (66.0); C (56.0) tidak lulus tetapi masih di jendela Tambahan.
+    $passingBc = $service->convertFromSnapshot(66.0, $snapshot);
+    $failingC = $service->convertFromSnapshot(56.0, $snapshot);
 
-    expect($passingC->letter)->toBe('C')
-        ->and($passingC->isPassed)->toBeTrue()
-        ->and($passingC->isExtraWindowEligible)->toBeTrue()
-        ->and($failingD->letter)->toBe('D')
-        ->and($failingD->isPassed)->toBeFalse();
+    expect($passingBc->letter)->toBe('BC')
+        ->and($passingBc->isPassed)->toBeTrue()
+        ->and($failingC->letter)->toBe('C')
+        ->and($failingC->isPassed)->toBeFalse()
+        ->and($failingC->isExtraWindowEligible)->toBeTrue();
 });
 
 it('menolak nilai di luar rentang 0–100 (422)', function (float $invalidScore) {

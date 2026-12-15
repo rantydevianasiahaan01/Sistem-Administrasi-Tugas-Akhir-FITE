@@ -255,6 +255,11 @@
                                                         Ganti
                                                         <input type="file" class="sr-only" wire:model="uploads.{{ $rid }}" accept=".pdf,.jpg,.jpeg,.png" aria-label="Ganti bukti {{ $k['name'] }}">
                                                     </label>
+                                                    <button type="button" wire:click="removeEvidence({{ $k['id'] }})" wire:loading.attr="disabled"
+                                                            class="rounded-lg px-2 py-1 text-sm font-semibold text-fite-danger hover:bg-[#FFF1F2]"
+                                                            aria-label="Hapus bukti {{ $k['name'] }}">
+                                                        Hapus
+                                                    </button>
                                                 @else
                                                     <span class="px-2 text-sm text-fite-text-secondary">Terkunci</span>
                                                 @endif

@@ -10,6 +10,7 @@ use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Features\Titles\Models\TitleProposal;
 use App\Modules\Modul1\Features\Titles\Models\Topic;
+use Illuminate\Auth\Access\Response;
 
 /**
  * Usulan judul (FR-M03-03, -04; Route API §7.2–7.3). Hubungan pengguna-kelompok lewat
@@ -27,16 +28,22 @@ final class TitleProposalPolicy
     }
 
     /** GET /groups/{group}/title-proposals — anggota dan Koordinator prodi. */
-    public function viewForGroup(User $user, GroupSummary $group): bool
+    public function viewForGroup(User $user, GroupSummary $group): Response
     {
-        return $this->gate->isMember($group->id, $user->id) || $user->isCoordinatorOf($group->studyProgramId)
+        $allowed = $this->gate->isMember($group->id, $user->id) || $user->isCoordinatorOf($group->studyProgramId)
             || $this->gate->isPrimarySupervisor($group->id, $user->id) || $this->gate->isSecondarySupervisor($group->id, $user->id);
+
+        return $allowed
+            ? Response::allow()
+            : Response::deny('Anda tidak terdaftar di kelompok ini.');
     }
 
     /** POST /groups/{group}/title-proposals — anggota kelompok. */
-    public function create(User $user, GroupSummary $group): bool
+    public function create(User $user, GroupSummary $group): Response
     {
-        return $this->gate->isMember($group->id, $user->id);
+        return $this->gate->isMember($group->id, $user->id)
+            ? Response::allow()
+            : Response::deny('Anda tidak terdaftar di kelompok ini.');
     }
 
     /** Anggota, Koordinator prodi, dosen prodi (isi dibatasi, AC5). */

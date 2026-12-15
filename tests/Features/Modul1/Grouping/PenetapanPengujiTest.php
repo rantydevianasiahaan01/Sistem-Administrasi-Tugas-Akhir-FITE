@@ -48,7 +48,7 @@ beforeEach(function () {
 it('status Belum ditetapkan → Draf → Dipublikasikan; draf belum memberi peran maupun notifikasi', function () {
     $this->actingAs($this->koor)->get('/penetapan-penguji')->assertOk()
         ->assertSee('Penetapan Penguji')->assertSee('Belum ditetapkan')->assertSee('TAIF-1')
-        ->assertDontSee('Belum dapat ditetapkan')->assertDontSee('TAIF-2'); // TAIF-2 belum punya pembimbing terpublikasi
+        ->assertSee('Belum dapat ditetapkan')->assertSee('TAIF-2')->assertSee('Publikasikan pembimbing kelompok lebih dulu.'); // TAIF-2 belum punya pembimbing terpublikasi
 
     $c = Livewire::test(ExaminerAssignments::class)
         ->call('edit', $this->g)->assertSet('editingId', $this->g)

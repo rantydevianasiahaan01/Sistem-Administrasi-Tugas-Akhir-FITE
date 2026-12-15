@@ -119,7 +119,7 @@ final class UserImportService
     public function confirm(UserImport $import, User $actor): UserImport
     {
         if ($import->status !== 'draft') {
-            throw new RuleViolationException('Draf impor ini sudah diproses.', [new Reason('not_draft', 'Draf impor ini sudah diproses atau dibatalkan.')]);
+            throw new RuleViolationException('Draf impor ini sudah diproses atau dibatalkan.', [new Reason('not_draft', 'Draf impor ini sudah diproses atau dibatalkan.')]);
         }
         // Validasi ulang terhadap database terkini: akun bisa saja dibuat orang lain sejak draf disimpan.
         $rows = array_map(fn ($r) => ['row' => $r['row'], 'values' => $r['values']], $import->preview_rows ?? []);
@@ -335,7 +335,7 @@ final class UserImportService
                 $reasons[] = "NIM/NIP sudah terdaftar sebagai akun {$existing[$username]}. Akun lama tidak diubah.";
             } elseif (isset($seen[mb_strtolower($username)])) {
                 $status = 'exists';
-                $reasons[] = "NIM/NIP sama dengan baris {$seen[mb_strtolower($username)]} di berkas ini. Hanya baris pertama yang dipakai.";
+                $reasons[] = "NIM/NIP ganda di berkas (baris {$seen[mb_strtolower($username)]}) — dilewati.";
             }
             if ($name === '') {
                 $reasons[] = 'Nama belum diisi.';
@@ -346,11 +346,11 @@ final class UserImportService
             }
             if ($role === null) {
                 $reasons[] = $roleText === ''
-                    ? 'Peran belum diisi. Isi Mahasiswa, Dosen, atau Koordinator TA.'
-                    : "Peran \"{$roleText}\" tidak dikenal. Isi Mahasiswa, Dosen, atau Koordinator TA.";
+                    ? 'Peran belum diisi. Peran harus Mahasiswa, Dosen, atau Koordinator TA.'
+                    : 'Peran harus Mahasiswa, Dosen, atau Koordinator TA.';
                 $bad[] = 'role';
             } elseif (! in_array($role, AccountRole::IMPORTABLE, true)) {
-                $reasons[] = 'Akun BAAF tidak dapat dibuat lewat impor. Isi Mahasiswa, Dosen, atau Koordinator TA.';
+                $reasons[] = 'Akun BAAF tidak dibuat lewat impor.';
                 $bad[] = 'role';
             }
             if ($code === '') {

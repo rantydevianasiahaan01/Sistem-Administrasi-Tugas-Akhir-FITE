@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Modul1\Features\Configuration\Http\Requests;
 
 use App\Modules\Modul1\Features\Configuration\Services\ConfigurationScope;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -13,8 +15,15 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 abstract class ConfigurationEditRequest extends FormRequest
 {
-    public function authorize(ConfigurationScope $scope): bool
+    public function authorize(ConfigurationScope $scope): Response
     {
-        return $scope->canEdit($this->user(), (int) $this->route('studyProgram'));
+        return $scope->canEdit($this->user(), (int) $this->route('studyProgram'))
+            ? Response::allow()
+            : Response::deny('Hanya Koordinator TA prodi ini yang dapat mengubah konfigurasi.');
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException('Hanya Koordinator TA prodi ini yang dapat mengubah konfigurasi.');
     }
 }

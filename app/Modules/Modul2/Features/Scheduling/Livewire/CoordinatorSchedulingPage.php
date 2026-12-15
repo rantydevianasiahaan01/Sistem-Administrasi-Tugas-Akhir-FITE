@@ -230,7 +230,9 @@ final class CoordinatorSchedulingPage extends Component
         try {
             $item = $service->reschedule($this->user(), $this->detailId, $this->tanggal, $this->jamMulai, $this->jamSelesai, $this->alasan);
             $this->modalUbah = false;
-            $this->finish("Perubahan jadwal {$item->groupCode} disimpan. Mahasiswa, dosen, dan BAAF menerima notifikasi.");
+            $this->finish($item->isPublished()
+                ? "Perubahan jadwal {$item->groupCode} disimpan. Mahasiswa, dosen, dan BAAF menerima notifikasi."
+                : "Perubahan jadwal {$item->groupCode} disimpan. BAAF menerima notifikasi; mahasiswa dan dosen diberi tahu saat jadwal dipublikasikan.");
         } catch (ValidationException $e) {
             $this->setErrorBag($e->validator->errors());
             if (! $e->validator->errors()->has('alasan')) {

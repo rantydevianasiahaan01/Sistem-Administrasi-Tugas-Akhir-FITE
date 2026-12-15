@@ -48,7 +48,7 @@ final class WeeklyReportRoom extends Component
     public function mount(int $groupId): void
     {
         $this->groupId = $groupId;
-        abort_unless($this->actor()->canView(), 403);
+        abort_unless($this->actor()->canView(), 403, 'Hanya anggota kelompok yang mengunggah LA.');
     }
 
     public function bukaUnggah(int $week): void
@@ -64,7 +64,7 @@ final class WeeklyReportRoom extends Component
         $this->run(function () use ($svc) {
             $la = $svc->submit($this->actor(), $this->laWeek, $this->berkas);
             $this->reset('berkas');
-            $this->tutup('unggah-la', $svc->label($this->actor()->group, $la->week_number).' terkirim'.($la->is_late ? ' dengan label Terlambat.' : '.'));
+            $this->tutup('unggah-la', 'LA minggu ke-'.$la->week_number.' terkirim'.($la->is_late ? ' dengan label Terlambat.' : '.'));
         }, ['file' => 'berkas', 'week' => 'berkas']);
     }
 

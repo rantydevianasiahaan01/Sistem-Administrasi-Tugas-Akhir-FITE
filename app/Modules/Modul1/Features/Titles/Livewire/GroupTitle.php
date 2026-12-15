@@ -70,7 +70,7 @@ final class GroupTitle extends Component
         $rules = TitleProposalRequest::rulesFor();
         unset($rules['topic_id']);
         $data = $this->validate($rules, [
-            'proposal.required' => 'Lampirkan proposal dalam format PDF.',
+            'proposal.required' => 'Proposal (PDF) wajib dilampirkan.',
             'proposal.mimes' => 'Proposal harus berformat PDF.',
             'proposal.max' => 'Ukuran proposal maksimal 10 MB.',
         ], TitleProposalRequest::attributesFor());

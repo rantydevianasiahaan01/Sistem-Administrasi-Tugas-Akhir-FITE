@@ -23,7 +23,7 @@ final class GroupChangePageController
     {
         $group = $this->gate->summary($group->id);
         $actor = RoomActor::of($this->gate, $group, $request->user());
-        abort_unless($actor->canView(), 403);
+        abort_unless($actor->canView(), 403, 'Anda tidak terdaftar di kelompok ini.');
 
         return view('modul1-grouping::pages.group-changes', ['group' => $group, 'actor' => $actor]);
     }

@@ -13,7 +13,7 @@ use DateTimeImmutable;
  * Syarat penerbitan (BR-13, BR-14):
  *  1. resultOk   : hasil Sidang TA-II minimal Lulus Dengan Perbaikan dan revisinya disetujui → STMS boleh diunggah/dikirim
  *  2. artifactsOk: seluruh artefak akhir diterima BAAF
- *  3. gradesOk   : nilai akhir tiap anggota sudah final dan tiap fase minimal BC
+ *  3. gradesOk   : nilai akhir tiap anggota sudah dipublikasikan dan tiap fase minimal BC (BR-21)
  * SKL hanya boleh diunggah/dikirim bila ketiga syarat terpenuhi.
  */
 final readonly class LetterGroup

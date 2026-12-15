@@ -84,6 +84,26 @@ final class SubmissionDatabaseMirror
     }
 
     /**
+     * Nomor percobaan terakhir yang harus diulang (retake_required), null bila percobaan terakhir bukan ulangan.
+     * Dipakai agar pengajuan lama di cache tidak menahan pengajuan ulang (DEF-BB-008).
+     */
+    public function retakeAttempt(int $groupId, int $stageId): ?int
+    {
+        if (! config('modul2.mirror_submissions', true)) {
+            return null;
+        }
+
+        try {
+            $row = DB::table('assessment_submissions')->where('ta_group_id', $groupId)->where('stage_id', $stageId)
+                ->orderByDesc('attempt_no')->first(['attempt_no', 'status']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $row !== null && $row->status === 'retake_required' ? (int) $row->attempt_no : null;
+    }
+
+    /**
      * Pasangan (kelompok, tahap) yang punya pengajuan di assessment_submissions (13 Des 2026), untuk SubmissionStore::all().
      *
      * @return list<array{0: int, 1: int}>

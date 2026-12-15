@@ -13,16 +13,20 @@ use App\Modules\Modul1\Features\UserManagement\Data\AccountRole;
 use App\Modules\Modul1\Features\UserManagement\Data\CreatedAccount;
 use App\Modules\Modul1\Features\UserManagement\Models\CoordinatorAccountHolder;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Kelola Akun oleh BAAF (FR-M00-03, T4-31): tambah, ubah, nonaktifkan, peran global,
+ * Kelola Akun oleh BAAF (FR-M00-03, T4-31): tambah, ubah, nonaktifkan, hapus akun tanpa riwayat, peran global,
  * pemegang akun Koordinator, dan reset kata sandi dengan verifikasi identitas.
  * Dipanggil controller API dan komponen Livewire yang sama (R7).
  */
 final class UserAccountService
 {
+    /** SQLSTATE PostgreSQL untuk pelanggaran foreign key. */
+    private const FOREIGN_KEY_VIOLATION = '23503';
+
     public function __construct(
         private readonly PasswordGenerator $passwords,
         private readonly SessionTerminator $sessions,
@@ -184,6 +188,38 @@ final class UserAccountService
         $user->save();
 
         return $user;
+    }
+
+    /**
+     * Hapus permanen akun yang belum punya riwayat data (mis. salah buat atau salah impor).
+     * Akun yang sudah dirujuk data TA (kelompok, MoM, nilai, log, dll.) ditolak oleh foreign key
+     * basis data; untuk akun seperti itu BAAF menonaktifkan saja agar riwayatnya tetap utuh.
+     *
+     * @throws RuleViolationException akun sudah punya riwayat data (409)
+     */
+    public function delete(User $user, User $actor): void
+    {
+        if ($user->id === $actor->id) {
+            throw ValidationException::withMessages(['user' => 'Anda tidak dapat menghapus akun Anda sendiri.']);
+        }
+
+        try {
+            // Sesi & token login dan catatan pemegang akun Koordinator bukan riwayat TA: ikut dihapus.
+            // Bila penghapusan akun gagal karena foreign key, semuanya dibatalkan bersama transaksi ini.
+            DB::transaction(function () use ($user): void {
+                $this->sessions->terminateAll($user->id);
+                CoordinatorAccountHolder::query()->where('coordinator_user_id', $user->id)->delete();
+                $user->delete();
+            });
+        } catch (QueryException $e) {
+            if ($e->getCode() !== self::FOREIGN_KEY_VIOLATION) {
+                throw $e;
+            }
+            throw RuleViolationException::because(
+                [new Reason('account_has_history', "Akun {$user->name} sudah memiliki riwayat data TA sehingga tidak dapat dihapus. Nonaktifkan saja agar riwayatnya tetap tersimpan.")],
+                "Akun {$user->name} sudah memiliki riwayat data TA sehingga tidak dapat dihapus. Nonaktifkan saja agar riwayatnya tetap tersimpan.",
+            );
+        }
     }
 
     /** @throws RuleViolationException mengaktifkan Koordinator kedua untuk prodi yang sama */

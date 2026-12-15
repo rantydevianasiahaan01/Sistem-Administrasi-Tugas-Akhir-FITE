@@ -62,7 +62,7 @@ final class LecturerProposals extends Component
     {
         $this->resetFeedback();
         $proposal = $this->authorized((int) $this->decliningId);
-        $data = $this->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], [], ['reason' => 'alasan']);
+        $data = $this->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']], ['reason.required' => 'Alasan penolakan wajib diisi.'], ['reason' => 'alasan']);
         try {
             $proposals->decline($proposal, auth()->user(), $data['reason']);
             $this->notice = "Usulan \"{$proposal->title}\" ditolak.";

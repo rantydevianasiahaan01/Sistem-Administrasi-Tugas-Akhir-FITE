@@ -57,7 +57,7 @@ it('menampilkan STMS terbit beserta nomor, kode verifikasi, dan SKL yang belum t
         ->assertDontSee('Menu terkunci')
         ->assertSee('STMS diterbitkan BAAF dengan tanda tangan digital.')
         ->assertSee('Belum siap yudisium')
-        ->assertSee('SKL terbit bila artefak diterima BAAF, nilai final, dan nilai tiap fase minimal BC.')
+        ->assertSee('SKL terbit bila artefak diterima BAAF, nilai akhir dipublikasikan, dan nilai tiap fase minimal BC.')
         ->assertSee('Surat Tanda Telah Menyelesaikan Sidang')
         ->assertSee('Untuk hasil Sidang TA-II minimal Lulus Dengan Perbaikan.')
         ->assertSee('Terbit · tanda tangan digital')

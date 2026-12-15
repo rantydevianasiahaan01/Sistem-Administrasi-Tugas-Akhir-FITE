@@ -752,7 +752,7 @@ final class SubmissionService
                 id: $this->store->nextSubmissionId(),
                 groupId: $groupId,
                 stageId: $stageId,
-                attemptNo: 1,
+                attemptNo: (app(SubmissionDatabaseMirror::class)->retakeAttempt($groupId, $stageId) ?? 0) + 1,
                 cycle: 1,
                 status: $nextStatus,
                 approvalChain: $chain,

@@ -69,6 +69,10 @@ final class RegistrationForm extends Component
     public function submit(StudentRegistrationService $service): void
     {
         $this->run(function () use ($service) {
+            $existing = $service->current($this->user());
+            if ($existing !== null && ! in_array($existing->status, ['draft', 'needs_fix'], true)) {
+                $service->resubmit($existing, $this->user());
+            }
             // Isian disimpan lebih dulu (tidak hilang bila pengajuan ditolak karena belum lengkap).
             $r = $this->persist($service);
             $r->status === 'needs_fix' ? $service->resubmit($r, $this->user()) : $service->submit($r, $this->user());

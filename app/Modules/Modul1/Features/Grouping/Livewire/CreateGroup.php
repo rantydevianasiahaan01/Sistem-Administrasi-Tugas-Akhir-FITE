@@ -91,8 +91,8 @@ final class CreateGroup extends Component
         $this->problems = [];
         $this->notice = null;
         $data = $this->validate(GroupRequest::rulesFor('memberIds'), [
-            'memberIds.required' => 'Pilih minimal satu anggota.',
-            'memberIds.min' => 'Pilih minimal satu anggota.',
+            'memberIds.required' => 'Kelompok harus tetap punya minimal satu anggota.',
+            'memberIds.min' => 'Kelompok harus tetap punya minimal satu anggota.',
         ], GroupRequest::attributesFor('memberIds'));
 
         $user = Auth::user();

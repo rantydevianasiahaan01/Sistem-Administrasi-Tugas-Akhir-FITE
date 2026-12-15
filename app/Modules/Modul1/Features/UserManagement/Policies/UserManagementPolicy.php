@@ -34,6 +34,12 @@ final class UserManagementPolicy
         return $this->isBaaf($actor) && ! $this->isServiceAccount($target) && $actor->id !== $target->id;
     }
 
+    /** Hapus permanen: syarat sama dengan ubah (bukan akun sendiri, bukan akun layanan). Riwayat data dicek di layanan. */
+    public function delete(User $actor, User $target): bool
+    {
+        return $this->update($actor, $target);
+    }
+
     public function assignRole(User $actor, User $target): bool
     {
         return $this->update($actor, $target);

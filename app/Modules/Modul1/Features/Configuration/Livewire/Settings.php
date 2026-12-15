@@ -47,6 +47,9 @@ final class Settings extends Component
     /** Pilihan rantai approval pada tabel tahap. */
     private const RANTAI = ['sv_co' => ['supervisor', 'coordinator'], 'sv' => ['supervisor'], 'co' => ['coordinator'], 'co_sv' => ['coordinator', 'supervisor']];
 
+    /** Kunci galat StageSchedule → nama isian jadwal (form kartu dan panel jadwal tahap utama). */
+    private const KOLOM_JADWAL = ['open' => 'buka', 'close' => 'tutup', 'extra_open' => 'tambahan_buka', 'extra_close' => 'tambahan_tutup'];
+
     /** Empat tahap utama bawaan; masing-masing menjadi tab di Tahapan TA. */
     private const TAHAP_UTAMA = ['Seminar Proposal' => 'ta_1', 'Sidang TA-I' => 'ta_1', 'Seminar Hasil' => 'ta_2', 'Sidang TA-II' => 'ta_2'];
 
@@ -59,6 +62,12 @@ final class Settings extends Component
 
     /** Syarat kesiapan maju tahap utama terpilih: minimum MoM disetujui dan minimum LA mingguan tervalidasi. */
     public array $syarat = ['mom' => 0, 'la' => 1];
+
+    /**
+     * Jadwal pengumpulan tahap utama terpilih (tanggal WIB): jendela Normal dan Tambahan. Dipakai halaman
+     * Dokumen kelompok untuk buka-tutup unggahan. Menggantikan halaman Timeline yang dilepas (15 Des 2026).
+     */
+    public array $jadwalUtama = ['buka' => '', 'tutup' => '', 'tambahan_buka' => '', 'tambahan_tutup' => ''];
 
     /** Kartu yang sedang disunting (id tahap); null + $tambah = kartu baru. */
     public ?int $ubahId = null;
@@ -95,6 +104,7 @@ final class Settings extends Component
         $this->p['min_guidance']['semester'] ??= 10;
         $this->tutupForm();
         $this->muatSyarat();
+        $this->muatJadwalUtama();
     }
 
     public function saveProfile(ProfileService $profiles): void
@@ -180,6 +190,7 @@ final class Settings extends Component
         $this->notice = $this->problem = null;
         $this->tutupForm();
         $this->muatSyarat();
+        $this->muatJadwalUtama();
     }
 
     /** Menyimpan syarat kesiapan maju tahap utama terpilih (berlaku untuk semua kelompok periode ini). */
@@ -199,6 +210,51 @@ final class Settings extends Component
         ]);
         $stages->setMinimums($utama, (int) $this->syarat['mom'], (int) $this->syarat['la']);
         $this->notice = "Syarat kesiapan maju {$utama->name} disimpan: minimal {$this->syarat['mom']} MoM dan {$this->syarat['la']} LA mingguan.";
+    }
+
+    /**
+     * Menyimpan jadwal pengumpulan tahap utama terpilih (Normal + Tambahan). Jadwal ini yang menentukan
+     * buka-tutup unggahan dokumen tahap itu di ruang kelompok.
+     */
+    public function simpanJadwalUtama(StageSchedule $jadwal): void
+    {
+        $this->notice = $this->problem = null;
+        $period = $this->period();
+        $utama = $this->tahapUtama();
+        if ($period === null || $utama === null) {
+            return;
+        }
+        $this->validate([
+            'jadwalUtama.buka' => ['nullable', 'date_format:Y-m-d'],
+            'jadwalUtama.tutup' => ['nullable', 'date_format:Y-m-d'],
+            'jadwalUtama.tambahan_buka' => ['nullable', 'date_format:Y-m-d'],
+            'jadwalUtama.tambahan_tutup' => ['nullable', 'date_format:Y-m-d'],
+        ], ['jadwalUtama.*.date_format' => 'Tanggal tidak valid.']);
+        $j = $this->jadwalUtama;
+        try {
+            $jadwal->schedule($period->id, (int) $utama->id, $utama->name, $j['buka'] ?: null, $j['tutup'] ?: null,
+                $j['tambahan_buka'] ?: null, $j['tambahan_tutup'] ?: null);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $k => $m) {
+                $this->addError('jadwalUtama.'.(self::KOLOM_JADWAL[$k] ?? 'buka'), (string) ($m[0] ?? ''));
+            }
+
+            return;
+        }
+        $this->muatJadwalUtama();
+        $this->notice = $this->jadwalUtama['buka'] === ''
+            ? "Jadwal pengumpulan {$utama->name} dikosongkan."
+            : "Jadwal pengumpulan {$utama->name} disimpan.";
+    }
+
+    private function muatJadwalUtama(): void
+    {
+        $utama = $this->tahapUtama();
+        $w = $utama ? (app(StageSchedule::class)->windows((int) $utama->academic_period_id, [(int) $utama->id])[(int) $utama->id] ?? []) : [];
+        $this->jadwalUtama = [
+            'buka' => (string) ($w['open'] ?? ''), 'tutup' => (string) ($w['close'] ?? ''),
+            'tambahan_buka' => (string) ($w['extra_open'] ?? ''), 'tambahan_tutup' => (string) ($w['extra_close'] ?? ''),
+        ];
     }
 
     private function muatSyarat(): void
@@ -233,6 +289,7 @@ final class Settings extends Component
         }
         $this->tahapId = null;
         $this->muatSyarat();
+        $this->muatJadwalUtama();
         $this->notice = 'Tahap utama dibuat.';
     }
 
@@ -247,7 +304,8 @@ final class Settings extends Component
         $this->resetErrorBag();
         $this->ubahId = null;
         $this->tambah = true;
-        $this->form = ['name' => '', 'syarat' => '', 'mode' => 'approval_chain', 'rantai' => 'sv_co', 'buka' => '', 'tutup' => ''];
+        $this->form = ['name' => '', 'syarat' => '', 'mode' => 'approval_chain', 'rantai' => 'sv_co', 'buka' => '', 'tutup' => '',
+            'tambahan_buka' => '', 'tambahan_tutup' => ''];
     }
 
     public function ubahTahap(int $id, StageSchedule $jadwal): void
@@ -258,12 +316,13 @@ final class Settings extends Component
         if ($stage === null) {
             return;
         }
-        $w = $jadwal->windows((int) $stage->academic_period_id, [$id])[$id] ?? ['open' => null, 'close' => null];
+        $w = $jadwal->windows((int) $stage->academic_period_id, [$id])[$id] ?? [];
         $this->tambah = false;
         $this->ubahId = $id;
         $this->form = [
             'name' => $stage->name, 'syarat' => (string) $stage->prerequisite, 'mode' => $stage->mode,
-            'rantai' => $this->rantaiDari($stage), 'buka' => (string) $w['open'], 'tutup' => (string) $w['close'],
+            'rantai' => $this->rantaiDari($stage), 'buka' => (string) ($w['open'] ?? ''), 'tutup' => (string) ($w['close'] ?? ''),
+            'tambahan_buka' => (string) ($w['extra_open'] ?? ''), 'tambahan_tutup' => (string) ($w['extra_close'] ?? ''),
         ];
     }
 
@@ -288,12 +347,16 @@ final class Settings extends Component
             'form.syarat' => ['nullable', 'string', 'max:200'],
             'form.buka' => ['nullable', 'date_format:Y-m-d'],
             'form.tutup' => ['nullable', 'date_format:Y-m-d'],
+            'form.tambahan_buka' => ['nullable', 'date_format:Y-m-d'],
+            'form.tambahan_tutup' => ['nullable', 'date_format:Y-m-d'],
         ], [
             'form.name.required' => 'Nama tahap wajib diisi.',
             'form.name.max' => 'Nama tahap maksimal 100 karakter.',
             'form.syarat.max' => 'Syarat dimulai maksimal 200 karakter.',
             'form.buka.date_format' => 'Tanggal buka tidak valid.',
             'form.tutup.date_format' => 'Tanggal tutup tidak valid.',
+            'form.tambahan_buka.date_format' => 'Tanggal buka Tambahan tidak valid.',
+            'form.tambahan_tutup.date_format' => 'Tanggal tutup Tambahan tidak valid.',
         ]);
         $prodi = (int) Auth::user()->study_program_id;
         $f = $this->form;
@@ -320,10 +383,11 @@ final class Settings extends Component
                     throw $e;
                 }
                 try {
-                    $jadwal->schedule($period->id, (int) $stage->id, $stage->name, $f['buka'] ?: null, $f['tutup'] ?: null);
+                    $jadwal->schedule($period->id, (int) $stage->id, $stage->name, $f['buka'] ?: null, $f['tutup'] ?: null,
+                        ($f['tambahan_buka'] ?? '') ?: null, ($f['tambahan_tutup'] ?? '') ?: null);
                 } catch (ValidationException $e) {
                     foreach ($e->errors() as $k => $m) {
-                        $this->addError($k === 'close' ? 'form.tutup' : 'form.buka', (string) ($m[0] ?? ''));
+                        $this->addError('form.'.(self::KOLOM_JADWAL[$k] ?? 'buka'), (string) ($m[0] ?? ''));
                     }
                     throw $e;
                 }
@@ -456,6 +520,7 @@ final class Settings extends Component
             'id' => (int) $s->id, 'name' => $s->name, 'mode' => $s->mode, 'syarat' => $s->prerequisite,
             'rantai' => $this->rantaiDari($s), 'is_active' => (bool) $s->is_active,
             'buka' => $jadwal[$s->id]['open'] ?? null, 'tutup' => $jadwal[$s->id]['close'] ?? null,
+            'tambahan_buka' => $jadwal[$s->id]['extra_open'] ?? null, 'tambahan_tutup' => $jadwal[$s->id]['extra_close'] ?? null,
         ], $daftar);
     }
 

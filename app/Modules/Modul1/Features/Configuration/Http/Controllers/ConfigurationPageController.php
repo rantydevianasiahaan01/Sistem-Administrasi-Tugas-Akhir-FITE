@@ -60,7 +60,7 @@ final class ConfigurationPageController
     {
         $roles = $this->gate->rolesIn($group->id, (int) $request->user()->id);
         $allowed = [GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor, GroupRole::Coordinator];
-        abort_if(array_intersect(array_map(fn ($r) => $r->value, $roles), array_map(fn ($r) => $r->value, $allowed)) === [], 403);
+        abort_if(array_intersect(array_map(fn ($r) => $r->value, $roles), array_map(fn ($r) => $r->value, $allowed)) === [], 403, 'Anda tidak terdaftar di kelompok ini.');
 
         return view('modul1-configuration::pages.group-templates', [
             'group' => $group,

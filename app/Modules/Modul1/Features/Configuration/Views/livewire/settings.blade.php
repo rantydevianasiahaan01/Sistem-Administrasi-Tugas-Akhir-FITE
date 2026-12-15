@@ -166,6 +166,31 @@
                     @error('syarat.la')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror
                 </form>
 
+                {{-- Jadwal pengumpulan tahap utama (Normal + Tambahan): menentukan buka-tutup unggahan dokumen tahap ini
+                     di ruang kelompok. Menggantikan halaman Timeline yang dilepas (15 Des 2026). --}}
+                <form wire:submit="simpanJadwalUtama" class="grid gap-x-4 gap-y-3 border-t border-fite-divider px-5 py-4 lg:grid-cols-[minmax(220px,1fr)_auto]" aria-labelledby="judul-jadwal-utama">
+                    <div>
+                        <h3 id="judul-jadwal-utama" class="text-base font-semibold text-fite-heading">Jadwal pengumpulan dokumen · {{ $tahapUtama?->name }}</h3>
+                        <p class="text-[13px] text-fite-text-secondary">Mahasiswa hanya bisa mengunggah dokumen {{ $tahapUtama?->name }} di dalam jendela ini. Jendela Tambahan opsional dan dimulai setelah jendela utama ditutup.</p>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <fieldset class="flex gap-3">
+                            <legend class="sr-only">Jendela utama</legend>
+                            <div class="w-40"><flux:input type="date" wire:model="jadwalUtama.buka" label="Buka" /></div>
+                            <div class="w-40"><flux:input type="date" wire:model="jadwalUtama.tutup" label="Tutup" /></div>
+                        </fieldset>
+                        <fieldset class="flex gap-3">
+                            <legend class="sr-only">Jendela Tambahan</legend>
+                            <div class="w-40"><flux:input type="date" wire:model="jadwalUtama.tambahan_buka" label="Buka tambahan" /></div>
+                            <div class="w-40"><flux:input type="date" wire:model="jadwalUtama.tambahan_tutup" label="Tutup tambahan" /></div>
+                        </fieldset>
+                        <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanJadwalUtama">Simpan</x-ui.button>
+                    </div>
+                    @foreach (['buka', 'tutup', 'tambahan_buka', 'tambahan_tutup'] as $kolom)
+                        @error('jadwalUtama.'.$kolom)<p class="text-xs text-fite-danger lg:col-span-2">{{ $message }}</p>@enderror
+                    @endforeach
+                </form>
+
                 <div class="grid gap-4 border-t border-fite-divider bg-[#F8FAFC] p-5 md:grid-cols-2 xl:grid-cols-3">
                     @foreach ($kartu as $i => $k)
                         @if ($ubahId === $k['id'])
@@ -206,6 +231,7 @@
                                         <dt class="text-fite-text-secondary">Timeline</dt>
                                         <dd @class(['font-medium', 'text-fite-text' => $k['buka'], 'text-[#B45309]' => ! $k['buka']])>
                                             {{ $k['buka'] ? $tgl($k['buka']).' – '.($tgl($k['tutup']) ?? '…') : 'Belum dijadwalkan' }}
+                                            @if ($k['tambahan_buka'])<span class="mt-0.5 block text-[13px] font-normal text-fite-text-secondary">Tambahan {{ $tgl($k['tambahan_buka']) }} – {{ $tgl($k['tambahan_tutup']) }}</span>@endif
                                         </dd>
                                     </div>
                                 </dl>

@@ -18,8 +18,10 @@
         <div class="mt-1.5 grid grid-cols-2 gap-3">
             <flux:input type="date" wire:model="form.buka" label="Buka" />
             <flux:input type="date" wire:model="form.tutup" label="Tutup" />
+            <flux:input type="date" wire:model="form.tambahan_buka" label="Buka tambahan" />
+            <flux:input type="date" wire:model="form.tambahan_tutup" label="Tutup tambahan" />
         </div>
-        <p class="mt-1 text-xs text-fite-text-secondary">Kosongkan bila belum dijadwalkan.</p>
+        <p class="mt-1 text-xs text-fite-text-secondary">Kosongkan bila belum dijadwalkan. Jendela tambahan opsional dan dimulai setelah jendela utama ditutup.</p>
     </fieldset>
     <div class="mt-1 flex justify-end gap-2 border-t border-fite-divider pt-3">
         <x-ui.button type="button" size="sm" variant="secondary" wire:click="batalForm">Batal</x-ui.button>

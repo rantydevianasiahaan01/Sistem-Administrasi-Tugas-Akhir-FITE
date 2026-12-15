@@ -433,7 +433,7 @@ final class LetterIssuance
                 return false;
             }
             foreach ($mine as $grade) {
-                if (! in_array($grade->status, ['finalized', 'published'], true) || ! in_array(strtoupper((string) $grade->letter), self::PASSING_LETTERS, true)) {
+                if ($grade->status !== 'published' || ! in_array(strtoupper((string) $grade->letter), self::PASSING_LETTERS, true)) {
                     return false;
                 }
             }
