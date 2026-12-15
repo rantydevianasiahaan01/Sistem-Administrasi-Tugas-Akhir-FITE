@@ -275,7 +275,7 @@ final class GroupService
         if ($ineligible !== []) {
             $names = User::query()->whereIn('id', $ineligible)->orderBy('username')->pluck('username')->all();
             throw ValidationException::withMessages([
-                'member_ids' => 'Mahasiswa belum berstatus Layak di periode ini: '.implode(', ', $names ?: $ineligible).'.',
+                'member_ids' => 'Mahasiswa belum dinyatakan layak pada periode ini.',
             ]);
         }
 
