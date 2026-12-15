@@ -83,7 +83,7 @@ final class SupervisorValidations extends Component
         $this->resetFeedback();
         $proposal = $this->authorized($id);
         $data = $this->validate(['note' => ['required', 'string', 'min:5', 'max:1000']], [
-            'note.required' => 'Catatan penolakan wajib diisi.',
+            'note.required' => 'Catatan wajib diisi saat menolak.',
         ], ['note' => 'catatan']);
         try {
             $proposals->rejectSupervisor($proposal, auth()->user(), $data['note']);

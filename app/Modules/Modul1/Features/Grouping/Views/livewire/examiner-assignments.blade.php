@@ -108,7 +108,25 @@
         </div>
     @endif
 
-    {{-- Bagian "Belum dapat ditetapkan" dihapus (12 Des 2026): kelompok tanpa pembimbing terpublikasi tidak ditampilkan. --}}
+    @if ($blocked !== [])
+        <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-belum-publik">
+            <div class="border-b border-fite-divider bg-[#F8FAFC] px-5 py-3.5">
+                <h2 id="judul-belum-publik" class="text-sm font-semibold text-fite-text">Belum dapat ditetapkan ({{ count($blocked) }})</h2>
+                <p class="mt-0.5 text-xs text-fite-text-secondary">Publikasikan pembimbing kelompok lebih dulu.</p>
+            </div>
+            <ul class="divide-y divide-fite-divider">
+                @foreach ($blocked as $b)
+                    <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 text-sm">
+                        <div>
+                            <span class="font-semibold text-fite-text">{{ $b['name'] }}</span>
+                            <span class="ms-2 text-fite-text-secondary">{{ $b['title'] ?? 'Judul belum disetujui' }}</span>
+                        </div>
+                        <span class="rounded-full bg-fite-subtle px-2.5 py-1 text-xs font-medium text-fite-text-secondary">Publikasikan pembimbing kelompok lebih dulu.</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     {{-- Modal Tetapkan / Ubah --}}
     <x-ui.modal name="penguji" :title="'Penguji '.($editing['name'] ?? '')">

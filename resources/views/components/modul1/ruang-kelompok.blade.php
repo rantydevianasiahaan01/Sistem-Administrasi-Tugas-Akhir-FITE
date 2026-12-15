@@ -99,7 +99,7 @@
         @foreach ($tabs as $key => [$label, $route, $stageC])
             @if ($stageC && ! $pub)
                 <span class="-mb-px flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm text-fite-muted"
-                      title="Aktif setelah pembimbing dipublikasikan" aria-disabled="true">
+                      title="Terbuka setelah pembimbing dipublikasikan Koordinator." aria-disabled="true">
                     {{ $label }} <flux:icon.lock-closed variant="micro" class="size-3.5" />
                 </span>
             @else
@@ -115,6 +115,10 @@
             @endif
         @endforeach
     </nav>
+
+    @if (! $pub)
+        <p class="text-xs text-fite-text-secondary">Tab Bimbingan &amp; MoM, LA Mingguan, Dokumen, dan Pengajuan Perubahan: Terbuka setelah pembimbing dipublikasikan Koordinator.</p>
+    @endif
 
     <div>{{ $slot }}</div>
 </div>

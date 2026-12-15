@@ -208,7 +208,7 @@ describe('GET /me/group dan halaman web', function () {
 
         $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()
             ->assertSee('Kelompok TA · TAIF-1')->assertSee('Sistem Deteksi Penyakit Daun Kopi')
-            ->assertSee('Aktif setelah pembimbing dipublikasikan');
+            ->assertSee('Terbuka setelah pembimbing dipublikasikan Koordinator.');
         $this->actingAs($this->koor)->get("/kelompok/{$this->group}")->assertOk();
         $this->actingAs($this->mhs[2])->get("/kelompok/{$this->group}")->assertForbidden();
         $this->actingAs($this->baaf)->get("/kelompok/{$this->group}")->assertForbidden();

@@ -51,7 +51,7 @@
         </form>
         </section>
     @elseif (! $group->supervisorsPublished)
-        <x-ui.alert variant="info" class="mt-4">Pengajuan dapat dibuat setelah pembimbing dipublikasikan.</x-ui.alert>
+        <x-ui.alert variant="info" class="mt-4">Sebelum pembimbing dipublikasikan, perubahan dilakukan Koordinator langsung di Pemetaan Kelompok.</x-ui.alert>
     @endif
 
     <div class="mt-4">
