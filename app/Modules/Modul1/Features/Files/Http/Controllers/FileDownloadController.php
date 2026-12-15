@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Modul1\Features\Files\Http\Controllers;
 
+use App\Contracts\Modul1\Common\NotAuthorizedException;
 use App\Contracts\Modul1\Files\FileAction;
 use App\Modules\Modul1\Features\Files\Models\StoredFile;
 use App\Modules\Modul1\Features\Files\Services\DatabaseFileAccessService;
@@ -31,7 +32,11 @@ final class FileDownloadController
 
     public function download(Request $request, int $file): StreamedResponse
     {
-        $row = $this->access->authorize($file, (int) $request->user()->id, FileAction::Download);
+        try {
+            $row = $this->access->authorize($file, (int) $request->user()->id, FileAction::Download);
+        } catch (NotAuthorizedException) {
+            abort(403, 'Anda tidak berhak mengunduh file ini.');
+        }
 
         return $this->send($row, 'attachment');
     }
@@ -39,7 +44,11 @@ final class FileDownloadController
     /** PDF ditampilkan inline; format lain tetap diunduh. */
     public function preview(Request $request, int $file): StreamedResponse
     {
-        $row = $this->access->authorize($file, (int) $request->user()->id, FileAction::View);
+        try {
+            $row = $this->access->authorize($file, (int) $request->user()->id, FileAction::View);
+        } catch (NotAuthorizedException) {
+            abort(403, 'Anda tidak berhak membuka file ini.');
+        }
 
         // PDF dan gambar ditampilkan di browser (jendela pratinjau), bukan diunduh. Tipe lain tetap diunduh.
         return $this->send($row, in_array($row->mime_type, self::INLINE_TYPES, true) ? 'inline' : 'attachment');

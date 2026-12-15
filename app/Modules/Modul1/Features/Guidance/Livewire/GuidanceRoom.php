@@ -6,6 +6,7 @@ namespace App\Modules\Modul1\Features\Guidance\Livewire;
 
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Contracts\Modul1\Groups\GroupAccessGate;
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use App\Modules\Modul1\Features\Guidance\Models\ActionItem;
@@ -84,7 +85,12 @@ final class GuidanceRoom extends Component
     public function mount(int $groupId): void
     {
         $this->groupId = $groupId;
-        abort_unless($this->actor()->canView(), 403);
+        $msg = request()->routeIs('m1.groups.moms')
+            ? 'Hanya anggota kelompok yang dapat mengunggah MoM.'
+            : (Auth::user()?->account_type === AccountType::Student
+                ? 'Hanya anggota kelompok yang dapat mengajukan jadwal.'
+                : 'Hanya pembimbing tujuan yang dapat menanggapi jadwal ini.');
+        abort_unless($this->actor()->canView(), 403, $msg);
     }
 
     public function ajukanJadwal(ScheduleService $svc): void

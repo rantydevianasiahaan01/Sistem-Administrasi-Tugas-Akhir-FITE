@@ -67,9 +67,6 @@
         @endif
     @endif
 
-    {{-- Pengumuman tidak tampil di Beranda mahasiswa (12 Des 2026): mahasiswa membukanya lewat menu Pengumuman. --}}
-    @if ($data['role'] !== 'mahasiswa')
-        @include('modul1-dashboard::beranda.partials.pengumuman', ['pengumuman' => $data['announcements'], 'tersedia' => $data['announcements_available']])
-    @endif
+    @include('modul1-dashboard::beranda.partials.pengumuman', ['pengumuman' => $data['announcements'], 'tersedia' => $data['announcements_available']])
     {{-- Kartu Timeline Periode Aktif dihapus dari Beranda (12 Des 2026); timeline lengkap ada di menu Timeline Kegiatan. --}}
 </div>

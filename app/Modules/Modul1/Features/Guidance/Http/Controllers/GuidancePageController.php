@@ -6,6 +6,7 @@ namespace App\Modules\Modul1\Features\Guidance\Http\Controllers;
 
 use App\Contracts\Modul1\Groups\GroupAccessGate;
 use App\Contracts\Modul1\Groups\GroupSummary;
+use App\Models\AccountType;
 use App\Models\User;
 use App\Modules\Modul1\Contracts\Workspace\RoomActor;
 use Illuminate\Contracts\View\View;
@@ -27,6 +28,11 @@ final class GuidancePageController
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403);
+        $msg = $request->routeIs('m1.groups.moms')
+            ? 'Hanya anggota kelompok yang dapat mengunggah MoM.'
+            : ($user->account_type === AccountType::Student
+                ? 'Hanya anggota kelompok yang dapat mengajukan jadwal.'
+                : 'Hanya pembimbing tujuan yang dapat menanggapi jadwal ini.');
+        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, $msg);
     }
 }
