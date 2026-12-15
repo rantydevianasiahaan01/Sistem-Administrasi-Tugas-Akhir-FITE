@@ -225,7 +225,7 @@ it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dih
 
     // Seminar Proposal: minimal 8 MoM dan 2 LA tervalidasi; LA yang belum divalidasi Koordinator tidak dihitung.
     DB::table('stages')->where('id', $this->stage)->update(['min_mom' => 8, 'min_la' => 2]);
-    $la(1, 28);
+    $la(1, 35);
     $la(2, 21, 'pending_coordinator');
     $r = $cek($this->stage);
     expect($r->ready)->toBeFalse()
@@ -243,7 +243,7 @@ it('syarat kesiapan maju per tahap: minimum MoM & LA ditentukan Koordinator, dih
     DB::table('ta_groups')->where('id', $this->group)->update(['config_snapshot' => json_encode($snap)]);
     DB::table('timeline_activities')->insert([
         'academic_period_id' => $this->period, 'stage_id' => $this->stage, 'activity_type' => 'ta_activity', 'name' => 'Seminar Proposal',
-        'week_number' => 1, 'normal_open_at' => $wib->copy()->subDays(40), 'normal_close_at' => $wib->copy()->subDays(25), 'created_at' => now(), 'updated_at' => now(),
+        'week_number' => 1, 'normal_open_at' => $wib->copy()->subDays(40), 'normal_close_at' => $wib->copy()->subDays(31), 'created_at' => now(), 'updated_at' => now(),
     ]);
     $r = $cek($sidang);
     expect($check($r, 'guidance_minimum'))->label->toBe('MoM disetujui minimal 3')->passed->toBeTrue()->detail->toBe('3 dari 3 sejak Seminar Proposal')
