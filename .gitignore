@@ -29,3 +29,4 @@ Thumbs.db
 
 # Cadangan lokal (NFR-21) — berisi data pribadi, jangan di-commit
 /backups
+/coverage
