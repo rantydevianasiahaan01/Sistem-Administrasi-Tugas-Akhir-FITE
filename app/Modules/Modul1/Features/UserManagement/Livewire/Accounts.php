@@ -13,6 +13,7 @@ use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Modules\Modul1\Features\UserManagement\Services\UserImportService;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,8 @@ use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 
 /**
  * Akun Pengguna (BAAF, FR-M00-03; Figma B02 + modal B02_02).
- * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, reset kata sandi. Akun BAAF sendiri hanya bisa direset.
+ * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, hapus (akun tanpa riwayat), reset kata sandi.
+ * Akun BAAF sendiri hanya bisa direset.
  * Tab Impor Akun: unggah .xlsx/.csv → draf pratinjau → konfirmasi; riwayat impor beserta akun yang dibuat.
  */
 final class Accounts extends Component
@@ -222,6 +224,26 @@ final class Accounts extends Component
         }
     }
 
+    /** Hapus permanen; hanya berhasil untuk akun yang belum punya riwayat data TA. */
+    public function deleteAccount(int $id, UserAccountService $accounts): void
+    {
+        $user = User::query()->findOrFail($id);
+        Gate::authorize('delete', $user);
+        $this->notice = $this->problem = null;
+        try {
+            $accounts->delete($user, $this->actor());
+            $this->notice = "Akun {$user->name} ({$user->username}) dihapus permanen.";
+            $this->closePanels();
+            if ($this->getPage() > 1 && $this->getPage() > (int) ceil($this->filteredCount() / 15)) {
+                $this->previousPage(); // baris terakhir di halaman ini terhapus
+            }
+        } catch (RuleViolationException $e) {
+            $this->problem = $e->getMessage();
+        } catch (ValidationException $e) {
+            $this->problem = collect($e->errors())->flatten()->first();
+        }
+    }
+
     public function startReset(int $id): void
     {
         $user = User::query()->findOrFail($id);
@@ -377,12 +399,7 @@ final class Accounts extends Component
 
     public function render(UserImportService $imports, UserAccountService $accounts): View
     {
-        $users = User::query()
-            ->where('account_type', '<>', AccountType::Service->value)
-            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
-            ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
-            ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
-            ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'))
+        $users = $this->accountsQuery()
             // Akun terbaru di urutan teratas (9 Des 2026): akun yang baru dibuat/diimpor langsung terlihat.
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15);
@@ -412,6 +429,22 @@ final class Accounts extends Component
             'lockedType' => $roleLock !== null ? $editing->account_type : null, // jenis akun terkunci: hanya kemampuan dosen yang boleh diubah
             'me' => $this->actor(),
         ]);
+    }
+
+    /** @return Builder<User> daftar akun sesuai filter (tanpa urutan) */
+    private function accountsQuery(): Builder
+    {
+        return User::query()
+            ->where('account_type', '<>', AccountType::Service->value)
+            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
+            ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
+            ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
+            ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'));
+    }
+
+    private function filteredCount(): int
+    {
+        return $this->accountsQuery()->count();
     }
 
     private function target(int $id): User

@@ -228,12 +228,13 @@
                             @else
                                 <x-ui.button size="sm" variant="ghost" wire:loading.attr="disabled" wire:target="toggleActive" wire:click="toggleActive({{ $u->id }})">Aktifkan</x-ui.button>
                             @endif
+                            <x-ui.button size="sm" variant="ghost-danger" icon="trash" wire:loading.attr="disabled" wire:target="deleteAccount" wire:click="deleteAccount({{ $u->id }})" wire:confirm="Hapus permanen akun {{ $u->username }} ({{ $u->name }})? Tindakan ini tidak dapat dibatalkan. Akun yang sudah punya riwayat data TA tidak dapat dihapus; nonaktifkan saja.">Hapus</x-ui.button>
                         @endif
                     </td>
                 </tr>
             @endforeach
         </x-ui.table>
-        <p class="text-[12.5px] text-fite-text-secondary">Akun yang dinonaktifkan tidak dihapus dan dapat diaktifkan kembali. Label <em>Membimbing</em>/<em>Menguji</em> menunjukkan jumlah kelompok yang sedang ditangani dosen, sesuai penetapan Koordinator TA.</p>
+        <p class="text-[12.5px] text-fite-text-secondary">Akun yang dinonaktifkan tidak dihapus dan dapat diaktifkan kembali. <em>Hapus</em> menghapus akun secara permanen dan hanya bisa untuk akun yang belum punya riwayat data TA (mis. salah buat atau salah impor). Label <em>Membimbing</em>/<em>Menguji</em> menunjukkan jumlah kelompok yang sedang ditangani dosen, sesuai penetapan Koordinator TA.</p>
         <div>{{ $users->links() }}</div>
     @endif
 
