@@ -607,7 +607,7 @@ final class ExamRoomWorkspace
             return null;
         }
 
-        return AssessmentResult::query()->create([
+        $result = AssessmentResult::query()->create([
             'assessment_schedule_id' => $scheduleId,
             'outcome' => $decision->outcome,
             'minutes_number' => $decision->minutesNumber,
@@ -615,6 +615,22 @@ final class ExamRoomWorkspace
             'decided_by' => $decision->decidedBy,
             'decided_at' => $decision->decidedAt,
         ]);
+
+        // Tidak Lulus dengan Seminar/Sidang Ulang: percobaan ini ditutup agar kelompok dapat mengajukan ulang (AC-F08.6-03, DEF-BB-008).
+        if ($decision->outcome->requiresResubmission()) {
+            $this->markRetakeRequired($scheduleId);
+        }
+
+        return $result;
+    }
+
+    private function markRetakeRequired(int $scheduleId): void
+    {
+        $submissionId = DB::table('assessment_schedules')->where('id', $scheduleId)->value('assessment_submission_id');
+        if ($submissionId !== null) {
+            DB::table('assessment_submissions')->where('id', $submissionId)
+                ->update(['status' => 'retake_required', 'completed_at' => null, 'updated_at' => now()]);
+        }
     }
 
     /**
@@ -647,6 +663,11 @@ final class ExamRoomWorkspace
                 ->where('a.assessment_schedule_id', $scheduleId)->pluck('r.id');
 
             if ($revisionIds->isEmpty()) {
+                $submissionId = DB::table('assessment_schedules')->where('id', $scheduleId)->value('assessment_submission_id');
+                if ($submissionId !== null) {
+                    DB::table('assessment_submissions')->where('id', $submissionId)->where('status', 'retake_required')
+                        ->update(['status' => 'scheduled', 'updated_at' => now()]);
+                }
                 AssessmentResult::query()->where('assessment_schedule_id', $scheduleId)->delete();
                 MinutesSubmission::query()->where('assessment_schedule_id', $scheduleId)->delete();
             }

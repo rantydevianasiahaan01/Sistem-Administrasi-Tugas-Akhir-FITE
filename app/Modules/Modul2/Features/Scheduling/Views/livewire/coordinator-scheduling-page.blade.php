@@ -340,7 +340,7 @@
                 <div class="mt-5">
                     @if ($isReschedule)
                         <x-ui.button icon="arrow-path" wire:click="bukaModalUbah" wire:loading.attr="disabled" wire:target="bukaModalUbah">Simpan perubahan jadwal</x-ui.button>
-                        <p class="mt-2 text-xs text-fite-text-secondary">Perubahan jadwal wajib beralasan; mahasiswa, dosen, dan BAAF menerima notifikasi.</p>
+                        <p class="mt-2 text-xs text-fite-text-secondary">{{ $detail->isPublished() ? 'Perubahan jadwal wajib beralasan; mahasiswa, dosen, dan BAAF menerima notifikasi.' : 'Perubahan jadwal wajib beralasan; jadwal belum dipublikasikan, jadi hanya BAAF yang menerima notifikasi.' }}</p>
                     @else
                         <x-ui.button icon="paper-airplane" wire:click="bukaModalTetapkan" wire:loading.attr="disabled" wire:target="bukaModalTetapkan">Tetapkan jadwal &amp; teruskan ke BAAF</x-ui.button>
                         <p class="mt-2 text-xs text-fite-text-secondary">BAAF menerima notifikasi untuk menetapkan ruang dan tautan Zoom.</p>
@@ -422,7 +422,7 @@
                             </div>
                         </dl>
 
-                        <p class="mt-4 text-xs text-fite-text-secondary">Mahasiswa, dosen, dan BAAF menerima notifikasi perubahan.</p>
+                        <p class="mt-4 text-xs text-fite-text-secondary">{{ $detail->isPublished() ? 'Mahasiswa, dosen, dan BAAF menerima notifikasi perubahan.' : 'Jadwal belum dipublikasikan: hanya BAAF yang menerima notifikasi perubahan.' }}</p>
 
                         <div class="mt-4">
                             <label for="alasan-ubah-jadwal" class="block text-sm font-medium leading-5 text-fite-text">Alasan perubahan jadwal <span class="text-fite-danger">*</span></label>

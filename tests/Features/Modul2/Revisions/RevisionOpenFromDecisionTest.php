@@ -14,6 +14,8 @@ use App\Modules\Modul2\Features\Revisions\Livewire\StudentRevisionPage;
 use App\Modules\Modul2\Features\Revisions\Models\Revision;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionListService;
 use App\Modules\Modul2\Features\Revisions\Services\RevisionWorkspace;
+use App\Modules\Modul2\Features\Submissions\Services\SubmissionDatabaseMirror;
+use App\Modules\Modul2\Features\Submissions\Services\SubmissionService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -106,6 +108,22 @@ it('tidak membuka revisi untuk hasil tidak lulus', function (): void {
 
     expect(Revision::query()->where('ta_group_id', $r['groupId'])->count())->toBe(0)
         ->and(AssessmentResult::query()->where('assessment_schedule_id', $r['scheduleId'])->count())->toBe(1);
+});
+
+it('menutup percobaan Tidak Lulus agar kelompok dapat mengajukan ulang kegiatan yang sama (DEF-BB-008)', function (): void {
+    config(['modul2.mirror_submissions' => true]); // seperti aplikasi; phpunit.xml mematikannya secara bawaan
+    $r = RuangUjian::buat();
+    $submissionId = (int) DB::table('assessment_schedules')->where('id', $r['scheduleId'])->value('assessment_submission_id');
+    $sub = DB::table('assessment_submissions')->where('id', $submissionId)->first(['ta_group_id', 'stage_id', 'attempt_no']);
+    expect(app(SubmissionService::class)->findSubmission((int) $sub->ta_group_id, (int) $sub->stage_id)?->isActiveInProgress())->toBeTrue();
+
+    sampaiBeritaAcaraTerkirim($r, 'failed_retake');
+    konfirmasiRev($r);
+
+    expect(DB::table('assessment_submissions')->where('id', $submissionId)->value('status'))->toBe('retake_required')
+        ->and(app(SubmissionDatabaseMirror::class)->retakeAttempt((int) $sub->ta_group_id, (int) $sub->stage_id))->toBe((int) $sub->attempt_no)
+        // Tidak ada lagi pengajuan aktif yang menahan pengajuan ulang ("tidak dapat dikirim ganda").
+        ->and(app(SubmissionService::class)->findSubmission((int) $sub->ta_group_id, (int) $sub->stage_id))->toBeNull();
 });
 
 it('bersifat idempoten bila revisi untuk keputusan yang sama diminta dua kali', function (): void {

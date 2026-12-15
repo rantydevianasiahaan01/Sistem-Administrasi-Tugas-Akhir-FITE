@@ -506,6 +506,31 @@ describe('ubah jadwal / jadwal ulang', function () {
         expect(DB::table('assessment_schedules')->where('id', $k['schedules']['TAIF-1'])->value('exam_date'))->toBe('2027-01-12');
     });
 
+    it('perubahan jadwal yang belum dipublikasikan hanya diberitahukan ke BAAF (DEF-BB-005)', function () {
+        $k = penjadwalanKoordinator([
+            'TAIF-1' => ['stage' => 'sempro', 'schedule' => ['date' => '2027-01-12', 'start' => '13:00', 'end' => '15:00', 'status' => 'drafted']],
+        ]);
+
+        Livewire::actingAs($k['coordinator'])
+            ->test(CoordinatorSchedulingPage::class)
+            ->call('bukaDetail', $k['submissions']['TAIF-1'])
+            ->assertSee('jadwal belum dipublikasikan, jadi hanya BAAF yang menerima notifikasi')
+            ->set('jamMulai', '09:00')
+            ->set('jamSelesai', '11:00')
+            ->call('bukaModalUbah')
+            ->assertSee('Jadwal belum dipublikasikan: hanya BAAF yang menerima notifikasi perubahan.')
+            ->set('alasan', 'Ruang sidang dipakai kegiatan lain.')
+            ->call('simpanPerubahan')
+            ->assertHasNoErrors()
+            ->assertSee('BAAF menerima notifikasi; mahasiswa dan dosen diberi tahu saat jadwal dipublikasikan.');
+
+        $notified = fn (User $u): bool => Notification::query()->ownedBy($u->id)->where('type', 'm2.schedule.changed')->exists();
+        expect($notified($k['baaf']))->toBeTrue();
+        foreach ([$k['students']['TAIF-1'], $k['lecturers']['supervisor_1'], $k['lecturers']['examiner_1']] as $recipient) {
+            expect($notified($recipient))->toBeFalse();
+        }
+    });
+
     it('menolak jadwal ulang yang sama dengan jadwal semula atau dengan jam tidak sah', function () {
         $k = penjadwalanKoordinator([
             'TAIF-1' => ['stage' => 'sempro', 'schedule' => ['date' => '2027-01-12', 'start' => '13:00', 'end' => '15:00', 'status' => 'drafted']],

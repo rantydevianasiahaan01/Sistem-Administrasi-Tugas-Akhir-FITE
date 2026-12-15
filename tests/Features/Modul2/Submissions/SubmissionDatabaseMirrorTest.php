@@ -127,3 +127,23 @@ it('tidak mencerminkan bila dimatikan lewat config', function () {
 
     expect(statusDb($k))->toBeNull();
 });
+
+it('menyimpan pengajuan ulang sebagai percobaan baru di samping percobaan yang harus diulang (DEF-BB-008)', function () {
+    $k = kelompokJembatan();
+    $mirror = app(SubmissionDatabaseMirror::class);
+    $store = app(SubmissionStore::class);
+
+    $store->save(rekamJembatan($k, SubmissionStatus::Approved));
+    expect($mirror->sync(rekamJembatan($k, SubmissionStatus::Approved)))->toBeTrue();
+    DB::table('assessment_submissions')->where('ta_group_id', $k['groupId'])->update(['status' => 'retake_required']);
+
+    // Pengajuan lama di cache tidak lagi menahan pengajuan ulang.
+    expect($mirror->retakeAttempt($k['groupId'], $k['stageId']))->toBe(1)
+        ->and($store->find($k['groupId'], $k['stageId']))->toBeNull();
+
+    expect($mirror->sync(rekamJembatan($k, SubmissionStatus::PendingSupervisor, attempt: 2)))->toBeTrue();
+    $baris = DB::table('assessment_submissions')->where('ta_group_id', $k['groupId'])->orderBy('attempt_no')->pluck('status', 'attempt_no')->all();
+
+    expect($baris)->toBe([1 => 'retake_required', 2 => 'gate_passed'])
+        ->and($mirror->retakeAttempt($k['groupId'], $k['stageId']))->toBeNull();
+});

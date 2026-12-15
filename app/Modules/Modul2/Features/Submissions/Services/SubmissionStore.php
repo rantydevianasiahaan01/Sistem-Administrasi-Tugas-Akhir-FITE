@@ -85,7 +85,13 @@ final class SubmissionStore
 
         // Temuan demo 41: database adalah sumber kebenaran. Bila cache kosong, pakai baris database;
         // bila database sudah menyetujui/menjadwalkan sedangkan cache tertinggal, status database yang dipakai.
-        $stored = app(SubmissionDatabaseMirror::class)->recordFromDatabase($groupId, $stageId);
+        $mirror = app(SubmissionDatabaseMirror::class);
+        $retake = $mirror->retakeAttempt($groupId, $stageId);
+        if ($retake !== null && $cached !== null && $cached->attemptNo <= $retake) {
+            $cached = null; // percobaan itu harus diulang, jadi tidak lagi menahan pengajuan baru (DEF-BB-008)
+        }
+
+        $stored = $mirror->recordFromDatabase($groupId, $stageId);
         if ($stored === null) {
             return $cached;
         }
