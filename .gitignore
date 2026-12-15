@@ -33,3 +33,6 @@ Thumbs.db
 # Cadangan env lokal dan dump database (berisi rahasia dan data pengguna)
 .env.cadangan
 *.dump
+
+# Laporan coverage dan hasil tes (dibuat ulang lewat composer test:report)
+/reports

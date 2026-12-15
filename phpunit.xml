@@ -22,6 +22,10 @@
         <include>
             <directory>app</directory>
         </include>
+        <exclude>
+            <!-- Implementasi tiruan kontrak antarmodul, bukan logika aplikasi: tidak dihitung coverage. -->
+            <directory>app/Contracts/Modul1/Fakes</directory>
+        </exclude>
     </source>
     <php>
         <!-- arch() memindai seluruh app/; 128M bawaan PHP tidak cukup (Fase 8). -->

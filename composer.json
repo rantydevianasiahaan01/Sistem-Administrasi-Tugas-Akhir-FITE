@@ -65,6 +65,11 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test:report": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php artisan config:clear --ansi",
+            "@php -d extension=gd -d zend_extension=xdebug -d xdebug.mode=coverage vendor/bin/pest --coverage-html reports/coverage --path-coverage --testdox-html reports/tests/index.html --log-junit reports/tests/junit.xml"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
