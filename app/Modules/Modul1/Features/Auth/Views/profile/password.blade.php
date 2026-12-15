@@ -14,6 +14,12 @@
                 <span class="text-sm font-semibold">Sistem Administrasi TA FITE</span>
             </div>
 
+            @if (session('warning') || $forced)
+                <div role="alert" class="mt-4 rounded-lg border border-[#F0B100] bg-[#FFFBEB] px-3 py-2.5 text-[13px] leading-5 text-[#7B3306]">
+                    {{ session('warning') ?? \App\Shared\Http\Middleware\EnsurePasswordIsChanged::MESSAGE }}
+                </div>
+            @endif
+
             @if ($forced)
                 <h1 class="mt-6 text-xl font-semibold">Ganti kata sandi sementara</h1>
                 <p class="mt-2 text-sm text-fite-text-secondary">Anda masuk dengan kata sandi sementara dari BAAF. Buat kata sandi baru sebelum melanjutkan.</p>

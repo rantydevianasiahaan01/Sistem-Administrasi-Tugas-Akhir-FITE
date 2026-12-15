@@ -6,6 +6,7 @@ use App\Models\AccountType;
 use App\Modules\Modul2\Features\Progress\Services\BaafDashboardService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Features\Modul1\Support\Seed;
 use Tests\TestCase;
 
@@ -23,7 +24,7 @@ beforeEach(function (): void {
  */
 function kelompokDashboardBaaf(string $code, string $submissionStatus, ?array $schedule = null): array
 {
-    $program = Seed::program('X'.random_int(100, 999));
+    $program = Seed::program('X'.Str::upper(Str::random(8)));
     $period = Seed::period($program);
     $coordinator = Seed::user(AccountType::Coordinator, $program);
     $student = Seed::user(AccountType::Student, $program);
@@ -70,7 +71,7 @@ describe('otorisasi route m2.overview', function () {
     });
 
     it('tidak menampilkan Dashboard BAAF untuk Koordinator TA', function () {
-        $program = Seed::program('Y'.random_int(100, 999));
+        $program = Seed::program('Y'.Str::upper(Str::random(8)));
         $koordinator = Seed::user(AccountType::Coordinator, $program);
 
         $this->actingAs($koordinator)->get(route('m2.overview'))

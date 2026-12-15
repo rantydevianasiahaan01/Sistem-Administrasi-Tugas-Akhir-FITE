@@ -13,9 +13,11 @@ use App\Modules\Modul1\Features\UserManagement\Services\UserAccountService;
 use App\Modules\Modul1\Features\UserManagement\Services\UserImportService;
 use App\Shared\Spreadsheet\SpreadsheetWriter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
@@ -27,7 +29,8 @@ use Symfony\Component\HttpKernel\Exception\GoneHttpException;
 
 /**
  * Akun Pengguna (BAAF, FR-M00-03; Figma B02 + modal B02_02).
- * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, reset kata sandi. Akun BAAF sendiri hanya bisa direset.
+ * Tab Daftar akun: buat, ubah (termasuk peran), nonaktifkan, hapus (akun tanpa riwayat), reset kata sandi.
+ * Akun BAAF sendiri hanya bisa direset.
  * Tab Impor Akun: unggah .xlsx/.csv → draf pratinjau → konfirmasi; riwayat impor beserta akun yang dibuat.
  */
 final class Accounts extends Component
@@ -89,6 +92,8 @@ final class Accounts extends Component
      */
     public ?array $importCredentials = null;
 
+    public bool $importCredentialsDownloaded = false;
+
     public ?string $notice = null;
 
     public ?string $problem = null;
@@ -102,7 +107,8 @@ final class Accounts extends Component
 
     public function updating(string $field): void
     {
-        if (in_array($field, ['search', 'role', 'program', 'status'], true)) {
+        if (in_array($field, ['search', 'role', 'program', 'status', 'tab'], true)) {
+            $this->notice = $this->problem = null;
             $this->resetPage();
         }
     }
@@ -167,7 +173,8 @@ final class Accounts extends Component
 
                 return;
             } catch (RuleViolationException $e) {
-                $this->problem = $e->getMessage();
+                $detail = $e->reasons[0]->message ?? $e->getMessage();
+                $this->problem = $detail.' (HTTP 409)';
 
                 return;
             }
@@ -196,7 +203,8 @@ final class Accounts extends Component
 
                 return;
             } catch (RuleViolationException $e) {
-                $this->problem = $e->getMessage();
+                $detail = $e->reasons[0]->message ?? $e->getMessage();
+                $this->problem = $detail.' (HTTP 409)';
 
                 return;
             }
@@ -219,6 +227,26 @@ final class Accounts extends Component
         }
     }
 
+    /** Hapus permanen; hanya berhasil untuk akun yang belum punya riwayat data TA. */
+    public function deleteAccount(int $id, UserAccountService $accounts): void
+    {
+        $user = User::query()->findOrFail($id);
+        Gate::authorize('delete', $user);
+        $this->notice = $this->problem = null;
+        try {
+            $accounts->delete($user, $this->actor());
+            $this->notice = "Akun {$user->name} ({$user->username}) dihapus permanen.";
+            $this->closePanels();
+            if ($this->getPage() > 1 && $this->getPage() > (int) ceil($this->filteredCount() / 15)) {
+                $this->previousPage(); // baris terakhir di halaman ini terhapus
+            }
+        } catch (RuleViolationException $e) {
+            $this->problem = $e->getMessage();
+        } catch (ValidationException $e) {
+            $this->problem = collect($e->errors())->flatten()->first();
+        }
+    }
+
     public function startReset(int $id): void
     {
         $user = User::query()->findOrFail($id);
@@ -234,7 +262,11 @@ final class Accounts extends Component
         $this->validate([
             'identityVerified' => ['accepted'],
             'identityType' => ['required', 'in:KTM,KTP,kartu_pegawai'],
-        ], ['identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.']);
+        ], [
+            'identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
+            'identityType.required' => 'Jenis identitas wajib dipilih.',
+            'identityType.in' => 'Jenis identitas yang dipilih tidak valid.',
+        ], ['identityType' => 'jenis identitas']);
 
         $plain = $accounts->resetPassword($user, $this->actor(), $this->identityType);
         $this->credential = ['title' => 'Kata sandi direset', 'name' => $user->name, 'username' => $user->username, 'password' => $plain];
@@ -246,6 +278,11 @@ final class Accounts extends Component
     public function startImport(UserImportService $imports): void
     {
         Gate::authorize('import', User::class);
+        $rateKey = 'modul1:web-imports:'.$this->actor()->id;
+        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+            abort(429, 'Terlalu banyak percobaan impor. Maksimal 3 kali per menit.');
+        }
+        RateLimiter::hit($rateKey, 60);
         $this->notice = $this->problem = null;
         $this->validate([
             'importFile' => ['required', 'file', 'max:5120', 'extensions:xlsx,csv'],
@@ -287,6 +324,7 @@ final class Accounts extends Component
         }
         $this->historyOpen = $import->id;
         $this->importCredentials = null;
+        $this->importCredentialsDownloaded = false;
         if ($import->success_count > 0) {
             try {
                 // Lengkapi tiap kata sandi dengan peran, prodi, dan kelas dari baris draf agar hasil siap dibagikan.
@@ -311,8 +349,8 @@ final class Accounts extends Component
     public function downloadImportResult(SpreadsheetWriter $writer): ?StreamedResponse
     {
         Gate::authorize('import', User::class);
-        if (! $this->importCredentials) {
-            $this->problem = 'Hasil impor sudah ditutup; kata sandi awal tidak dapat diunduh lagi. Gunakan Reset kata sandi bila perlu.';
+        if (! $this->importCredentials || $this->importCredentialsDownloaded) {
+            $this->problem = 'Daftar kata sandi awal sudah diunduh dan tidak dapat ditampilkan ulang.';
 
             return null;
         }
@@ -324,6 +362,7 @@ final class Accounts extends Component
         );
         $content = (string) file_get_contents($path);
         @unlink($path);
+        $this->importCredentialsDownloaded = true;
 
         return response()->streamDownload(fn () => print ($content), 'hasil-impor-akun-'.now()->format('Ymd-His').'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -335,6 +374,7 @@ final class Accounts extends Component
     public function dismissImportCredentials(): void
     {
         $this->importCredentials = null;
+        $this->importCredentialsDownloaded = false;
     }
 
     public function cancelImport(UserImportService $imports): void
@@ -361,7 +401,7 @@ final class Accounts extends Component
     public function closePanels(bool $keepCredential = false): void
     {
         $this->reset(['showForm', 'editingId', 'name', 'username', 'formRole', 'formProgram', 'formClass',
-            'resetId', 'identityType', 'identityVerified', ]);
+            'resetId', 'identityType', 'identityVerified', 'problem', ]);
         if (! $keepCredential) {
             $this->credential = null;
         }
@@ -370,12 +410,7 @@ final class Accounts extends Component
 
     public function render(UserImportService $imports, UserAccountService $accounts): View
     {
-        $users = User::query()
-            ->where('account_type', '<>', AccountType::Service->value)
-            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
-            ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
-            ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
-            ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'))
+        $users = $this->accountsQuery()
             // Akun terbaru di urutan teratas (9 Des 2026): akun yang baru dibuat/diimpor langsung terlihat.
             ->orderByDesc('created_at')->orderByDesc('id')
             ->paginate(15);
@@ -407,6 +442,22 @@ final class Accounts extends Component
         ]);
     }
 
+    /** @return Builder<User> daftar akun sesuai filter (tanpa urutan) */
+    private function accountsQuery(): Builder
+    {
+        return User::query()
+            ->where('account_type', '<>', AccountType::Service->value)
+            ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w->where('username', 'ilike', "%{$this->search}%")->orWhere('name', 'ilike', "%{$this->search}%")))
+            ->when(isset(AccountRole::OPTIONS[$this->role]), fn ($q) => $q->where('account_type', AccountRole::type($this->role)->value))
+            ->when($this->program !== '', fn ($q) => $q->where('study_program_id', (int) $this->program))
+            ->when($this->status !== '', fn ($q) => $q->where('is_active', $this->status === 'aktif'));
+    }
+
+    private function filteredCount(): int
+    {
+        return $this->accountsQuery()->count();
+    }
+
     private function target(int $id): User
     {
         $user = User::query()->findOrFail($id);
@@ -425,8 +476,8 @@ final class Accounts extends Component
     protected function messages(): array
     {
         return [
-            'username.regex' => ':Attribute harus 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
-            'formProgram.required' => 'Prodi wajib diisi untuk akun Mahasiswa, Dosen, dan Koordinator TA.',
+            'username.regex' => 'NIM/NIP 3–30 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'formProgram.required' => 'Pilih prodi untuk peran ini.',
         ];
     }
 

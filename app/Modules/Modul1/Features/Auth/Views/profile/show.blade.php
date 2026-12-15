@@ -19,7 +19,13 @@
                     'Peran' => $profile['role_label'],
                     'Program studi' => $profile['study_program']['name'] ?? 'Semua prodi FITE',
                     'Kelas' => $profile['class'],
-                    'Kelompok TA' => $profile['group'] ? $profile['group']['official_code'].' · '.($profile['group']['current_title'] ?? 'Judul belum ditetapkan') : null,
+                    'Kelompok TA' => ($profile['role'] ?? null) === 'mahasiswa'
+                        ? ($profile['group']
+                            ? $profile['group']['name']
+                                .(($profile['group']['official_code'] ?? null) && $profile['group']['official_code'] !== $profile['group']['name'] ? ' ('.$profile['group']['official_code'].')' : '')
+                                .' · '.($profile['group']['current_title'] ?? 'Judul belum ditetapkan')
+                            : 'Belum tergabung dalam kelompok')
+                        : null,
                 ], fn ($nilai) => $nilai !== null) as $label => $nilai)
                     <div class="rounded-lg bg-fite-subtle px-3 py-3.5">
                         <dt class="text-xs text-fite-text-secondary">{{ $label }}</dt>

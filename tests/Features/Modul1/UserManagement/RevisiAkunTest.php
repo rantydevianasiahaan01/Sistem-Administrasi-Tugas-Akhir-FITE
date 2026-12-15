@@ -106,7 +106,7 @@ it('impor dua langkah: draf pratinjau → konfirmasi; terdaftar dilewati tidak d
 
     $page->assertSee($sandi['0309198811']['password'])->assertSee('Kata sandi diserahkan')
         ->call('dismissImportCredentials')->assertDontSee($sandi['0309198811']['password'])
-        ->call('downloadImportResult')->assertSee('tidak dapat diunduh lagi');
+        ->call('downloadImportResult')->assertSee('tidak dapat ditampilkan ulang');
     $this->get(route('m1.akun.import-credentials', $draft->id))->assertStatus(410);
     expect($lama->refresh()->name)->toBe('Nama Asli')
         ->and(User::query()->where('username', '11s20001')->count())->toBe(1)

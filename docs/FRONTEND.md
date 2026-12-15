@@ -42,10 +42,10 @@ app/Modules/Modul1/Features/<Fitur>/
 └─ routes/web.php                 URL halaman (bahasa Indonesia), nama route m1.*
 resources/views/
 ├─ components/ui/                 komponen bersama <x-ui.*>
-├─ components/modul1/             header, sidebar, bottom-nav, ruang-kelompok, unduh-template
-├─ layouts/app*.blade.php         kerangka halaman (header + sidebar + isi)
+├─ components/modul1/             header, sidebar, bottom-nav, logo, ruang-kelompok, alur-validasi, kesiapan-maju, unduh-template
+├─ layouts/app.blade.php, app/    kerangka halaman (header + sidebar + isi; app/sidebar.blade.php)
 └─ partials/tema.blade.php        tema Terang/Gelap dan warna bilah atas (skrip di <head>)
-resources/js/                     app.js memuat: navigasi, sesi, realtime, unggah-berkas, pratinjau-pdf/docx
+resources/js/                     app.js memuat: navigasi, sesi, realtime, unggah-berkas, pratinjau-pdf/docx, lencana-menu, salin, konfirmasi
 resources/css/app.css             token warna, font, gaya dasar, penyesuaian mode gelap
 config/modul1.php                 menu sidebar per peran (label, ikon, route, anak menu)
 ```
@@ -84,6 +84,9 @@ Komponen Livewire dipanggil `<livewire:modul1-<slug>::<nama> />`.
 | `js/sesi.js` | Peringatan sesi hampir habis, pesan Indonesia untuk HTTP 419, peringatan formulir belum disimpan. |
 | `js/realtime.js` | Waktu relatif WIB (`<x-ui.waktu>`) dan notifikasi toast. |
 | `js/unggah-berkas.js` | Pemeriksaan jenis dan ukuran berkas sebelum diunggah (Alpine `unggahBerkas`). |
+| `js/lencana-menu.js` | Angka lencana sidebar (`data-lencana`) diambil ulang dari `/menu/lencana` setelah aksi Livewire. |
+| `js/salin.js` | `window.salinTeks(teks)`: salin ke clipboard, dengan cadangan `execCommand('copy')` bila bukan konteks aman (mis. diakses lewat IP). |
+| `js/konfirmasi.js` | Menyamakan lagi handler `wire:confirm` dengan atribut terbaru setelah Livewire memperbarui (morph) elemen. |
 | Lonceng notifikasi | Polling Livewire 30 detik saat tab terlihat. |
 
 ## 6. Pengujian tampilan

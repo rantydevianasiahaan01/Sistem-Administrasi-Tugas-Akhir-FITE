@@ -22,13 +22,17 @@ final class WeeklyReportPageController
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403);
+        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, 'Hanya anggota kelompok yang mengunggah LA.');
 
         return view('modul1-weekly-reports::pages.room', ['group' => $group]);
     }
 
     public function show(Request $request, GroupSummary $group, int $weeklyReport): RedirectResponse
     {
+        /** @var User $user */
+        $user = $request->user();
+        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, 'Hanya anggota kelompok yang mengunggah LA.');
+
         $la = WeeklyReport::query()->where('ta_group_id', $group->id)->findOrFail($weeklyReport);
 
         return redirect()->route('m1.groups.weekly-reports', ['group' => $group->id, 'w' => $la->week_number]);

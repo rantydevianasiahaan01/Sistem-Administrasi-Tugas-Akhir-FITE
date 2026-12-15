@@ -44,7 +44,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // Kesalahan aturan bisnis dari kontrak (Spesifikasi Kontrak §2.3–2.4)
         $exceptions->render(function (ContractException $e, Request $request) {
             if (! $request->expectsJson()) {
-                return response($e->getMessage(), $e->httpStatus());
+                $titles = [403 => 'Akses ditolak', 404 => 'Tidak ditemukan', 409 => 'Konflik data', 422 => 'Data tidak valid'];
+
+                return response()->view('errors.layout', [
+                    'code' => (string) $e->httpStatus(),
+                    'title' => $titles[$e->httpStatus()] ?? 'Terjadi kesalahan',
+                    'message' => $e->getMessage(),
+                ], $e->httpStatus());
             }
 
             return response()->json([

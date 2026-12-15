@@ -43,12 +43,12 @@ function contractSurface(): array
                 continue; // metode warisan (mis. dari Exception) bukan bagian permukaan kontrak ini
             }
             $params = array_map(
-                static fn (ReflectionParameter $p): string => ($p->getType() ?? 'mixed').($p->isVariadic() ? ' ...' : ' ').'$'.$p->getName()
+                static fn (ReflectionParameter $p): string => contractType($p->getType(), $class).($p->isVariadic() ? ' ...' : ' ').'$'.$p->getName()
                     .($p->isDefaultValueAvailable() ? ' = '.var_export($p->getDefaultValue(), true) : ''),
                 $method->getParameters(),
             );
             $methods[$method->getName()] = ($method->isStatic() ? 'static ' : '')
-                .'('.implode(', ', $params).'): '.($method->getReturnType() ?? 'mixed');
+                .'('.implode(', ', $params).'): '.contractType($method->getReturnType(), $class);
         }
         ksort($methods);
         $entry['methods'] = $methods;
@@ -56,7 +56,7 @@ function contractSurface(): array
         $properties = [];
         foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->getDeclaringClass()->getName() === $class) {
-                $properties[$property->getName()] = (string) ($property->getType() ?? 'mixed');
+                $properties[$property->getName()] = contractType($property->getType(), $class);
             }
         }
         ksort($properties);
@@ -81,6 +81,17 @@ function contractSurface(): array
     ksort($surface);
 
     return $surface;
+}
+
+/**
+ * Tipe sebagai teks. PHP 8.5 menulis `self` sebagai nama kelas lengkap, PHP sebelumnya menulis `self`;
+ * keduanya sama artinya, jadi nama kelas itu sendiri dinormalkan ke `self` agar kunci tidak bergantung versi PHP.
+ */
+function contractType(?ReflectionType $type, string $class): string
+{
+    $pattern = '/(?<![\w\\\\])'.preg_quote($class, '/').'(?![\w\\\\])/';
+
+    return (string) preg_replace($pattern, 'self', (string) ($type ?? 'mixed'));
 }
 
 function contractKind(ReflectionClass $reflection): string
