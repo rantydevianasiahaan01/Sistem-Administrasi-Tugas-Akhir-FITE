@@ -1,22 +1,45 @@
 services:
   postgres:
     image: postgres:17
-    container_name: ta-paperless-pg
+    container_name: ta-fite-pg
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ta
-      POSTGRES_PASSWORD: ta_secret
-      POSTGRES_DB: ta_paperless
+      POSTGRES_USER: ${DB_USERNAME:-ta}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ta_secret}
+      POSTGRES_DB: ${DB_DATABASE:-ta_fite}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ta -d ta_paperless"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-ta} -d ${DB_DATABASE:-ta_fite}"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ta-fite-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      APP_PORT: ${APP_PORT:-8001}
+    ports:
+      - "${APP_PORT:-8001}:${APP_PORT:-8001}"
+    volumes:
+      - storage_data:/var/www/html/storage
+    command: sh -c "php artisan serve --host=0.0.0.0 --port=${APP_PORT:-8001}"
+
 volumes:
   pg_data:
+  storage_data:

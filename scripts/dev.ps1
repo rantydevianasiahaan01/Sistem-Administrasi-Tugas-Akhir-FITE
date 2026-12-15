@@ -39,7 +39,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$container = 'ta-paperless-pg'
+$container = 'ta-fite-pg'
 
 function Test-DockerDaemon {
     docker info *> $null
@@ -96,8 +96,8 @@ if (Test-Postgres) {
         Wait-Until { Test-DockerDaemon } 180 'Docker daemon'
     }
 
-    Write-Host 'Menyalakan PostgreSQL (docker compose up -d)...'
-    docker compose -f (Join-Path $root 'docker-compose.yml') up -d
+    Write-Host 'Menyalakan PostgreSQL (docker compose up -d postgres)...'
+    docker compose -f (Join-Path $root 'docker-compose.yml') up -d postgres
     if ($LASTEXITCODE -ne 0) { throw 'docker compose up gagal.' }
     Wait-Until { docker exec $container pg_isready -U ta *> $null; $LASTEXITCODE -eq 0 } 60 'PostgreSQL'
     Write-Host 'PostgreSQL siap.'

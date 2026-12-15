@@ -1,1 +1,1 @@
-CREATE DATABASE ta_paperless_test OWNER ta;
+CREATE DATABASE ta_fite_test OWNER ta;

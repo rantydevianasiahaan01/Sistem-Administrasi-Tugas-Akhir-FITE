@@ -9,7 +9,7 @@
  * Mode cepat (bawaan, 9 Des 2026): berkas PHP dan Blade tidak diperiksa ulang di setiap klik, sesi & cache memakai
  * berkas (bukan tabel PostgreSQL). Perubahan kode terlihat setelah server dijalankan ulang (Ctrl+C, lalu jalankan lagi).
  *
- * Opsi:  --port=8000  --host=127.0.0.1  --vite (biarkan Vite dev server / public/hot dipakai)
+ * Opsi:  --port=8001  --host=127.0.0.1  --vite (biarkan Vite dev server / public/hot dipakai)
  *        --pantau   perubahan kode langsung terlihat tanpa menjalankan ulang server (sedikit lebih lambat)
  *        --env-asli SESSION_DRIVER/CACHE_STORE/QUEUE_CONNECTION dari .env dipakai apa adanya
  *        --demo     untuk presentasi dan uji Lighthouse: APP_DEBUG=false, sehingga Livewire dan Flux memakai berkas JS
@@ -24,7 +24,14 @@ chdir($root);
 
 $opt = getopt('', ['port::', 'host::', 'vite', 'pantau', 'env-asli', 'demo']);
 $host = (string) ($opt['host'] ?? '127.0.0.1');
-$port = (string) ($opt['port'] ?? '8000');
+$port = $opt['port'] ?? null;
+if ($port === null) {
+    $envPath = $root.'/.env';
+    if (is_file($envPath) && preg_match('/^\s*APP_PORT\s*=\s*"?([^"\r\n#]+)"?/m', (string) file_get_contents($envPath), $m)) {
+        $port = trim($m[1]);
+    }
+}
+$port = (string) ($port ?: '8001');
 $pakaiVite = isset($opt['vite']);
 $pantau = isset($opt['pantau']) || $pakaiVite;
 $php = PHP_BINARY;
