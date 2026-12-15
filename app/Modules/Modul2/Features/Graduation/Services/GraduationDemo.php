@@ -100,7 +100,7 @@ final class GraduationDemo
 
     /**
      * Kelompok siap diterbitkan suratnya: Sidang TA-II "Lulus Dengan Perbaikan" dengan revisi disetujui, artefak akhir
-     * diterima BAAF, dan nilai akhir TA-I/TA-II tiap anggota final minimal BC. Surat lama kelompok direset.
+     * diterima BAAF, dan nilai akhir TA-I/TA-II tiap anggota dipublikasikan minimal BC. Surat lama kelompok direset.
      */
     public function lettersReady(GroupSummary $group, User $baaf): void
     {
@@ -196,7 +196,7 @@ final class GraduationDemo
             foreach (['ta_1', 'ta_2'] as $phase) {
                 DB::table('final_grades')->updateOrInsert(['student_id' => $member->studentId, 'phase' => $phase], [
                     'ta_group_id' => $group->id, 'academic_period_id' => $group->periodId, 'final_score' => 85, 'letter' => 'A',
-                    'status' => 'finalized', 'finalized_by' => $finalizedBy, 'finalized_at' => now()->subDay(),
+                    'status' => 'published', 'finalized_by' => $finalizedBy, 'finalized_at' => now()->subDay(), 'published_at' => now()->subDay(),
                     'created_at' => now(), 'updated_at' => now(),
                 ]);
             }

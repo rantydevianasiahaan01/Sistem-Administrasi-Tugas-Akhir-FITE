@@ -34,7 +34,7 @@
         @else
             <div class="rounded-xl bg-fite-tint px-6 py-5 text-fite-primary-dark">
                 <h2 class="text-base font-semibold">Belum siap yudisium</h2>
-                <p class="mt-1.5 text-sm">SKL terbit bila artefak diterima BAAF, nilai final, dan nilai tiap fase minimal BC.</p>
+                <p class="mt-1.5 text-sm">SKL terbit bila artefak diterima BAAF, nilai akhir dipublikasikan, dan nilai tiap fase minimal BC.</p>
             </div>
         @endif
 

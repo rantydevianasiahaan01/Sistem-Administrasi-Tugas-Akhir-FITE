@@ -191,7 +191,7 @@
                     @foreach ([
                         ['Hasil Sidang TA-II minimal Lulus Dengan Perbaikan dan revisi disetujui', $detail->resultOk],
                         ['Artefak akhir diterima BAAF', $detail->artifactsOk],
-                        ['Nilai akhir sudah final dan tiap fase minimal BC', $detail->gradesOk],
+                        ['Nilai akhir sudah dipublikasikan dan tiap fase minimal BC', $detail->gradesOk],
                     ] as [$syarat, $terpenuhi])
                         <li class="flex items-center gap-3 text-sm leading-5 {{ $terpenuhi ? 'text-fite-text' : 'text-fite-text-secondary' }}">
                             @if ($terpenuhi)
