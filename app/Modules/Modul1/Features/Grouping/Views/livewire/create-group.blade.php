@@ -81,8 +81,7 @@
                                         @php($pilih = in_array((string) $s['student_id'], array_map('strval', $memberIds), true))
                                         <li wire:key="calon-{{ $s['student_id'] }}">
                                             <label @class(['flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-fite-subtle', 'bg-fite-tint/50' => $pilih])>
-                                                <input type="checkbox" wire:model.live="memberIds" value="{{ $s['student_id'] }}" class="size-5 rounded accent-fite-primary"
-                                                    @disabled(! $pilih && $max > 0 && $dipilih >= $max)>
+                                                <input type="checkbox" wire:model.live="memberIds" value="{{ $s['student_id'] }}" class="size-5 rounded accent-fite-primary">
                                                 <span class="min-w-0 flex-1 truncate text-fite-text">{{ $s['name'] }}</span>
                                                 <span class="shrink-0 text-xs text-fite-text-secondary">{{ $s['username'] }}{{ $s['class'] ? ' · '.$s['class'] : '' }}</span>
                                             </label>

@@ -14,6 +14,7 @@ use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -60,6 +61,15 @@ return Application::configure(basePath: dirname(__DIR__))
                     $e->reasons,
                 ),
             ], $e->httpStatus());
+        });
+
+        // Halaman 403 web: pastikan pesan abort(403, $msg) selalu tampil (DEF-M04-001)
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($e->getStatusCode() !== 403 || $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->view('errors.403', ['exception' => $e], 403, $e->getHeaders());
         });
 
         // Constraint database tidak boleh menjadi 500 (architect.md §6.3)
