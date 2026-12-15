@@ -213,7 +213,8 @@ final class CoordinatorScheduleService
     }
 
     /**
-     * Ubah jadwal / jadwal ulang dengan alasan wajib. Mahasiswa, dosen kelompok, dan BAAF diberi notifikasi.
+     * Ubah jadwal / jadwal ulang dengan alasan wajib. BAAF selalu diberi notifikasi; mahasiswa dan dosen kelompok
+     * hanya bila jadwal sudah dipublikasikan BAAF, karena draf belum boleh mereka ketahui (AC-F07.3-01, DEF-BB-005).
      *
      * @throws NotAuthorizedException
      * @throws ResourceNotFoundException
@@ -290,13 +291,16 @@ final class CoordinatorScheduleService
             dedupeKey: "m2-sch-chg-{$scheduleId}-{$now->getTimestamp()}",
         );
 
-        try {
-            $this->notifications->notifyGroup($updated->groupId, [
-                GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor,
-                GroupRole::Examiner1, GroupRole::Examiner2,
-            ], $data);
-        } catch (Throwable) {
-            // Kegagalan notifikasi tidak membatalkan perubahan yang sudah tersimpan.
+        $published = DB::table('assessment_schedules')->where('id', $scheduleId)->value('status') === 'published';
+        if ($published) {
+            try {
+                $this->notifications->notifyGroup($updated->groupId, [
+                    GroupRole::Member, GroupRole::PrimarySupervisor, GroupRole::SecondarySupervisor,
+                    GroupRole::Examiner1, GroupRole::Examiner2,
+                ], $data);
+            } catch (Throwable) {
+                // Kegagalan notifikasi tidak membatalkan perubahan yang sudah tersimpan.
+            }
         }
         $this->notifyBaaf($data);
 
