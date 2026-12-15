@@ -17,6 +17,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    networks:
+      - sdi_network
 
   app:
     build:
@@ -31,7 +33,7 @@ services:
       - path: .env
         required: false
     environment:
-      DB_HOST: postgres
+      DB_HOST: ta-fite-pg
       DB_PORT: 5432
       APP_PORT: ${APP_PORT:-8001}
       # Entrypoint menjalankan migrasi skema + seeder dasar sebelum server siap.
@@ -42,7 +44,17 @@ services:
     volumes:
       - storage_data:/var/www/html/storage
     command: sh -c "php artisan serve --host=0.0.0.0 --port=${APP_PORT:-8001}"
+    networks:
+      - sdi_network
 
 volumes:
   pg_data:
   storage_data:
+
+networks:
+  # Network bersama untuk semua aplikasi SDI. Dibuat sekali di host:
+  #   docker network create --driver bridge --subnet 10.11.0.0/16 --gateway 10.11.0.1 sdi_network
+  # Jangan memakai subnet 172.x.x.x karena bertabrakan dengan jaringan kampus.
+  sdi_network:
+    external: true
+    name: sdi_network
