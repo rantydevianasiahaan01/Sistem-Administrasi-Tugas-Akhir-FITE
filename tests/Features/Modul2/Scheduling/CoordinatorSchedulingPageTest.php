@@ -65,7 +65,7 @@ function penjadwalanKoordinator(array $groups, ?string $programCode = null): arr
     }
 
     $roomId = (int) DB::table('rooms')->insertGetId([
-        'name' => 'GD4'.random_int(10, 99), 'location' => 'Gedung FITE', 'capacity' => 30, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
+        'name' => 'RUANG-UJI-'.bin2hex(random_bytes(4)), 'location' => 'Gedung FITE', 'capacity' => 30, 'is_active' => true, 'created_at' => now(), 'updated_at' => now(),
     ]);
 
     $titles = [
@@ -118,6 +118,14 @@ function penjadwalanKoordinator(array $groups, ?string $programCode = null): arr
         if (isset($g['schedule'])) {
             $s = $g['schedule'];
             $published = $s['status'] === 'published';
+            // Nama ruangan unik (rooms_name_unique): pakai ruangan yang sudah bernama sama bila ada, selain itu ganti nama ruangan uji.
+            $roomName = $s['room'] ?? 'GD421';
+            $existingRoom = DB::table('rooms')->where('name', $roomName)->where('id', '!=', $roomId)->value('id');
+            if ($existingRoom !== null) {
+                $roomId = (int) $existingRoom;
+            } else {
+                DB::table('rooms')->where('id', $roomId)->update(['name' => $roomName]);
+            }
             $schedules[$code] = (int) DB::table('assessment_schedules')->insertGetId([
                 'assessment_submission_id' => $submissionId,
                 'exam_date' => $s['date'], 'start_time' => $s['start'], 'end_time' => $s['end'],
@@ -127,7 +135,6 @@ function penjadwalanKoordinator(array $groups, ?string $programCode = null): arr
                 'status' => $s['status'],
                 'published_by' => $published ? $baaf->id : null, 'published_at' => $published ? now()->subDays(3) : null,
             ]);
-            DB::table('rooms')->where('id', $roomId)->update(['name' => $s['room'] ?? 'GD421']);
         }
     }
 
