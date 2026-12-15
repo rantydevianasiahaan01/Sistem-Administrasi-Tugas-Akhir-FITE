@@ -100,12 +100,10 @@ final class WeeklyReportService
         return $week - ($this->mulai[$group->id] ??= $this->firstWeek($group)) + 1;
     }
 
-    /** Label LA lengkap, mis. "LA ke-1 (minggu ke-17 periode)". */
+    /** Label LA, mis. "LA minggu ke-17" (DEF-M04-002: format AC; minggu = minggu ke-n periode). */
     public function label(GroupSummary $group, int $week): string
     {
-        $n = $this->laKe($group, $week);
-
-        return $n >= 1 ? "LA ke-$n (minggu ke-$week periode)" : "LA minggu ke-$week periode";
+        return "LA minggu ke-$week";
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

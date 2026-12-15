@@ -426,3 +426,15 @@ describe('draf lalu publikasikan', function () {
         expect(Group::query()->findOrFail($id)->isDraft())->toBeTrue();
     });
 });
+
+it('DEF-M03-007: form Buat kelompok menampilkan pesan bila mahasiswa belum Layak atau anggota lebih dari 3', function () {
+    $this->actingAs($this->koor);
+    $ids = fn (array $users) => array_map(fn ($u) => (string) $u->id, $users);
+
+    Livewire::test(CreateGroup::class)
+        ->set('memberIds', $ids(array_slice($this->mhs, 0, 4)))->call('save')
+        ->assertHasErrors('memberIds')->assertSee('Anggota kelompok paling banyak 3 mahasiswa.')
+        ->set('memberIds', $ids([$this->pending]))->call('save')
+        ->assertHasErrors('memberIds')->assertSee('Mahasiswa belum dinyatakan layak pada periode ini.');
+    expect(Group::query()->count())->toBe(0);
+});

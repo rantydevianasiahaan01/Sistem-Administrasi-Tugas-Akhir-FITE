@@ -176,7 +176,7 @@ final class StudentRegistrationService
         $result = DB::transaction(function () use ($r, $student) {
             $locked = $this->lockOwn($r, $student);
             if ($locked->status !== 'needs_fix') {
-                throw RuleViolationException::because([new Reason('not_needs_fix', 'Status saat ini: '.$locked->status.'.')], 'Hanya pendaftaran berstatus Perlu perbaikan yang dapat diajukan ulang.');
+                throw RuleViolationException::because([new Reason('not_needs_fix', 'Status saat ini: '.(RegistrationPresenter::STATUS_LABELS[$locked->status] ?? $locked->status).'.')], 'Hanya pendaftaran berstatus Perlu perbaikan yang dapat diajukan ulang.');
             }
             $this->assertComplete($locked);
 

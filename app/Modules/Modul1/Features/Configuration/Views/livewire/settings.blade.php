@@ -159,7 +159,8 @@
                         <h3 id="judul-syarat" class="text-base font-semibold text-fite-heading">Syarat kesiapan maju · {{ $tahapUtama?->name }}</h3>
                         <p class="text-[13px] text-fite-text-secondary">Dihitung sejak tahap utama sebelumnya.</p>
                     </div>
-                    <div class="w-44"><flux:input type="number" min="0" max="50" wire:model="syarat.mom" label="Minimum MoM disetujui" /></div>
+                    <div class="w-44"><flux:input type="number" min="0" max="50" wire:model="syarat.mom" label="Minimum MoM disetujui"
+                        placeholder="Bawaan: {{ (int) ($p['min_guidance']['count'] ?? 8) }}" description="Kosongkan untuk memakai minimum profil prodi." /></div>
                     <div class="w-44"><flux:input type="number" min="1" max="30" wire:model="syarat.la" label="Minimum LA mingguan" /></div>
                     <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="simpanSyarat">Simpan</x-ui.button>
                     @error('syarat.mom')<p class="w-full text-xs text-fite-danger">{{ $message }}</p>@enderror

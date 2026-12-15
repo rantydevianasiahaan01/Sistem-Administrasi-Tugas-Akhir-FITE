@@ -216,7 +216,9 @@ it('pengingat LA H-1: hanya kelompok yang belum unggah, sekali per minggu (M04-1
     $this->travelTo(CarbonImmutable::parse('2026-09-04 08:00', 'Asia/Jakarta'));
     $this->artisan('la:send-reminders')->assertSuccessful();
     $this->artisan('la:send-reminders')->assertSuccessful();
-    expect(DB::table('notifications')->where('notifiable_id', $this->mhs1->id)->where('data', 'like', '%la_reminder%')->count())->toBe(1);
+    expect(DB::table('notifications')->where('notifiable_id', $this->mhs1->id)->where('data', 'like', '%la_reminder%')->count())->toBe(1)
+        ->and(DB::table('notifications')->where('data', 'like', '%Pengingat LA minggu ke-%')->exists())->toBeTrue() // DEF-M04-002
+        ->and(DB::table('notifications')->where('data', 'like', '%periode)%')->exists())->toBeFalse();
 
     DB::table('notifications')->delete();
     app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf());
@@ -256,7 +258,7 @@ it('kelompok yang baru dibimbing di tengah periode: LA mulai minggu publikasi, m
         ->assertDontSee('LA ke-2')->assertDontSee('Minggu ke-2 periode')->assertDontSee('Minggu ke-1 periode');
     // Notifikasi memakai urutan LA kelompok, dengan minggu periode sebagai keterangan.
     $svc->submit(laActor($this, $this->mhs1), 3, laPdf());
-    expect(DB::table('notifications')->where('notifiable_id', $this->p1->id)->where('data', 'like', '%LA ke-1 (minggu ke-3 periode) TAIF-3 menunggu persetujuan%')->exists())->toBeTrue();
+    expect(DB::table('notifications')->where('notifiable_id', $this->p1->id)->where('data', 'like', '%LA minggu ke-3 TAIF-3 menunggu persetujuan%')->exists())->toBeTrue();
 });
 
 it('halaman Pemantauan & Validasi MoM/LA hanya Koordinator; pengingat dikirim ke anggota dan P1', function () {
@@ -306,7 +308,7 @@ it('Validasi LA Mingguan: menu Bimbingan Koordinator, lencana merah, validasi da
     Livewire::test(LaValidationQueue::class)->assertSee('Pratinjau')
         ->call('buka', $la->id, 'q-validasi-la')->call('validasi')->assertHasErrors(['fbTipe', 'fbIsi'])
         ->set('fbTipe', 'evaluation')->set('fbIsi', 'LA lengkap.')->call('validasi')->assertHasNoErrors()
-        ->assertSee('LA ke-3 (minggu ke-3 periode) TAIF-3 divalidasi dan feedback terkirim.')->assertSee('Tervalidasi')->assertSee('Terkirim');
+        ->assertSee('LA minggu ke-3 TAIF-3 divalidasi dan feedback terkirim.')->assertSee('Tervalidasi')->assertSee('Terkirim');
     expect($la->fresh()->status)->toBe('approved');
     expect($this->getJson(route('m1.menu.badges'))->json())->toMatchArray(['m1.validasi-la.index' => 0]);
 });
@@ -321,4 +323,14 @@ it('tenggat LA dari Konfigurasi Prodi berlaku langsung untuk kelompok yang sudah
         ->assertOk()->assertSee('Tenggat setiap Rabu, 12.00 WIB');
     // Kamis minggu ke-3 sudah lewat tenggat Rabu 12.00 → Terlambat.
     expect(app(WeeklyReportService::class)->submit(laActor($this, $this->mhs1), 3, laPdf())->is_late)->toBeTrue();
+});
+
+it('DEF-M04-001: Koordinator prodi lain yang membuka halaman MoM/LA kelompok mendapat pesan khusus Koordinator', function () {
+    $koorTe = Seed::user(AccountType::Coordinator, Seed::program('TE'));
+    foreach (["/kelompok/{$this->group}/la", "/kelompok/{$this->group}/mom"] as $url) {
+        $this->actingAs($koorTe)->get($url)->assertForbidden()
+            ->assertSee('Hanya Koordinator TA prodi yang memvalidasi MoM/LA.')->assertDontSee('mengunggah');
+    }
+    // Pesan untuk mahasiswa di luar kelompok tidak berubah (DEF-M03-001 menunggu keputusan PO/SA).
+    $this->actingAs($this->mhsLain)->get("/kelompok/{$this->group}/la")->assertForbidden()->assertSee('Hanya anggota kelompok yang mengunggah LA.');
 });

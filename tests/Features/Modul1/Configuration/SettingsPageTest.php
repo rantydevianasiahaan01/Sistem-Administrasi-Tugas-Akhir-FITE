@@ -113,7 +113,7 @@ it('tahapan: nonaktifkan dan hapus tahap beserta jadwalnya; empat tahap utama te
     expect(DB::table('stages')->where('id', $sub)->value('is_active'))->toBeFalse();
 
     $lw->assertDontSee("ubahTahap($utama)", false)
-        ->call('hapusTahap', $utama)->assertSee('Tahap utama tidak dapat diubah.')
+        ->call('hapusTahap', $utama)->assertSee('Hapus sub-tahapnya lebih dulu.')
         ->call('toggleAktif', $utama)->call('ubahTahap', $utama)->assertSet('ubahId', null);
     expect(DB::table('stages')->where('id', $utama)->value('is_active'))->toBeTrue();
     $lw->call('hapusTahap', $sub)->assertSee('dihapus');
@@ -140,7 +140,7 @@ it('Syarat kesiapan maju per tahap utama: minimum MoM dan LA mingguan berbeda un
     Livewire::test(Settings::class)->assertDontSee('Minimum LA mingguan')->assertDontSee('Bimbingan per semester')->assertDontSee('Minimum MoM per semester');
 
     $lw = Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')->call('buatTahapUtama')
-        ->assertSee('Syarat kesiapan maju · Seminar Proposal')->assertSet('syarat', ['mom' => 8, 'la' => 1]);
+        ->assertSee('Syarat kesiapan maju · Seminar Proposal')->assertSet('syarat', ['mom' => null, 'la' => 1])->assertSee('Bawaan: 8');
     $id = fn (string $n) => (int) DB::table('stages')->where('study_program_id', $this->if)->where('name', $n)->value('id');
 
     $lw->set('syarat.mom', 8)->set('syarat.la', 5)->call('simpanSyarat')->assertHasNoErrors()
@@ -191,4 +191,34 @@ it('Koordinator mengunggah template LA di kotak LA mingguan; versi baru menggant
 
     expect(DB::table('form_templates')->where('study_program_id', $this->if)->where('type', 'la')->count())->toBe(2)
         ->and(DB::table('form_templates')->where('study_program_id', $this->if)->where('type', 'la')->where('is_active', true)->count())->toBe(1);
+});
+
+it('DEF-M01-003: sub-tahap yang sudah dipakai dokumen wajib tidak dapat dihapus', function () {
+    $this->actingAs($this->koor);
+    $lw = Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')->call('buatTahapUtama')
+        ->call('tambahTahap')->set('form.name', 'Pengajuan Judul')->call('simpanTahap');
+    $sub = (int) DB::table('stages')->where('name', 'Pengajuan Judul')->value('id');
+    DB::table('required_documents')->insert(['stage_id' => $sub, 'name' => 'Proposal', 'allowed_formats' => 'pdf',
+        'scope' => 'per_group', 'created_at' => now(), 'updated_at' => now()]);
+
+    $lw->call('hapusTahap', $sub)->assertSee('Tahap sudah dirujuk kelompok atau data lain. Nonaktifkan tahap ini sebagai gantinya.');
+    expect(DB::table('stages')->where('id', $sub)->exists())->toBeTrue()
+        ->and(DB::table('required_documents')->where('stage_id', $sub)->exists())->toBeTrue();
+});
+
+it('DEF-M01-004: minimum MoM boleh dikosongkan (memakai minimum bawaan profil prodi)', function () {
+    $this->actingAs($this->koor);
+    $lw = Livewire::test(Settings::class)->set('p.min_guidance.count', 8)->call('saveProfile')->set('tab', 'tahapan')->call('buatTahapUtama')
+        ->set('syarat.mom', 5)->set('syarat.la', 2)->call('simpanSyarat')->assertHasNoErrors();
+    expect(DB::table('stages')->where('name', 'Seminar Proposal')->value('min_mom'))->toBe(5);
+
+    $lw->set('syarat.mom', '')->call('simpanSyarat')->assertHasNoErrors()->assertSee('MoM sesuai profil prodi (8)');
+    expect(DB::table('stages')->where('name', 'Seminar Proposal')->value('min_mom'))->toBeNull();
+});
+
+it('DEF-M01-002: pesan rantai approval kosong', function () {
+    $this->actingAs($this->koor);
+    Livewire::test(Settings::class)->call('saveProfile')->set('tab', 'tahapan')->call('buatTahapUtama')
+        ->call('tambahTahap')->set('form.name', 'Pengajuan Judul')->set('form.rantai', '')->call('simpanTahap')
+        ->assertHasErrors(['form.rantai'])->assertSee('Rantai approval wajib diisi minimal satu langkah.');
 });

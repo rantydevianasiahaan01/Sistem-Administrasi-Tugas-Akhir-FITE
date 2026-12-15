@@ -86,7 +86,7 @@ final class GuidanceRoom extends Component
     {
         $this->groupId = $groupId;
         $msg = request()->routeIs('m1.groups.moms')
-            ? 'Hanya anggota kelompok yang dapat mengunggah MoM.'
+            ? (Auth::user()?->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Hanya anggota kelompok yang dapat mengunggah MoM.')
             : (Auth::user()?->account_type === AccountType::Student
                 ? 'Hanya anggota kelompok yang dapat mengajukan jadwal.'
                 : 'Hanya pembimbing tujuan yang dapat menanggapi jadwal ini.');

@@ -12,6 +12,7 @@ use App\Modules\Modul1\Features\Grouping\Services\GroupService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -109,6 +110,13 @@ final class CreateGroup extends Component
             }
         } catch (RuleViolationException $e) {
             $this->problems = [$e->getMessage(), ...array_map(fn ($r) => $r->message, $e->reasons)];
+
+            return;
+        } catch (ValidationException $e) {
+            // DEF-M03-007: service memakai kunci API (member_ids, name); form membaca nama properti Livewire.
+            foreach ($e->errors() as $key => $messages) {
+                $this->addError(['member_ids' => 'memberIds'][$key] ?? $key, (string) ($messages[0] ?? ''));
+            }
 
             return;
         }

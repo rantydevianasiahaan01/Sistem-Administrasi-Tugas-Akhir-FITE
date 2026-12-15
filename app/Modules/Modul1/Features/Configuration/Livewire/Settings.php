@@ -202,14 +202,16 @@ final class Settings extends Component
             return;
         }
         $this->validate([
-            'syarat.mom' => ['required', 'integer', 'min:0', 'max:50'],
+            'syarat.mom' => ['nullable', 'integer', 'min:0', 'max:50'], // kosong = minimum bawaan profil prodi
             'syarat.la' => ['required', 'integer', 'min:1', 'max:30'],
         ], [
             'syarat.mom.*' => 'Minimum MoM 0–50.',
             'syarat.la.*' => 'Minimum LA mingguan 1–30.',
         ]);
-        $stages->setMinimums($utama, (int) $this->syarat['mom'], (int) $this->syarat['la']);
-        $this->notice = "Syarat kesiapan maju {$utama->name} disimpan: minimal {$this->syarat['mom']} MoM dan {$this->syarat['la']} LA mingguan.";
+        $mom = in_array($this->syarat['mom'] ?? null, [null, ''], true) ? null : (int) $this->syarat['mom'];
+        $stages->setMinimums($utama, $mom, (int) $this->syarat['la']);
+        $teksMom = $mom === null ? 'MoM sesuai profil prodi ('.(int) ($this->p['min_guidance']['count'] ?? 8).')' : "{$mom} MoM";
+        $this->notice = "Syarat kesiapan maju {$utama->name} disimpan: minimal {$teksMom} dan {$this->syarat['la']} LA mingguan.";
     }
 
     /**
@@ -261,7 +263,7 @@ final class Settings extends Component
     {
         $utama = $this->tahapUtama();
         $this->syarat = [
-            'mom' => $utama?->min_mom ?? (int) ($this->p['min_guidance']['count'] ?? 8),
+            'mom' => $utama?->min_mom, // null = memakai minimum bawaan profil prodi
             'la' => max(1, $utama?->min_la ?? 1),
         ];
     }
@@ -351,6 +353,7 @@ final class Settings extends Component
             'form.tambahan_tutup' => ['nullable', 'date_format:Y-m-d'],
         ], [
             'form.name.required' => 'Nama tahap wajib diisi.',
+            'form.rantai.required' => 'Rantai approval wajib diisi minimal satu langkah.',
             'form.name.max' => 'Nama tahap maksimal 100 karakter.',
             'form.syarat.max' => 'Syarat dimulai maksimal 200 karakter.',
             'form.buka.date_format' => 'Tanggal buka tidak valid.',
@@ -438,6 +441,12 @@ final class Settings extends Component
     public function hapusTahap(int $id, StageService $stages, StageSchedule $jadwal): void
     {
         $this->notice = $this->problem = null;
+        $target = $this->stage($id);
+        if ($target->parent_stage_id === null && Stage::query()->where('parent_stage_id', $target->id)->exists()) {
+            $this->problem = 'Hapus sub-tahapnya lebih dulu.';
+
+            return;
+        }
         $stage = $this->subTahap($id);
         if ($stage === null) {
             return;

@@ -310,3 +310,35 @@ it('Kesiapan maju: Sidang TA-I baru terbuka setelah Seminar Proposal selesai di 
     $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
     expect($html)->toContain('Sidang TA-I · aktif')->toContain('Seminar Hasil terbuka setelah Sidang TA-I dinyatakan lulus');
 });
+
+it('DEF-M05-002: Ringkasan ruang kelompok menampilkan kemajuan asesmen tiap tahap (fase, jadwal, hasil)', function () {
+    Seed::stage($this->if, $this->period, 'Sidang TA-I', 2, 'ta_1');
+    Sanctum::actingAs($this->koor, ['modul1:*']);
+    $this->group = (int) $this->postJson('/api/v1/groups', ['name' => 'TAIF-2', 'member_ids' => [$this->mhs[2]->id]])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/groups/{$this->group}/publish")->assertOk();
+    $this->mhs[0] = $this->mhs[2];
+    approveTitle($this);
+    publishGroup($this);
+
+    // Modul 2 melaporkan Seminar Proposal terjadwal; Sidang TA-I belum dimulai.
+    $jadwal = new DateTimeImmutable('2027-01-20 09:00:00', new DateTimeZone('Asia/Jakarta'));
+    $status = new StageAssessmentStatus($this->group, $this->sempro, AssessmentPhase::Scheduled, $jadwal, 'Lulus dengan revisi');
+    app()->instance(AssessmentStatusProvider::class, new class($status) implements AssessmentStatusProvider
+    {
+        public function __construct(private $s) {}
+
+        public function forGroup(int $groupId): array
+        {
+            return [$this->s];
+        }
+
+        public function forGroups(array $groupIds): array
+        {
+            return [$this->s->groupId => [$this->s]];
+        }
+    });
+    $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
+    expect($html)->toContain('Kemajuan asesmen')
+        ->toContain('Terjadwal')->toContain('20 Januari 2027, 09.00 WIB')->toContain('Hasil: Lulus dengan revisi')
+        ->toContain('Belum dimulai')->toContain('belum dijadwalkan');
+});

@@ -7,6 +7,7 @@ namespace App\Modules\Modul1\Features\Configuration\Services;
 use App\Contracts\Modul1\Common\Reason;
 use App\Contracts\Modul1\Common\RuleViolationException;
 use App\Modules\Modul1\Contracts\Grouping\GroupConfigSource;
+use App\Modules\Modul1\Features\Configuration\Models\RequiredDocument;
 use App\Modules\Modul1\Features\Configuration\Models\Stage;
 use App\Modules\Modul1\Features\Configuration\Models\StageApprovalStep;
 use Illuminate\Database\Eloquent\Collection;
@@ -131,10 +132,10 @@ final class StageService
      *
      * @throws ValidationException
      */
-    public function setMinimums(Stage $stage, int $mom, int $la): Stage
+    public function setMinimums(Stage $stage, ?int $mom, int $la): Stage // $mom null = minimum bawaan profil prodi
     {
         $errors = [];
-        if ($mom < 0 || $mom > 50) {
+        if ($mom !== null && ($mom < 0 || $mom > 50)) {
             $errors['min_mom'] = 'Minimum MoM 0–50.';
         }
         if ($la < 1 || $la > 30) {
@@ -171,7 +172,8 @@ final class StageService
         if (Stage::query()->where('parent_stage_id', $stage->id)->exists()) {
             throw new RuleViolationException('Tahap masih punya sub-tahap.', [new Reason('stage_has_children', 'Hapus sub-tahapnya lebih dulu.')]);
         }
-        if ($this->groups->stageInSnapshots($stage->academic_period_id, $stage->id)) {
+        if ($this->groups->stageInSnapshots($stage->academic_period_id, $stage->id)
+            || RequiredDocument::query()->where('stage_id', $stage->id)->exists()) { // DEF-M01-003
             throw $this->inUse();
         }
 

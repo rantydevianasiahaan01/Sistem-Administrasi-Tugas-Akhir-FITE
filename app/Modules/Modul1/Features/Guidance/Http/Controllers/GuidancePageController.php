@@ -29,7 +29,7 @@ final class GuidancePageController
         /** @var User $user */
         $user = $request->user();
         $msg = $request->routeIs('m1.groups.moms')
-            ? 'Hanya anggota kelompok yang dapat mengunggah MoM.'
+            ? ($user->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Hanya anggota kelompok yang dapat mengunggah MoM.')
             : ($user->account_type === AccountType::Student
                 ? 'Hanya anggota kelompok yang dapat mengajukan jadwal.'
                 : 'Hanya pembimbing tujuan yang dapat menanggapi jadwal ini.');

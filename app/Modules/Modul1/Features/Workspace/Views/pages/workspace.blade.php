@@ -28,6 +28,37 @@
 
                 <x-modul1.kesiapan-maju :group="$group" />
 
+                @if ($ws['assessments'] !== [])
+                    {{-- DEF-M05-002: kemajuan Seminar/Sidang dari Modul 2 (AssessmentStatusProvider). --}}
+                    @php
+                        $fase = ['not_started' => ['Belum dimulai', 'bg-fite-subtle text-fite-text-secondary'], 'submitted' => ['Diajukan', 'bg-[#DBEAFE] text-[#1E40AF]'],
+                            'scheduled' => ['Terjadwal', 'bg-[#DBEAFE] text-[#1E40AF]'], 'held' => ['Sudah dilaksanakan', 'bg-[#FEF3C7] text-[#92400E]'],
+                            'revision' => ['Revisi', 'bg-[#FEF3C7] text-[#92400E]'], 'completed' => ['Selesai', 'bg-[#DCFCE7] text-[#166534]']];
+                    @endphp
+                    <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-asesmen">
+                        <div class="px-5 py-4">
+                            <h2 id="judul-asesmen" class="text-base font-semibold text-fite-heading">Kemajuan asesmen</h2>
+                        </div>
+                        <ul class="divide-y divide-fite-divider border-t border-fite-divider">
+                            @foreach ($ws['assessments'] as $a)
+                                @php
+                                    [$faseLabel, $faseWarna] = $fase[$a['phase']] ?? [$a['phase'], 'bg-fite-subtle text-fite-text-secondary'];
+                                @endphp
+                                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3.5 text-sm">
+                                    <div class="min-w-0">
+                                        <p class="font-medium text-fite-text">{{ $a['name'] }}</p>
+                                        <p class="text-xs text-fite-text-secondary">
+                                            Jadwal: {{ $a['scheduled_at'] ? TanggalWib::tanggalWaktu($a['scheduled_at']) : 'belum dijadwalkan' }}
+                                            · Hasil: {{ $a['result_label'] ?? 'belum ada' }}
+                                        </p>
+                                    </div>
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $faseWarna }}">{{ $faseLabel }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
                 @if ($penguji !== [])
                     <section class="overflow-hidden rounded-xl border border-fite-border bg-white shadow-fite-card" aria-labelledby="judul-penguji">
                         <div class="px-5 py-4">

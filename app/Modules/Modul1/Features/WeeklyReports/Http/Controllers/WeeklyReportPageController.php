@@ -22,7 +22,7 @@ final class WeeklyReportPageController
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, 'Hanya anggota kelompok yang mengunggah LA.');
+        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, $user->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Hanya anggota kelompok yang mengunggah LA.');
 
         return view('modul1-weekly-reports::pages.room', ['group' => $group]);
     }
@@ -31,7 +31,7 @@ final class WeeklyReportPageController
     {
         /** @var User $user */
         $user = $request->user();
-        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, 'Hanya anggota kelompok yang mengunggah LA.');
+        abort_unless(RoomActor::of($this->groups, $group, $user)->canView(), 403, $user->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Hanya anggota kelompok yang mengunggah LA.');
 
         $la = WeeklyReport::query()->where('ta_group_id', $group->id)->findOrFail($weeklyReport);
 
