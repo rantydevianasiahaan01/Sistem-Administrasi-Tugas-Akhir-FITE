@@ -80,6 +80,7 @@
                         <button type="button" wire:click="closePanels" class="-me-1 rounded p-1 text-fite-text-secondary hover:text-fite-text" aria-label="Tutup">✕</button>
                     </div>
                     <form wire:submit="save" class="space-y-4 px-6 py-5">
+                        @if ($problem) <x-ui.alert variant="danger">{{ $problem }}</x-ui.alert> @endif
                         <fieldset>
                             <legend class="mb-2 text-sm font-medium text-fite-text">Peran</legend>
                             @if ($editingBaaf)

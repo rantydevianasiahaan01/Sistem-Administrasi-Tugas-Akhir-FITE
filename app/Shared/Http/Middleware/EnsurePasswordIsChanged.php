@@ -39,6 +39,6 @@ final class EnsurePasswordIsChanged
             ], Response::HTTP_FORBIDDEN);
         }
 
-        return redirect()->route('m1.profile.password');
+        return redirect()->route('m1.profile.password')->with('warning', self::MESSAGE);
     }
 }
