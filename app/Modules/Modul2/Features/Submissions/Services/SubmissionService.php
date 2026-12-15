@@ -202,6 +202,12 @@ final class SubmissionService
                 }
             }
 
+            $states = $this->stageStates(
+                array_map(static fn (array $s): array => ['id' => $s['id'], 'order' => $s['order'], 'name' => $s['name']], $raw),
+                $activeOrder,
+                $this->completedStageIds($group->id),
+            );
+
             return array_map(
                 fn (array $s): StageViewItem => new StageViewItem(
                     id: $s['id'],
@@ -209,7 +215,7 @@ final class SubmissionService
                     order: $s['order'],
                     phaseCode: $s['phase'],
                     phaseLabel: $this->formatPhaseLabel($s['phase']),
-                    state: $s['order'] < $activeOrder ? 'completed' : ($s['order'] === $activeOrder ? 'active' : 'locked'),
+                    state: $states[$s['id']],
                     isBackedByContract: $s['backed'],
                     approvalChain: $s['chain'],
                 ),
@@ -231,6 +237,12 @@ final class SubmissionService
             }
         }
 
+        $states = $this->stageStates(
+            array_map(static fn (StageConfig $s): array => ['id' => $s->id, 'order' => $s->order, 'name' => $s->name], $stages),
+            $activeOrder,
+            $this->completedStageIds($group->id),
+        );
+
         return array_map(
             fn (StageConfig $s): StageViewItem => new StageViewItem(
                 id: $s->id,
@@ -238,7 +250,7 @@ final class SubmissionService
                 order: $s->order,
                 phaseCode: $s->phase,
                 phaseLabel: $this->formatPhaseLabel($s->phase),
-                state: $s->order < $activeOrder ? 'completed' : ($s->order === $activeOrder ? 'active' : 'locked'),
+                state: $states[$s->id],
                 isBackedByContract: true,
                 approvalChain: $this->mapApprovalChain($s->approvalSteps),
             ),
@@ -249,13 +261,101 @@ final class SubmissionService
     public function activeStageForGroup(GroupSummary $group): StageViewItem
     {
         $stages = $this->stagesForGroup($group);
+        $lastCompleted = null;
         foreach ($stages as $stage) {
             if ($stage->isActive()) {
                 return $stage;
             }
+            if ($stage->isCompleted()) {
+                $lastCompleted = $stage;
+            }
         }
 
-        return $stages[0];
+        // Seluruh tahap asesmen selesai: tahap terakhir yang selesai menjadi acuan, bukan tahap pertama.
+        return $lastCompleted ?? $stages[0];
+    }
+
+    /**
+     * DEF-BB-003: status tiap tahap memperhitungkan pengajuan yang sudah `completed` di database. Tahap selesai
+     * tampil Selesai walau urutan tahap aktif tertinggal, dan tahap aktif maju melewati tahap yang sudah selesai.
+     * Tahap "Artefak Akhir" bukan kegiatan asesmen sehingga tidak pernah menjadi tahap aktif hasil pemajuan ini.
+     *
+     * @param  list<array{id: int, order: int, name: string}>  $stages  urut order
+     * @param  array<int, true>  $completed
+     * @return array<int, string> id tahap → completed|active|locked
+     */
+    private function stageStates(array $stages, int $activeOrder, array $completed): array
+    {
+        $isArtifactStage = static fn (array $s): bool => mb_strtolower(trim($s['name'])) === 'artefak akhir';
+
+        foreach ($stages as $stage) {
+            if ($stage['order'] === $activeOrder && isset($completed[$stage['id']])) {
+                $next = null;
+                foreach ($stages as $candidate) {
+                    if ($candidate['order'] > $activeOrder && ! $isArtifactStage($candidate)) {
+                        $next = $candidate;
+                        break;
+                    }
+                }
+                $activeOrder = $next['order'] ?? PHP_INT_MAX;
+            }
+        }
+
+        $states = [];
+        foreach ($stages as $stage) {
+            $states[$stage['id']] = match (true) {
+                isset($completed[$stage['id']]), $stage['order'] < $activeOrder => 'completed',
+                $stage['order'] === $activeOrder => 'active',
+                default => 'locked',
+            };
+        }
+
+        return $states;
+    }
+
+    /**
+     * Tahap yang sudah tuntas menurut pengajuan terakhirnya: hasil Lulus Tanpa Perbaikan, atau Lulus Dengan
+     * Perbaikan yang revisinya sudah disetujui seluruh dosen (status pengajuan boleh masih `scheduled`); atau
+     * pengajuan `completed` tanpa hasil tercatat. Revisi yang masih berjalan atau Tidak Lulus tetap menahan tahap.
+     *
+     * @return array<int, true>
+     */
+    private function completedStageIds(int $groupId): array
+    {
+        if (config('modul1.contracts') === 'fake') {
+            return [];
+        }
+
+        try {
+            $latest = DB::table('assessment_submissions')->where('ta_group_id', $groupId)->orderBy('id')
+                ->get(['id', 'stage_id', 'status'])->keyBy('stage_id');
+            $completed = [];
+
+            foreach ($latest as $row) {
+                $result = DB::table('assessment_results as ar')
+                    ->join('assessment_schedules as sc', 'sc.id', '=', 'ar.assessment_schedule_id')
+                    ->where('sc.assessment_submission_id', $row->id)
+                    ->orderByDesc('ar.id')
+                    ->first(['ar.id', 'ar.outcome']);
+
+                $cleared = $result === null
+                    ? (string) $row->status === 'completed'
+                    : match ((string) $result->outcome) {
+                        'passed_without_revision' => true,
+                        'passed_with_revision' => DB::table('revisions')
+                            ->where('assessment_result_id', $result->id)->where('status', 'completed')->exists(),
+                        default => false,
+                    };
+
+                if ($cleared) {
+                    $completed[(int) $row->stage_id] = true;
+                }
+            }
+
+            return $completed;
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     public function findSubmission(int $groupId, int $stageId): ?AssessmentSubmissionRecord
