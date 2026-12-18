@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dokumen Teknis &amp; Panduan Pengembangan Lanjutan — Modul 2 SITA FITE</title>
+<meta name="description" content="Dokumen teknis Modul 2 SITA FITE dalam bentuk interaktif: navigasi, pencarian, tabel yang dapat disaring, diagram, dan checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700;720;780;800&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('sitafite-m2-theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<style>
+:root{
+  --bg:#f4f7fb; --surface:#ffffff; --surface-2:#f0f5fb; --ink:#0f1d33; --muted:#586a83; --line:#dbe4ef;
+  --primary:#0066CC; --primary-ink:#004a99; --primary-soft:#e5f0fb; --accent:#00a3a3;
+  --navy:#0a2347; --navy-2:#0d3a78;
+  --code-bg:#0d1626; --code-ink:#dbe7ff; --code-line:#1e2c47;
+  --warn-bg:#fff6e0; --warn-line:#f0c24b; --warn-ink:#5c4300;
+  --note-bg:#e8f3ff; --note-line:#6aa9ec; --note-ink:#0b3a6e;
+  --ok:#14804a; --shadow:0 1px 2px rgba(10,35,71,.06),0 8px 24px rgba(10,35,71,.06);
+  --side-w:308px; --radius:14px;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --mono:ui-monospace,'JetBrains Mono','Cascadia Code',Consolas,'SFMono-Regular',Menlo,monospace;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0a1120; --surface:#111b2f; --surface-2:#16233b; --ink:#e7eef9; --muted:#93a4bd; --line:#23324e;
+  --primary:#4da3ff; --primary-ink:#8cc4ff; --primary-soft:#12304f; --accent:#35c9c9;
+  --code-bg:#070d19; --code-line:#1b2740;
+  --warn-bg:#2a2208; --warn-line:#8a6b12; --warn-ink:#f3dc9a;
+  --note-bg:#10294a; --note-line:#2f6db5; --note-ink:#b9d9ff;
+  --ok:#4cd08a; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- layout ---------- */
+.shell{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);z-index:40}
+.side-head{padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--navy-2));display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;flex:none}
+.brand small{display:block;font-weight:500;color:var(--muted);font-size:12px;letter-spacing:0}
+.side-search{margin-top:14px;width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);text-align:left;font-size:14px}
+.side-search:hover{border-color:var(--primary);color:var(--ink)}
+.side-search kbd{margin-left:auto}
+kbd{font-family:var(--mono);font-size:11px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--surface);color:var(--muted)}
+.nav{flex:1;overflow-y:auto;padding:10px 10px 24px;scrollbar-width:thin}
+.nav ul{list-style:none;margin:0;padding:0}
+.nav .n2{margin:2px 0}
+.nav .row{display:flex;align-items:stretch;border-radius:9px}
+.nav .row:hover{background:var(--surface-2)}
+.nav a{flex:1;display:block;padding:7px 10px;color:var(--ink);font-size:14px;line-height:1.35;border-radius:9px;text-decoration:none}
+.nav .n2>.row>a{font-weight:600}
+.nav .n3 a{font-weight:450;color:var(--muted);font-size:13px;padding:5px 10px 5px 12px}
+.nav .exp{width:28px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:8px;flex:none}
+.nav .exp svg{width:14px;height:14px;transition:transform .2s}
+.nav .n2.open>.row>.exp svg{transform:rotate(90deg)}
+.nav .kids{display:none;margin:0 0 4px 14px;padding-left:8px;border-left:1px solid var(--line)}
+.nav .n2.open>.kids{display:block}
+.nav .active>.row,.nav .row.active{background:var(--primary-soft)}
+.nav .active>.row>a,.nav a.active{color:var(--primary-ink);font-weight:650}
+.nav .num{color:var(--primary);font-weight:700;margin-right:4px}
+.side-foot{padding:12px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.scrim{display:none}
+
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:8px;padding:10px clamp(14px,3vw,36px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.topbar .crumb{flex:1;min-width:0;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .crumb b{color:var(--ink);font-weight:650}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;font-weight:550;color:var(--ink);line-height:1.2}
+.btn:hover{border-color:var(--primary);color:var(--primary-ink)}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.icon{padding:7px}
+.menu-btn{display:none}
+.progress{position:absolute;left:0;bottom:-1px;height:2px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--primary),var(--accent))}
+
+/* ---------- hero ---------- */
+.hero{position:relative;margin:clamp(14px,2.4vw,28px) clamp(14px,3vw,36px) 0;border-radius:22px;overflow:hidden;color:#fff;
+  background:radial-gradient(1200px 400px at 85% -10%,rgba(0,163,163,.35),transparent 60%),linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 55%,#0066CC 120%);
+  padding:clamp(24px,4vw,48px)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(180deg,#000 0%,transparent 85%);pointer-events:none}
+.hero>*{position:relative}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:650;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+.hero h1{margin:16px 0 14px;font-size:clamp(26px,3.6vw,42px);line-height:1.15;letter-spacing:-.02em;font-weight:780;max-width:22ch;max-width:30ch}
+.hero .lead{max-width:78ch;color:rgba(255,255,255,.88);font-size:16px;margin:18px 0 0}
+.hero .lead a{color:#bfe0ff;text-decoration:underline;text-underline-offset:3px}
+.hero code{background:rgba(255,255,255,.14);color:#fff;border:0}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:22px}
+.meta-row{padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);font-size:14px;line-height:1.5;color:rgba(255,255,255,.92)}
+.meta-row strong{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#9fd0ff;font-weight:700;margin-bottom:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:22px}
+.stat{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.stat b{display:block;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.stat span{font-size:13px;color:rgba(255,255,255,.8)}
+
+/* ---------- content ---------- */
+.content{padding:clamp(14px,3vw,36px);max-width:1080px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:0 0 18px;box-shadow:var(--shadow);scroll-margin-top:72px}
+.sec>h2{margin:0;font-size:clamp(19px,2.2vw,24px);line-height:1.3;letter-spacing:-.015em}
+.sec-toggle{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:18px 22px;cursor:pointer;border-radius:var(--radius);font-weight:720}
+.sec-toggle:hover{background:var(--surface-2)}
+.sec-toggle:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.sec-toggle .num{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--primary-soft);color:var(--primary-ink);font-size:15px;font-weight:800;flex:none}
+.sec-toggle .t{flex:1;min-width:0}
+.sec-toggle .chev{width:20px;height:20px;color:var(--muted);transition:transform .25s;flex:none}
+.sec.collapsed .chev{transform:rotate(-90deg)}
+.sec-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .28s ease}
+.sec.collapsed .sec-body{grid-template-rows:0fr}
+.sec-inner{overflow:hidden;min-height:0;padding:0 22px}
+.sec-inner>*:first-child{margin-top:2px}
+.sec-inner>*:last-child{margin-bottom:22px}
+.sec.collapsed .sec-inner{visibility:hidden}
+
+.content h3{position:relative;font-size:18px;line-height:1.35;margin:30px 0 10px;padding-top:6px;letter-spacing:-.01em;scroll-margin-top:76px;font-weight:700}
+.content h3 .num{color:var(--primary);font-weight:800;margin-right:2px}
+.content h3::before{content:"";position:absolute;left:-22px;top:12px;width:4px;height:20px;border-radius:0 4px 4px 0;background:var(--primary);opacity:.9}
+.anchor{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:8px;border-radius:7px;border:0;background:none;color:var(--muted);opacity:0;vertical-align:middle;transition:opacity .15s}
+.anchor svg{width:15px;height:15px}
+.content h3:hover .anchor,.anchor:focus-visible{opacity:1}
+.anchor:hover{background:var(--primary-soft);color:var(--primary-ink)}
+.content p{margin:10px 0}
+.content ul,.content ol{padding-left:1.35em;margin:10px 0}
+.content li{margin:5px 0}
+.content li::marker{color:var(--primary)}
+.content strong{font-weight:680}
+code{font-family:var(--mono);font-size:.86em;padding:.14em .42em;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--primary-ink);overflow-wrap:break-word}
+:root[data-theme="dark"] code{color:#a9d2ff}
+code.copyable{cursor:copy}
+code.copyable:hover{border-color:var(--primary);background:var(--primary-soft)}
+a.ref{border-bottom:1px dashed currentColor;text-decoration:none}
+a.ref:hover{background:var(--primary-soft);text-decoration:none}
+
+/* TOC card grid */
+#sec-daftar-isi ol{list-style:none;counter-reset:toc;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:0;margin:12px 0 4px}
+#sec-daftar-isi li{counter-increment:toc;margin:0}
+#sec-daftar-isi li a{display:flex;align-items:center;gap:12px;height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-weight:600;font-size:15px;line-height:1.35;text-decoration:none;transition:transform .15s,border-color .15s,box-shadow .15s}
+#sec-daftar-isi li a::before{content:counter(toc);display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:9px;background:var(--primary);color:#fff;font-weight:800;font-size:14px;flex:none}
+#sec-daftar-isi li a:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:var(--shadow)}
+
+/* step lists */
+.content ol:not(.plain){list-style:none;counter-reset:st;padding-left:0}
+.content ol:not(.plain)>li{counter-increment:st;position:relative;padding:10px 14px 10px 52px;margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.content ol:not(.plain)>li::before{content:counter(st);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+#sec-daftar-isi ol>li{padding:0;margin:0;border:0;background:none}
+#sec-daftar-isi ol>li::before{display:none}
+
+/* callouts */
+blockquote{position:relative;margin:16px 0;padding:14px 16px 14px 48px;border-radius:12px;border:1px solid var(--note-line);background:var(--note-bg);color:var(--note-ink)}
+blockquote p{margin:4px 0}
+blockquote .ico{position:absolute;left:15px;top:15px;width:20px;height:20px}
+blockquote.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink)}
+blockquote code{background:rgba(255,255,255,.55);color:inherit;border-color:rgba(0,0,0,.12)}
+:root[data-theme="dark"] blockquote code{background:rgba(0,0,0,.3);border-color:rgba(255,255,255,.14)}
+
+/* tables */
+.tbl{margin:16px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tbl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.tbl-bar input{flex:1;min-width:150px;padding:7px 10px 7px 32px;border:1px solid var(--line);border-radius:9px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788aa5' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 9px center/16px no-repeat;color:var(--ink);font:inherit;font-size:13.5px}
+.tbl-bar input:focus{outline:2px solid var(--primary);outline-offset:0;border-color:transparent}
+.tbl-count{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.chip{padding:4px 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;font-weight:600;color:var(--muted)}
+.chip:hover{border-color:var(--primary);color:var(--primary-ink)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.tbl-scroll{overflow:auto;max-height:560px}
+.tbl.short .tbl-scroll{max-height:none}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;line-height:1.5}
+th,td{padding:9px 13px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{position:sticky;top:0;z-index:2;background:var(--surface-2);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+tbody tr:hover td{background:var(--primary-soft)}
+tbody tr:last-child td{border-bottom:0}
+tbody td:first-child{font-weight:560}
+tr.hide{display:none}
+tr.flash td,.flash{animation:flash 2s ease}
+@keyframes flash{0%,40%{background:#ffe27a;color:#000}100%{}}
+.empty-row{display:none;padding:18px;text-align:center;color:var(--muted);font-size:14px}
+.tbl.none .empty-row{display:block}
+
+/* code */
+.code{margin:16px 0;border-radius:12px;overflow:hidden;background:var(--code-bg);border:1px solid var(--code-line)}
+.code-head{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-bottom:1px solid var(--code-line);font-size:12px;color:#8fa4c6}
+.code-head .lang{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.code-head .dots{display:flex;gap:6px;margin-right:2px}
+.code-head .dots i{width:10px;height:10px;border-radius:50%;background:#2b3a58}
+.copy{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid #2a3a5a;background:#12203a;color:#cfe0ff;font-size:12px;font-weight:600}
+.copy:hover{background:#1a2d4f}
+.copy.done{background:#14804a;border-color:#14804a;color:#fff}
+.copy svg{width:14px;height:14px}
+.code pre{margin:0;padding:14px 16px;overflow:auto;color:var(--code-ink);font-family:var(--mono);font-size:13.5px;line-height:1.65;tab-size:2}
+.code pre code{padding:0;border:0;background:none;color:inherit;font-size:inherit;word-break:normal}
+.code .cm{color:#7e93b5;font-style:italic}
+
+/* diagrams */
+.diagram{margin:18px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.diagram-bar{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:13px;font-weight:650;color:var(--muted)}
+.diagram-bar .sp{flex:1}
+.diagram-canvas{padding:18px;overflow:auto;display:flex;justify-content:center;min-height:120px;background:
+  radial-gradient(var(--line) 1px,transparent 1.2px) 0 0/18px 18px}
+.diagram-canvas svg{height:auto;flex:none}
+.diagram.wide .diagram-canvas{justify-content:flex-start}
+.diagram.wide .diagram-bar .ttl::after{content:' · geser ke samping atau klik Perbesar';font-weight:500;font-size:12px}
+.diagram-canvas .loading{align-self:center;color:var(--muted);font-size:14px}
+.diagram .code{margin:0;border:0;border-top:1px solid var(--line);border-radius:0;display:none}
+.diagram.show-src .code{display:block}
+.diagram.failed .code{display:block}
+.diagram .fail-msg{display:none;padding:10px 14px;font-size:13px;background:var(--warn-bg);color:var(--warn-ink);border-top:1px solid var(--warn-line)}
+.diagram.failed .fail-msg{display:block}
+
+/* checklist */
+.check-prog{display:flex;align-items:center;gap:12px;margin:14px 0 8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.check-prog .bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.check-prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--ok));border-radius:99px;transition:width .3s}
+.check-prog b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.check-prog button{border:0;background:none;color:var(--primary-ink);font-size:13px;font-weight:600;padding:4px 8px;border-radius:8px}
+.check-prog button:hover{background:var(--primary-soft)}
+ul.checklist{list-style:none;padding:0;margin:8px 0}
+ul.checklist>li{margin:6px 0;padding:0}
+ul.checklist label{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer;transition:background .15s,border-color .15s}
+ul.checklist label:hover{border-color:var(--primary)}
+ul.checklist input{appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--muted);border-radius:7px;background:var(--surface);display:grid;place-items:center;cursor:pointer;transition:all .15s}
+ul.checklist input::after{content:"";width:11px;height:6px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .15s}
+ul.checklist input:checked{background:var(--ok);border-color:var(--ok)}
+ul.checklist input:checked::after{transform:rotate(-45deg) scale(1)}
+ul.checklist li.done label{background:color-mix(in srgb,var(--ok) 9%,var(--surface));border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+ul.checklist li.done .txt{opacity:.72}
+ul.checklist .txt{flex:1;min-width:0}
+
+/* search */
+.overlay{position:fixed;inset:0;z-index:100;display:none;align-items:flex-start;justify-content:center;padding:9vh 16px 16px;background:rgba(6,14,30,.55);backdrop-filter:blur(4px)}
+.overlay.open{display:flex}
+.palette{width:min(720px,100%);max-height:78vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden}
+.palette-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.palette-in svg{width:20px;height:20px;color:var(--muted);flex:none}
+.palette-in input{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:17px;outline:none}
+.results{overflow-y:auto;padding:8px}
+.res{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px}
+.res:hover,.res.sel{background:var(--primary-soft)}
+.res .where{font-size:12px;color:var(--primary-ink);font-weight:650;margin-bottom:2px}
+.res .snip{font-size:14px;line-height:1.5;color:var(--ink)}
+mark{background:#ffe27a;color:#1a1400;border-radius:3px;padding:0 2px}
+.res-empty{padding:28px;text-align:center;color:var(--muted)}
+.palette-foot{display:flex;gap:14px;padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* zoom modal */
+.zoom{position:fixed;inset:0;z-index:110;display:none;flex-direction:column;background:var(--bg)}
+.zoom.open{display:flex}
+.zoom-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.zoom-bar .sp{flex:1}
+.zoom-stage{flex:1;overflow:auto;padding:24px;background:radial-gradient(var(--line) 1px,transparent 1.2px) 0 0/18px 18px;cursor:grab}
+.zoom-stage .inner{display:inline-block;transform-origin:0 0}
+.zoom-stage svg{max-width:none!important;height:auto}
+
+/* misc */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:120;padding:10px 16px;border-radius:12px;background:var(--navy);color:#fff;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.35);transition:all .25s;max-width:min(560px,92vw)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fab{position:fixed;right:20px;bottom:20px;z-index:35;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;opacity:0;pointer-events:none;transform:translateY(8px);transition:all .2s}
+.fab.show{opacity:1;pointer-events:auto;transform:none}
+.fab svg{width:20px;height:20px}
+.foot{padding:8px clamp(14px,3vw,36px) 40px;color:var(--muted);font-size:13px}
+
+@media (max-width:1020px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .sidebar{position:fixed;left:0;top:0;width:min(340px,86vw);transform:translateX(-102%);transition:transform .25s;box-shadow:0 0 60px rgba(0,0,0,.4)}
+  body.nav-open .sidebar{transform:none}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(6,14,30,.5)}
+  .menu-btn{display:inline-flex}
+  .btn .lbl{display:none}
+  .content h3::before{left:-14px}
+}
+@media (max-width:620px){
+  .sec-toggle{padding:14px 14px}.sec-inner{padding:0 14px}
+  .content h3::before{display:none}
+  th,td{padding:8px 10px}
+}
+@media print{
+  .sidebar,.topbar,.fab,.tbl-bar,.copy,.anchor,.diagram-bar .btn,.check-prog button,.scrim{display:none!important}
+  .shell{display:block}
+  body{background:#fff;color:#000}
+  .sec,.hero{box-shadow:none;break-inside:avoid-page}
+  .sec.collapsed .sec-body{grid-template-rows:1fr}
+  .sec.collapsed .sec-inner{visibility:visible}
+  .tbl-scroll{max-height:none;overflow:visible}
+  tr.hide{display:table-row}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.sec-pager{display:flex;gap:10px;margin:26px 0 22px;padding-top:16px;border-top:1px dashed var(--line)}
+.sec-pager .pg{flex:1;display:flex;flex-direction:column;gap:2px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+.sec-pager .pg:hover{border-color:var(--primary);transform:translateY(-1px);text-decoration:none}
+.sec-pager .pg small{font-size:12px;color:var(--muted);font-weight:600}
+.sec-pager .pg span{font-weight:650;font-size:14.5px}
+.sec-pager .next{text-align:right;margin-left:auto}
+.sec-pager .prev:only-child{max-width:50%}.sec-pager .next:only-child{max-width:50%}
+.nav{overscroll-behavior:contain}
+.nav a{transition:background .12s,color .12s}
+@media print{.sec-pager{display:none}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="Navigasi dokumen">
+    <div class="side-head">
+      <div class="brand"><span class="brand-mark">M2</span><div>SITA FITE<small>Dokumen Teknis · Modul 2</small></div></div>
+      <button type="button" class="side-search" data-open-search aria-label="Cari di dokumen">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Cari di dokumen…</span><kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <nav class="nav" aria-label="Daftar bagian"><ul><li class="n2"><div class="row"><span class="exp"></span><a href="#top"><span class="num">⌂</span>Pendahuluan</a></div></li><li class="n2"><div class="row"><span class="exp"></span><a href="#daftar-isi">Daftar Isi</a></div></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#1-gambaran-umum--arsitektur"><span class="num">1.</span>Gambaran Umum &amp; Arsitektur</a></div><ul class="kids"><li class="n3"><a href="#11-tech-stack"><span class="num">1.1</span> Tech Stack</a></li><li class="n3"><a href="#12-alur-permintaan"><span class="num">1.2</span> Alur Permintaan</a></li><li class="n3"><a href="#13-alur-bisnis-ujung-ke-ujung"><span class="num">1.3</span> Alur Bisnis Ujung ke Ujung</a></li><li class="n3"><a href="#14-aktor"><span class="num">1.4</span> Aktor</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#2-peta-direktori--file-kunci"><span class="num">2.</span>Peta Direktori &amp; File Kunci</a></div><ul class="kids"><li class="n3"><a href="#21-struktur"><span class="num">2.1</span> Struktur</a></li><li class="n3"><a href="#22-fitur-dan-service-utama"><span class="num">2.2</span> Fitur dan Service Utama</a></li><li class="n3"><a href="#23-panduan-cepat-lokasi-file"><span class="num">2.3</span> Panduan Cepat Lokasi File</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#3-skema-basis-data"><span class="num">3.</span>Skema Basis Data</a></div><ul class="kids"><li class="n3"><a href="#31-diagram-relasi"><span class="num">3.1</span> Diagram Relasi</a></li><li class="n3"><a href="#32-tabel-pdm-ringkas"><span class="num">3.2</span> Tabel (PDM ringkas)</a></li><li class="n3"><a href="#33-status-tampilan-vs-status-database"><span class="num">3.3</span> Status Tampilan vs Status Database</a></li><li class="n3"><a href="#34-penyimpanan-pengajuan-m06--baca-sebelum-mengubah"><span class="num">3.4</span> Penyimpanan Pengajuan (M06) — Baca Sebelum Mengubah</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#4-route-web--keamanan"><span class="num">4.</span>Route Web &amp; Keamanan</a></div><ul class="kids"><li class="n3"><a href="#41-daftar-route-29-prefiks-nama-m2"><span class="num">4.1</span> Daftar Route (29, prefiks nama m2.)</a></li><li class="n3"><a href="#42-lapisan-keamanan"><span class="num">4.2</span> Lapisan Keamanan</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#5-aturan-bisnis-utama"><span class="num">5.</span>Aturan Bisnis Utama</a></div><ul class="kids"><li class="n3"><a href="#51-pengajuan-dan-gate-m06"><span class="num">5.1</span> Pengajuan dan Gate (M06)</a></li><li class="n3"><a href="#52-penjadwalan-m07"><span class="num">5.2</span> Penjadwalan (M07)</a></li><li class="n3"><a href="#53-ruang-ujian-dan-penilaian-m08"><span class="num">5.3</span> Ruang Ujian dan Penilaian (M08)</a></li><li class="n3"><a href="#54-revisi-m09"><span class="num">5.4</span> Revisi (M09)</a></li><li class="n3"><a href="#55-nilai-akhir-m10"><span class="num">5.5</span> Nilai Akhir (M10)</a></li><li class="n3"><a href="#56-artefak-dan-surat-m11"><span class="num">5.6</span> Artefak dan Surat (M11)</a></li><li class="n3"><a href="#57-dashboard-dan-peringatan-m12"><span class="num">5.7</span> Dashboard dan Peringatan (M12)</a></li><li class="n3"><a href="#58-ekspor-excel"><span class="num">5.8</span> Ekspor Excel</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#6-integrasi-dengan-modul-1"><span class="num">6.</span>Integrasi dengan Modul 1</a></div><ul class="kids"><li class="n3"><a href="#61-kontrak-yang-dipakai-modul-2"><span class="num">6.1</span> Kontrak yang Dipakai Modul 2</a></li><li class="n3"><a href="#62-arah-sebaliknya"><span class="num">6.2</span> Arah Sebaliknya</a></li><li class="n3"><a href="#63-fake-dan-sampledata"><span class="num">6.3</span> Fake dan SampleData</a></li><li class="n3"><a href="#64-ketergantungan-langsung-ke-tabel-modul-1"><span class="num">6.4</span> Ketergantungan Langsung ke Tabel Modul 1</a></li><li class="n3"><a href="#65-data-yang-harus-ada"><span class="num">6.5</span> Data yang Harus Ada</a></li></ul></li><li class="n2"><div class="row"><span class="exp"></span><a href="#7-frontend--konvensi-ui"><span class="num">7.</span>Frontend &amp; Konvensi UI</a></div></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#8-setup-lokal-pengujian--troubleshooting"><span class="num">8.</span>Setup Lokal, Pengujian, &amp; Troubleshooting</a></div><ul class="kids"><li class="n3"><a href="#81-menjalankan-pertama-kali"><span class="num">8.1</span> Menjalankan Pertama Kali</a></li><li class="n3"><a href="#82-data-demo"><span class="num">8.2</span> Data Demo</a></li><li class="n3"><a href="#83-pengujian"><span class="num">8.3</span> Pengujian</a></li><li class="n3"><a href="#84-masalah-umum"><span class="num">8.4</span> Masalah Umum</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#9-panduan-pengembangan-rutin"><span class="num">9.</span>Panduan Pengembangan Rutin</a></div><ul class="kids"><li class="n3"><a href="#91-menambah-kolom"><span class="num">9.1</span> Menambah Kolom</a></li><li class="n3"><a href="#92-menambah-halaman"><span class="num">9.2</span> Menambah Halaman</a></li><li class="n3"><a href="#93-menambah-fitur-baru"><span class="num">9.3</span> Menambah Fitur Baru</a></li><li class="n3"><a href="#94-menambah-notifikasi"><span class="num">9.4</span> Menambah Notifikasi</a></li><li class="n3"><a href="#95-menambah-berkas-terlindungi"><span class="num">9.5</span> Menambah Berkas Terlindungi</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#10-deployment--scheduler"><span class="num">10.</span>Deployment &amp; Scheduler</a></div><ul class="kids"><li class="n3"><a href="#101-docker"><span class="num">10.1</span> Docker</a></li><li class="n3"><a href="#102-scheduler--belum-ada-di-compose"><span class="num">10.2</span> Scheduler — Belum Ada di Compose</a></li><li class="n3"><a href="#103-sebelum-dipakai-sungguhan"><span class="num">10.3</span> Sebelum Dipakai Sungguhan</a></li></ul></li><li class="n2"><div class="row"><button type="button" class="exp" aria-label="Buka atau tutup anak bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button><a href="#11-catatan-handover"><span class="num">11.</span>Catatan Handover</a></div><ul class="kids"><li class="n3"><a href="#111-belum-dibangun"><span class="num">11.1</span> Belum Dibangun</a></li><li class="n3"><a href="#112-utang-teknis-urut-prioritas-yang-disarankan"><span class="num">11.2</span> Utang Teknis (urut prioritas yang disarankan)</a></li><li class="n3"><a href="#113-dokumen-terkait"><span class="num">11.3</span> Dokumen Terkait</a></li></ul></li></ul></nav>
+    <div class="side-foot">Sumber: <code style="font-size:11px">DOKUMEN-TEKNIS-MODUL-2.md</code></div>
+  </aside>
+  <div class="scrim"></div>
+
+  <div class="main">
+    <div class="topbar">
+      <button type="button" class="btn icon menu-btn" id="menuBtn" aria-label="Buka navigasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="crumb" id="crumb" aria-live="polite"><b>Pendahuluan</b></div>
+      <button type="button" class="btn icon" id="prevSec" aria-label="Bagian sebelumnya" title="Bagian sebelumnya ( [ )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
+      <button type="button" class="btn icon" id="nextSec" aria-label="Bagian berikutnya" title="Bagian berikutnya ( ] )"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" class="btn" data-open-search aria-label="Cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="lbl">Cari</span></button>
+      <button type="button" class="btn" id="expandAll" aria-label="Buka semua bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg><span class="lbl">Buka semua</span></button>
+      <button type="button" class="btn" id="collapseAll" aria-label="Lipat semua bagian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 20 5-5 5 5M7 4l5 5 5-5"/></svg><span class="lbl">Lipat semua</span></button>
+      <button type="button" class="btn icon" id="themeBtn" aria-label="Ganti tema">
+        <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="ico-sun" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <header class="hero" id="top">
+<span class="eyebrow">Dokumen teknis · Modul 2</span>
+<h1>Dokumen Teknis &amp; Panduan Pengembangan Lanjutan — Modul 2 SITA FITE</h1>
+<div class="meta"><div class="meta-row"><strong>Sistem:</strong> Sistem Administrasi Tugas Akhir FITE (SITA / TA Paperless) — Institut Teknologi Del</div><div class="meta-row"><strong>Modul:</strong> Modul 2 (M06–M12) — Pengajuan Seminar/Sidang, Penjadwalan, Pelaksanaan &amp; Penilaian, Revisi, Nilai Akhir, Kelulusan, Dashboard &amp; Laporan</div><div class="meta-row"><strong>Penyusun:</strong> Kelompok 5</div><div class="meta-row"><strong>Target pembaca:</strong> tim pengembang lanjutan (Developer, System Analyst, SQA, DevOps)</div><div class="meta-row"><strong>Keadaan kode:</strong> cabang <code>chore/setup-modular-monolith</code>, commit <code>e5f3b45</code>, diperiksa 18 Desember 2026</div></div>
+<p class="lead">Dokumen ini menjelaskan cara kerja Modul 2 di balik layar: arsitektur, peta file, skema data, route, aturan bisnis, cara menjalankan dan menguji, serta hal yang belum selesai. Daftar status per fitur (F06.1 dst.) dan riwayat perubahan ada di <a class="ref" href="MODUL2-ACUAN-DOKUMENTASI.md" title="Berkas ada di repositori proyek">MODUL2-ACUAN-DOKUMENTASI.md</a>. Bila dokumen lain berbeda dengan kode, kode yang berlaku.</p>
+<div class="stats"><div class="stat"><b>29</b><span>tabel basis data</span></div><div class="stat"><b>29</b><span>route web</span></div><div class="stat"><b>676</b><span>tes lulus, 0 gagal</span></div><div class="stat"><b>11</b><span>bagian utama</span></div></div>
+</header>
+
+    <main class="content" id="content">
+<section class="sec" id="sec-daftar-isi"><h2 id="daftar-isi"><button aria-controls="body-daftar-isi" aria-expanded="true" class="sec-toggle" type="button"><span class="t">Daftar Isi</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-daftar-isi"><div class="sec-inner"><ol>
+<li><a href="#1-gambaran-umum--arsitektur">Gambaran Umum &amp; Arsitektur</a></li>
+<li><a href="#2-peta-direktori--file-kunci">Peta Direktori &amp; File Kunci</a></li>
+<li><a href="#3-skema-basis-data">Skema Basis Data</a></li>
+<li><a href="#4-route-web--keamanan">Route Web &amp; Keamanan</a></li>
+<li><a href="#5-aturan-bisnis-utama">Aturan Bisnis Utama</a></li>
+<li><a href="#6-integrasi-dengan-modul-1">Integrasi dengan Modul 1</a></li>
+<li><a href="#7-frontend--konvensi-ui">Frontend &amp; Konvensi UI</a></li>
+<li><a href="#8-setup-lokal-pengujian--troubleshooting">Setup Lokal, Pengujian, &amp; Troubleshooting</a></li>
+<li><a href="#9-panduan-pengembangan-rutin">Panduan Pengembangan Rutin</a></li>
+<li><a href="#10-deployment--scheduler">Deployment &amp; Scheduler</a></li>
+<li><a href="#11-catatan-handover">Catatan Handover</a></li>
+</ol></div></div></section>
+<section class="sec" id="sec-1-gambaran-umum--arsitektur"><h2 id="1-gambaran-umum--arsitektur"><button aria-controls="body-1-gambaran-umum--arsitektur" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">1.</span> Gambaran Umum &amp; Arsitektur</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-1-gambaran-umum--arsitektur"><div class="sec-inner"><h3 id="11-tech-stack"><span class="num">1.1</span> Tech Stack<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Bagian</th>
+<th>Teknologi</th>
+<th>Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend</td>
+<td>PHP <code class="copyable">^8.3</code>, Laravel <code class="copyable">^13.0</code></td>
+<td>Modular monolith, <em>features-first</em></td>
+</tr>
+<tr>
+<td>Halaman web</td>
+<td>Livewire <code class="copyable">^4.4</code>, Flux <code class="copyable">2.13.1</code>, Alpine.js (bawaan Livewire)</td>
+<td>Modul 2 tidak memakai React/Vue</td>
+</tr>
+<tr>
+<td>CSS &amp; build</td>
+<td>Tailwind CSS 4, Vite 7</td>
+<td></td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL 17 (<code class="copyable">docker-compose.yml</code>)</td>
+<td>Skema dikelola <strong>Sequelize</strong> di <code class="copyable">schema/</code>, bukan migrasi Laravel</td>
+</tr>
+<tr>
+<td>Autentikasi &amp; peran</td>
+<td>Laravel Fortify, Sanctum, spatie/laravel-permission</td>
+<td>Peran: <code class="copyable">mahasiswa</code>, <code class="copyable">dosen</code>, <code class="copyable">koordinator</code>, <code class="copyable">baaf</code></td>
+</tr>
+<tr>
+<td>Ekspor Excel</td>
+<td>OpenSpout <code class="copyable">^5.15</code></td>
+<td>Hanya dipakai dua service (bagian 5.8)</td>
+</tr>
+<tr>
+<td>Pratinjau berkas</td>
+<td>PDF.js, <code class="copyable">docx-preview</code></td>
+<td>Komponen milik Modul 1</td>
+</tr>
+<tr>
+<td>Pengujian</td>
+<td>Pest 4, PostgreSQL asli + <code class="copyable">DatabaseTransactions</code></td>
+<td>CI GitHub Actions</td>
+</tr>
+<tr>
+<td>Gaya kode</td>
+<td>Laravel Pint</td>
+<td></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="12-alur-permintaan"><span class="num">1.2</span> Alur Permintaan<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Modul 2 memakai pola <strong>route → view Blade → komponen Livewire → Service</strong>.</p><figure class="diagram"><div class="diagram-bar"><span class="ttl">Diagram alir (flowchart)</span><span class="sp"></span><button aria-label="Perbesar diagram" class="btn" data-zoom="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg><span class="lbl">Perbesar</span></button><button aria-label="Tampilkan kode Mermaid" class="btn" data-src="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"></path></svg><span class="lbl">Lihat kode</span></button></div><div class="diagram-canvas"><span class="loading">Memuat diagram…</span></div><div class="fail-msg">Diagram tidak dapat dirender (pustaka Mermaid gagal dimuat, mungkin sedang offline). Kode sumbernya ditampilkan di bawah.</div><div class="code"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="lang">mermaid</span><button aria-label="Salin kode" class="copy" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="12" x="9" y="9"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span>Salin</span></button></div><pre><code class="language-mermaid">flowchart LR
+    Browser["Browser"]
+    Route["routes/web.php per fitur"]
+    LW["Komponen Livewire"]
+    Svc["Service Modul 2"]
+    Kontrak["Kontrak App\Contracts\Modul1"]
+    M1["Implementasi Modul 1 atau Fake"]
+    PG[("PostgreSQL")]
+    Cache[("Cache file: SubmissionStore")]
+
+    Browser --&gt; Route --&gt; LW --&gt; Svc
+    Svc --&gt; Kontrak --&gt; M1 --&gt; PG
+    Svc --&gt; PG
+    Svc --&gt; Cache
+</code></pre></div></figure><p><code class="copyable">SubmissionStore</code> hanya dipakai alur pengajuan (M06). Penjelasannya di bagian 3.4.</p><h3 id="13-alur-bisnis-ujung-ke-ujung"><span class="num">1.3</span> Alur Bisnis Ujung ke Ujung<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><figure class="diagram"><div class="diagram-bar"><span class="ttl">Diagram alir (flowchart)</span><span class="sp"></span><button aria-label="Perbesar diagram" class="btn" data-zoom="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg><span class="lbl">Perbesar</span></button><button aria-label="Tampilkan kode Mermaid" class="btn" data-src="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"></path></svg><span class="lbl">Lihat kode</span></button></div><div class="diagram-canvas"><span class="loading">Memuat diagram…</span></div><div class="fail-msg">Diagram tidak dapat dirender (pustaka Mermaid gagal dimuat, mungkin sedang offline). Kode sumbernya ditampilkan di bawah.</div><div class="code"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="lang">mermaid</span><button aria-label="Salin kode" class="copy" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="12" x="9" y="9"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span>Salin</span></button></div><pre><code class="language-mermaid">flowchart TD
+    A["M06 Mahasiswa mengajukan"] --&gt; B["Gate kelayakan otomatis"]
+    B --&gt; C["Pembimbing 1: Layak / Siap Maju"]
+    C --&gt; D["Koordinator: approval"]
+    D --&gt; E["M07 Koordinator: hari &amp; jam"]
+    E --&gt; F["BAAF: ruangan / tautan, lalu publikasi"]
+    F --&gt; G["M08 Ruang Ujian: daftar hadir, masukan, nilai, berita acara"]
+    G --&gt; H{"Keputusan"}
+    H -- "Lulus tanpa perbaikan" --&gt; K["Tahap berikutnya"]
+    H -- "Lulus dengan perbaikan" --&gt; I["M09 Revisi disetujui seluruh dosen"] --&gt; K
+    H -- "Seminar/sidang ulang" --&gt; A
+    K --&gt; L["M10 Nilai akhir: finalisasi &amp; publikasi"]
+    L --&gt; M["M11 Artefak akhir, STMS, SKL: siap yudisium"]
+</code></pre></div></figure><p>Penolakan di langkah C atau D mengembalikan pengajuan ke mahasiswa; pengajuan ulang langsung kembali ke pihak yang menolak. M12 (dashboard dan laporan) berjalan sepanjang proses.</p><p>Ada empat kegiatan asesmen: <strong>Seminar Proposal, Sidang TA-I</strong> (fase <code class="copyable">ta_1</code>), <strong>Seminar Hasil, Sidang TA-II</strong> (fase <code class="copyable">ta_2</code>). Urutannya mengikuti <code class="copyable">stages.order</code>, bukan ID. Tahap bernama <strong>"Artefak Akhir"</strong> bukan kegiatan asesmen; ia hanya wadah checklist M11 dan dikecualikan berdasarkan nama. Sub-tahap milik Modul 1 (<code class="copyable">parent_stage_id</code> terisi) juga bukan kegiatan asesmen.</p><h3 id="14-aktor"><span class="num">1.4</span> Aktor<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Aktor</th>
+<th>Peran spatie</th>
+<th>Peran dalam kelompok</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mahasiswa</td>
+<td><code class="copyable">mahasiswa</code></td>
+<td>anggota</td>
+</tr>
+<tr>
+<td>Pembimbing 1 (<strong>Ketua Sidang</strong>)</td>
+<td><code class="copyable">dosen</code></td>
+<td><code class="copyable">supervisor_1</code></td>
+</tr>
+<tr>
+<td>Pembimbing 2</td>
+<td><code class="copyable">dosen</code></td>
+<td><code class="copyable">supervisor_2</code></td>
+</tr>
+<tr>
+<td>Penguji 1 / 2</td>
+<td><code class="copyable">dosen</code></td>
+<td><code class="copyable">examiner_1</code>, <code class="copyable">examiner_2</code></td>
+</tr>
+<tr>
+<td>Koordinator TA</td>
+<td><code class="copyable">koordinator</code></td>
+<td>per program studi</td>
+</tr>
+<tr>
+<td>BAAF</td>
+<td><code class="copyable">baaf</code></td>
+<td>lintas program studi</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Penetapan pembimbing dan penguji dilakukan di Modul 1.</p></div></div></section>
+<section class="sec" id="sec-2-peta-direktori--file-kunci"><h2 id="2-peta-direktori--file-kunci"><button aria-controls="body-2-peta-direktori--file-kunci" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">2.</span> Peta Direktori &amp; File Kunci</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-2-peta-direktori--file-kunci"><div class="sec-inner"><h3 id="21-struktur"><span class="num">2.1</span> Struktur<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Semua kode Modul 2 ada di <code class="copyable">app/Modules/Modul2/Features/&lt;Fitur&gt;/</code>, dimuat otomatis oleh <a class="ref" href="../app/Modules/Modul2/Modul2ServiceProvider.php" title="Berkas ada di repositori proyek">Modul2ServiceProvider.php</a>.</p><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Folder / berkas</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">bindings.php</code></td>
+<td><code class="copyable">bind</code>, <code class="copyable">commands</code>, <code class="copyable">file_access</code>, <code class="copyable">policies</code>, <code class="copyable">listeners</code></td>
+</tr>
+<tr>
+<td><code class="copyable">routes/web.php</code></td>
+<td>Route halaman, nama berprefiks <code class="copyable">m2.</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Livewire/</code></td>
+<td>Komponen halaman, dipanggil <code class="copyable">&lt;livewire:modul2-&lt;slug&gt;::nama /&gt;</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Services/</code></td>
+<td>Logika bisnis</td>
+</tr>
+<tr>
+<td><code class="copyable">Data/</code></td>
+<td>DTO dan enum</td>
+</tr>
+<tr>
+<td><code class="copyable">Models/</code></td>
+<td>Model Eloquent</td>
+</tr>
+<tr>
+<td><code class="copyable">Http/</code></td>
+<td>Controller dan FormRequest</td>
+</tr>
+<tr>
+<td><code class="copyable">Views/</code></td>
+<td>Blade, namespace <code class="copyable">modul2-&lt;slug&gt;</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Console/</code></td>
+<td>Perintah Artisan</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="22-fitur-dan-service-utama"><span class="num">2.2</span> Fitur dan Service Utama<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Cakupan</th>
+<th>Service utama</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">Submissions</code></td>
+<td>M06</td>
+<td><code class="copyable">SubmissionService</code>, <code class="copyable">SubmissionWorkflow</code>, <code class="copyable">EligibilityGateService</code>, <code class="copyable">CoordinatorApprovalService</code>, <code class="copyable">SubmissionStore</code>, <code class="copyable">SubmissionDatabaseMirror</code>, <code class="copyable">DatabaseAssessmentStatusProvider</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Scheduling</code></td>
+<td>M07</td>
+<td><code class="copyable">CoordinatorScheduleService</code>, <code class="copyable">BaafScheduleService</code>, <code class="copyable">LecturerScheduleService</code>, <code class="copyable">StudentScheduleService</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Assessment</code></td>
+<td>M08</td>
+<td><code class="copyable">ExamRoomWorkspace</code>, <code class="copyable">ExamScoreWorkspace</code>, <code class="copyable">ScoreCalculatorService</code>, <code class="copyable">ScoreLockService</code>, <code class="copyable">ScoreUnlockWorkspace</code>, <code class="copyable">AssessmentMinutesService</code>, <code class="copyable">AttendanceSheetService</code>, <code class="copyable">FeedbackSheetService</code>, <code class="copyable">ExamDefenseFilesService</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Revisions</code></td>
+<td>M09</td>
+<td><code class="copyable">RevisionWorkspace</code>, <code class="copyable">RevisionSubmissionService</code>, <code class="copyable">RevisionApprovalService</code>, <code class="copyable">RevisionDeadlineService</code>, <code class="copyable">RevisionDeadlineRunner</code></td>
+</tr>
+<tr>
+<td><code class="copyable">FinalGrades</code></td>
+<td>M10</td>
+<td><code class="copyable">FinalGradeWorkspace</code>, <code class="copyable">FinalGradeCalculator</code>, <code class="copyable">GradeConverterService</code>, <code class="copyable">AdministrationScoreService</code>, <code class="copyable">FinalGradePublicationService</code>, <code class="copyable">FinalGradeExportService</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Graduation</code></td>
+<td>M11</td>
+<td><code class="copyable">ArtifactWorkspace</code>, <code class="copyable">SupervisorArtifactReview</code>, <code class="copyable">BaafArtifactVerification</code>, <code class="copyable">LetterIssuance</code>, <code class="copyable">GraduationOverview</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Progress</code></td>
+<td>M12</td>
+<td><code class="copyable">StudentDashboardService</code>, <code class="copyable">LecturerDashboardService</code>, <code class="copyable">CoordinatorDashboardService</code>, <code class="copyable">BaafDashboardService</code>, <code class="copyable">StatisticsService</code>, <code class="copyable">RecapExportService</code></td>
+</tr>
+<tr>
+<td><code class="copyable">Signatures</code></td>
+<td>—</td>
+<td>Kosong (sisa fitur tanda tangan digital yang dicabut)</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="23-panduan-cepat-lokasi-file"><span class="num">2.3</span> Panduan Cepat Lokasi File<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Path relatif terhadap <code class="copyable">app/Modules/Modul2/Features/</code>.</p><div class="tbl"><div class="tbl-bar"><input aria-label="Saring baris tabel" placeholder="Saring baris tabel…" type="search"/><span class="tbl-count">13 baris</span></div><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Ingin mengubah</th>
+<th>Buka</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Syarat kelayakan pengajuan</td>
+<td><code class="copyable">Submissions/Services/EligibilityGateService.php</code> (syarat mendasarnya dihitung Modul 1)</td>
+</tr>
+<tr>
+<td>Urutan persetujuan pengajuan</td>
+<td><code class="copyable">Submissions/Services/SubmissionWorkflow.php</code></td>
+</tr>
+<tr>
+<td>Status pengajuan di database</td>
+<td><code class="copyable">Submissions/Services/SubmissionDatabaseMirror.php</code></td>
+</tr>
+<tr>
+<td>Aturan jadwal dan ruangan</td>
+<td><code class="copyable">Scheduling/Services/CoordinatorScheduleService.php</code>, <code class="copyable">BaafScheduleService.php</code></td>
+</tr>
+<tr>
+<td>Tab Ruang Ujian</td>
+<td><code class="copyable">Assessment/Livewire/ExamRoomPage.php</code>, <code class="copyable">Assessment/Views/livewire/partials/</code></td>
+</tr>
+<tr>
+<td>Rumus nilai rubrik</td>
+<td><code class="copyable">Assessment/Services/ScoreCalculatorService.php</code></td>
+</tr>
+<tr>
+<td>Kunci dan buka kunci nilai</td>
+<td><code class="copyable">Assessment/Services/ScoreLockService.php</code>, <code class="copyable">ScoreUnlockWorkspace.php</code></td>
+</tr>
+<tr>
+<td>Tenggat dan pengingat revisi</td>
+<td><code class="copyable">Revisions/Services/RevisionDeadlineService.php</code></td>
+</tr>
+<tr>
+<td>Nilai akhir dan huruf</td>
+<td><code class="copyable">FinalGrades/Services/FinalGradeCalculator.php</code>, <code class="copyable">GradeConverterService.php</code></td>
+</tr>
+<tr>
+<td>STMS dan SKL</td>
+<td><code class="copyable">Graduation/Services/LetterIssuance.php</code></td>
+</tr>
+<tr>
+<td>Ekspor Excel</td>
+<td><code class="copyable">FinalGrades/Services/FinalGradeExportService.php</code>, <code class="copyable">Progress/Services/RecapExportService.php</code></td>
+</tr>
+<tr>
+<td>Hak unduh berkas</td>
+<td>kelas <code class="copyable">*FileAccess</code> di fitur terkait</td>
+</tr>
+<tr>
+<td>Menu samping per peran</td>
+<td><a class="ref" href="../config/modul1.php" title="Berkas ada di repositori proyek">config/modul1.php</a>, kunci <code class="copyable">menu</code></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div></div></div></section>
+<section class="sec" id="sec-3-skema-basis-data"><h2 id="3-skema-basis-data"><button aria-controls="body-3-skema-basis-data" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">3.</span> Skema Basis Data</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-3-skema-basis-data"><div class="sec-inner"><p>Modul 2 memiliki <strong>29 tabel</strong> dan tidak memiliki view. Migrasinya ada di <code class="copyable">schema/migrations/</code>:</p><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Migrasi (akhiran nomor)</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">…010</code> sampai <code class="copyable">…016</code></td>
+<td>M06, M07, M08, M09, M10, M11, M12</td>
+</tr>
+<tr>
+<td><code class="copyable">…017</code></td>
+<td>Penyesuaian M08/M09 (ERD v2.1)</td>
+</tr>
+<tr>
+<td><code class="copyable">…018</code></td>
+<td>Kolom <code class="copyable">score_items.evidence</code></td>
+</tr>
+<tr>
+<td><code class="copyable">…019-m10</code></td>
+<td>Kolom <code class="copyable">administration_scores.note</code></td>
+</tr>
+<tr>
+<td><code class="copyable">…026</code></td>
+<td><code class="copyable">assessment_upload_drafts</code></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="31-diagram-relasi"><span class="num">3.1</span> Diagram Relasi<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><figure class="diagram"><div class="diagram-bar"><span class="ttl">Diagram relasi entitas (ERD)</span><span class="sp"></span><button aria-label="Perbesar diagram" class="btn" data-zoom="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg><span class="lbl">Perbesar</span></button><button aria-label="Tampilkan kode Mermaid" class="btn" data-src="" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"></path></svg><span class="lbl">Lihat kode</span></button></div><div class="diagram-canvas"><span class="loading">Memuat diagram…</span></div><div class="fail-msg">Diagram tidak dapat dirender (pustaka Mermaid gagal dimuat, mungkin sedang offline). Kode sumbernya ditampilkan di bawah.</div><div class="code"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="lang">mermaid</span><button aria-label="Salin kode" class="copy" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="12" x="9" y="9"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span>Salin</span></button></div><pre><code class="language-mermaid">erDiagram
+    ta_groups ||--o{ assessment_submissions : mengajukan
+    stages ||--o{ assessment_submissions : untuk
+    assessment_submissions ||--o{ submission_approvals : ""
+    assessment_submissions ||--o{ submission_files : ""
+    assessment_submissions ||--o{ submission_gate_checks : ""
+    assessment_submissions ||--o| assessment_schedules : dijadwalkan
+    assessment_schedules ||--o{ schedule_changes : ""
+    assessment_schedules ||--o{ attendance_sheets : ""
+    assessment_schedules ||--o{ feedback_sheets : ""
+    assessment_schedules ||--o{ score_sheets : ""
+    score_sheets ||--o{ score_items : ""
+    score_sheets ||--o{ score_unlocks : ""
+    assessment_schedules ||--o{ minutes_submissions : ""
+    minutes_submissions ||--o{ minutes_confirmations : ""
+    assessment_schedules ||--o| assessment_results : hasil
+    minutes_submissions ||--o| assessment_results : dasar
+    assessment_schedules ||--o| online_sessions : ""
+    assessment_schedules ||--o{ assessment_upload_drafts : ""
+    assessment_results ||--o| revisions : ""
+    revisions ||--o{ revision_submissions : ""
+    revisions ||--o{ revision_notifications : ""
+    revision_submissions ||--o{ revision_responses : ""
+    revision_submissions ||--o{ revision_approvals : ""
+    feedback_sheets ||--o{ revision_responses : ditanggapi
+    ta_groups ||--o{ administration_scores : ""
+    ta_groups ||--o{ final_grades : ""
+    final_grades ||--o{ grade_appeals : ""
+    ta_groups ||--o{ final_artifacts : ""
+    ta_groups ||--o{ graduation_letters : ""
+    ta_groups ||--o| repository_entries : ""
+    ta_groups ||--o{ early_warnings : ""
+</code></pre></div></figure><p><code class="copyable">report_exports</code> berdiri sendiri: ia merujuk pengguna, periode, program studi, dan berkas.</p><h3 id="32-tabel-pdm-ringkas"><span class="num">3.2</span> Tabel (PDM ringkas)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Semua tabel punya <code class="copyable">id</code> (<code class="copyable">bigint</code>), <code class="copyable">created_at</code>, dan <code class="copyable">updated_at</code> (<code class="copyable">timestamptz</code>). Kolom bertanda <code class="copyable">?</code> boleh kosong.</p><div class="tbl"><div class="tbl-bar"><input aria-label="Saring baris tabel" placeholder="Saring baris tabel…" type="search"/><span class="tbl-count">29 baris</span></div><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Tabel</th>
+<th>Kolom penting</th>
+<th>Keunikan &amp; batasan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">assessment_submissions</code></td>
+<td><code class="copyable">ta_group_id</code>, <code class="copyable">stage_id</code>, <code class="copyable">attempt_no</code>, <code class="copyable">cycle</code>, <code class="copyable">status</code>, <code class="copyable">submitted_by</code>, <code class="copyable">submitted_at</code>, <code class="copyable">completed_at?</code>, <code class="copyable">decision_history</code></td>
+<td>Unik (<code class="copyable">ta_group_id</code>, <code class="copyable">stage_id</code>, <code class="copyable">attempt_no</code>). Unik parsial: satu baris aktif per kelompok-tahap (selain <code class="copyable">retake_required</code>). <code class="copyable">completed</code> wajib punya <code class="copyable">completed_at</code></td>
+</tr>
+<tr>
+<td><code class="copyable">submission_approvals</code></td>
+<td><code class="copyable">assessment_submission_id</code>, <code class="copyable">cycle</code>, <code class="copyable">step</code>, <code class="copyable">step_order</code>, <code class="copyable">decision</code>, <code class="copyable">note?</code>, <code class="copyable">decided_by</code></td>
+<td><code class="copyable">step</code>: <code class="copyable">supervisor</code> (1) atau <code class="copyable">coordinator</code> (2). Penolakan wajib bercatatan</td>
+</tr>
+<tr>
+<td><code class="copyable">submission_files</code></td>
+<td><code class="copyable">assessment_submission_id</code>, <code class="copyable">cycle</code>, <code class="copyable">file_id</code>, <code class="copyable">label</code>, <code class="copyable">uploaded_by</code></td>
+<td>Unik (pengajuan, <code class="copyable">cycle</code>, <code class="copyable">file_id</code>)</td>
+</tr>
+<tr>
+<td><code class="copyable">submission_gate_checks</code></td>
+<td><code class="copyable">documents_complete</code>, <code class="copyable">similarity_passed</code>, <code class="copyable">guidance_sufficient</code>, <code class="copyable">passed</code>, <code class="copyable">source</code>, <code class="copyable">missing_requirements</code></td>
+<td><code class="copyable">passed</code> = ketiga syarat benar; <code class="copyable">source</code>: <code class="copyable">api</code>/<code class="copyable">mock</code></td>
+</tr>
+<tr>
+<td><code class="copyable">assessment_schedules</code></td>
+<td><code class="copyable">assessment_submission_id</code>, <code class="copyable">exam_date</code>, <code class="copyable">start_time</code>, <code class="copyable">end_time?</code>, <code class="copyable">room_id?</code>, <code class="copyable">meeting_url?</code>, <code class="copyable">status</code>, <code class="copyable">published_by?</code>, <code class="copyable">published_at?</code></td>
+<td>Satu per pengajuan. <code class="copyable">status</code>: <code class="copyable">drafted</code>, <code class="copyable">venue_set</code>, <code class="copyable">published</code>. Selain <code class="copyable">drafted</code> wajib ada ruangan atau tautan</td>
+</tr>
+<tr>
+<td><code class="copyable">schedule_changes</code></td>
+<td><code class="copyable">previous_value</code>, <code class="copyable">new_value</code>, <code class="copyable">reason</code>, <code class="copyable">changed_by</code></td>
+<td>Alasan wajib</td>
+</tr>
+<tr>
+<td><code class="copyable">attendance_sheets</code></td>
+<td><code class="copyable">version</code>, <code class="copyable">file_id</code>, <code class="copyable">uploaded_by</code></td>
+<td>Unik (jadwal, <code class="copyable">version</code>)</td>
+</tr>
+<tr>
+<td><code class="copyable">feedback_sheets</code></td>
+<td><code class="copyable">ta_group_id</code>, <code class="copyable">lecturer_id</code>, <code class="copyable">lecturer_role</code>, <code class="copyable">version</code>, <code class="copyable">content?</code>, <code class="copyable">feedback_file_id?</code>, <code class="copyable">status</code></td>
+<td><code class="copyable">draft</code>/<code class="copyable">submitted</code>; terkirim wajib berisi teks atau berkas</td>
+</tr>
+<tr>
+<td><code class="copyable">score_sheets</code></td>
+<td><code class="copyable">student_id</code>, <code class="copyable">assessor_id</code>, <code class="copyable">assessor_role</code>, <code class="copyable">component</code>, <code class="copyable">total_score?</code>, <code class="copyable">status</code></td>
+<td><code class="copyable">component</code>: <code class="copyable">defense</code>, <code class="copyable">supervision</code> (pembimbing), <code class="copyable">examination</code> (penguji). <code class="copyable">status</code>: <code class="copyable">draft</code>, <code class="copyable">locked</code>, <code class="copyable">unlocked</code></td>
+</tr>
+<tr>
+<td><code class="copyable">score_items</code></td>
+<td><code class="copyable">score_sheet_id</code>, <code class="copyable">assessment_component_id</code>, <code class="copyable">score?</code>, <code class="copyable">evidence?</code></td>
+<td><code class="copyable">evidence</code> tidak lagi diisi</td>
+</tr>
+<tr>
+<td><code class="copyable">score_unlocks</code></td>
+<td><code class="copyable">score_sheet_id</code>, <code class="copyable">unlocked_by</code>, <code class="copyable">reason</code></td>
+<td>Alasan wajib</td>
+</tr>
+<tr>
+<td><code class="copyable">minutes_submissions</code></td>
+<td><code class="copyable">version</code>, <code class="copyable">minutes_number</code>, <code class="copyable">outcome</code>, <code class="copyable">file_id</code>, <code class="copyable">submitted_by</code></td>
+<td>Unik (jadwal, <code class="copyable">version</code>)</td>
+</tr>
+<tr>
+<td><code class="copyable">minutes_confirmations</code></td>
+<td><code class="copyable">minutes_submission_id</code>, <code class="copyable">lecturer_id</code>, <code class="copyable">lecturer_role</code></td>
+<td>Hanya <code class="copyable">supervisor_2</code>, <code class="copyable">examiner_1</code>, <code class="copyable">examiner_2</code></td>
+</tr>
+<tr>
+<td><code class="copyable">assessment_results</code></td>
+<td><code class="copyable">outcome</code>, <code class="copyable">minutes_number</code>, <code class="copyable">minutes_submission_id</code>, <code class="copyable">decided_by</code></td>
+<td>Satu per jadwal; nomor berita acara unik</td>
+</tr>
+<tr>
+<td><code class="copyable">online_sessions</code></td>
+<td><code class="copyable">meeting_url</code>, <code class="copyable">recording_url?</code></td>
+<td>Satu per jadwal</td>
+</tr>
+<tr>
+<td><code class="copyable">assessment_upload_drafts</code></td>
+<td><code class="copyable">lecturer_id</code>, <code class="copyable">kind</code>, <code class="copyable">file_id</code>, <code class="copyable">outcome?</code></td>
+<td><code class="copyable">kind</code>: <code class="copyable">attendance</code>, <code class="copyable">feedback</code>, <code class="copyable">minutes</code>; satu per (jadwal, dosen, jenis)</td>
+</tr>
+<tr>
+<td><code class="copyable">revisions</code></td>
+<td><code class="copyable">assessment_result_id</code>, <code class="copyable">ta_group_id</code>, <code class="copyable">due_date?</code>, <code class="copyable">due_set_by?</code>, <code class="copyable">status</code></td>
+<td>Satu per hasil. <code class="copyable">in_progress</code>, <code class="copyable">returned</code>, <code class="copyable">completed</code>. Ketiga kolom tenggat terisi bersama atau kosong bersama</td>
+</tr>
+<tr>
+<td><code class="copyable">revision_submissions</code></td>
+<td><code class="copyable">revision_id</code>, <code class="copyable">version</code>, <code class="copyable">file_id</code>, <code class="copyable">note?</code>, <code class="copyable">submitted_by</code></td>
+<td>Unik (revisi, <code class="copyable">version</code>)</td>
+</tr>
+<tr>
+<td><code class="copyable">revision_responses</code></td>
+<td><code class="copyable">revision_submission_id</code>, <code class="copyable">feedback_sheet_id</code>, <code class="copyable">response</code></td>
+<td>Satu tanggapan per lembar masukan per versi</td>
+</tr>
+<tr>
+<td><code class="copyable">revision_approvals</code></td>
+<td><code class="copyable">revision_submission_id</code>, <code class="copyable">lecturer_id</code>, <code class="copyable">lecturer_role</code>, <code class="copyable">decision</code>, <code class="copyable">note?</code></td>
+<td><code class="copyable">approved</code>/<code class="copyable">returned</code>; pengembalian wajib bercatatan</td>
+</tr>
+<tr>
+<td><code class="copyable">revision_notifications</code></td>
+<td><code class="copyable">revision_id</code>, <code class="copyable">type</code>, <code class="copyable">recipient_id</code>, <code class="copyable">status</code></td>
+<td><code class="copyable">reminder</code>/<code class="copyable">escalation</code>; satu yang <code class="copyable">sent</code> per penerima</td>
+</tr>
+<tr>
+<td><code class="copyable">administration_scores</code></td>
+<td><code class="copyable">student_id</code>, <code class="copyable">phase</code>, <code class="copyable">assessment_component_id</code>, <code class="copyable">score</code>, <code class="copyable">note?</code></td>
+<td>Unik (mahasiswa, fase, komponen)</td>
+</tr>
+<tr>
+<td><code class="copyable">final_grades</code></td>
+<td><code class="copyable">student_id</code>, <code class="copyable">phase</code>, <code class="copyable">defense_score?</code> s.d. <code class="copyable">administration_score?</code>, <code class="copyable">final_score?</code>, <code class="copyable">letter?</code>, <code class="copyable">status</code></td>
+<td>Unik (mahasiswa, fase). <code class="copyable">draft</code>, <code class="copyable">finalized</code>, <code class="copyable">published</code></td>
+</tr>
+<tr>
+<td><code class="copyable">grade_appeals</code></td>
+<td><code class="copyable">final_grade_id</code>, <code class="copyable">reason</code>, <code class="copyable">status</code></td>
+<td>Belum dipakai aplikasi</td>
+</tr>
+<tr>
+<td><code class="copyable">final_artifacts</code></td>
+<td><code class="copyable">student_id</code>, <code class="copyable">required_document_id</code>, <code class="copyable">file_id?</code>, <code class="copyable">link_url?</code>, <code class="copyable">round</code>, <code class="copyable">status</code>, <code class="copyable">note?</code></td>
+<td>Wajib berkas atau tautan. <code class="copyable">uploaded</code>, <code class="copyable">approved</code>, <code class="copyable">returned</code></td>
+</tr>
+<tr>
+<td><code class="copyable">graduation_letters</code></td>
+<td><code class="copyable">student_id</code>, <code class="copyable">type</code>, <code class="copyable">letter_number</code>, <code class="copyable">file_id</code>, <code class="copyable">is_yudisium_ready</code></td>
+<td><code class="copyable">stms</code>/<code class="copyable">skl</code>; unik (mahasiswa, jenis) dan nomor unik</td>
+</tr>
+<tr>
+<td><code class="copyable">repository_entries</code></td>
+<td><code class="copyable">ta_group_id</code>, <code class="copyable">title</code>, <code class="copyable">abstract</code>, <code class="copyable">year</code>, <code class="copyable">is_published</code></td>
+<td>Satu per kelompok</td>
+</tr>
+<tr>
+<td><code class="copyable">early_warnings</code></td>
+<td><code class="copyable">ta_group_id</code>, <code class="copyable">type</code>, <code class="copyable">message</code>, <code class="copyable">detected_at</code>, <code class="copyable">resolved_at?</code></td>
+<td><code class="copyable">behind_timeline</code>, <code class="copyable">low_guidance</code></td>
+</tr>
+<tr>
+<td><code class="copyable">report_exports</code></td>
+<td><code class="copyable">requested_by</code>, <code class="copyable">type</code>, <code class="copyable">status</code>, <code class="copyable">file_id?</code></td>
+<td><code class="copyable">ta_recap_sk</code>, <code class="copyable">final_grades</code></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="33-status-tampilan-vs-status-database"><span class="num">3.3</span> Status Tampilan vs Status Database<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Objek</th>
+<th>Status di aplikasi (enum)</th>
+<th>Status di database</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pengajuan</td>
+<td><code class="copyable">draft</code>, <code class="copyable">pending_supervisor</code>, <code class="copyable">pending_baaf</code>, <code class="copyable">pending_coordinator</code>, <code class="copyable">approved</code>, <code class="copyable">rejected</code></td>
+<td>9 nilai (lihat bawah)</td>
+</tr>
+<tr>
+<td>Artefak</td>
+<td><code class="copyable">not_uploaded</code>, <code class="copyable">uploaded</code>, <code class="copyable">supervisor_review</code>, <code class="copyable">awaiting_baaf</code>, <code class="copyable">accepted_by_baaf</code>, <code class="copyable">needs_fix</code></td>
+<td><code class="copyable">uploaded</code>, <code class="copyable">approved</code>, <code class="copyable">returned</code></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Status <code class="copyable">assessment_submissions.status</code>: <code class="copyable">submitted</code>, <code class="copyable">gate_failed</code>, <code class="copyable">gate_passed</code>, <code class="copyable">supervisor_approved</code>, <code class="copyable">ready_to_schedule</code>, <code class="copyable">rejected</code>, <code class="copyable">scheduled</code>, <code class="copyable">completed</code>, <code class="copyable">retake_required</code>.</p><p><code class="copyable">pending_baaf</code> masih ada di enum, tetapi rantai persetujuan bawaan adalah Pembimbing → Koordinator.</p><h3 id="34-penyimpanan-pengajuan-m06--baca-sebelum-mengubah"><span class="num">3.4</span> Penyimpanan Pengajuan (M06) — Baca Sebelum Mengubah<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Alur pengajuan <strong>tidak hanya</strong> bersandar pada tabel:</p><ul>
+<li><code class="copyable">SubmissionStore</code> menyimpan rekaman pengajuan (berkas, riwayat gate, keputusan) di <strong>cache file</strong>; saat tes memakai memori.</li>
+<li>Setiap simpan <strong>dicerminkan</strong> ke <code class="copyable">assessment_submissions</code> oleh <code class="copyable">SubmissionDatabaseMirror</code> (<code class="copyable">M2_MIRROR_SUBMISSIONS=true</code> bawaan, dimatikan di <code class="copyable">phpunit.xml</code>).</li>
+</ul><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Status aplikasi</th>
+<th>Status database</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">pending_supervisor</code></td>
+<td><code class="copyable">gate_passed</code></td>
+</tr>
+<tr>
+<td><code class="copyable">pending_baaf</code>, <code class="copyable">pending_coordinator</code></td>
+<td><code class="copyable">supervisor_approved</code></td>
+</tr>
+<tr>
+<td><code class="copyable">approved</code></td>
+<td><code class="copyable">ready_to_schedule</code></td>
+</tr>
+<tr>
+<td><code class="copyable">rejected</code></td>
+<td><code class="copyable">rejected</code></td>
+</tr>
+<tr>
+<td><code class="copyable">draft</code></td>
+<td>tidak dicerminkan</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><ul>
+<li>Status <code class="copyable">scheduled</code>, <code class="copyable">completed</code>, dan <code class="copyable">retake_required</code> tidak pernah diturunkan oleh cermin.</li>
+<li>Bila cache kosong atau tertinggal, <code class="copyable">SubmissionStore::find()</code> memakai database.</li>
+<li>Kode aplikasi <strong>membaca</strong> <code class="copyable">submission_approvals</code> dan <code class="copyable">submission_files</code>, tetapi tidak menulisinya; <code class="copyable">submission_gate_checks</code> tidak dirujuk sama sekali. Rincian berkas, gate, dan keputusan yang dibuat lewat aplikasi ada di store, bukan di ketiga tabel itu.</li>
+</ul><p>Akibatnya, <code class="copyable">php artisan cache:clear</code> dapat menghilangkan rincian pengajuan yang sedang berjalan (statusnya tetap ada di database).</p></div></div></section>
+<section class="sec" id="sec-4-route-web--keamanan"><h2 id="4-route-web--keamanan"><button aria-controls="body-4-route-web--keamanan" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">4.</span> Route Web &amp; Keamanan</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-4-route-web--keamanan"><div class="sec-inner"><p>Modul 2 <strong>tidak memiliki REST API</strong>; seluruh fiturnya halaman web. <code class="copyable">Modul2ServiceProvider</code> sudah menyiapkan pemuatan <code class="copyable">routes/api.php</code> bila kelak dibutuhkan (ability <code class="copyable">modul2:*</code>).</p><h3 id="41-daftar-route-29-prefiks-nama-m2">4.1 Daftar Route (29, prefiks nama <code class="copyable">m2.</code>)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl" data-chip-col="2"><div class="tbl-bar"><input aria-label="Saring baris tabel" placeholder="Saring baris tabel…" type="search"/><span class="tbl-count">29 baris</span><div class="chips"><button aria-pressed="true" class="chip" data-v="" type="button">Semua</button><button aria-pressed="false" class="chip" data-v="Mahasiswa" type="button">Mahasiswa</button><button aria-pressed="false" class="chip" data-v="Dosen" type="button">Dosen</button><button aria-pressed="false" class="chip" data-v="Koordinator" type="button">Koordinator</button><button aria-pressed="false" class="chip" data-v="BAAF" type="button">BAAF</button><button aria-pressed="false" class="chip" data-v="semua peran" type="button">Semua peran</button><button aria-pressed="false" class="chip" data-v="prototipe" type="button">Prototipe</button></div></div><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>URL</th>
+<th>Pengguna</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">overview</code></td>
+<td><code class="copyable">/ringkasan-asesmen</code></td>
+<td>semua peran (dashboard)</td>
+</tr>
+<tr>
+<td><code class="copyable">submissions.index</code></td>
+<td><code class="copyable">/pengajuan-seminar-sidang</code></td>
+<td>Mahasiswa</td>
+</tr>
+<tr>
+<td><code class="copyable">submissions.approvals</code></td>
+<td><code class="copyable">/persetujuan-pembimbing</code></td>
+<td>Dosen</td>
+</tr>
+<tr>
+<td><code class="copyable">submissions.queue</code></td>
+<td><code class="copyable">/pengajuan-sidang</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">submissions.group</code></td>
+<td><code class="copyable">/kelompok/{group}/pengajuan-sidang</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">schedules.index</code></td>
+<td><code class="copyable">/jadwal-sidang</code></td>
+<td>semua peran</td>
+</tr>
+<tr>
+<td><code class="copyable">examination.index</code></td>
+<td><code class="copyable">/asesmen/anak-penguji</code></td>
+<td>Dosen</td>
+</tr>
+<tr>
+<td><code class="copyable">supervision.index</code></td>
+<td><code class="copyable">/asesmen/anak-bimbingan</code></td>
+<td>Dosen</td>
+</tr>
+<tr>
+<td><code class="copyable">exam-room.show</code></td>
+<td><code class="copyable">/ruang-ujian/{schedule}</code></td>
+<td>Dosen</td>
+</tr>
+<tr>
+<td><code class="copyable">exam-room.group</code></td>
+<td><code class="copyable">/ruang-ujian/kelompok/{group}</code></td>
+<td>Dosen</td>
+</tr>
+<tr>
+<td><code class="copyable">online-sessions.show</code></td>
+<td><code class="copyable">/sidang-daring/{schedule}</code></td>
+<td>peserta sidang</td>
+</tr>
+<tr>
+<td><code class="copyable">attendance.index</code></td>
+<td><code class="copyable">/daftar-hadir</code></td>
+<td>BAAF</td>
+</tr>
+<tr>
+<td><code class="copyable">score-locks.index</code></td>
+<td><code class="copyable">/kunci-nilai</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">revisions.index</code></td>
+<td><code class="copyable">/revisi</code></td>
+<td>Mahasiswa</td>
+</tr>
+<tr>
+<td><code class="copyable">revisions.approvals</code></td>
+<td><code class="copyable">/persetujuan-revisi</code></td>
+<td>Dosen (dialihkan ke tab Revisi)</td>
+</tr>
+<tr>
+<td><code class="copyable">final-grades.index</code></td>
+<td><code class="copyable">/nilai-akhir</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">final-grades.show</code></td>
+<td><code class="copyable">/nilai-akhir/{kelompok}</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">final-grades.export</code></td>
+<td><code class="copyable">/nilai-akhir/ekspor</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">final-grades.mine</code></td>
+<td><code class="copyable">/nilai-saya</code></td>
+<td>Mahasiswa</td>
+</tr>
+<tr>
+<td><code class="copyable">artifacts.mine</code></td>
+<td><code class="copyable">/artefak-akhir</code></td>
+<td>Mahasiswa</td>
+</tr>
+<tr>
+<td><code class="copyable">graduation.mine</code></td>
+<td><code class="copyable">/kelulusan-saya</code></td>
+<td>Mahasiswa</td>
+</tr>
+<tr>
+<td><code class="copyable">graduation.index</code></td>
+<td><code class="copyable">/kelulusan</code></td>
+<td>BAAF</td>
+</tr>
+<tr>
+<td><code class="copyable">graduation.letters</code></td>
+<td><code class="copyable">/kelulusan/surat</code></td>
+<td>BAAF</td>
+</tr>
+<tr>
+<td><code class="copyable">exports.index</code></td>
+<td><code class="copyable">/ekspor</code></td>
+<td>Koordinator, BAAF</td>
+</tr>
+<tr>
+<td><code class="copyable">exports.download</code></td>
+<td><code class="copyable">/ekspor/unduh</code></td>
+<td>Koordinator, BAAF</td>
+</tr>
+<tr>
+<td><code class="copyable">reports</code></td>
+<td><code class="copyable">/laporan</code></td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">revisions.mine</code></td>
+<td><code class="copyable">/revisi-saya</code></td>
+<td><strong>prototipe</strong></td>
+</tr>
+<tr>
+<td><code class="copyable">revisions.overdue</code></td>
+<td><code class="copyable">/pemantauan/revisi</code></td>
+<td><strong>prototipe</strong></td>
+</tr>
+<tr>
+<td><code class="copyable">sessions.score</code></td>
+<td><code class="copyable">/jadwal-sidang/{assessmentSchedule}/nilai</code></td>
+<td><strong>prototipe</strong></td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Tiga route prototipe dimuat oleh <code class="copyable">Modul1/Features/Prototypes</code> dan berisi data contoh. Matikan dengan <code class="copyable">MODUL1_PROTOTYPE_PAGES=false</code>.</p><h3 id="42-lapisan-keamanan"><span class="num">4.2</span> Lapisan Keamanan<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Lapisan</th>
+<th>Penerapan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Middleware dasar</td>
+<td><code class="copyable">web</code>, <code class="copyable">throttle:web</code>, <code class="copyable">EnsureAccountIsActive</code>, <code class="copyable">EnsurePasswordIsChanged</code> (<code class="copyable">Modul2ServiceProvider::WEB</code>)</td>
+</tr>
+<tr>
+<td>Login</td>
+<td><code class="copyable">auth</code> pada seluruh route</td>
+</tr>
+<tr>
+<td>Peran di route</td>
+<td>Sebagian route memakai <code class="copyable">role:...</code> (artefak, kelulusan, ekspor, laporan, jadwal, ringkasan)</td>
+</tr>
+<tr>
+<td>Otorisasi di service</td>
+<td>Route yang hanya memakai <code class="copyable">auth</code> diperiksa di komponen/service, terutama lewat <code class="copyable">GroupAccessGate</code></td>
+</tr>
+<tr>
+<td>Hak berkas</td>
+<td>Resolver <code class="copyable">*FileAccess</code> per fitur (tag <code class="copyable">modul1.file_access</code>); resolver pertama yang tidak mengembalikan <code class="copyable">null</code> menentukan</td>
+</tr>
+<tr>
+<td>Kesalahan</td>
+<td><code class="copyable">NotAuthorizedException</code> (403), <code class="copyable">RuleViolationException</code> (409), <code class="copyable">ValidationException</code> (422)</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><blockquote class="warn"><svg class="ico" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path><path d="M12 9v4M12 17h.01"></path></svg>
+<p>Saat menambah halaman, jangan mengandalkan menu yang disembunyikan. Periksa hak akses di service.</p>
+</blockquote><p>Berkas yang diresolusi Modul 2: daftar hadir, lembar masukan, berita acara, draf unggahan (<code class="copyable">Assessment</code>), berkas pengajuan (<code class="copyable">Submissions</code>), berkas revisi (<code class="copyable">Revisions</code>), artefak dan surat (<code class="copyable">Graduation</code>).</p></div></div></section>
+<section class="sec" id="sec-5-aturan-bisnis-utama"><h2 id="5-aturan-bisnis-utama"><button aria-controls="body-5-aturan-bisnis-utama" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">5.</span> Aturan Bisnis Utama</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-5-aturan-bisnis-utama"><div class="sec-inner"><h3 id="51-pengajuan-dan-gate-m06"><span class="num">5.1</span> Pengajuan dan Gate (M06)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Satu pengajuan aktif per tahap; hanya tahap aktif yang bisa diajukan.</li>
+<li>Gate lolos bila <strong>semua</strong> terpenuhi: dokumen wajib lengkap dan disetujui, similarity tervalidasi lolos, bimbingan (MoM) cukup, Penguji 1 dan 2 sudah ditetapkan, pembimbing sudah dipublikasikan, dan <code class="copyable">ReadinessService</code> menyatakan siap.</li>
+<li><code class="copyable">ReadinessService</code> (Modul 1) juga mensyaratkan minimal satu LA mingguan tervalidasi. Formulir bimbingan tidak lagi disyaratkan.</li>
+<li>Bila layanan kesiapan gagal, pengajuan <strong>tidak</strong> diteruskan.</li>
+<li>Parameter <code class="copyable">simulationScenario</code> pada gate hanya berlaku di environment <code class="copyable">local</code>/<code class="copyable">testing</code>.</li>
+<li>Penolakan wajib bercatatan. Pengajuan ulang menaikkan <code class="copyable">cycle</code> dan kembali ke pihak yang menolak.</li>
+<li>Setelah hasil <strong>Seminar/Sidang Ulang</strong>, percobaan lama ditandai <code class="copyable">retake_required</code> dan pengajuan baru memakai <code class="copyable">attempt_no</code> berikutnya.</li>
+</ul><h3 id="52-penjadwalan-m07"><span class="num">5.2</span> Penjadwalan (M07)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Hanya pengajuan yang disetujui Koordinator yang bisa dijadwalkan.</li>
+<li>Koordinator menetapkan hari dan jam; BAAF menetapkan ruangan atau tautan daring (minimal salah satu), lalu memublikasikan.</li>
+<li>Penjadwalan ulang wajib beralasan dan tercatat di <code class="copyable">schedule_changes</code>. Perubahan pada jadwal yang belum terbit hanya diberitahukan ke BAAF.</li>
+</ul><h3 id="53-ruang-ujian-dan-penilaian-m08"><span class="num">5.3</span> Ruang Ujian dan Penilaian (M08)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Tab: Ringkasan, Berkas sidang, Daftar hadir, Pelaksanaan &amp; masukan, Keputusan &amp; berita acara, Revisi.</p><ul>
+<li>Berkas sidang terkunci sampai jadwal terbit.</li>
+<li>Unggahan daftar hadir, lembar masukan, dan berita acara disimpan sebagai draf dulu, lalu dikirim dengan konfirmasi.</li>
+<li>Nilai butir 0–100. Total bobot butir dan total porsi penilai harus 100%.</li>
+<li><strong>Rumus:</strong> nilai lembar = Σ (nilai butir × bobot); nilai komponen = Σ (nilai lembar × porsi penilai). Tidak ada pembulatan antara. Nilai komponen kosong sampai semua penilai mengirim.</li>
+<li>Nilai terkunci saat dikirim (tanpa hash). Koordinator dapat membuka kunci dengan alasan; penilai mengirim ulang.</li>
+<li>Ketua Sidang mengunggah berita acara dan memilih hasil: <code class="copyable">passed_without_revision</code>, <code class="copyable">passed_with_revision</code>, atau <code class="copyable">failed_retake</code>. Tiga dosen lain harus mengonfirmasi.</li>
+</ul><h3 id="54-revisi-m09"><span class="num">5.4</span> Revisi (M09)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Revisi terbuka otomatis dari hasil <strong>Lulus Dengan Perbaikan</strong>.</li>
+<li>Mahasiswa mengunggah berkas dan menanggapi tiap lembar masukan; versi lama disimpan.</li>
+<li>Tahap berikutnya terbuka setelah revisi disetujui seluruh dosen.</li>
+<li>Tenggat hanya boleh ditetapkan Pembimbing 1 dan tidak boleh sebelum tanggal ujian.</li>
+<li><strong>Pengingat:</strong> dikirim mulai 3 hari sebelum tenggat kepada mahasiswa yang kelompoknya belum mengunggah. <strong>Eskalasi:</strong> setelah tenggat lewat, ke Ketua Sidang. Masing-masing sekali per penerima.</li>
+</ul><h3 id="55-nilai-akhir-m10"><span class="num">5.5</span> Nilai Akhir (M10)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Nilai per fase = Σ (nilai komponen × bobot), komponen tingkat teratas dari snapshot konfigurasi prodi; total bobot harus 100%.</li>
+<li><strong>Konversi huruf memakai pembulatan ke atas</strong> (<code class="copyable">GradeConverterService::displayScore()</code>: <code class="copyable">ceil</code>).</li>
+<li>Batas lulus mengikuti baris <code class="copyable">grade_scales</code> bertanda <code class="copyable">is_min_pass</code>; harus tepat satu.</li>
+<li>Finalisasi hanya bila semua nilai terkunci dan nilai administrasi terisi. Mahasiswa melihat nilai setelah dipublikasikan.</li>
+</ul><h3 id="56-artefak-dan-surat-m11"><span class="num">5.6</span> Artefak dan Surat (M11)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Butir checklist berasal dari dokumen wajib pada tahap "Artefak Akhir".</li>
+<li>Urutan: mahasiswa mengunggah → Pembimbing 1 menyetujui → BAAF memverifikasi.</li>
+<li>STMS dan SKL dibuat serta ditandatangani <strong>di luar sistem</strong>; BAAF mengunggah PDF final lalu menekan Kirim.</li>
+<li>STMS: hasil Sidang TA-II minimal Lulus Dengan Perbaikan. SKL: artefak disetujui dan nilai berstatus <code class="copyable">published</code>.</li>
+<li>Huruf lulus pada gerbang SKL <strong>ditulis tetap di kode</strong> (<code class="copyable">LetterIssuance::PASSING_LETTERS</code> = A, AB, B, BC) dan tidak mengikuti <code class="copyable">is_min_pass</code>.</li>
+<li>Setelah seluruh surat anggota terkirim, kelompok ditandai siap yudisium dan dicatat di <code class="copyable">repository_entries</code>.</li>
+</ul><h3 id="57-dashboard-dan-peringatan-m12"><span class="num">5.7</span> Dashboard dan Peringatan (M12)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li>Dashboard per peran dihitung di service PHP, bukan view database.</li>
+<li>Peringatan dini tampil di dashboard Koordinator dan dapat dikirim sebagai notifikasi (<code class="copyable">m2.peringatan_dini</code>, maksimal sekali per hari per kelompok).</li>
+</ul><h3 id="58-ekspor-excel"><span class="num">5.8</span> Ekspor Excel<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Isi</th>
+<th>Catatan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">FinalGradeExportService</code></td>
+<td>Nilai akhir</td>
+<td>Koordinator</td>
+</tr>
+<tr>
+<td><code class="copyable">RecapExportService</code></td>
+<td>Rekap TA &amp; SK, jadwal</td>
+<td>Koordinator dan BAAF; BAAF tidak melihat nilai</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Keduanya menulis <code class="copyable">.xlsx</code> dengan OpenSpout dan mencatat ekspor di <code class="copyable">report_exports</code>.</p></div></div></section>
+<section class="sec" id="sec-6-integrasi-dengan-modul-1"><h2 id="6-integrasi-dengan-modul-1"><button aria-controls="body-6-integrasi-dengan-modul-1" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">6.</span> Integrasi dengan Modul 1</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-6-integrasi-dengan-modul-1"><div class="sec-inner"><h3 id="61-kontrak-yang-dipakai-modul-2"><span class="num">6.1</span> Kontrak yang Dipakai Modul 2<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Interface ada di <code class="copyable">app/Contracts/Modul1/</code>.</p><div class="tbl"><div class="tbl-bar"><input aria-label="Saring baris tabel" placeholder="Saring baris tabel…" type="search"/><span class="tbl-count">10 baris</span></div><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Kontrak</th>
+<th>Dipakai untuk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">GroupAccessGate</code></td>
+<td>Otorisasi dan profil kelompok</td>
+</tr>
+<tr>
+<td><code class="copyable">ConfigurationReader</code></td>
+<td>Tahap, bobot, rubrik, skala huruf, checklist</td>
+</tr>
+<tr>
+<td><code class="copyable">ReadinessService</code></td>
+<td>Gate kelayakan</td>
+</tr>
+<tr>
+<td><code class="copyable">DocumentReader</code></td>
+<td>Berkas pengajuan dan sidang</td>
+</tr>
+<tr>
+<td><code class="copyable">ExaminerAssignmentService</code></td>
+<td>Dewan penguji</td>
+</tr>
+<tr>
+<td><code class="copyable">TimelineWindowService</code></td>
+<td>Jendela waktu</td>
+</tr>
+<tr>
+<td><code class="copyable">PeriodReader</code>, <code class="copyable">RoomReader</code></td>
+<td>Periode, prodi, ruangan</td>
+</tr>
+<tr>
+<td><code class="copyable">ProgressReader</code></td>
+<td>Dashboard</td>
+</tr>
+<tr>
+<td><code class="copyable">NotificationService</code></td>
+<td>Notifikasi</td>
+</tr>
+<tr>
+<td><code class="copyable">FileStorageService</code>, <code class="copyable">FileAccessService</code></td>
+<td>Simpan, pratinjau, unduh berkas</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><h3 id="62-arah-sebaliknya"><span class="num">6.2</span> Arah Sebaliknya<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Modul 1 membaca status asesmen lewat <code class="copyable">App\Contracts\Modul2\Assessment\AssessmentStatusProvider</code> (<code class="copyable">forGroup</code>, <code class="copyable">forGroups</code>), diimplementasikan <code class="copyable">DatabaseAssessmentStatusProvider</code>. Hasilnya <code class="copyable">StageAssessmentStatus</code> <strong>tanpa data nilai</strong>, dengan fase <code class="copyable">not_started</code>, <code class="copyable">submitted</code>, <code class="copyable">scheduled</code>, <code class="copyable">held</code>, <code class="copyable">revision</code>, <code class="copyable">completed</code>.</p><p>Modul 1 juga memanggil beberapa service Modul 2 secara langsung untuk lencana menu (<code class="copyable">Dashboard\Services\MenuBadgeCounter</code>). Mengubah nama atau tanda tangan method di service Modul 2 dapat merusak menu.</p><h3 id="63-fake-dan-sampledata"><span class="num">6.3</span> Fake dan SampleData<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p><a class="ref" href="../app/Shared/Providers/Modul1ContractFallbackProvider.php" title="Berkas ada di repositori proyek">Modul1ContractFallbackProvider.php</a> mengikat Fake untuk kontrak yang belum punya implementasi asli. <code class="copyable">MODUL1_CONTRACTS=fake</code> memaksa semua kontrak memakai Fake; bawaannya <code class="copyable">auto</code>. Data contohnya di <code class="copyable">app/Contracts/Modul1/Fakes/SampleData.php</code>, dengan id yang sama dengan <code class="copyable">ContractSampleSeeder</code>.</p><p><code class="copyable">SubmissionService</code> masih merujuk <code class="copyable">SampleData</code> untuk daftar tahap contoh dan nama cadangan. Rujukan ini layak dibersihkan.</p><h3 id="64-ketergantungan-langsung-ke-tabel-modul-1"><span class="num">6.4</span> Ketergantungan Langsung ke Tabel Modul 1<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Aturan arsitektur meminta Modul 2 hanya memakai kontrak, tetapi beberapa service membaca tabel Modul 1 dengan <code class="copyable">DB::table</code> (antara lain <code class="copyable">ta_groups</code>, <code class="copyable">group_lecturers</code>, <code class="copyable">group_members</code>, <code class="copyable">users</code>, <code class="copyable">stages</code>, <code class="copyable">files</code>, <code class="copyable">assessment_components</code>). <strong>Perubahan skema Modul 1 pada tabel tersebut dapat merusak Modul 2.</strong></p><h3 id="65-data-yang-harus-ada"><span class="num">6.5</span> Data yang Harus Ada<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Agar alur berjalan, Koordinator harus sudah mengatur di Modul 1: periode aktif, empat tahap asesmen (dan tahap "Artefak Akhir"), rantai persetujuan, komponen dan bobot, rubrik beserta butirnya, skala huruf, dokumen wajib, templat daftar hadir/masukan/berita acara, ruangan, serta kelompok dengan pembimbing dan penguji.</p></div></div></section>
+<section class="sec" id="sec-7-frontend--konvensi-ui"><h2 id="7-frontend--konvensi-ui"><button aria-controls="body-7-frontend--konvensi-ui" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">7.</span> Frontend &amp; Konvensi UI</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-7-frontend--konvensi-ui"><div class="sec-inner"><ul>
+<li>Halaman ditulis dengan Blade + Livewire. Tambahan interaksi memakai Alpine.js.</li>
+<li>Panduan bersama: <a class="ref" href="FRONTEND.md" title="Berkas ada di repositori proyek">FRONTEND.md</a>, <a class="ref" href="DESIGN-SYSTEM.md" title="Berkas ada di repositori proyek">DESIGN-SYSTEM.md</a>, <a class="ref" href="COMPONENTS.md" title="Berkas ada di repositori proyek">COMPONENTS.md</a>.</li>
+<li>Pratinjau PDF memakai <code class="copyable">resources/js/pratinjau-pdf.js</code>.</li>
+<li>Tindakan penting (kirim nilai, berita acara, surat) memakai dialog konfirmasi.</li>
+<li>Waktu disimpan <strong>UTC</strong> dan ditampilkan <strong>WIB</strong> (<code class="copyable">app/Shared/Support/TanggalWib.php</code>).</li>
+<li>Menu samping diatur di <code class="copyable">config/modul1.php</code>, bukan di Modul 2.</li>
+<li>Setelah mengubah CSS/JS jalankan <code class="copyable">npm run build</code> (atau <code class="copyable">npm run dev</code> saat mengembangkan).</li>
+</ul></div></div></section>
+<section class="sec" id="sec-8-setup-lokal-pengujian--troubleshooting"><h2 id="8-setup-lokal-pengujian--troubleshooting"><button aria-controls="body-8-setup-lokal-pengujian--troubleshooting" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">8.</span> Setup Lokal, Pengujian, &amp; Troubleshooting</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-8-setup-lokal-pengujian--troubleshooting"><div class="sec-inner"><h3 id="81-menjalankan-pertama-kali"><span class="num">8.1</span> Menjalankan Pertama Kali<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Cara Docker (satu perintah): lihat <a class="ref" href="../README.md" title="Berkas ada di repositori proyek">README.md</a>. Tanpa Docker untuk aplikasi:</p><div class="code"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="lang">powershell</span><button aria-label="Salin kode" class="copy" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="12" x="9" y="9"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span>Salin</span></button></div><pre><code class="language-powershell">docker compose up -d postgres
+composer install
+npm install
+Copy-Item .env.example .env
+php artisan key:generate
+Copy-Item schema\.env.example schema\.env
+cd schema; npm install; npm run db:migrate; npm run db:migrate:test; cd ..
+php artisan db:seed
+.\scripts\dev.ps1
+</code></pre></div><p><code class="copyable">docker-compose.yml</code> memakai jaringan eksternal <code class="copyable">sdi_network</code>; buat sekali sebelum <code class="copyable">docker compose up</code> (perintahnya ada di komentar berkas itu).</p><p><strong><code class="copyable">php artisan migrate</code>, <code class="copyable">db:wipe</code>, dan <code class="copyable">schema:dump</code> diblokir.</strong> Skema hanya diubah lewat <code class="copyable">schema/</code>.</p><h3 id="82-data-demo"><span class="num">8.2</span> Data Demo<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Seeder</th>
+<th>Fungsi</th>
+<th>Ikut <code class="copyable">db:seed</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">ContractSampleSeeder</code>, <code class="copyable">DemoUserSeeder</code></td>
+<td>Data dan akun contoh</td>
+<td>ya</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2RevisionDemoSeeder</code></td>
+<td>Revisi pasca sempro (TAIF-1)</td>
+<td>ya</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2ExamRoomDemoSeeder</code></td>
+<td>Jadwal dan Ruang Ujian</td>
+<td>ya</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2SubmissionDemoSeeder</code></td>
+<td>TAIF-1 siap mengajukan sempro</td>
+<td>tidak</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2FinalGradeDemoSeeder</code> / <code class="copyable">…ResetSeeder</code></td>
+<td>Nilai akhir</td>
+<td>tidak</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2NilaiBatasLulusDemoSeeder</code> / <code class="copyable">…ResetSeeder</code></td>
+<td>Uji batas lulus</td>
+<td>tidak</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2GraduationDemoSeeder</code></td>
+<td>Artefak dan kelulusan</td>
+<td>tidak</td>
+</tr>
+<tr>
+<td><code class="copyable">Modul2SiapSidangTa2DemoSeeder</code></td>
+<td>TAIF-4 siap mengajukan Sidang TA-II</td>
+<td>ya (lihat catatan)</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Jalankan satu seeder: <code class="copyable">php artisan db:seed --class=NamaSeeder</code>.</p><blockquote><svg class="ico" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+<p>Catatan: <code class="copyable">Modul2SiapSidangTa2DemoSeeder</code> beserta tes dan pendaftarannya di <code class="copyable">DatabaseSeeder</code> <strong>belum di-commit</strong> saat dokumen ini ditulis. Bila berkasnya tidak ada di salinan Anda, fitur ini belum masuk repositori.</p>
+</blockquote><p>Akun contoh lokal (kata sandi <code class="copyable">password</code>, username peka huruf besar-kecil): <code class="copyable">11S22008</code>, <code class="copyable">11S22009</code> (anggota TAIF-4), <code class="copyable">andreas.hutabarat</code> (dosen), <code class="copyable">koordinator.if</code>, <code class="copyable">baaf.fite</code>.</p><h3 id="83-pengujian"><span class="num">8.3</span> Pengujian<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="code"><div class="code-head"><span class="dots"><i></i><i></i><i></i></span><span class="lang">powershell</span><button aria-label="Salin kode" class="copy" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><rect height="12" rx="2" width="12" x="9" y="9"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg><span>Salin</span></button></div><pre><code class="language-powershell">$env:XDEBUG_MODE='off'
+vendor\bin\pest tests\Features\Modul2    <span class="cm"> # tes fitur Modul 2</span>
+vendor\bin\pest tests\Arch               <span class="cm"> # batas modul</span>
+vendor\bin\pest tests\Contracts          <span class="cm"> # kontrak publik</span>
+vendor\bin\pint --test                   <span class="cm"> # gaya kode</span>
+</code></pre></div><ul>
+<li>Tes fitur memakai PostgreSQL asli (<code class="copyable">ta_fite_test</code>) dengan <code class="copyable">DatabaseTransactions</code>. <strong>Jangan memakai <code class="copyable">RefreshDatabase</code>.</strong></li>
+<li>Jalankan migrasi tes (<code class="copyable">npm run db:migrate:test</code>) setelah menambah migrasi.</li>
+<li>CI menjalankan Pint, pemeriksaan folder migrasi Laravel kosong, lalu seluruh Pest, pada push/PR ke <code class="copyable">main</code> dan <code class="copyable">develop</code>.</li>
+</ul><p><strong>Hasil terakhir (18 Desember 2026, lokal):</strong> <code class="copyable">tests/Features/Modul2</code> lulus <strong>676 tes, 4152 asersi, 0 gagal</strong> (sekitar 8 menit). Hasil ini mencakup tes seeder yang belum di-commit (bagian 8.2). Tes <code class="copyable">Arch</code>, <code class="copyable">Contracts</code>, <code class="copyable">Smoke</code>, dan Modul 1 tidak dijalankan pada pemeriksaan ini.</p><p>Catatan: <code class="copyable">tests/Features/Modul1/Seeders/ContractSampleSeederTest.php</code> akan gagal bila <code class="copyable">Modul2SiapSidangTa2DemoSeeder</code> ikut didaftarkan di <code class="copyable">DatabaseSeeder</code> apa adanya, karena jumlah MoM TAIF-4 bertambah.</p><h3 id="84-masalah-umum"><span class="num">8.4</span> Masalah Umum<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Gejala</th>
+<th>Penyebab</th>
+<th>Penanganan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="copyable">relation "sessions" does not exist</code></td>
+<td>Migrasi skema belum dijalankan</td>
+<td><code class="copyable">cd schema; npm run db:migrate</code></td>
+</tr>
+<tr>
+<td><code class="copyable">SQLSTATE[08006]</code> saat login</td>
+<td><code class="copyable">DB_HOST</code>/<code class="copyable">DB_PORT</code> salah</td>
+<td>Periksa <code class="copyable">.env</code>, lalu <code class="copyable">php artisan config:clear</code></td>
+</tr>
+<tr>
+<td>Log <code class="copyable">Unsupported SSL request</code></td>
+<td>Klien membuka <code class="copyable">https://</code> ke <code class="copyable">artisan serve</code></td>
+<td>Pakai <code class="copyable">http://</code></td>
+</tr>
+<tr>
+<td>Pengajuan "hilang" rinciannya</td>
+<td>Cache dibersihkan</td>
+<td>Lihat bagian 3.4</td>
+</tr>
+<tr>
+<td>Pengingat revisi tidak terkirim</td>
+<td>Scheduler tidak berjalan</td>
+<td>Lihat bagian 10</td>
+</tr>
+<tr>
+<td>Komputer lain tidak melihat perubahan</td>
+<td>Tidak ada siaran realtime (<code class="copyable">BROADCAST_CONNECTION=log</code>)</td>
+<td>Muat ulang halaman</td>
+</tr>
+<tr>
+<td>Tahap berikutnya masih terkunci</td>
+<td>Revisi tahap sebelumnya belum disetujui semua dosen</td>
+<td>Periksa tab Revisi Ruang Ujian</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div></div></div></section>
+<section class="sec" id="sec-9-panduan-pengembangan-rutin"><h2 id="9-panduan-pengembangan-rutin"><button aria-controls="body-9-panduan-pengembangan-rutin" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">9.</span> Panduan Pengembangan Rutin</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-9-panduan-pengembangan-rutin"><div class="sec-inner"><h3 id="91-menambah-kolom"><span class="num">9.1</span> Menambah Kolom<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ol>
+<li><code class="copyable">cd schema; npm run migration:new -- nama-migrasi</code>, tulis SQL-nya.</li>
+<li><code class="copyable">npm run db:migrate</code> dan <code class="copyable">npm run db:migrate:test</code>.</li>
+<li>Perbarui model (<code class="copyable">$fillable</code>/<code class="copyable">casts</code>) atau query <code class="copyable">DB::table</code> yang terkait.</li>
+<li>Perbarui service, komponen Livewire, dan view.</li>
+<li>Tambahkan tes, jalankan Pint dan Pest.</li>
+</ol><p>Jangan mengubah migrasi lama yang sudah dijalankan; buat migrasi baru.</p><h3 id="92-menambah-halaman"><span class="num">9.2</span> Menambah Halaman<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ol>
+<li>Buat komponen di <code class="copyable">Features/&lt;Fitur&gt;/Livewire/</code> dan view di <code class="copyable">Views/livewire/</code>.</li>
+<li>Daftarkan route di <code class="copyable">routes/web.php</code> dengan <code class="copyable">-&gt;middleware('auth')</code>.</li>
+<li>Periksa hak akses di service.</li>
+<li>Tambahkan menu di <code class="copyable">config/modul1.php</code> (koordinasikan dengan pemilik Modul 1).</li>
+</ol><h3 id="93-menambah-fitur-baru"><span class="num">9.3</span> Menambah Fitur Baru<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Buat folder di <code class="copyable">Features/</code> (boleh dengan <code class="copyable">scripts/new-feature.ps1 -Module Modul2 -Name NamaFitur</code>), isi <code class="copyable">bindings.php</code>. Provider memuatnya otomatis.</p><h3 id="94-menambah-notifikasi"><span class="num">9.4</span> Menambah Notifikasi<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Suntikkan <code class="copyable">NotificationService</code>, kirim <code class="copyable">NotificationData</code> dengan tipe berawalan <code class="copyable">m2.</code> dan <code class="copyable">dedupeKey</code> agar tidak ganda. Kirim <strong>setelah</strong> transaksi berhasil.</p><h3 id="95-menambah-berkas-terlindungi"><span class="num">9.5</span> Menambah Berkas Terlindungi<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p>Simpan lewat <code class="copyable">FileStorageService</code>, buat kelas resolver <code class="copyable">FileAccessResolver</code>, lalu daftarkan di <code class="copyable">file_access</code> pada <code class="copyable">bindings.php</code>. Tanpa resolver, hak unduh tidak diatur oleh fitur Anda.</p></div></div></section>
+<section class="sec" id="sec-10-deployment--scheduler"><h2 id="10-deployment--scheduler"><button aria-controls="body-10-deployment--scheduler" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">10.</span> Deployment &amp; Scheduler</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-10-deployment--scheduler"><div class="sec-inner"><h3 id="101-docker"><span class="num">10.1</span> Docker<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ul>
+<li><code class="copyable">Dockerfile</code>: PHP 8.4 CLI, Node 22, Composer; menjalankan <code class="copyable">npm run build</code>.</li>
+<li><code class="copyable">docker-compose.yml</code>: layanan <code class="copyable">postgres</code> (PostgreSQL 17) dan <code class="copyable">app</code> pada <code class="copyable">sdi_network</code>; aplikasi di port <code class="copyable">8001</code>.</li>
+<li><code class="copyable">docker/app-entrypoint.sh</code>: menunggu database, menjalankan migrasi Sequelize (<code class="copyable">DB_MIGRATE</code>), lalu <code class="copyable">php artisan db:seed --force</code> (<code class="copyable">DB_SEED</code>), kemudian <code class="copyable">php artisan serve</code>.</li>
+</ul><h3 id="102-scheduler--belum-ada-di-compose"><span class="num">10.2</span> Scheduler — Belum Ada di Compose<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><p><code class="copyable">routes/console.php</code> menjadwalkan <code class="copyable">m2:revisions-check-deadlines</code> pukul <strong>07.00 WIB</strong>, tetapi <code class="copyable">docker-compose.yml</code> <strong>tidak menjalankan</strong> <code class="copyable">schedule:work</code> atau cron. Tanpa tambahan, pengingat dan eskalasi revisi tidak terkirim di server.</p><p>Pilihan penanganan: tambahkan layanan kedua dengan perintah <code class="copyable">php artisan schedule:work</code>, atau cron di host yang menjalankan <code class="copyable">php artisan schedule:run</code> tiap menit di dalam kontainer. Uji manual: <code class="copyable">php artisan m2:revisions-check-deadlines</code>.</p><h3 id="103-sebelum-dipakai-sungguhan"><span class="num">10.3</span> Sebelum Dipakai Sungguhan<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="check-prog"><div class="bar"><i></i></div><b>0 dari 0 selesai</b><button type="button">Atur ulang</button></div><ul class="checklist">
+<li><label><input type="checkbox"/><span class="txt"><code class="copyable">APP_ENV=production</code>, <code class="copyable">APP_DEBUG=false</code>. Seeder demo hanya berjalan di <code class="copyable">local</code>/<code class="copyable">testing</code>, sedangkan <code class="copyable">.env.example</code> berisi <code class="copyable">local</code>.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt">Bersihkan akun dan data demo yang sudah terlanjur ada; ganti kata sandi.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt"><code class="copyable">MODUL1_PROTOTYPE_PAGES=false</code>, <code class="copyable">MODUL1_CONTRACTS=auto</code>.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt"><code class="copyable">MODUL1_FORCE_HTTPS=true</code> di belakang HTTPS.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt">Ganti server <code class="copyable">php artisan serve</code> dengan server produksi.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt">Perbarui skala nilai yang masih menandai C sebagai batas lulus.</span></label></li>
+<li><label><input type="checkbox"/><span class="txt">Cadangkan database <strong>dan</strong> <code class="copyable">storage/</code> (<a class="ref" href="BACKUP.md" title="Berkas ada di repositori proyek">BACKUP.md</a>).</span></label></li>
+<li><label><input type="checkbox"/><span class="txt">Jalankan scheduler (10.2).</span></label></li>
+</ul></div></div></section>
+<section class="sec" id="sec-11-catatan-handover"><h2 id="11-catatan-handover"><button aria-controls="body-11-catatan-handover" aria-expanded="true" class="sec-toggle" type="button"><span class="t"><span class="num">11.</span> Catatan Handover</span><svg class="chev" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></button></h2><div class="sec-body" id="body-11-catatan-handover"><div class="sec-inner"><h3 id="111-belum-dibangun"><span class="num">11.1</span> Belum Dibangun<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Keadaan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F10.6 Sanggahan nilai</td>
+<td>Hanya tabel dan model</td>
+</tr>
+<tr>
+<td>F11.5 Repositori TA</td>
+<td>Menu disembunyikan; data dicatat, <code class="copyable">is_published</code> selalu <code class="copyable">false</code></td>
+</tr>
+<tr>
+<td><code class="copyable">/pemantauan/revisi</code>, <code class="copyable">/revisi-saya</code>, <code class="copyable">/jadwal-sidang/{id}/nilai</code></td>
+<td>Masih prototipe</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div><p>Dicabut dari lingkup: tanda tangan digital, verifikasi pengajuan oleh BAAF, deteksi bentrok jadwal, perpanjangan tenggat revisi, arsip digital, hash nilai.</p><h3 id="112-utang-teknis-urut-prioritas-yang-disarankan"><span class="num">11.2</span> Utang Teknis (urut prioritas yang disarankan)<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><ol>
+<li><strong>Scheduler belum berjalan di Docker</strong> (10.2).</li>
+<li><strong>Sumber kebenaran M06 ganda</strong> (cache dan database). Pindahkan rincian pengajuan ke <code class="copyable">submission_files</code>, <code class="copyable">submission_gate_checks</code>, <code class="copyable">submission_approvals</code>.</li>
+<li><strong>Gerbang SKL memakai daftar huruf tetap</strong>; samakan dengan <code class="copyable">is_min_pass</code>.</li>
+<li><strong>Query langsung ke tabel Modul 1</strong> (6.4).</li>
+<li><strong>FormRequest tidak dipakai aplikasi:</strong> kelas di <code class="copyable">Assessment</code>, <code class="copyable">Revisions</code>, dan <code class="copyable">Submissions</code> <code class="copyable">Http/Requests</code> hanya dirujuk tes atau tidak dirujuk sama sekali.</li>
+<li><strong>Rujukan <code class="copyable">SampleData</code> di <code class="copyable">SubmissionService</code></strong> (6.3).</li>
+<li>Folder <code class="copyable">Signatures</code> kosong dapat dihapus.</li>
+</ol><h3 id="113-dokumen-terkait"><span class="num">11.3</span> Dokumen Terkait<button aria-label="Salin tautan ke bagian ini" class="anchor" type="button"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"></path></svg></button></h3><div class="tbl short"><div class="tbl-scroll"><table>
+<thead>
+<tr>
+<th>Dokumen</th>
+<th>Isi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="ref" href="MODUL2-ACUAN-DOKUMENTASI.md" title="Berkas ada di repositori proyek">MODUL2-ACUAN-DOKUMENTASI.md</a></td>
+<td>Status per fitur dan riwayat perubahan (snapshot 15 Des 2026)</td>
+</tr>
+<tr>
+<td><a class="ref" href="PRD_Modul_2_M06-M12_v3.md" title="Berkas ada di repositori proyek">PRD_Modul_2_M06-M12_v3.md</a></td>
+<td>Kebutuhan produk terbaru</td>
+</tr>
+<tr>
+<td><a class="ref" href="ERD-modul2.md" title="Berkas ada di repositori proyek">ERD-modul2.md</a></td>
+<td>Rancangan ERD; berbeda dari database nyata (mis. tanpa <code class="copyable">attendance_records</code>, <code class="copyable">revision_extensions</code>, dan view)</td>
+</tr>
+<tr>
+<td><a class="ref" href="ARCHITECTURE.md" title="Berkas ada di repositori proyek">ARCHITECTURE.md</a></td>
+<td>Aturan R1–R13</td>
+</tr>
+<tr>
+<td><a class="ref" href="SCHEMA.md" title="Berkas ada di repositori proyek">SCHEMA.md</a></td>
+<td>Konvensi database</td>
+</tr>
+</tbody>
+</table></div><div class="empty-row">Tidak ada baris yang cocok.</div></div></div></div></section>
+    </main>
+    <div class="foot">Dikonversi dari <code>DOKUMEN-TEKNIS-MODUL-2.md</code>. Isi dokumen tidak diubah; hanya tampilan dan interaksinya yang ditambahkan. Pintasan: <kbd>Ctrl</kbd> <kbd>K</kbd> atau <kbd>/</kbd> untuk mencari, <kbd>Esc</kbd> untuk menutup, <kbd>[</kbd> <kbd>]</kbd> untuk pindah bagian.</div>
+  </div>
+</div>
+
+<button type="button" class="fab" id="toTop" aria-label="Kembali ke atas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+
+<div class="overlay" id="search" role="dialog" aria-modal="true" aria-label="Pencarian dokumen">
+  <div class="palette">
+    <div class="palette-in">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Cari tabel, route, aturan, perintah…" autocomplete="off" aria-label="Kata kunci">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="results" id="results"></div>
+    <div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> pilih</span><span><kbd>Enter</kbd> buka</span><span>Maks. 60 hasil</span></div>
+  </div>
+</div>
+
+<div class="zoom" id="zoom" role="dialog" aria-modal="true" aria-label="Diagram diperbesar">
+  <div class="zoom-bar">
+    <b id="zoomTitle">Diagram</b><span class="sp"></span>
+    <button type="button" class="btn" id="zOut" aria-label="Perkecil">−</button>
+    <span id="zoomPct" style="min-width:48px;text-align:center;font-size:13px">100%</span>
+    <button type="button" class="btn" id="zIn" aria-label="Perbesar">+</button>
+    <button type="button" class="btn" id="zReset">100%</button>
+    <button type="button" class="btn" id="zClose">Tutup</button>
+  </div>
+  <div class="zoom-stage" id="zoomStage"><div class="inner" id="zoomInner"></div></div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script id="mermaid-lib" src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" defer></script>
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+var root=document.documentElement;
+var KEY='sitafite-m2-';
+
+/* ---------- toast ---------- */
+var toastEl=$('#toast'),toastT;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('show')},2200)}
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(t)}
+  return new Promise(function(res,rej){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}document.body.removeChild(a)});
+}
+
+/* ---------- theme ---------- */
+function applyTheme(t,persist){
+  root.setAttribute('data-theme',t);
+  if(persist)store.set(KEY+'theme',t);
+  var b=$('#themeBtn');if(b){b.setAttribute('aria-label',t==='dark'?'Beralih ke mode terang':'Beralih ke mode gelap');b.querySelector('.ico-sun').style.display=t==='dark'?'':'none';b.querySelector('.ico-moon').style.display=t==='dark'?'none':''}
+  renderDiagrams();
+}
+var saved=store.get(KEY+'theme');
+var initial=saved||(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+root.setAttribute('data-theme',initial);
+
+/* ---------- sections ---------- */
+var secs=$$('.sec');
+function setSec(sec,open){
+  sec.classList.toggle('collapsed',!open);
+  var b=$('.sec-toggle',sec);if(b)b.setAttribute('aria-expanded',open?'true':'false');
+}
+secs.forEach(function(sec){
+  var b=$('.sec-toggle',sec);
+  b.addEventListener('click',function(){setSec(sec,sec.classList.contains('collapsed'))});
+});
+function expandFor(el){var s=el.closest&&el.closest('.sec');if(s&&s.classList.contains('collapsed'))setSec(s,true)}
+$('#expandAll').addEventListener('click',function(){secs.forEach(function(s){setSec(s,true)});toast('Semua bagian dibuka')});
+$('#collapseAll').addEventListener('click',function(){secs.forEach(function(s){setSec(s,false)});toast('Semua bagian dilipat')});
+
+/* ---------- navigation ---------- */
+var navEl=$('.nav'),lockId=null,lockT=null,scrollEndT=null;
+function headTop(el){return el.getBoundingClientRect().top+window.scrollY-72}
+function finishJump(){
+  if(!lockId)return;
+  var el=document.getElementById(lockId);
+  if(el){var want=headTop(el);if(Math.abs(window.scrollY-want)>4)window.scrollTo({top:want,behavior:'auto'})}
+  lockId=null;clearTimeout(lockT);curId=null;spy();
+}
+function goTo(id,opts){
+  var el=document.getElementById(id);if(!el)return;
+  expandFor(el);
+  document.body.classList.remove('nav-open');
+  lockId=id;setActive(id,el);
+  var smooth=!(opts&&opts.instant)&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(function(){
+    var top=headTop(el),dist=Math.abs(window.scrollY-top);
+    window.scrollTo({top:top,behavior:(smooth&&dist<6000)?'smooth':'auto'});
+    if(history.replaceState)history.replaceState(null,'','#'+id);
+    clearTimeout(lockT);lockT=setTimeout(finishJump,smooth?1400:60);
+  });
+}
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a');if(!a)return;
+  var href=a.getAttribute('href')||'';
+  if(href.charAt(0)==='#'&&href.length>1){e.preventDefault();goTo(decodeURIComponent(href.slice(1)))}
+  else if(a.classList.contains('ref')){e.preventDefault();toast('Berkas di repositori: '+href)}
+});
+// nav tree toggles
+$$('.nav .exp').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();b.closest('.n2').classList.toggle('open')})});
+// scroll spy
+var heads=$$('.sec>h2, .content h3').filter(function(h){return h.id});
+var navLinks={};$$('.nav a[href^="#"]').forEach(function(a){navLinks[a.getAttribute('href').slice(1)]=a});
+var curId=null;
+function scrollNavTo(a){
+  var r=a.getBoundingClientRect(),n=navEl.getBoundingClientRect();
+  if(r.top<n.top+40||r.bottom>n.bottom-40){
+    navEl.scrollTo({top:navEl.scrollTop+(r.top-n.top)-n.height/2+r.height/2,behavior:'smooth'});
+  }
+}
+function setActive(id,cur){
+  $$('.nav .active').forEach(function(x){x.classList.remove('active')});
+  $$('.nav .n2.open').forEach(function(x){x.classList.remove('open')});
+  var a=id&&navLinks[id];
+  if(a){
+    a.classList.add('active');
+    var n2=a.closest('.n2');if(n2)n2.classList.add('active','open');
+    scrollNavTo(a);
+  }
+  var cr=$('#crumb');if(!cr)return;
+  if(!cur){cr.innerHTML='<b>Pendahuluan</b>';return}
+  var h2=cur.tagName==='H2'?cur:cur.closest('.sec').querySelector('h2');
+  cr.innerHTML='<b></b>'+(cur.tagName==='H3'?' <span aria-hidden="true">/</span> <span></span>':'');
+  cr.firstChild.textContent=h2?h2.querySelector('.t').textContent:'';
+  if(cur.tagName==='H3')cr.lastChild.textContent=cur.textContent.replace(/\s+$/,'');
+}
+function spy(){
+  if(lockId)return;
+  var y=window.scrollY+110,cur=null;
+  for(var i=0;i<heads.length;i++){var top=heads[i].getBoundingClientRect().top+window.scrollY;if(top<=y)cur=heads[i];else break}
+  var id=cur?cur.id:null;
+  if(id!==curId){curId=id;setActive(id,cur)}
+}
+var prog=$('#progress'),fab=$('#toTop'),tick=false;
+function onScroll(){
+  if(tick)return;tick=true;
+  requestAnimationFrame(function(){
+    tick=false;
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    prog.style.transform='scaleX('+(h>0?Math.min(1,window.scrollY/h):0)+')';
+    fab.classList.toggle('show',window.scrollY>700);
+    spy();
+  });
+}
+window.addEventListener('scroll',function(){onScroll();if(lockId){clearTimeout(scrollEndT);scrollEndT=setTimeout(finishJump,140)}},{passive:true});
+['wheel','touchstart','keydown'].forEach(function(ev){window.addEventListener(ev,function(e){if(lockId&&!(e.target.closest&&e.target.closest('.nav,.overlay'))){lockId=null;clearTimeout(lockT)}},{passive:true})});window.addEventListener('resize',onScroll);
+fab.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
+$('#menuBtn').addEventListener('click',function(){document.body.classList.toggle('nav-open')});
+$('.scrim').addEventListener('click',function(){document.body.classList.remove('nav-open')});
+
+/* ---------- heading anchors ---------- */
+$$('.anchor').forEach(function(b){b.addEventListener('click',function(e){
+  e.stopPropagation();
+  var id=b.closest('h3').id,url=location.href.split('#')[0]+'#'+id;
+  copyText(url).then(function(){toast('Tautan bagian disalin')},function(){toast(url)});
+})});
+
+/* ---------- code copy & inline copy ---------- */
+$$('.copy').forEach(function(b){b.addEventListener('click',function(){
+  var fig=b.closest('.code'),pre=$('pre',fig);
+  copyText(pre.textContent.replace(/\n$/,'')).then(function(){
+    var old=b.querySelector('span').textContent;b.classList.add('done');b.querySelector('span').textContent='Tersalin';
+    setTimeout(function(){b.classList.remove('done');b.querySelector('span').textContent=old},1600);
+  },function(){toast('Gagal menyalin, salin manual')});
+})});
+$$('.content code.copyable').forEach(function(c){
+  c.title='Klik untuk menyalin';
+  c.addEventListener('click',function(){copyText(c.textContent).then(function(){toast('Disalin: '+(c.textContent.length>60?c.textContent.slice(0,57)+'…':c.textContent))},function(){})});
+});
+
+/* ---------- tables: filter + chips ---------- */
+$$('.tbl').forEach(function(w,ti){
+  var rows=$$('tbody tr',w),inp=$('.tbl-bar input',w),cnt=$('.tbl-count',w),chips=$$('.chip',w);
+  if(!inp)return;
+  var active=null,total=rows.length;
+  function apply(){
+    var q=inp.value.trim().toLowerCase(),shown=0;
+    rows.forEach(function(r){
+      var txt=r.textContent.toLowerCase(),ok=(!q||txt.indexOf(q)>-1);
+      if(ok&&active!==null){var cell=r.cells[parseInt(w.getAttribute('data-chip-col'),10)];ok=!!cell&&cell.textContent.toLowerCase().indexOf(active)>-1}
+      r.classList.toggle('hide',!ok);if(ok)shown++;
+    });
+    cnt.textContent=(q||active!==null)?(shown+' dari '+total+' baris'):(total+' baris');
+    w.classList.toggle('none',shown===0);
+  }
+  inp.addEventListener('input',apply);
+  chips.forEach(function(c){c.addEventListener('click',function(){
+    var v=c.getAttribute('data-v'),on=c.getAttribute('aria-pressed')==='true';
+    chips.forEach(function(x){x.setAttribute('aria-pressed','false')});
+    if(on||v===''){active=null;chips[0].setAttribute('aria-pressed','true')}else{active=v.toLowerCase();c.setAttribute('aria-pressed','true')}
+    apply();
+  })});
+  w._reset=function(){inp.value='';active=null;chips.forEach(function(x,i){x.setAttribute('aria-pressed',i===0?'true':'false')});apply()};
+  apply();
+});
+
+/* ---------- checklist ---------- */
+$$('ul.checklist').forEach(function(ul,ui){
+  var items=$$('input[type=checkbox]',ul),box=ul.previousElementSibling,bar=$('.bar i',box),lab=$('b',box),rst=$('button',box);
+  var k=KEY+'check-'+ui;
+  var state=[];try{state=JSON.parse(store.get(k)||'[]')}catch(e){}
+  function sync(){
+    var n=0;items.forEach(function(i){if(i.checked)n++;i.closest('li').classList.toggle('done',i.checked)});
+    bar.style.width=(items.length?n/items.length*100:0)+'%';
+    lab.textContent=n+' dari '+items.length+' selesai';
+    store.set(k,JSON.stringify(items.map(function(i){return i.checked?1:0})));
+    if(n===items.length&&n>0&&!sync.once){sync.once=1;toast('Seluruh butir pengecekan selesai')}
+    if(n<items.length)sync.once=0;
+  }
+  items.forEach(function(i,idx){i.checked=!!state[idx];i.addEventListener('change',sync)});
+  rst.addEventListener('click',function(){items.forEach(function(i){i.checked=false});sync()});
+  sync();
+});
+
+/* ---------- search ---------- */
+var ov=$('#search'),qi=$('#q'),resBox=$('#results'),index=null,sel=0,list=[];
+function buildIndex(){
+  index=[];var h2='',h3='',h2id='',h3id='';
+  $$('.content .sec h2, .content .sec h3, .content .sec p, .content .sec li, .content .sec tbody tr, .content .sec pre, .content .sec blockquote').forEach(function(el){
+    if(el.closest('.diagram-canvas')||el.closest('.diagram'))return;
+    if(el.tagName==='H2'){h2=$('.t',el).textContent.trim();h2id=el.id;h3='';h3id='';return}
+    if(el.tagName==='H3'){h3=el.textContent.trim();h3id=el.id;index.push({el:el,txt:h3,where:h2,id:h2id,h3:'',k:'h'});return}
+    if(el.tagName==='P'&&(el.parentNode.tagName==='LI'||el.parentNode.tagName==='BLOCKQUOTE'))return;
+    if(el.tagName==='LI'&&el.querySelector('li'))return;
+    var t=el.textContent.replace(/\s+/g,' ').trim();if(!t)return;
+    index.push({el:el,txt:t,where:h2,h3:h3,id:h3id||h2id,k:el.tagName});
+  });
+}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function snippet(t,q){
+  var i=t.toLowerCase().indexOf(q),s=Math.max(0,i-60),e=Math.min(t.length,i+q.length+110);
+  var pre=(s>0?'…':''),post=(e<t.length?'…':'');
+  var a=t.slice(s,i),m=t.slice(i,i+q.length),b=t.slice(i+q.length,e);
+  return pre+esc(a)+'<mark>'+esc(m)+'</mark>'+esc(b)+post;
+}
+function runSearch(){
+  var q=qi.value.trim().toLowerCase();
+  if(!index)buildIndex();
+  list=[];sel=0;
+  if(q.length<2){resBox.innerHTML='<div class="res-empty">Ketik minimal 2 huruf untuk mencari di seluruh dokumen.</div>';return}
+  for(var i=0;i<index.length&&list.length<60;i++){if(index[i].txt.toLowerCase().indexOf(q)>-1)list.push(index[i])}
+  if(!list.length){resBox.innerHTML='<div class="res-empty">Tidak ada hasil untuk “'+esc(qi.value.trim())+'”.</div>';return}
+  resBox.innerHTML=list.map(function(r,i){
+    return '<button class="res'+(i===0?' sel':'')+'" data-i="'+i+'"><div class="where">'+esc(r.where)+(r.h3?' › '+esc(r.h3):'')+'</div><div class="snip">'+snippet(r.txt,q)+'</div></button>';
+  }).join('');
+}
+function openSearch(){ov.classList.add('open');qi.value='';list=[];resBox.innerHTML='<div class="res-empty">Ketik minimal 2 huruf untuk mencari di seluruh dokumen.</div>';qi.focus();setTimeout(function(){qi.focus()},30)}
+function closeSearch(){ov.classList.remove('open')}
+function pick(i){
+  var r=list[i];if(!r)return;closeSearch();
+  var w=r.el.closest('.tbl');if(w&&w._reset)w._reset();
+  expandFor(r.el);
+  setTimeout(function(){
+    var t=r.el.getBoundingClientRect().top+window.scrollY-window.innerHeight/3;lockId=null;window.scrollTo({top:Math.max(0,t),behavior:'smooth'});
+    r.el.classList.remove('flash');void r.el.offsetWidth;r.el.classList.add('flash');
+    setTimeout(function(){r.el.classList.remove('flash')},2100);
+  },60);
+}
+qi.addEventListener('input',runSearch);
+resBox.addEventListener('click',function(e){var b=e.target.closest('.res');if(b)pick(parseInt(b.getAttribute('data-i'),10))});
+function mark(){$$('.res',resBox).forEach(function(b,i){b.classList.toggle('sel',i===sel)});var s=$('.res.sel',resBox);if(s)s.scrollIntoView({block:'nearest'})}
+qi.addEventListener('keydown',function(e){
+  if(e.key==='ArrowDown'){e.preventDefault();sel=Math.min(list.length-1,sel+1);mark()}
+  else if(e.key==='ArrowUp'){e.preventDefault();sel=Math.max(0,sel-1);mark()}
+  else if(e.key==='Enter'){e.preventDefault();pick(sel)}
+});
+ov.addEventListener('mousedown',function(e){if(e.target===ov)closeSearch()});
+$$('[data-open-search]').forEach(function(b){b.addEventListener('click',openSearch)});
+document.addEventListener('keydown',function(e){
+  var tag=(e.target.tagName||'').toLowerCase(),typing=tag==='input'||tag==='textarea';
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();ov.classList.contains('open')?closeSearch():openSearch()}
+  else if(e.key==='/'&&!typing){e.preventDefault();openSearch()}
+  else if(e.key==='Escape'){closeSearch();closeZoom();document.body.classList.remove('nav-open')}
+});
+
+/* ---------- theme button ---------- */
+$('#themeBtn').addEventListener('click',function(){applyTheme(root.getAttribute('data-theme')==='dark'?'light':'dark',true)});
+
+/* ---------- mermaid ---------- */
+var diagrams=$$('.diagram');
+var rendering=0;
+function themeVars(){
+  var d=root.getAttribute('data-theme')==='dark';
+  return d?{
+    darkMode:true,background:'#111b2f',primaryColor:'#16345a',primaryTextColor:'#e7eef9',primaryBorderColor:'#4da3ff',
+    lineColor:'#8fb4e6',secondaryColor:'#12304f',tertiaryColor:'#16233b',mainBkg:'#16345a',nodeBorder:'#4da3ff',
+    clusterBkg:'#16233b',edgeLabelBackground:'#111b2f',textColor:'#e7eef9',fontSize:'14px',fontFamily:'Inter, system-ui, sans-serif'
+  }:{
+    background:'#ffffff',primaryColor:'#e5f0fb',primaryTextColor:'#0f1d33',primaryBorderColor:'#0066CC',
+    lineColor:'#4a6a95',secondaryColor:'#f0f5fb',tertiaryColor:'#ffffff',mainBkg:'#e5f0fb',nodeBorder:'#0066CC',
+    clusterBkg:'#f0f5fb',edgeLabelBackground:'#ffffff',textColor:'#0f1d33',fontSize:'14px',fontFamily:'Inter, system-ui, sans-serif'
+  };
+}
+function fail(fig){fig.classList.add('failed');var l=$('.loading',fig);if(l)l.remove()}
+function renderDiagrams(){
+  if(!window.mermaid||!diagrams.length)return;
+  try{mermaid.initialize({startOnLoad:false,securityLevel:'loose',theme:'base',themeVariables:themeVars(),flowchart:{htmlLabels:true,curve:'basis',nodeSpacing:26,rankSpacing:34,padding:8},er:{useMaxWidth:false},fontFamily:'Inter, system-ui, sans-serif'})}catch(e){}
+  var token=++rendering;
+  diagrams.reduce(function(p,fig,i){
+    return p.then(function(){
+      if(token!==rendering)return;
+      var src=$('pre code',fig).textContent,canvas=$('.diagram-canvas',fig);
+      return mermaid.render('mm'+token+'_'+i,src).then(function(out){
+        if(token!==rendering)return;
+        canvas.innerHTML=out.svg;fig.classList.remove('failed');
+        var svg=$('svg',canvas);
+        if(svg){
+          var vb=svg.viewBox&&svg.viewBox.baseVal,avail=Math.max(280,canvas.clientWidth-40);
+          if(vb&&vb.width){
+            var w=vb.width;
+            if(w>avail)w=Math.max(avail,vb.width*0.8);
+            svg.removeAttribute('width');svg.removeAttribute('height');
+            svg.style.width=w+'px';svg.style.maxWidth='none';svg.style.height='auto';
+            fig.classList.toggle('wide',w>avail);
+          }
+        }
+      },function(){fail(fig)});
+    });
+  },Promise.resolve());
+}
+function whenMermaid(n){
+  if(window.mermaid){renderDiagrams();return}
+  if(n>80){diagrams.forEach(fail);return}
+  setTimeout(function(){whenMermaid(n+1)},150);
+}
+whenMermaid(0);
+var mscript=$('#mermaid-lib');if(mscript)mscript.addEventListener('error',function(){diagrams.forEach(fail)});
+$$('[data-src]').forEach(function(b){b.addEventListener('click',function(){var f=b.closest('.diagram');f.classList.toggle('show-src');b.querySelector('.lbl').textContent=f.classList.contains('show-src')?'Sembunyikan kode':'Lihat kode'})});
+
+/* zoom */
+var zoom=$('#zoom'),stage=$('#zoomStage'),zin=$('#zoomInner'),zs=1;
+function setZoom(v){zs=Math.max(.3,Math.min(3,v));zin.style.transform='scale('+zs+')';$('#zoomPct').textContent=Math.round(zs*100)+'%'}
+function openZoom(fig){
+  var svg=$('.diagram-canvas svg',fig);if(!svg){toast('Diagram belum selesai dimuat');return}
+  zin.innerHTML='';var c=svg.cloneNode(true);c.removeAttribute('style');
+  var vb=svg.viewBox&&svg.viewBox.baseVal;if(vb){c.setAttribute('width',vb.width);c.setAttribute('height',vb.height)}
+  zin.appendChild(c);$('#zoomTitle').textContent=$('.diagram-bar .ttl',fig).textContent;
+  zoom.classList.add('open');
+  var fit=vb?Math.min(1,(stage.clientWidth-48)/vb.width):1;setZoom(fit);stage.scrollTo(0,0);
+}
+function closeZoom(){zoom.classList.remove('open')}
+$$('[data-zoom]').forEach(function(b){b.addEventListener('click',function(){openZoom(b.closest('.diagram'))})});
+$('#zIn').addEventListener('click',function(){setZoom(zs+.15)});
+$('#zOut').addEventListener('click',function(){setZoom(zs-.15)});
+$('#zReset').addEventListener('click',function(){setZoom(1)});
+$('#zClose').addEventListener('click',closeZoom);
+stage.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zs+(e.deltaY<0?.1:-.1))}},{passive:false});
+(function(){var down=false,sx,sy,sl,st;
+  stage.addEventListener('pointerdown',function(e){down=true;sx=e.clientX;sy=e.clientY;sl=stage.scrollLeft;st=stage.scrollTop;stage.style.cursor='grabbing'});
+  window.addEventListener('pointerup',function(){down=false;stage.style.cursor='grab'});
+  window.addEventListener('pointermove',function(e){if(!down)return;stage.scrollLeft=sl-(e.clientX-sx);stage.scrollTop=st-(e.clientY-sy)});
+})();
+
+/* ---------- bagian sebelumnya / berikutnya ---------- */
+var h2s=$$('.sec>h2');
+function stepSec(d){
+  var y=window.scrollY+120,idx=-1;
+  h2s.forEach(function(h,i){if(h.getBoundingClientRect().top+window.scrollY<=y)idx=i});
+  var t=h2s[Math.max(0,Math.min(h2s.length-1,idx+d))];
+  if(d<0&&idx>=0&&window.scrollY+120-(h2s[idx].getBoundingClientRect().top+window.scrollY)>200)t=h2s[idx];
+  if(t)goTo(t.id);
+}
+$('#prevSec').addEventListener('click',function(){stepSec(-1)});
+$('#nextSec').addEventListener('click',function(){stepSec(1)});
+document.addEventListener('keydown',function(e){
+  var tag=(e.target.tagName||'').toLowerCase();if(tag==='input'||tag==='textarea'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(ov.classList.contains('open')||zoom.classList.contains('open'))return;
+  if(e.key==='['){e.preventDefault();stepSec(-1)}else if(e.key===']'){e.preventDefault();stepSec(1)}
+});
+h2s.forEach(function(h,i){
+  var inner=h.parentNode.querySelector('.sec-inner');if(!inner)return;
+  var nav=document.createElement('div');nav.className='sec-pager';
+  var p=h2s[i-1],n=h2s[i+1];
+  if(p){var bp=document.createElement('a');bp.href='#'+p.id;bp.className='pg prev';bp.innerHTML='<small>← Sebelumnya</small><span></span>';bp.lastChild.textContent=p.querySelector('.t').textContent;nav.appendChild(bp)}
+  if(n){var bn=document.createElement('a');bn.href='#'+n.id;bn.className='pg next';bn.innerHTML='<small>Berikutnya →</small><span></span>';bn.lastChild.textContent=n.querySelector('.t').textContent;nav.appendChild(bn)}
+  inner.appendChild(nav);
+});
+
+/* ---------- init ---------- */
+applyTheme(initial,false);
+onScroll();
+if(location.hash.length>1){var id=decodeURIComponent(location.hash.slice(1));setTimeout(function(){goTo(id,{instant:true,delay:0})},120)}
+})();
+
+</script>
+</body>
+</html>
