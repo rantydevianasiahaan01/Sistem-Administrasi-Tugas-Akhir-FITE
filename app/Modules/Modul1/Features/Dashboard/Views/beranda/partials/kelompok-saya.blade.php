@@ -115,7 +115,14 @@
         <ul class="divide-y divide-fite-border">
             @foreach ($assessments as $s)
                 <li class="flex items-center justify-between gap-3 px-6 py-3 text-sm">
-                    <span class="font-medium text-fite-text">{{ $s['name'] }}</span>
+                    {{-- DEF-M05-002: jadwal dan label hasil seperti di Ringkasan ruang kelompok. --}}
+                    <div class="min-w-0">
+                        <p class="font-medium text-fite-text">{{ $s['name'] }}</p>
+                        <p class="text-xs text-fite-text-secondary">
+                            Jadwal: {{ $s['scheduled_at'] ? \App\Shared\Support\TanggalWib::tanggalWaktu($s['scheduled_at']) : 'belum dijadwalkan' }}
+                            · Hasil: {{ $s['result_label'] ?? 'belum ada' }}
+                        </p>
+                    </div>
                     <x-ui.badge-status :tone="$nada[$s['phase']] ?? 'muted'">{{ $fase[$s['phase']] ?? str_replace('_', ' ', $s['phase']) }}</x-ui.badge-status>
                 </li>
             @endforeach

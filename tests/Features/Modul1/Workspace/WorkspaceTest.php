@@ -215,7 +215,16 @@ describe('GET /me/group dan halaman web', function () {
     });
 
     it('ruang kelompok memakai tab HTML v6; sebelum pembimbing terbit tab tahap c terkunci dan Ringkasan menampilkan tahap ruang (11 Des 2026)', function () {
+        // DEF-M03-003: Tahap A menampilkan teks panduan dan alasan kunci sesuai WorkspaceBuilder.
+        $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()
+            ->assertSee('Ajukan usulan judul. Fitur bimbingan terbuka setelah judul disetujui dan pembimbing dipublikasikan.')
+            ->assertSee('Terbuka setelah usulan judul disetujui Koordinator dan pembimbing dipublikasikan.');
+
         approveTitle($this);
+        $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()
+            ->assertSee('Judul sudah disetujui. Menunggu Koordinator memublikasikan pembimbing.')
+            ->assertSee('Terbuka setelah pembimbing dipublikasikan Koordinator.')
+            ->assertDontSee('Terbuka setelah usulan judul disetujui Koordinator');
 
         $html = $this->actingAs($this->mhs[0])->get("/kelompok/{$this->group}")->assertOk()->getContent();
         expect($html)->toContain('Ringkasan')->toContain('Usulan Judul')->toContain('Bimbingan &amp; MoM')

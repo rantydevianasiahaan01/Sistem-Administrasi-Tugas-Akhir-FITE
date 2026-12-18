@@ -18,6 +18,8 @@
     $p2 = $lect->first(fn ($l) => $l->role->value === 'secondary_supervisor');
     $stage = $pub ? 'c' : ($group->currentTitle || $group->roomStage === 'b' ? 'b' : 'a');
     $stageLabel = ['a' => 'Tahap A · Kelompok dibentuk', 'b' => 'Tahap B · Judul disetujui', 'c' => 'Tahap C · Pembimbing aktif'][$stage];
+    // DEF-M03-003: alasan tab terkunci sama dengan locked_reason WorkspaceBuilder (berbeda di Tahap A dan B).
+    $alasanKunci = \App\Modules\Modul1\Features\Workspace\Data\RoomStage::from($stage)->lockedReason()['message'];
     $canTitle = in_array($actor->ctx, ['student', 'coordinator', 'p1', 'p2'], true); // pembimbing memutuskan ganti judul (M03-08)
     $tabs = array_filter([
         'ringkasan' => ['Ringkasan', 'm1.groups.workspace', false, true],
@@ -99,7 +101,7 @@
         @foreach ($tabs as $key => [$label, $route, $stageC])
             @if ($stageC && ! $pub)
                 <span class="-mb-px flex cursor-not-allowed items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm text-fite-muted"
-                      title="Terbuka setelah pembimbing dipublikasikan Koordinator." aria-disabled="true">
+                      title="{{ $alasanKunci }}" aria-disabled="true">
                     {{ $label }} <flux:icon.lock-closed variant="micro" class="size-3.5" />
                 </span>
             @else
@@ -117,7 +119,7 @@
     </nav>
 
     @if (! $pub)
-        <p class="text-xs text-fite-text-secondary">Tab Bimbingan &amp; MoM, LA Mingguan, Dokumen, dan Pengajuan Perubahan: Terbuka setelah pembimbing dipublikasikan Koordinator.</p>
+        <p class="text-xs text-fite-text-secondary">Tab Bimbingan &amp; MoM, LA Mingguan, Dokumen, dan Pengajuan Perubahan: {{ $alasanKunci }}</p>
     @endif
 
     <div>{{ $slot }}</div>
