@@ -142,7 +142,7 @@
                                                 @endforeach
                                             </flux:select>
                                             @if ($beban['full'])
-                                                <x-ui.alert variant="warning">Kuota {{ $p->selector?->name }} penuh ({{ $beban['load'] }}/{{ $beban['quota'] }}). Isi alasan untuk tetap menetapkan.</x-ui.alert>
+                                                <x-ui.alert variant="warning">Kuota bimbingan {{ $p->selector?->name }} sudah penuh. Isi alasan untuk tetap menetapkan.</x-ui.alert>{{-- DEF-M03-009 --}}
                                             @endif
                                             <flux:input wire:model="quotaReason.{{ $p->id }}" label="Alasan melebihi kuota" :description="$beban['full'] ? 'Wajib diisi.' : 'Diisi bila pembimbing melebihi kuota.'" />
                                         </div>

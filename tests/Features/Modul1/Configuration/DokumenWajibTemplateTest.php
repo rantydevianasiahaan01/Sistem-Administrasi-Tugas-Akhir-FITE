@@ -120,6 +120,9 @@ describe('dokumen wajib (FR-M01-04)', function () {
         $this->getJson(cp($this).'/required-documents')->assertOk()->assertJsonPath('data.0.name', 'Proposal TA');
         Sanctum::actingAs($this->mhsTe, ['modul1:*']);
         $this->getJson(cp($this)."/stages/{$this->sempro}/required-documents")->assertForbidden();
+        // DEF-M01-001: membuka konfigurasi prodi lain memakai pesan AC6.
+        $this->getJson(cp($this).'/stages')->assertForbidden()
+            ->assertJsonPath('message', 'Hanya Koordinator TA prodi ini yang dapat mengubah konfigurasi.');
     });
 
     it('ubah, nonaktifkan, dan ConfigurationReader hanya mengembalikan yang aktif', function () {

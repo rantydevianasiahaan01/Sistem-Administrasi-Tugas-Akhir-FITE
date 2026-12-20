@@ -48,7 +48,7 @@ final class WeeklyReportRoom extends Component
     public function mount(int $groupId): void
     {
         $this->groupId = $groupId;
-        abort_unless($this->actor()->canView(), 403, Auth::user()?->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Hanya anggota kelompok yang mengunggah LA.');
+        abort_unless($this->actor()->canView(), 403, Auth::user()?->isCoordinator() ? 'Hanya Koordinator TA prodi yang memvalidasi MoM/LA.' : 'Anda tidak terdaftar di kelompok ini.'); // DEF-M03-001
     }
 
     public function bukaUnggah(int $week): void

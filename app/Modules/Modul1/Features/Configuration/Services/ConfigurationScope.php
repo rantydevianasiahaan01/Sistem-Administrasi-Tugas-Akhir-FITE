@@ -76,7 +76,7 @@ final class ConfigurationScope
     public function authorizeView(User $user, int $studyProgramId): void
     {
         if (! $this->canView($user, $studyProgramId)) {
-            throw new AccessDeniedHttpException('Anda tidak berhak melihat konfigurasi prodi ini.');
+            throw new AccessDeniedHttpException('Hanya Koordinator TA prodi ini yang dapat mengubah konfigurasi.'); // DEF-M01-001: pesan AC6
         }
     }
 }

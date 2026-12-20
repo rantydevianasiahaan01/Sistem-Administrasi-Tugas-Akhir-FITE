@@ -57,11 +57,16 @@ final class TitleProposalPolicy
     }
 
     /** claim/decline — dosen aktif prodi kelompok. */
-    public function claim(User $user, TitleProposal $proposal): bool
+    public function claim(User $user, TitleProposal $proposal): Response|bool
     {
-        return $this->isLecturer($user)
-            && $user->study_program_id === $this->gate->summary($proposal->ta_group_id)->studyProgramId
-            && $this->seesTopic($user, $proposal);
+        if (! $this->isLecturer($user) || $user->study_program_id !== $this->gate->summary($proposal->ta_group_id)->studyProgramId) {
+            return false;
+        }
+
+        // DEF-M03-008: dosen bukan pemilik topik mendapat pesan, bukan 403 kosong.
+        return $this->seesTopic($user, $proposal)
+            ? true
+            : Response::deny('Hanya dosen pemilik topik yang dapat mengambil atau menolak usulan ini.');
     }
 
     /** Usulan yang mengambil topik dosen hanya untuk dosen pemilik topik (masukan 7 Des 2026). */

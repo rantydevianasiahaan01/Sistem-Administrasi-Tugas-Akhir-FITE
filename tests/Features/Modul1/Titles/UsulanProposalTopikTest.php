@@ -105,7 +105,8 @@ it('mengambil topik dosen: hanya dosen pemilik topik yang melihat, mempratinjau,
     $this->getJson('/api/v1/title-proposals')->assertOk()->assertJsonCount(0, 'data');
     $this->getJson("/api/v1/title-proposals/{$id}")->assertForbidden();
     $this->postJson("/api/v1/files/{$fileId}/preview-url")->assertForbidden();
-    $this->postJson("/api/v1/title-proposals/{$id}/claim")->assertForbidden();
+    $this->postJson("/api/v1/title-proposals/{$id}/claim")->assertForbidden() // DEF-M03-008
+        ->assertJsonPath('message', 'Hanya dosen pemilik topik yang dapat mengambil atau menolak usulan ini.');
 
     Sanctum::actingAs($this->d1, ['modul1:*']);
     $this->getJson('/api/v1/title-proposals')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.group_code', $this->code);

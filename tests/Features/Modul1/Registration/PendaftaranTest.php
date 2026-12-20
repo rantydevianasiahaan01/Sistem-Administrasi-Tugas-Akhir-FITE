@@ -372,4 +372,18 @@ describe('verifikasi Livewire (Figma K-01b/K-01c)', function () {
         $this->actingAs($this->koor)->get("/verifikasi-kelayakan/$id")->assertOk()
             ->assertSee('Keputusan sudah ditetapkan')->assertSee('Item ditandai: ', false);
     });
+
+    it('DEF-M02-003: pengajuan pertama yang masih Menunggu Verifikasi lalu diajukan lagi ditolak dengan pesan draf', function () {
+        $pdf = fn (string $n) => UploadedFile::fake()->createWithContent($n, REG_PDF.$n);
+        $form = Livewire::actingAs($this->mhs)->test(RegistrationForm::class)->call('createDraft')
+            ->set("values.{$this->sks}", '120')
+            ->set("alternatives.{$this->eng}", 'IELTS')->set("values.{$this->eng}", '6')
+            ->set("uploads.{$this->sks}", $pdf('transkrip.pdf'))->set("uploads.{$this->eng}", $pdf('ielts.pdf'))
+            ->set("uploads.{$this->krs}", $pdf('krs.pdf'))
+            ->call('submit')->assertSee('Pendaftaran diajukan');
+
+        $form->call('submit')->assertSee('Hanya draf yang dapat diajukan.')
+            ->assertDontSee('Hanya pendaftaran berstatus Perlu perbaikan yang dapat diajukan ulang.');
+        expect(DB::table('ta_registrations')->where('student_id', $this->mhs->id)->value('status'))->toBe('pending');
+    });
 });

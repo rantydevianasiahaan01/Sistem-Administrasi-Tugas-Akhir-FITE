@@ -57,7 +57,7 @@ enum RoomStage: string
     public function lockedReason(): array
     {
         return match ($this) {
-            self::A => ['code' => 'title_not_approved', 'message' => 'Terbuka setelah usulan judul disetujui Koordinator dan pembimbing dipublikasikan.'],
+            self::A => ['code' => 'title_not_approved', 'message' => 'Terbuka setelah pembimbing dipublikasikan Koordinator.'], // DEF-M03-003: pesan AC sama dengan tahap B
             self::B, self::C => ['code' => 'supervisors_not_published', 'message' => 'Terbuka setelah pembimbing dipublikasikan Koordinator.'],
         };
     }

@@ -264,8 +264,8 @@ final class Accounts extends Component
             'identityType' => ['required', 'in:KTM,KTP,kartu_pegawai'],
         ], [
             'identityVerified.accepted' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
-            'identityType.required' => 'Jenis identitas wajib dipilih.',
-            'identityType.in' => 'Jenis identitas yang dipilih tidak valid. Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
+            'identityType.required' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.', // DEF-M00-007: pesan AC2
+            'identityType.in' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.',
         ], ['identityType' => 'jenis identitas']);
 
         $plain = $accounts->resetPassword($user, $this->actor(), $this->identityType);

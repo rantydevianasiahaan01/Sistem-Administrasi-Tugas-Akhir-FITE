@@ -73,6 +73,11 @@ it('ubah nama, nonaktifkan lalu aktifkan; tidak bisa menonaktifkan diri sendiri'
 it('reset kata sandi wajib verifikasi identitas', function () {
     $this->actingAs($this->baaf);
     Livewire::test(Accounts::class)->call('startReset', $this->dosen->id)->call('confirmReset')->assertHasErrors(['identityVerified']);
+    // DEF-M00-007: jenis identitas kosong/tidak valid memakai pesan AC2.
+    foreach (['', 'SIM'] as $jenis) {
+        Livewire::test(Accounts::class)->call('startReset', $this->dosen->id)->set('identityVerified', true)->set('identityType', $jenis)
+            ->call('confirmReset')->assertHasErrors(['identityType' => 'Centang konfirmasi bahwa identitas sudah diperiksa tatap muka.']);
+    }
 
     $page = Livewire::test(Accounts::class)->call('startReset', $this->dosen->id)
         ->set('identityType', 'KTP')->set('identityVerified', true)->call('confirmReset')->assertHasNoErrors();

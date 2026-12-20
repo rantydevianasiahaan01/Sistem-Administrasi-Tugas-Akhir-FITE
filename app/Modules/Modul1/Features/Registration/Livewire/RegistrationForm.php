@@ -71,7 +71,10 @@ final class RegistrationForm extends Component
         $this->run(function () use ($service) {
             $existing = $service->current($this->user());
             if ($existing !== null && ! in_array($existing->status, ['draft', 'needs_fix'], true)) {
-                $service->resubmit($existing, $this->user());
+                // DEF-M02-003: pesan ajukan ulang hanya untuk pendaftaran yang pernah dikembalikan (Perlu perbaikan);
+                // selain itu memakai aturan pengajuan pertama ("Hanya draf yang dapat diajukan.").
+                $pernahDikembalikan = collect($existing->decision_history ?? [])->contains(fn ($h) => ($h['decision'] ?? null) === 'needs_fix');
+                $pernahDikembalikan ? $service->resubmit($existing, $this->user()) : $service->submit($existing, $this->user());
             }
             // Isian disimpan lebih dulu (tidak hilang bila pengajuan ditolak karena belum lengkap).
             $r = $this->persist($service);

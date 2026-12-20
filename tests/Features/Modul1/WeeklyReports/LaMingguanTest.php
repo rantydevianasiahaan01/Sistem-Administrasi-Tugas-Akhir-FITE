@@ -331,6 +331,8 @@ it('DEF-M04-001: Koordinator prodi lain yang membuka halaman MoM/LA kelompok men
         $this->actingAs($koorTe)->get($url)->assertForbidden()
             ->assertSee('Hanya Koordinator TA prodi yang memvalidasi MoM/LA.')->assertDontSee('mengunggah');
     }
-    // Pesan untuk mahasiswa di luar kelompok tidak berubah (DEF-M03-001 menunggu keputusan PO/SA).
-    $this->actingAs($this->mhsLain)->get("/kelompok/{$this->group}/la")->assertForbidden()->assertSee('Hanya anggota kelompok yang mengunggah LA.');
+    // DEF-M03-001: mahasiswa di luar kelompok mendapat pesan AC ruang kelompok di halaman LA dan MoM.
+    foreach (["/kelompok/{$this->group}/la", "/kelompok/{$this->group}/mom"] as $url) {
+        $this->actingAs($this->mhsLain)->get($url)->assertForbidden()->assertSee('Anda tidak terdaftar di kelompok ini.')->assertDontSee('mengunggah');
+    }
 });
