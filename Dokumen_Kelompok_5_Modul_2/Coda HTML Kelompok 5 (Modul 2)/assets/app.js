@@ -1038,6 +1038,14 @@
     document.body.classList.add("wide-layout");
   }
 
+  // Sync footer statistics from live data
+  const sidebarStatsPill = document.getElementById("sidebarStatsPill");
+  if (sidebarStatsPill && DATA.doc?.stats) {
+    const { pageCount, tableCount, totalRowCount } = DATA.doc.stats;
+    const fmt = (n) => Number(n || 0).toLocaleString("id-ID");
+    sidebarStatsPill.textContent = `${fmt(pageCount)} Halaman · ${fmt(tableCount)} Tabel · ${fmt(totalRowCount)} Baris`;
+  }
+
   // Boot
   const initialPageId = parseHashPageId() || DATA.defaultPageId;
   ensureAncestorsExpanded(initialPageId);

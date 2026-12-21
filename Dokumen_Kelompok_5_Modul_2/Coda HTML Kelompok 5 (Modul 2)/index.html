@@ -1,16 +1,21 @@
 <!DOCTYPE html>
 <html lang="id" data-theme="light">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Kelompok 5 - Sistem Administrasi TA FITE (APPL 2026)</title>
-  <meta name="description" content="Workspace interaktif lengkap Kelompok 5 - Sistem Administrasi Tugas Akhir FITE (APPL 2026) Institut Teknologi Del. Mencakup seluruh 116 halaman, 118 tabel, dan 1.265 baris data Scrum, Requirements, & Artefak MPTI.">
+  <meta name="description"
+    content="Workspace interaktif lengkap Kelompok 5 - Sistem Administrasi Tugas Akhir FITE (APPL 2026) Institut Teknologi Del. Mencakup seluruh 120 halaman, 118 tabel, dan 1.258 baris data Scrum, Requirements, Artefak APPL, & Artefak MPTI.">
   <link rel="icon" type="image/png" href="assets/icons/superhuman.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
 </head>
+
 <body>
   <div id="liveAnnouncer" class="sr-only" role="status" aria-live="polite"></div>
   <div id="mobileBackdrop" class="mobile-backdrop" aria-hidden="true"></div>
@@ -29,7 +34,8 @@
 
         <button type="button" id="btnOpenSearch" class="sidebar-search-btn" aria-label="Buka pencarian seluruh dokumen">
           <span class="sidebar-search-left">
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
               <circle cx="7" cy="7" r="4.5"></circle>
               <path d="M10.5 10.5L14 14"></path>
             </svg>
@@ -40,7 +46,8 @@
       </div>
 
       <div class="sidebar-filter-wrap">
-        <input type="search" id="sidebarFilterInput" class="sidebar-filter-input" placeholder="Filter daftar halaman..." aria-label="Filter daftar halaman">
+        <input type="search" id="sidebarFilterInput" class="sidebar-filter-input" placeholder="Filter daftar halaman..."
+          aria-label="Filter daftar halaman">
         <button type="button" id="btnExpandAll" class="tree-ctrl-btn" title="Buka semua folder">+</button>
         <button type="button" id="btnCollapseAll" class="tree-ctrl-btn" title="Tutup semua folder">−</button>
       </div>
@@ -48,7 +55,7 @@
       <nav id="navTreeRoot" class="sidebar-nav" aria-label="Hierarki Halaman"></nav>
 
       <div class="sidebar-footer">
-        <span class="stats-pill">116 Halaman · 118 Tabel · 1.265 Baris</span>
+        <span id="sidebarStatsPill" class="stats-pill">120 Halaman · 118 Tabel · 1.258 Baris</span>
       </div>
     </aside>
 
@@ -56,7 +63,8 @@
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" id="btnToggleSidebar" class="icon-btn" title="Tampilkan/Sembunyikan Sidebar" aria-label="Tampilkan atau sembunyikan sidebar">
+          <button type="button" id="btnToggleSidebar" class="icon-btn" title="Tampilkan/Sembunyikan Sidebar"
+            aria-label="Tampilkan atau sembunyikan sidebar">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <rect x="2" y="2.5" width="12" height="11" rx="1.5"></rect>
               <path d="M6 2.5v11"></path>
@@ -79,8 +87,10 @@
             </svg>
             <span>Lebar</span>
           </button>
-          <button type="button" id="btnCopyLink" class="icon-btn hide-mobile" title="Salin tautan halaman ini">Salin Link</button>
-          <button type="button" id="btnThemeToggle" class="icon-btn" title="Ganti Tema Terang / Gelap" aria-label="Ganti tema terang atau gelap">
+          <button type="button" id="btnCopyLink" class="icon-btn hide-mobile" title="Salin tautan halaman ini">Salin
+            Link</button>
+          <button type="button" id="btnThemeToggle" class="icon-btn" title="Ganti Tema Terang / Gelap"
+            aria-label="Ganti tema terang atau gelap">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M13.5 9.8A5.8 5.8 0 016.2 2.5a5.8 5.8 0 107.3 7.3z"></path>
             </svg>
@@ -139,11 +149,14 @@
   <!-- 2. Global Search Command Palette (<dialog>) -->
   <dialog id="searchDialog" class="modal-dialog search-dialog" closedby="any" aria-label="Pencarian Dokumen Coda">
     <div class="search-input-bar">
-      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"
+        aria-hidden="true">
         <circle cx="7" cy="7" r="4.5"></circle>
         <path d="M10.5 10.5L14 14"></path>
       </svg>
-      <input type="search" id="searchGlobalInput" class="search-global-input" placeholder="Ketik kata kunci (halaman, tabel, PBI, nama anggota, sprint)..." aria-label="Kata kunci pencarian" autofocus>
+      <input type="search" id="searchGlobalInput" class="search-global-input"
+        placeholder="Ketik kata kunci (halaman, tabel, PBI, nama anggota, sprint)..." aria-label="Kata kunci pencarian"
+        autofocus>
       <form method="dialog">
         <button type="submit" class="tree-ctrl-btn" aria-label="Tutup pencarian">Esc</button>
       </form>
@@ -173,4 +186,5 @@
   <script src="assets/coda-data.js"></script>
   <script src="assets/app.js"></script>
 </body>
+
 </html>
