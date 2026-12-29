@@ -14,7 +14,6 @@
 - [ ] Kontrak publik berubah? Golongan: tambahan (`contract:additive`) / merusak (`ack:k5`) / tidak ada. Bila berubah: `surface.lock.json` diperbarui dan `CHANGELOG-kontrak.md` dicatat
 - [ ] Skema berubah? Migrasi baru di `schema/`, dijalankan ke dua database; tabel bersama → `ack:k5`
 - [ ] `vendor/bin/pint --test` dan `vendor/bin/pest` lolos
-- [ ] `docs/build-tracker.md` (atau `build-tracker-kel5.md`) diperbarui
 
 ## Tes
 <!-- Tes yang ditambah/diubah dan hasil suite (jumlah lolos). -->

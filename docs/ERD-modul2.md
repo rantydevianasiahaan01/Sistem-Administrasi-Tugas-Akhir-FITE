@@ -7,7 +7,7 @@
 
 ## Perubahan v2.1 (penyelarasan dengan desain Figma)
 
-Mengikuti [PRD Modul 2 v2.1](PRD_Modul_2_M06-M12_v2.md). Migrasi di `schema/` masih mengikuti v2.0 sampai migrasi penyesuaian dibuat.
+Mengikuti [PRD Modul 2](PRD_Modul_2_M06-M12_v3.md). Migrasi di `schema/` masih mengikuti v2.0 sampai migrasi penyesuaian dibuat.
 
 | Tabel | Perubahan | Fitur |
 |---|---|---|

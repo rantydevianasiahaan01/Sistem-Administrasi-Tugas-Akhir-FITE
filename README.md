@@ -92,11 +92,9 @@ php artisan db:seed                        # prodi, peran, akun demo, data conto
 | [docs/ERD.md](docs/ERD.md), [docs/ERD-modul2.md](docs/ERD-modul2.md) | Diagram tabel Modul 1 dan Modul 2 (`ERD-modul2.dbml` untuk dbdiagram.io) |
 | [docs/BACKUP.md](docs/BACKUP.md) | Cadangan dan pemulihan database serta berkas |
 | [docs/PERFORMA-LOKAL.md](docs/PERFORMA-LOKAL.md) | Mempercepat aplikasi di laptop Windows |
-| [docs/PRD_Modul_2_M06-M12_v2.md](docs/PRD_Modul_2_M06-M12_v2.md) | Kebutuhan produk Modul 2 (Kelompok 5) |
+| [docs/PRD_Modul_2_M06-M12_v3.md](docs/PRD_Modul_2_M06-M12_v3.md) | Kebutuhan produk Modul 2 (Kelompok 5) |
 | [docs/adr/](docs/adr/) | Keputusan arsitektur |
 | [CHANGELOG-kontrak.md](CHANGELOG-kontrak.md) | Riwayat versi kontrak publik Modul 1 |
 | [docs/architect.md](docs/architect.md) | Rancangan arsitektur lengkap |
 | [docs/Rancangan_Route_API_Modul1_Modul2_v3.md](docs/Rancangan_Route_API_Modul1_Modul2_v3.md) | Rancangan route API dan halaman web |
 | [docs/ref/](docs/ref/) | Spesifikasi Kontrak Publik v1.0, Perubahan ERD v1.8, SRS Modul 1 |
-| [docs/build-plan.md](docs/build-plan.md), [docs/build-tracker.md](docs/build-tracker.md) | Rencana dan catatan pembangunan Modul 1 |
-| [docs/build-plan-kel5.md](docs/build-plan-kel5.md), [docs/build-tracker-kel5.md](docs/build-tracker-kel5.md) | Rencana dan catatan Modul 2 |

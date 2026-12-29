@@ -4,7 +4,7 @@ subtitle: "Sistem Administrasi Tugas Akhir Paperless FITE · Kelompok 4 (Tim A) 
 date: "7 Desember 2026 (v3: 30 November 2026)"
 ---
 
-> **Versi 3.1** menyelaraskan Bagian A (Modul 1) dengan implementasi di `main` sampai Sprint 6 (PR #31–#86): lihat bagian 1.1. Nama berkas tetap `..._v3.md` agar tautan dari dokumen lain tidak putus. Bila dokumen ini dan kode berbeda, daftar route yang berlaku adalah `php artisan route:list`. Bagian B (Modul 2) tidak diubah di versi ini; rujukan Kelompok 5 ada di `build-plan-kel5.md` dan `PRD_Modul_2_M06-M12_v2.md`.
+> **Versi 3.1** menyelaraskan Bagian A (Modul 1) dengan implementasi di `main` sampai Sprint 6 (PR #31–#86): lihat bagian 1.1. Nama berkas tetap `..._v3.md` agar tautan dari dokumen lain tidak putus. Bila dokumen ini dan kode berbeda, daftar route yang berlaku adalah `php artisan route:list`. Bagian B (Modul 2) tidak diubah di versi ini; rujukan Kelompok 5 ada di `build-plan-kel5.md` dan `PRD_Modul_2_M06-M12_v3.md`.
 
 # 1. Pendahuluan
 
