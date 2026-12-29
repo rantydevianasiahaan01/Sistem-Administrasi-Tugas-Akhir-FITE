@@ -54,7 +54,11 @@ if [ "${DB_MIGRATE:-true}" = "true" ]; then
 
     if [ "${DB_SEED:-true}" = "true" ]; then
         echo "→ Menjalankan seeder dasar ..."
-        php artisan db:seed --force
+        # Seeder yang gagal (mis. seeder data demo) tidak boleh membuat kontainer gagal menyala
+        # dan memutar ulang terus (nginx 502). Seeder dasar (peran, prodi) berjalan lebih dulu.
+        if ! php artisan db:seed --force; then
+            echo "⚠ Sebagian seeder gagal (lihat galat di atas). Aplikasi tetap dijalankan." >&2
+        fi
     fi
 fi
 

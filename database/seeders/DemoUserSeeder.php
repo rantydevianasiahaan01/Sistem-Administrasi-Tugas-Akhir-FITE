@@ -81,6 +81,9 @@ class DemoUserSeeder extends Seeder
         if ($isNew) {
             $user->password = Hash::make($password);
             $user->must_change_password = $mustChange;
+        } elseif (app()->environment(['local', 'testing'])) {
+            // Lokal: akun bawaan tidak pernah dipaksa ganti kata sandi, juga akun yang dibuat sebelum APP_ENV=local.
+            $user->must_change_password = false;
         }
         $user->save();
 
